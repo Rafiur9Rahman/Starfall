@@ -15,6 +15,8 @@ const MIST_START := .24
 const MIST_CURVE := 2.1
 const MIST_END := .95
 const HORIZON_FADE := .16
+const SAMPLE_SIZE := Vector2i(32,32)
+static var warmed := false
 
 class Detail:
 	var at: Vector2
@@ -37,11 +39,15 @@ var total_count := 0
 var _meshes: Array[ArrayMesh] = []
 var detail_count := 0
 var loaded_details := 0
+# Enabled only by the crossing benchmark.
+var profile_jobs := false
+var job_times := {}
 var _details: Array[Detail] = []
 var _anchor := Vector2.ZERO
 var _dirty := true
 var _pending_view: Callable
 var _indoors := 0.0
+var _preview := false
 var _load: Array[Vector2i] = []
 var _release: Array[Vector2i] = []
 
@@ -81,6 +87,52 @@ func prepare(kit, prototype: Node3D, poses: Array) -> void:
 		chunk.count += 1
 		total_count += 1
 
+# Draw a tiny isolated sample once during startup. The Compatibility
+# renderer otherwise compiles the outdoor materials on the first crossing.
+func warm_materials(town, sky: Environment, paving: Material, water: Material) -> void:
+	if warmed or DisplayServer.get_name() == "headless":
+		return
+	warmed = true
+	var sample := SubViewport.new()
+	sample.size = SAMPLE_SIZE
+	sample.own_world_3d = true
+	sample.msaa_3d = town.get_viewport().msaa_3d
+	sample.render_target_update_mode = SubViewport.UPDATE_ONCE
+	town.add_child(sample)
+	var lens := Camera3D.new()
+	lens.position = Vector3(0,0,3)
+	lens.environment = sky
+	sample.add_child(lens)
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sample.add_child(sun)
+	sample.add_child(OmniLight3D.new())
+	for material: Material in [paving,water]:
+		var patch := MeshInstance3D.new()
+		patch.mesh = QuadMesh.new()
+		patch.position.x = -1.0 if material == paving else 1.0
+		patch.material_override = material
+		sample.add_child(patch)
+	# Both sign types and the emissive trim need different shader variants.
+	var signs := Node3D.new()
+	sample.add_child(signs)
+	for billboard in [false,true]:
+		town._text(signs,"Market",Vector3.ZERO,.0056,billboard)
+	town.light._halo(signs,Vector3.UP,1.0,Color.WHITE)
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = MultiMesh.new()
+	instance.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	# Pick a prototype with both glowing and matte surfaces.
+	var prototype := _meshes.front() as ArrayMesh
+	for model in _meshes:
+		if model.get_surface_count() > prototype.get_surface_count():
+			prototype = model
+	instance.multimesh.mesh = prototype
+	instance.multimesh.instance_count = 1
+	instance.multimesh.set_instance_transform(0,Transform3D(Basis.from_scale(Vector3.ONE*.25),Vector3.ZERO))
+	sample.add_child(instance)
+	RenderingServer.frame_post_draw.connect(sample.queue_free,CONNECT_ONE_SHOT)
+
 func configure(index: int, camera: Camera3D, sky: Environment, mist: float) -> void:
 	distance = index
 	_dirty = true
@@ -110,18 +162,22 @@ func _apply_view(camera: Camera3D, sky: Environment, mist: float) -> void:
 		sky.fog_depth_end = camera.far*MIST_END
 		sky.fog_depth_curve = MIST_CURVE
 
-func tick(town: Node3D, player: Vector3, delta: float) -> void:
-	if not town.visible:
+func tick(town: Node3D, player: Vector3, delta: float, preview := false) -> void:
+	if not town.visible and not preview:
 		_indoors += delta
 		if _indoors >= INDOOR_GRACE and not active.is_empty():
 			_dirty = true
 			_load.clear()
 			_details.clear()
-			_release.assign(active.keys())
+			if _release.is_empty():
+				_release.assign(active.keys())
 			_retire()
 		return
 	_indoors = 0.0
 	var here := Vector2(player.x,player.z)
+	if _preview != preview:
+		_preview = preview
+		_dirty = true
 	if _dirty or _anchor.distance_squared_to(here) >= RESCAN_METRES*RESCAN_METRES:
 		_plan(here)
 	_retire()
@@ -138,7 +194,12 @@ func tick(town: Node3D, player: Vector3, delta: float) -> void:
 			var root := Node3D.new()
 			root.name = job.label
 			active[_cell(job.at)].add_child(root)
+			var start_us := Time.get_ticks_usec() if profile_jobs else 0
 			job.builder.call(root)
+			if profile_jobs:
+				if not job_times.has(job.label):
+					job_times[job.label] = PackedFloat64Array()
+				job_times[job.label].append(Time.get_ticks_usec()-start_us)
 			job.loaded = true
 			loaded_details += 1
 		else:
@@ -146,7 +207,7 @@ func tick(town: Node3D, player: Vector3, delta: float) -> void:
 		if Time.get_ticks_usec()-started >= BUILD_BUDGET_USEC:
 			break
 
-	if _pending_view.is_valid() and settled():
+	if not _preview and _pending_view.is_valid() and settled():
 		_pending_view.call()
 		_pending_view = Callable()
 
@@ -163,10 +224,12 @@ func _plan(here: Vector2) -> void:
 	_load.clear()
 	_details.clear()
 	_release.clear()
-	var radius: float = FAR_METRES[distance]+PREFETCH_METRES
+	# Prepare one cell radius while the hinge swings. Keep any existing
+	# outer cells during a quick return through the doorway.
+	var radius: float = CELL_METRES if _preview else FAR_METRES[distance]+PREFETCH_METRES
 	var keep := radius+RETAIN_METRES
 	for key: Vector2i in active:
-		if _distance_sq(key) > keep*keep:
+		if not _preview and _distance_sq(key) > keep*keep:
 			_release.append(key)
 	# Enumerate a bounded neighbourhood even when new regions extend the map.
 	var lo := Vector2i(((here-Vector2.ONE*radius)/CELL_METRES).floor())
@@ -179,7 +242,7 @@ func _plan(here: Vector2) -> void:
 			if not active.has(key):
 				_load.append(key)
 			for job in catalog[key].details:
-				if not job.loaded:
+				if not job.loaded and (not _preview or _detail_distance_sq(job) <= radius*radius):
 					_details.append(job)
 	# pop_back takes the first registered part at a shared position, so
 	# the café walls are present before its roof or tea service.

@@ -7,10 +7,16 @@ _Last updated 16 December 2026_
 **Current state.** Phase 6 supports up to four friends in a temporary
 town on a trusted network. The two streaming passes cover 1,013 repeated
 placements and 34 district groups. The map is still 300 × 210 m. View
-distance is local to each player and sprint speed is 7.35 m/s. See the
+distance is local to each player and sprint speed is 7.35 m/s. The final
+pass prepares scenery at the door and reuses the road surface. See the
+[loading results](docs/performance/2026-12-16-loading.md) and the
 [Starfall development log](docs/STARFALL_DEV_LOG.md) for checkpoints,
 measurements, test results and open work. The earlier phase notes below
 are retained for context.
+
+The current branch is `codex/starfall-phase-6-town-streaming`. Phase 7
+starts with character creation. When editing the road layout, follow the
+[mask regeneration steps](room_3d/README.md#door-crossings-and-startup-16-december-2026).
 
 Run `Play FULL 3D Room.cmd` or press F6 on `room_3d/room.tscn`. The shop,
 Lantern Market, Central Square, riverside, Mara, Toma and Coin are playable.

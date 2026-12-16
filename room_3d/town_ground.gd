@@ -6,6 +6,9 @@ const Kit := preload("res://room_3d/kit.gd")
 const PATCH_SIZE := 12.0
 const TEXELS_PER_METRE := 5
 const EDGE_BAND := 0.8
+const ROAD_FILE := "res://room_3d/road_mask.res"
+const MASK_VERSION := 1 # Bump if _paint changes the edge formula.
+const MASK_SIZE := Vector2i(Layout.EAST-Layout.WEST,Layout.SOUTH-Layout.NORTH)*TEXELS_PER_METRE
 const PARAPET := 0.34
 const POST_GAP := 3.0
 const BRICK := Color("654359")
@@ -17,10 +20,10 @@ const PIER_RADIUS := .51
 const GLOW_RADIUS := 1.55
 const GLOW_TEXELS_PER_METRE := 4
 var river := ShaderMaterial.new()
+var paving := ShaderMaterial.new()
 
 func build(town) -> void:
 	var plan: Layout = town.layout
-	var paving := ShaderMaterial.new()
 	paving.shader = preload("res://room_3d/cobbles.gdshader")
 	paving.set_shader_parameter("square",Vector2(town.SQUARE.x,town.SQUARE.z))
 	paving.set_shader_parameter("centre",Vector4(Layout.CENTRE.position.x,Layout.CENTRE.position.y,
@@ -56,17 +59,33 @@ func light_river(points: PackedVector2Array) -> void:
 	river.set_shader_parameter("lamps",ImageTexture.create_from_image(image))
 	river.set_shader_parameter("bounds",Vector4(area.position.x,area.position.y,area.size.x,area.size.y))
 
+func _road_key(plan: Layout) -> int:
+	return hash([MASK_VERSION,Layout.WEST,Layout.NORTH,MASK_SIZE,TEXELS_PER_METRE,
+			Layout.ROAD_WIDTH,EDGE_BAND,plan.roads,Layout.PLAZAS])
+
+func _matches(mask: Image, plan: Layout) -> bool:
+	return mask != null and mask.get_size() == MASK_SIZE and mask.get_format() == Image.FORMAT_R8 and mask.get_meta(&"survey",null) == _road_key(plan)
+
 func _road_mask(plan: Layout) -> ImageTexture:
-	# Bake once, rather than measuring every street in every frame. Keeping
-	# the larger of two weights gives junctions a single continuous kerb.
-	var size := Vector2i(Layout.EAST-Layout.WEST,Layout.SOUTH-Layout.NORTH)*TEXELS_PER_METRE
-	var mask := Image.create(size.x,size.y,false,Image.FORMAT_R8)
+	# The survey drives both collision and the minimap. An edited road must
+	# also move on screen, even before an artist regenerates the baked copy.
+	var mask: Image
+	if ResourceLoader.exists(ROAD_FILE):
+		mask = load(ROAD_FILE) as Image
+	if not _matches(mask,plan):
+		mask = _raster_roads(plan)
+	return ImageTexture.create_from_image(mask)
+
+func _raster_roads(plan: Layout) -> Image:
+	# Keep the larger of two weights for a continuous kerb at junctions.
+	var mask := Image.create(MASK_SIZE.x,MASK_SIZE.y,false,Image.FORMAT_R8)
 	for path in plan.roads:
 		for i in range(1,path.size()):
 			_paint(mask,path[i-1],path[i],Layout.ROAD_WIDTH*0.5)
 	for point: Vector2 in Layout.PLAZAS:
 		_paint(mask,point,point,Layout.PLAZAS[point])
-	return ImageTexture.create_from_image(mask)
+	mask.set_meta(&"survey",_road_key(plan))
+	return mask
 
 func _paint(mask: Image, start: Vector2, end: Vector2, radius: float) -> void:
 	var origin := Vector2(Layout.WEST,Layout.NORTH)

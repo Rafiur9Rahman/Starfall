@@ -126,6 +126,21 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . --windowed --resolution 1280x720 --disable-vsync --max-fps 0 --scene res://room_3d/scenery_bench.tscn -- --all
 ```
 
+### Door crossings and startup, 16 December 2026
+
+The local door prepares the closest 32 m of cells while the hinge swings. The full distance takes over at the threshold. A small, one-frame offscreen sample in `scenery_stream.gd` prepares the outdoor materials at launch. The benchmark walks through the door three times in each direction with active residents. See [timings, memory and limitations](../docs/performance/2026-12-16-loading.md).
+
+```powershell
+& $godot --path . --windowed --resolution 1280x720 --disable-vsync --fixed-fps 60 --max-fps 0 --scene res://room_3d/scenery_bench.tscn -- --crossings
+```
+
+If you edit the road survey, regenerate `room_3d/road_mask.res` and commit it with the layout. The game recalculates missing or outdated masks at runtime. Increment `MASK_VERSION` in `town_ground.gd` if the paint formula changes. The second command checks every byte of the baked road surface against the survey.
+
+```powershell
+& $godot --headless --path . --scene res://room_3d/scenery_bench.tscn -- --bake-roads
+& $godot --headless --path . --fixed-fps 60 --scene res://room_3d/scenery_bench.tscn
+```
+
 ### District benchmark, 16 December 2026
 
 The second pass covers 1,013 repeated placements and 34 one-off groups. At the shop exit the three settings load 202, 429 and 1,013 placements respectively. Group counts there are 16, 30 and 34. A short walk can change those counts at a boundary.

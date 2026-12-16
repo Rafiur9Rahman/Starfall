@@ -179,7 +179,7 @@ func town_mesh(parent: Node3D) -> ArrayMesh:
 			surface.append_from(piece.mesh,0,inverse*piece.global_transform)
 			if key[0] == _town_paint:
 				var tint := PackedColorArray()
-				tint.resize(piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size())
+				tint.resize(_vertex_count(piece.mesh))
 				tint.fill(piece.material_override.albedo_color)
 				colours.append_array(tint)
 			piece.free()
@@ -189,6 +189,15 @@ func town_mesh(parent: Node3D) -> ArrayMesh:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		mesh.surface_set_material(mesh.get_surface_count()-1,key[0])
 	return mesh
+
+func _vertex_count(mesh: Mesh) -> int:
+	if mesh is ArrayMesh:
+		return mesh.surface_get_array_len(0)
+	# The kit's primitive meshes are immutable. Reading their full arrays
+	# for every repeated pole and pane would copy the same data twice.
+	if not mesh.has_meta(&"kit_vertices"):
+		mesh.set_meta(&"kit_vertices",mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size())
+	return mesh.get_meta(&"kit_vertices")
 
 func batch_town(parent: Node3D) -> void:
 	var mesh := town_mesh(parent)

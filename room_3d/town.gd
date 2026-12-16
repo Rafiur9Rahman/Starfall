@@ -146,6 +146,7 @@ func build(room) -> void:
 	ground.light_river(water_lights)
 	Scenery.new().build(self)
 	_people(room.FOOT_RADIUS)
+	stream.warm_materials(self,sky,ground.paving,ground.river)
 
 func _lighting() -> void:
 	var material := ShaderMaterial.new()
@@ -540,7 +541,17 @@ func district() -> String:
 	return layout.district(Vector2(player.position.x,player.position.z))
 
 func _process(delta: float) -> void:
-	stream.tick(self,player.position,delta)
+	# Friends share the hinge. Only the player standing at this side of
+	# the door needs street geometry before crossing it.
+	var approach := false
+	var focus := player.position
+	if not visible:
+		var room := get_parent()
+		var door: Passage = room.passage
+		approach = door.crossing or (door.opening and door.in_reach(room))
+		if approach:
+			focus = door.landing(player.position.x,true)
+	stream.tick(self,focus,delta,approach)
 	var here := Vector2(player.position.x,player.position.z)
 	for node: Node in animators:
 		var near := visible and here.distance_squared_to(animators[node]) <= ANIMATION_RANGE*ANIMATION_RANGE

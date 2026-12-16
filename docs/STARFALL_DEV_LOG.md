@@ -139,3 +139,45 @@ simulation and reusable models are still resident. Measure real crossings,
 whole-process memory and lower-spec hardware before extending the map.
 The multiplayer test ran on a single PC. A multi-machine test remains open.
 These changes are local. The last recorded remote checkpoint is Phase 5C.
+
+## 16 December 2026 — Shop exits, startup and GitHub backup
+
+**Backup.** Created `codex/starfall-phase-6-town-streaming` from the
+Phase 5C checkpoint. Commit `c967e4c` preserves earlier campaign work
+and the 2.5D prototype. Commit `d5e0c74` preserves 3D multiplayer, the
+first two streaming passes, project tools and history. Verified both on
+the new GitHub branch before tuning. The older branches remain intact.
+The project's ignore rules leave the Godot cache and offline source PNGs
+on the workstation. The runtime art, prompts and manifests are tracked.
+
+**Why the benchmark changed.** The earlier 223.54 ms maximum included
+the first render after a direct jump to town. A separate timing route
+now measures the shop's first frame and subsequent real door crossings.
+A restored copy of the backup received the same timing probe. The new
+test used the existing map and view settings.
+
+**Changes.** Stored the road mask with a survey key and an automatic
+fallback. Prepared nearby scenery while the local player opens the door.
+Rendered one tiny sample of the outdoor materials at startup. Reused a
+single mesh for 77 windows on four landmarks and avoided duplicate
+vertex reads when grouping repeated geometry.
+
+**Results.** Across three launches per build, the median first shop
+frame fell from 744.58 to 604.88 ms and the first street frame from
+45.13 to 18.97 ms. Repeat exits rose from 8.84 to 9.73 ms with 48
+placements ready instead of 13. The worst new first exit still took
+68.45 ms. Memory readings varied. There is no claim of an overall RAM
+saving. See [measurements and all series](performance/2026-12-16-loading.md).
+
+**Verification.** Passed 383 room, town, expedition, routine and
+streaming checks. The rendered controller and visibility routes passed
+with 13 m zoom. Four players, fifth-player rejection, a reconnect and
+solo save isolation passed on loopback. A clean archive imported without
+errors in a fresh temporary profile. The 2.5D prototype, 2D campaign
+and smoke checks passed too. See the [final test log](performance/2026-12-16-final-checks.md).
+
+**Next.** Phase 7 gives each friend a name, look and outfit that other
+players can recognise. Keep character appearance separate from session
+wallets. Before committing to a large expansion, try one short road
+out of town with players on both sides of the streaming boundary.
+Test on a second, lower-spec machine when one is available.

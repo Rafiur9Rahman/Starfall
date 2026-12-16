@@ -8,6 +8,11 @@ const DEFAULT_MODE := 1
 const USEC_PER_MS := 1000.0
 const BYTES_PER_MIB := 1024.0*1024.0
 const MARKET := Vector3.ZERO
+const CROSSING_LAPS := 3
+const DOOR_TIMEOUT := 180
+const OUTSIDE_FRAMES := 120
+const INDOOR_FRAMES := 180
+const LANDMARK_WINDOWS := [4,8,31,34] # Beacon, mill, observatory, guildhall
 # Revisit the identical opening shot after crossing two distant districts.
 const ROUTE := [
 	{name = "market", point = MARKET, yaw = -90.0},
@@ -28,12 +33,24 @@ var frozen_walkers: Array
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "--bake-roads" in args and DisplayServer.get_name() == "headless":
+		var ground = preload("res://room_3d/town_ground.gd").new()
+		var mask: Image = ground._raster_roads(ground.Layout.new())
+		var result := ResourceSaver.save(mask,ground.ROAD_FILE,ResourceSaver.FLAG_COMPRESS)
+		print("Bake roads ",error_string(result))
+		get_tree().quit(int(result != OK))
+		return
 	var started := Time.get_ticks_usec()
 	room = SCENE.instantiate()
 	add_child(room)
 	print("TOWN startup_ms=%.2f nodes=%d static_MiB=%.2f"%[(Time.get_ticks_usec()-started)/USEC_PER_MS,
 		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),OS.get_static_memory_usage()/BYTES_PER_MIB])
 	room.set_process_unhandled_input(false)
+	if "--crossings" in args and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		print("FIRST indoor_ms=%.2f"%[(Time.get_ticks_usec()-started)/USEC_PER_MS])
+		await _crossings()
+		return
 	room.orbit.set_process(false)
 	room.hints.hide()
 	if DisplayServer.get_name() == "headless":
@@ -67,9 +84,89 @@ func _check(ok: bool, message: String) -> void:
 	else:
 		print("PASS ",message)
 
+# Measure the hinge, then the real threshold and any outstanding scenery
+# while the residents move. Use a fixed 60 Hz simulation and uncapped render.
+func _crossings() -> void:
+	var stream = room.town.stream
+	room.actor.position = room.passage.landing(0.0,false)
+	room.actor.reset_physics_interpolation()
+	room.orbit.yaw = PI
+	room.orbit._frame(1.0)
+	room.save_path = ""
+	stream.profile_jobs = true
+	for frame in SETTLE_FRAMES:
+		await RenderingServer.frame_post_draw
+	print("PROFILE pid=",OS.get_process_id())
+	for lap in CROSSING_LAPS:
+		_check(stream.active.is_empty(),"starting indoors with no loaded cells")
+		if not await _cross(lap,true):
+			break
+		if not await _cross(lap,false):
+			break
+	_check(stream.active.is_empty(),"final shop visit released scenery")
+	for label in stream.job_times:
+		var samples: PackedFloat64Array = stream.job_times[label]
+		print("BUILDER name=%s median_ms=%.3f peak_ms=%.3f"%[label.replace(" ","_"),
+			_median(samples)/USEC_PER_MS,samples[-1]/USEC_PER_MS])
+	var before := Time.get_ticks_usec()
+	var mask: ImageTexture = room.town.Ground.new()._road_mask(room.town.layout)
+	var mask_ms := (Time.get_ticks_usec()-before)/USEC_PER_MS
+	print("ROAD bake_ms=%.2f checksum=%d"%[mask_ms,hash(mask.get_image().get_data())])
+	print("CROSSINGS failures: ",failures)
+	get_tree().quit(int(failures>0))
+
+func _cross(lap: int, leaving: bool) -> bool:
+	var stream = room.town.stream
+	var frames := PackedFloat64Array()
+	var since := Time.get_ticks_usec()
+	var waiting := true
+	room.interact_queued = true
+	for i in DOOR_TIMEOUT:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		frames.append((now-since)/USEC_PER_MS)
+		since = now
+		if room.outside == leaving:
+			break
+		if waiting and room.passage.amount >= 1.0:
+			Input.action_press(&"move_up")
+			waiting = false
+	Input.action_release(&"move_up")
+	if room.outside != leaving:
+		_check(false,"doorway timed out")
+		return false
+	var threshold := frames[-1]
+	frames.resize(frames.size()-1)
+	frames.sort()
+	var before := frames[-1]
+	var first: int = stream.loaded_count
+	var ready := -1
+	frames.clear()
+	frames.append(threshold)
+	for i in (OUTSIDE_FRAMES if leaving else INDOOR_FRAMES):
+		if ready < 0 and (stream.settled() if leaving else stream.active.is_empty()):
+			ready = i
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		frames.append((now-since)/USEC_PER_MS)
+		since = now
+	_check(ready >= 0,"finished loading or unloading before the next trip")
+	frames.sort()
+	print("CROSS lap=%d side=%s before_peak_ms=%.2f first_ms=%.2f peak_ms=%.2f p95_ms=%.2f first_loaded=%d ready_frames=%d nodes=%d static_MiB=%.2f"%[
+		lap+1,"street" if leaving else "shop",before,threshold,frames[-1],frames[ceili(.95*frames.size())-1],
+		first,ready,Performance.get_monitor(Performance.OBJECT_NODE_COUNT),OS.get_static_memory_usage()/BYTES_PER_MIB])
+	return true
+
 func _check_stream() -> void:
 	var town = room.town
 	var stream = town.stream
+	var ground = town.Ground.new()
+	var saved := load(ground.ROAD_FILE) as Image
+	_check(ground._matches(saved,town.layout) and saved.get_data() == ground._raster_roads(town.layout).get_data(),
+			"baked road mask matches the current survey byte for byte")
+	var changed = ground.Layout.new()
+	changed.roads.append(PackedVector2Array([Vector2.ZERO,Vector2.ONE]))
+	_check(not ground._matches(saved,changed),"an edited road invalidates the stored mask")
 	var bodies: Array = town.find_children("*","StaticBody3D",true,false)
 	var plan: Array = town.layout.buildings.duplicate()
 	var mill_xz: Vector2 = town.layout.LANDMARKS["Windmill Farm"]
@@ -85,6 +182,19 @@ func _check_stream() -> void:
 			print("Lamp outside fade range ",lamp.get_path()," ",lamp.distance_fade_enabled," ",lamp.distance_fade_begin," ",lamp.distance_fade_length)
 			fade_valid = false
 	_check(fade_valid,"lanterns fade before the shortest far plane")
+	room.actor.position = room.passage.landing(0.0,false)
+	room.passage.toggle(room)
+	await _settle()
+	_check(not town.visible and stream.loaded_count > 0 and stream.loaded_count < stream.total_count,
+			"opening the local door prepares a limited hidden street")
+	var near_only := true
+	for key in stream.active:
+		if stream._distance_sq(key) > stream.CELL_METRES*stream.CELL_METRES:
+			near_only = false
+	_check(near_only,"door preparation stays within one cell radius")
+	room.passage.toggle(room)
+	await get_tree().create_timer(stream.INDOOR_GRACE+.25).timeout
+	_check(stream.active.is_empty() and town.skiffs.is_empty(),"closing without crossing releases the preview")
 	room._travel(true,false)
 	var counts := []
 	var details := []
@@ -102,6 +212,17 @@ func _check_stream() -> void:
 	_check(details[0] > 0 and details[0] < details[1] and details[1] <= details[2] and
 			details[2] == stream.detail_count,"view distance controls district groups")
 	_check(town.animators.size() == 3 and town.skiffs.size() == 12,"High loads all three animated landmarks and twelve boats")
+	var groups := []
+	var window_mesh: Mesh
+	var shared := true
+	for windows in town.find_children("Windows","MultiMeshInstance3D",true,false):
+		groups.append(windows.multimesh.instance_count)
+		if not window_mesh:
+			window_mesh = windows.multimesh.mesh
+		shared = shared and window_mesh == windows.multimesh.mesh
+	groups.sort()
+	_check(groups == LANDMARK_WINDOWS and shared,"all 77 landmark windows share their mesh")
+
 	_check(_active_at(town.SQUARE) and not _active_at(mill),"fountain runs while the distant windmill rests")
 	_check(town.walkers.any(func(w): return w.model.distant_pose) and
 			town.walkers.any(func(w): return not w.model.distant_pose),"walkers use both nearby and distant pose rates")
@@ -148,6 +269,7 @@ func _check_stream() -> void:
 	_check(stream.loaded_count == 0 and stream.loaded_details == 0 and stream.active.is_empty(),"indoor visit releases scenery buffers")
 	_check(town.animators.size() == 1 and not _active_at(town.SQUARE) and town.skiffs.is_empty(),
 			"unloaded animations and boats release all registrations")
+	_check(town.find_children("Windows","MultiMeshInstance3D",true,false).is_empty(),"landmark instance buffers unload indoors")
 	_check(town.walkers.all(func(w): return not w.model.animate_pose),"outdoor poses sleep in the shop")
 	room._travel(true,false)
 	await _settle()

@@ -25,6 +25,7 @@ const LANTERN_Y := 15.6
 var k: Kit
 var glass: StandardMaterial3D
 var trim: StandardMaterial3D
+var _window_mesh: ArrayMesh
 
 class WindSails extends Node3D:
 	const REVOLUTION_SECONDS := 23.0
@@ -70,14 +71,32 @@ func _entry(root: Node3D, depth: float, tint: Color) -> void:
 	k.box(root,Vector3(0,2.78,depth),Vector3(2.59,.11,.29),trim,.045)
 	k.star(root,Vector3(0,2.77,depth+.16),.27,glass)
 
-func _window(root: Node3D, point: Vector3, yaw: float) -> void:
-	var window := k.group(root,"Window",point)
-	window.rotation.y = yaw
+func _window_model(root: Node3D) -> ArrayMesh:
+	var window := k.group(root,"Window model")
 	k.box(window,Vector3(0,0,-.15),Vector3(1.28,1.85,.35),k.DARK,.05)
 	k.box(window,Vector3.BACK*.05,Vector3(1.05,1.58,.08),glass)
 	k.box(window,Vector3.BACK*.1,Vector3(.09,1.62,.06),k.DARK)
 	k.box(window,Vector3(0,.27,.1),Vector3(1.12,.1,.06),k.DARK)
 	k.box(window,Vector3(0,-.93,.04),Vector3(1.47,.14,.3),trim,.04)
+	var mesh := k.town_mesh(window)
+	window.free()
+	return mesh
+
+func _windows(root: Node3D, placements: Array[Transform3D]) -> void:
+	# Share the frame, glowing pane and trim across landmarks. Each building
+	# owns only its local transforms so unloading it frees its instance buffer.
+	if not _window_mesh:
+		_window_mesh = _window_model(root)
+	var instances := MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.mesh = _window_mesh
+	instances.instance_count = placements.size()
+	for i in placements.size():
+		instances.set_instance_transform(i,placements[i])
+	var windows := MultiMeshInstance3D.new()
+	windows.name = "Windows"
+	windows.multimesh = instances
+	root.add_child(windows)
 
 func _mill(root: Node3D, town) -> void:
 	var eave := AXLE.y+.8
@@ -88,9 +107,12 @@ func _mill(root: Node3D, town) -> void:
 	k.cyl(root,Vector3.UP*(eave+1.6),3.55,.08,3.17,RED,FACES)
 	k.ball(root,Vector3.UP*(eave+3.22),Vector3.ONE*.25,trim)
 	_entry(root,MILL_RADIUS-.08,k.WOOD)
+	var windows: Array[Transform3D] = []
 	for i in 8:
 		var angle := i*TAU/8
-		_window(root,Vector3(0,5.4,3.28).rotated(Vector3.UP,angle),angle)
+		var facing := Basis(Vector3.UP,angle)
+		windows.append(Transform3D(facing,facing*Vector3(0,5.4,3.28)))
+	_windows(root,windows)
 	k.rod(root,AXLE-Vector3.BACK*1.8,AXLE,.26,k.DARK)
 	var rotor := WindSails.new()
 	rotor.name = "Wind sails"
@@ -117,15 +139,17 @@ func _observatory(root: Node3D) -> void:
 	_ring(root,3.72,DOME_RADIUS-.07,.32,k.INDIGO)
 	_ring(root,DOME_Y-.23,DOME_RADIUS,.47,k.INDIGO)
 	_ring(root,DOME_Y,DOME_RADIUS,.12,trim)
+	var windows: Array[Transform3D] = []
 	for i in 16:
 		var a := i*TAU/16
 		var wall := k.group(root,"Arcade")
 		wall.rotation.y = a
-		_window(wall,Vector3(0,5.49,DOME_RADIUS-.23),0)
+		windows.append(wall.transform.translated_local(Vector3(0,5.49,DOME_RADIUS-.23)))
 		if i>0:
-			_window(wall,Vector3(0,2.1,DOME_RADIUS-.23),0)
+			windows.append(wall.transform.translated_local(Vector3(0,2.1,DOME_RADIUS-.23)))
 		k.cyl(wall,Vector3(0,3.7,DOME_RADIUS-.42).rotated(Vector3.UP,PI/16),.22,.2,7.3,k.INDIGO)
 		k.star(wall,Vector3(0,3.72,DOME_RADIUS-.02),.29,trim)
+	_windows(root,windows)
 	_entry(root,DOME_RADIUS-.08,k.PURPLE)
 	# Shared latitudes keep the copper ribs on the same arc as the dome.
 	var last := Vector3(0,DOME_Y,DOME_RADIUS-.14)
@@ -178,17 +202,21 @@ func _hall(root: Node3D) -> void:
 	k.box(root,Vector3.UP*HALL.y*.5,HALL-Vector3(.38,0,.38),Color("f39866"))
 	for y in [.3,3.36,HALL.y]:
 		k.box(root,Vector3.UP*y,Vector3(HALL.x,.47,HALL.z),k.DARK)
+	var windows: Array[Transform3D] = []
 	for side in [-1,1]:
+		var facing := Basis(Vector3.UP,0.0 if side>0 else PI)
 		for i in range(-3,4):
 			var x := float(i*2)
 			k.box(root,Vector3(x,3.26,3.86*side),Vector3(.17,HALL.y,.25),k.WINE)
 			if abs(i)<3:
-				_window(root,Vector3(x,5.0,3.86*side),0.0 if side>0 else PI)
+				windows.append(Transform3D(facing,Vector3(x,5.0,3.86*side)))
 			if abs(i)>0:
-				_window(root,Vector3(x,1.83,3.86*side),0.0 if side>0 else PI)
+				windows.append(Transform3D(facing,Vector3(x,1.83,3.86*side)))
+		var end_facing := Basis(Vector3.UP,PI*.5*side)
 		for z in [-2,0,2]:
 			for y in [1.83,5.0]:
-				_window(root,Vector3(6.84*side,y,z),PI*.5*side)
+				windows.append(Transform3D(end_facing,Vector3(6.84*side,y,z)))
+	_windows(root,windows)
 	_entry(root,HALL.z*.5-.08,k.WINE)
 	for i in range(-11,12):
 		var tint := RED if i%2 else LINEN
@@ -240,12 +268,14 @@ func _marquee(root: Node3D) -> void:
 func _lighthouse(root: Node3D, town) -> void:
 	_ring(root,.45,BEACON_RADIUS,.9,SLATE)
 	_ring(root,.93,BEACON_RADIUS-.09,.2,k.BRASS)
+	var windows: Array[Transform3D] = []
 	for i in 5:
 		var radius := BEACON_RADIUS-.25-.28*i
 		k.cyl(root,Vector3.UP*(2.25+i*2.5),radius,radius-.28,2.5,LINEN if i%2==0 else RED,FACES)
 		if i>0:
-			var a := i*PI*.5
-			_window(root,Vector3(0,2.25+i*2.5,radius-.02).rotated(Vector3.UP,a),a)
+			var facing := Basis(Vector3.UP,i*PI*.5)
+			windows.append(Transform3D(facing,facing*Vector3(0,2.25+i*2.5,radius-.02)))
+	_windows(root,windows)
 	_entry(root,BEACON_RADIUS-.15,k.WOOD)
 	k.cyl(root,Vector3.UP*13.94,1.8,3.31,.88,k.DARK,FACES)
 	_ring(root,14.36,3.33,.22,trim)
