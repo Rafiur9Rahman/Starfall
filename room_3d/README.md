@@ -2,6 +2,36 @@
 
 Double-click **Play FULL 3D Room.cmd** in the project folder. Alternatively, open `room_3d/room.tscn` in Godot 4.7.2 and press **F6**. The room builds at runtime. Use the separate game window for unrestricted mouse movement and fullscreen. F5 and Project Manager Run still open the 2D game.
 
+## Phase 8 · Backpack and trading
+
+Press **Y** on a controller or **I** on a keyboard while standing to open your bag. Near Mara or Toma the same button opens their counter. **LB / RB** switches tabs. Use the D-pad or arrow keys to browse, then **A / Enter** to select an item and again on the action to confirm. You can also click the item and action. **B / Esc** closes the panel or cancels a trade.
+
+For your first sale, leave Market House, walk to the sparkling apple basket just east of the door and press **A / E**. Go to Mara under the striped awning, open her counter and choose **Sell**. Both traders buy all seven goods. You can gather before the permit quest and with an empty wallet.
+
+| Item | Where to get it | Sell for |
+| --- | --- | --- |
+| Orchard apple | East of the shop door or Windmill Farm | 1 Coin |
+| Lavender | West flower stall or Festival Green | 2 Coin |
+| Sea shell | Riverside Walk or Starfall Harbour | 2 Coin |
+| Honey biscuit | Mara, 2 Coin | 1 Coin |
+| Pocket journal | Toma, 4 Coin | 2 Coin |
+| Sunflower pin | Mara, 5 Coin | 3 Coin |
+| Courier bag | Toma, 8 Coin | 5 Coin |
+
+- Each player can gather one of each kind every 20 seconds. A sparkle marks a ready basket. Each stack holds 99. The delivery slot reserves Toma’s honey roll for his quest.
+- Choose **My bag → Sunflower pin** or **Courier bag → Equip accessory** to wear one with any free outfit. The worn copy is protected until you take it off. Accessories are cosmetic. The biscuit and journal are trade goods.
+- In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, Coin or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
+- **Solo** keeps your bag and worn item in the same checkpoint as Coin. Older saves start with an empty bag and keep their wallet, permit, delivery and location. **Co-op** gives you a fresh wallet and bag for each visit. Leaving discards them, including trades. Everyone needs the Phase 8 build, which uses party protocol 3.
+
+## Phase 7 · Choose a character
+
+Open **Character** just above **Play solo**. On a controller, press **Up** then **A**. Choose Wayfarer, Tidekeeper, Ember, Briar, Skylark or Nightfall and select **Save character**. Nightfall is the starting look if you have no profile.
+
+- **Customise** lets you mix all eight outfits, including the hoodie and plate armour, with eight hair or hood choices, ten hair colours, eight skin tones and ten fabric dyes. The hood covers your face and hair. Clothing is cosmetic and keeps the same collision shape, speed and seating.
+- Use the D-pad or arrow keys to move. Press **A** or **Enter** to choose and left or right to cycle a row. Click **Name** to type or use the controller letter pad. A chosen name stays in place when you change presets.
+- Drag the model or use the right stick to turn. **LB** and **RB** turn in steps. Click **Pose** or press **X** to see idle, walk and run. **B** or **Esc** goes back one screen. Backing out of Starting looks discards the draft.
+- One character lives in `user://starfall_character.cfg` per local user profile. Save before choosing solo, host or join. Return to the main menu to change it again. All windows under the same Windows account share that file. Solo saves, view distance, wallets and character choices are separate.
+
 ## Phase 6 · Play with friends
 
 Use the same version of the game on each computer. This first version uses direct IPv4 connections on a trusted network. There is no account, password, relay or public matchmaking service. Anyone who can reach the listening port can join an available place. Leave the port off the public internet.
@@ -11,7 +41,7 @@ Use the same version of the game on each computer. This first version uses direc
 3. Friends choose **Join a game**, enter that address and select **Connect**. Use the D-pad and A for the number pad. To try it on one computer, launch the game again and use `127.0.0.1` in the second window.
 4. Press **F2** or **Start** to resume or leave. The world keeps moving while the menu is open. If a connection fails, check that the same host is running, both machines can reach one another on the private network and the game is allowed through the private-network firewall.
 
-P1 wears purple, P2 jade, P3 berry and P4 blue. Coloured markers on the minimap show your companions outside. Players can pass one another in doorways. One person at a time can claim a chair or bench. You can split up between Market House and the street or explore together. The host keeps the twelve residents moving while anyone is outdoors.
+Friends keep their chosen clothes. Name tags and minimap markers identify P1 in gold, P2 in mint, P3 in berry and P4 in blue. Players can pass one another in doorways. One person at a time can claim a chair or bench. You can split up between Market House and the street or explore together. The host keeps the twelve residents moving while anyone is outdoors.
 
 The group helps Mara replace a washed-out permit. One person can start it, another can gather evidence or pay for a copy, and anyone can return to open the stall. Coin, the free-help discount and honey-roll deliveries are personal. New arrivals inherit the town's progress.
 
@@ -85,11 +115,14 @@ The two lounge chairs, both desk chairs and the blue window bench are usable. Ap
 
 The wallet starts at 5 Coin. A reading earns 1 Coin. Offer it for free and Mara will remember you when setting the price of her honey rolls. Toma can certify a copy for 2 Coin. The witness list on the board lets him file for free, even if the original was turned down. Return to Mara to open the stall across the street. Buy a roll there or from Mara and take it to Toma for 3 Coin. Only one roll can be carried at a time.
 
-This is a single-player demo. Mara and Toma have authored conversations and the other shops are exteriors. Twelve neighbours walk the town. They can step aside when you approach or overtake, or wait for you to cross. If both sides are blocked, leave them space to move again.
+In solo play, Mara and Toma have authored conversations and the other shops are exteriors. Twelve neighbours walk the town. They can step aside when you approach or overtake, or wait for you to cross. If both sides are blocked, leave them space to move again.
 
 The 2D campaign stays separate. The demo autosaves after choices and door crossings to `user://starfall_market.json` with the previous checkpoint in `.bak`. It resumes at the entrance on the last side visited. On Windows the files live under `%APPDATA%\Godot\app_userdata\Oracle Inc`. For a fresh playthrough with the previous one preserved, close the game and move both files to a separate backup folder.
 
 ## Development notes
+
+- `character_look.gd` holds the indexed catalogue, defaults, validation and local save. The orders are part of the save format and the network protocol. Append new options or migrate existing indices. `character_creator.gd` owns the draft. `character_stage.gd` renders six static portraits and a rotating model with the same `character_head.gd` and `character_outfit.gd` as gameplay. Only the visual model changes when saving.
+- Party protocol 3 validates the name and catalogue indices on entry. It sends one reliable roster, worn accessories and subsequent join or leave events. The 30 Hz movement packets carry no outfit data. Everyone needs the same build. Display names can be changed and cannot establish ownership.
 
 - `traveller.gd` sets acceleration, braking, turn rate and the player's collision radius. `TURN_LEAD_SECONDS` controls how far ahead the character looks along a turn. Seat approaches use short waypoints. Standing up checks the floor around the seat with the player's collision shape.
 - `passage.gd` handles the two door panels, blocked opening and crossing. On exit, `room.gd` sets `EXIT_YAW` once during the transition. The previous movement direction carries across until you release the stick, steer or turn the camera.
@@ -114,7 +147,25 @@ The 2D campaign stays separate. The demo autosaves after choices and door crossi
 - `traveller.gd` holds the shared player body, walking physics and seat logic. `room.gd` owns the local camera and input. `party.gd` sets up ENet, assigns party slots and separates reliable actions from 30 Hz motion frames. `party_menu.gd` owns the local menu, port and player cap.
 - `party_play.gd` runs all party bodies, the shared doorway and seat reservations on the host. Guests send direction and button presses and display interpolated poses from the host. `party_market.gd` separates the common permit from individual balances. It never writes a save.
 
-Run `node room_3d/party_check.mjs` from the project root for the multiplayer test on Windows. It uses isolated profiles and a temporary loopback port. The test launches a host and three guests, verifies seat ownership and independent shop crossings, shares the market errand, attempts a fifth connection, replaces a departing guest and checks host shutdown. The test places players near the shop furniture and market counters to isolate the interactions. The main 3D scene also accepts `-- --solo`, `-- --host` and `-- --join 127.0.0.1` after the Godot arguments.
+- `goods.gd` defines item IDs, prices and transaction limits. `market_story.gd` owns personal items and the version 2 checkpoint. `party_market.gd` keeps inventories out of shared permit progress. `forage.gd` holds placement, reach and personal gather times. `accessories.gd` attaches worn models without replacing the moving rig.
+- `bag.gd`, `bag_panel.gd`, `goods_icon.gd` and `trade_view.gd` render local menus. `party_trade.gd` keeps both parties’ offers and confirmations on the host. A trade ID and revision identify exactly which offer each person saw. The host validates distance, membership, amounts and final capacity before applying both transfers together.
+
+For the Phase 8 checks use the temporary profile block below with `bag_check.tscn` in place of `character_check.tscn`. Run the same command again in that profile with `-- --resume` to verify loading in a second process. In a separate fresh profile, use `--windowed --resolution 1280x720` instead of `--headless` and append `-- --capture` for the visual review. The four-player test also checks offer changes, stale approvals, equipment, wallet privacy and a disconnect before settlement.
+
+Run the wardrobe checks with a fresh temporary profile. For a rendered review replace `--headless` with `--windowed` and append `-- --capture`. The rendered review prints its image folder and skips the separate movement trials.
+
+```powershell
+$originalAppData = $env:APPDATA
+try {
+    $env:APPDATA = Join-Path $env:TEMP ("StarfallChecks-" + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $env:APPDATA | Out-Null
+    & "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe" --headless --path . --fixed-fps 60 --scene res://room_3d/character_check.tscn
+} finally {
+    $env:APPDATA = $originalAppData
+}
+```
+
+Run `node room_3d/party_check.mjs` from the project root for the multiplayer test on Windows. It uses isolated profiles and a temporary loopback port. The test launches a host and three guests, verifies custom looks, name tags, invalid profile rejection, seat ownership and independent shop crossings, shares the market errand, attempts a fifth connection, replaces a departing guest and checks host shutdown. The test places players near the shop furniture and market counters to isolate the interactions. The main 3D scene also accepts `-- --solo`, `-- --host` and `-- --join 127.0.0.1` after the Godot arguments.
 
 Run the checks in PowerShell from the project root. The capture commands open a real game window and save images to Godot's user data directory. The town check creates its own temporary save.
 

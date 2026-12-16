@@ -1,7 +1,9 @@
 extends RefCounted
 ## The wallet belongs to the visiting player. The permit belongs to the town.
 ## Actions are checked against the current conversation before money changes hands.
+const Goods := preload("res://room_3d/goods.gd")
 const START_COIN := 5
+const MAX_DELIVERIES := 2147483647
 const READING_FEE := 1
 const COPY_FEE := 2
 const ROLL_PRICE := 2
@@ -19,10 +21,12 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 1
+const VERSION := 2
 const SAVE := "user://starfall_market.json"
 
 var coins := START_COIN
+var bag: Dictionary = {}
+var equipped := ""
 var permit := FIRST
 var method := ""
 var gifted := false
@@ -38,6 +42,46 @@ var recovered := false
 
 func price() -> int:
 	return FRIEND_PRICE if gifted else ROLL_PRICE
+
+# The room or host checks proximity and pickup availability. The same inventory
+# rules apply in both modes, independent of the permit and Toma's delivery.
+func inventory_action(kind: String, item: String, who: String = "") -> String:
+	if not Goods.ITEMS.has(item):
+		return ""
+	var entry: Dictionary = Goods.ITEMS[item]
+	var count: int = bag.get(item,0)
+	match kind:
+		"gather":
+			if item not in Goods.GATHERABLE or count >= Goods.STACK_LIMIT:
+				return ""
+			bag[item] = count + 1
+			return "Picked up %s"%entry.name
+		"buy":
+			if who != entry.vendor or entry.buy <= 0 or coins < entry.buy or count >= Goods.STACK_LIMIT:
+				return ""
+			coins -= entry.buy
+			bag[item] = count + 1
+			return "Bought %s   ·   −%d Coin"%[entry.name,entry.buy]
+		"sell":
+			if who not in [MARA,TOMA] or Goods.available(self,item) == 0 or coins > Goods.MAX_COIN - entry.sell:
+				return ""
+			if count == 1:
+				bag.erase(item)
+			else:
+				bag[item] = count - 1
+			coins += entry.sell
+			return "Sold %s   ·   +%d Coin"%[entry.name,entry.sell]
+		"equip":
+			if not entry.wearable or count < 1 or equipped == item:
+				return ""
+			equipped = item
+			return "Wearing %s"%entry.name
+		"unequip":
+			if equipped != item:
+				return ""
+			equipped = ""
+			return "Put away %s"%entry.name
+	return ""
 
 func objective() -> String:
 	match permit:
@@ -72,7 +116,7 @@ func page(who: String) -> Dictionary:
 			match permit:
 				FIRST:
 					return _page("See that shuttered stall? It was Mum’s. The ink’s washed off my permit and the bell’s due any minute. Can you read my chances?", [
-						["charge","Read her fortune   +%d Coin"%READING_FEE],
+						["charge","Read her fortune   +%d Coin"%READING_FEE,coins <= Goods.MAX_COIN - READING_FEE],
 						["gift","Offer a free reading"]])
 				READING:
 					return _page("Two pens crossing… you reckon that means Toma can help? Look for the green coat by the fountain. He keeps a copy of everything.")
@@ -90,7 +134,8 @@ func page(who: String) -> Dictionary:
 					return _bread(welcome)
 		TOMA:
 			if carrying_roll:
-				return _page("Is that warm honey I smell? I’ve been writing since dawn. Three coins for the roll and the trip. Mind the ink!",[["deliver","Hand over the roll   +%d Coin"%LUNCH_TIP]])
+				return _page("Is that warm honey I smell? I’ve been writing since dawn. Three coins for the roll and the trip. Mind the ink!",[
+					["deliver","Hand over the roll   +%d Coin"%LUNCH_TIP,coins <= Goods.MAX_COIN - LUNCH_TIP and deliveries < MAX_DELIVERIES]])
 			match permit:
 				FIRST:
 					if met_toma:
@@ -125,7 +170,7 @@ func page(who: String) -> Dictionary:
 func _bread(line: String) -> Dictionary:
 	if carrying_roll:
 		return _page(line+" Hurry, Toma’s roll is still warm.")
-	return _page(line+" Toma pays three coins for a delivery.",[["buy","Buy a honey roll   −%d Coin"%price(),coins >= price()]])
+	return _page(line+" Toma pays three coins for a delivery.",[["buy","Buy a honey roll   −%d Coin"%price(),coins >= price() and deliveries < MAX_DELIVERIES]])
 
 func act(who: String, action: String) -> String:
 	var allowed := false
@@ -182,20 +227,24 @@ func act(who: String, action: String) -> String:
 
 func snapshot() -> Dictionary:
 	return {"version":VERSION,"coins":coins,"permit":permit,"method":method,
+		"bag":bag.duplicate(),"equipped":equipped,
 		"gifted":gifted,"found_notice":found_notice,"met_toma":met_toma,"seeking_witness":seeking_witness,
 		"delayed_once":delayed_once,"carrying_roll":carrying_roll,
 		"deliveries":deliveries,"outside":outside}
 
 func _valid(data: Dictionary) -> bool:
-	for key in snapshot():
+	var shape := snapshot()
+	for key in shape:
 		if not data.has(key):
 			return false
 		var value = data[key]
-		if snapshot()[key] is int:
-			if not (value is float or value is int) or value < 0 or value > 2147483647 or value != floor(value):
+		if shape[key] is int:
+			if not Goods.valid_count(value,MAX_DELIVERIES if key == "deliveries" else Goods.MAX_COIN):
 				return false
-		elif typeof(value) != typeof(snapshot()[key]):
+		elif typeof(value) != typeof(shape[key]):
 			return false
+	if not Goods.valid_bag(data.bag,data.equipped):
+		return false
 	if data.version != VERSION or data.permit not in [FIRST,READING,FILED,DELAYED,OPEN]:
 		return false
 	if data.permit in [FILED,OPEN]:
@@ -206,6 +255,12 @@ func _valid(data: Dictionary) -> bool:
 	elif data.method != "":
 		return false
 	return data.permit == OPEN or (not data.carrying_roll and data.deliveries == 0)
+
+func _restore_bag(data: Dictionary) -> void:
+	bag = {}
+	for item in data.bag:
+		bag[item] = int(data.bag[item])
+	equipped = data.equipped
 
 func restore(path: String) -> String:
 	if path.is_empty():
@@ -218,13 +273,22 @@ func restore(path: String) -> String:
 		if parser.parse(FileAccess.get_file_as_string(file)) != OK or not parser.data is Dictionary:
 			continue
 		var data: Dictionary = parser.data
-		if typeof(data.get("version")) == TYPE_FLOAT and data.version > VERSION:
+		if not (data.get("version") is float or data.get("version") is int):
+			continue
+		if data.version > VERSION:
 			return "Newer 3D save found. Autosave off."
+		if data.version == 1:
+			# The first format already stored the quest roll separately.
+			data.version = VERSION
+			data.bag = {}
+			data.equipped = ""
 		if not _valid(data):
 			continue
-		for key in snapshot():
-			if key != "version":
-				set(key, int(data[key]) if snapshot()[key] is int else data[key])
+		var shape := snapshot()
+		for key in shape:
+			if key not in ["version","bag","equipped"]:
+				set(key, int(data[key]) if shape[key] is int else data[key])
+		_restore_bag(data)
 		save_locked = false
 		recovered = file != path
 		return "Restored your backup" if recovered else ""

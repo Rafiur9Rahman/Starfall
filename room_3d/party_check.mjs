@@ -42,7 +42,7 @@ function launch(role, port) {
     '--headless', '--path', project, '--max-fps', String(maxFps), '--scene', scene,
     '--', role, String(port), hostProfile.replaceAll('\\', '/'),
   ], { cwd: project, windowsHide: true, env: { ...process.env, APPDATA: profile } });
-  const peer = { role, child, output: [], markers: new Set(), closed: false, canExit: ['flow','full'].includes(role) };
+  const peer = { role, child, output: [], markers: new Set(), closed: false, canExit: ['flow','invalid','full'].includes(role) };
   peers.push(peer);
   child.once('error', error => { failure ||= role + ' ' + error.message; });
   for (const input of [child.stdout, child.stderr]) {
@@ -82,6 +82,14 @@ async function start(role, port) {
   return peer;
 }
 
+async function leaveSlot(host, peer) {
+  peer.canExit = true;
+  host.markers.delete('FREE slot');
+  writeFileSync(join(hostProfile, 'drop-' + peer.role), '');
+  await waitFor(peer.role + ' to leave and host to free the slot',
+    () => peer.closed && host.markers.has('FREE slot'));
+}
+
 async function cleanup() {
   if (peers.some(peer => !peer.closed)) {
     mkdirSync(hostProfile, { recursive: true });
@@ -107,23 +115,23 @@ try {
   const flow = launch('flow', port);
   await waitFor('solo save and menu flow', () => flow.closed);
   const host = await start('host', port);
+  const invalid = launch('invalid', port);
+  await waitFor('invalid character rejection', () => invalid.closed);
   await start('guest', port);
   await start('late', port);
   const fourth = await start('fourth', port);
   const full = launch('full', port);
   await waitFor('fifth player rejection', () => full.closed);
 
-  fourth.canExit = true;
-  host.markers.delete('FREE slot');
-  writeFileSync(join(hostProfile, 'drop'), '');
-  await waitFor('fourth to leave and host to free the slot',
-    () => fourth.closed && host.markers.has('FREE slot'));
+  await leaveSlot(host, fourth);
+  const visitor = await start('visitor', port);
+  await leaveSlot(host, visitor);
   await start('rejoin', port);
 
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile, 'finish'), '');
   await waitFor('host shutdown and guest disconnects', () => peers.every(peer => peer.closed));
-  console.log('PASS four players, full town, free slot, rejoin and host shutdown');
+  console.log('PASS four saved characters, invalid/full rejected, private bags, revised trade, mid-trade disconnect, slot reuse, host shutdown');
 } catch (error) {
   console.error('FAIL ' + error.message);
   for (const peer of peers) console.error('[' + peer.role + ']\n' + peer.output.join('\n'));

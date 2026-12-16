@@ -181,3 +181,81 @@ players can recognise. Keep character appearance separate from session
 wallets. Before committing to a large expansion, try one short road
 out of town with players on both sides of the streaming boundary.
 Test on a second, lower-spec machine when one is available.
+
+## 16 December 2026 — Phase 7 · Character creation
+
+**Starting looks.** Added Wayfarer, Tidekeeper, Ember, Briar, Skylark and
+Nightfall to [Character on the main menu](../room_3d/README.md#phase-7--choose-a-character).
+Each can be saved immediately or edited. The wardrobe combines eight
+outfits including a hoodie and plate armour, eight hairstyles or hoods,
+ten hair colours, eight skin tones and ten fabric dyes. Armour is cosmetic.
+Players can name their character with a keyboard or the controller letter pad.
+
+**Models and saves.** A single rotating preview uses the gameplay rig for
+idle, walk and run. The six portraits render once when the picker opens.
+Changing a look keeps the existing body, collision capsule and seat logic.
+The first review caught a blink on each outfit change. Delayed the first
+blink so players can compare faces. Saving replaces one local profile in
+`user://starfall_character.cfg` after writing a complete temporary file.
+Cancelled drafts leave the old profile alone.
+
+**Co-op.** Protocol 2 validates names and catalogue indices on the host.
+It sends appearances on joining and provides the current roster to a late
+arrival. Clothing does not increase the size of the 30 Hz motion frames.
+Player numbers and colours distinguish friends with matching outfits.
+The same build is required on all devices. Names are display labels only.
+
+**Verification.** Used isolated profiles on Windows with Godot 4.7.2.
+
+| Check | Result |
+| --- | --- |
+| `character_check.tscn` | 62 passes, including 32 movement and seating checks across eight outfit and hairstyle pairs. Verified mouse, keyboard and simulated controller input, a direct preset save, customisation, cancellation, overwrite, invalid data and name validation. |
+| Rendered review | 42 passes including 12 screenshots. Reviewed clothing, names, the six portraits and the animated preview. A separate staged party preview showed name tags and minimap markers. |
+| `node room_3d/party_check.mjs` | Four real local ENet peers exchanged distinct looks. Rejected an invalid outfit and a fifth player. Late join, replacement in a released slot, chair ownership, door crossings, host shutdown and solo save isolation passed. |
+| Room, town, expedition, routines and scenery | 84 + 201 + 40 + 27 + 31 = 383 passes. The rendered visibility check and controller, door and market routes passed. Zoom held at 13 m. |
+| `node tools/astra/check.mjs all` | Room, town, 2.5D prototype, campaign and smoke passed. |
+
+**Next.** Try the picker on a physical controller and a second computer.
+Phase 8 covers inventory and trading. Keep any future item ownership
+separate from editable appearance data and display names.
+
+## 16 December 2026 — Phase 8 · Inventory, equipment and trading
+
+**First route.** Gather an apple just east of the shop door and sell it
+to Mara. Use Y or I to open the bag or a nearby counter. The
+[controls, locations and prices](../room_3d/README.md#phase-8--backpack-and-trading)
+include six collection points, three free goods, two shop goods and two
+wearable accessories. Toma’s honey roll has a protected delivery slot.
+All eight outfits remain free. Each player has a separate 20-second
+cooldown per gatherable type. Six small colliders stay loaded while
+basket meshes use the existing scenery stream.
+
+**Ownership.** Solo checkpoint version 2 migrates version 1 without
+changing the permit, balances, deliveries or location. Inventory and
+equipment share the wallet checkpoint so a backup restores them
+together. Character appearance stays in its own profile. Co-op keeps
+these goods and Coin in memory for the current visit only.
+
+**Trading.** Party protocol 3 adds host-checked purchases, gathering,
+sales and equipment changes. Other players receive the worn item and
+their own inventory. Trade partners see the two offers. Either person
+can offer a stack, Coin or both. Changing terms resets both approvals.
+The host checks both resulting inventories and wallets before changing
+either. Invitations expire after 30 seconds. A trade ends on separation,
+disconnect, cancellation or two idle minutes. Motion packets are unchanged.
+
+**Verification.** Ran on Windows with Godot 4.7.2 in disposable profiles.
+
+| Check | Result |
+| --- | --- |
+| Bag and restart | 165 checks and a separate new-process restore passed. Covered both counters, zero-Coin earnings, physical basket access, equipment on eight outfits, a controller exchange, limits, recovery, migration and future-save protection. |
+| Rendered review | 178 checks including 13 captures. Reviewed the six baskets, icons, shop, wearable courier bag and trade screen. Fixed a focus issue when a fresh invitation immediately followed a closed panel. |
+| Network | Four local ENet processes passed a revised apple and Coin exchange, rejected stale approval, private balances, protective checks on worn items, late joins, rejection of a fifth player and slot reuse after leaving a pending gift. |
+| Existing game | 62 character checks and 383 room, town, expedition, routine and streaming checks passed. The new harbour basket initially blocked the route to the view bench. Moved it beside the path and retested with the original collision check. |
+| Controller and regression | The controller, door and market routes held 13 m zoom. Visibility passed. The 2.5D prototype, campaign and smoke checks passed. |
+
+**Limits and next work.** Controller input was simulated. Repeat the
+test on two devices with a physical controller. Each visit still starts
+with 5 Coin, so friends could rejoin to obtain extra starting funds.
+Before carrying value into persistent worlds, tie inventory and first-time
+grants to durable identities. Phase 9 focuses on residents and friendships.

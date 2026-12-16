@@ -13,6 +13,7 @@ const TALK_WIDTH := 856
 const NOTICE_TIME := 3.4
 
 signal chosen(action: String)
+signal shop_requested
 var location := Label.new()
 var top := PanelContainer.new()
 var goal := Label.new()
@@ -31,6 +32,7 @@ var direction := 0.0
 var guiding := false
 var choices: Array[Button] = []
 var cancel := Button.new()
+var shop := Button.new()
 var coin_icon := Control.new()
 var fade := ColorRect.new()
 
@@ -94,6 +96,9 @@ func build() -> void:
 	coin_icon.custom_minimum_size = Vector2(28,28)
 	coin_icon.draw.connect(_coin)
 	_label(money,balance,20,GOLD,true)
+	var bag_hint := Label.new()
+	_label(money,bag_hint,14,MINT)
+	bag_hint.text = "   I / Y   Bag"
 	var notices := CenterContainer.new()
 	add_child(notices)
 	notices.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -174,6 +179,9 @@ func _dialogue() -> void:
 	_label(title,nameplate,26,GOLD,true)
 	_label(title,role,16,MINT)
 	role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_child(shop)
+	_button(shop,"Shop   I / Y",true)
+	shop.pressed.connect(shop_requested.emit)
 	title.add_child(cancel)
 	_button(cancel,"Leave   Esc",true)
 	cancel.pressed.connect(func(): chosen.emit(""))
@@ -189,6 +197,7 @@ func show_page(who: String, page: Dictionary) -> void:
 	minimap.hide()
 	nameplate.text = Story.NAMES[who]
 	role.text = Story.ROLES[who]
+	shop.visible = who in [Story.MARA,Story.TOMA]
 	speech.text = page.line
 	choices.clear()
 	for child in options.get_children():

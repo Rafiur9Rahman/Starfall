@@ -1,0 +1,1099 @@
+STARFALL    /    THE OTHER PARTIES
+Adventurers, dungeon finds and the money they bring home
+
+One concept notebook for Town 1 and the mine beneath Windmill Farm.
+Twelve new adults in three independent parties. All stories, schedules,
+dungeon drops and new prices are proposals. The shop prices marked
+CURRENT in 06 come from the 3D game.
+
+    You get up early to be first into the mine.
+
+    A woman on the orchard wall is wringing water out of a sock.
+    A man beside her is putting four spoons back in a leather case.
+
+    YOU      “Is the lower floor open yet?”
+    SENNA    “Yes.”
+    YOU      “Did you make it to the bottom?”
+    SENNA    “Yes.”
+    OREN     “Ask her how we got back.”
+
+    A little blue rowing boat is wedged between two apple trees.
+
+    The next afternoon you walk past a market stall. Someone is selling
+    tiny painted replicas of the boat. Your friend Sam has bought one.
+    Sam never went into the mine. Sam knows the whole story.
+
+
+    01   Who else is out there?        Three parties and twelve people
+    02   While you were elsewhere       A week of trips without the player
+    03   Can we come with you?         Meetings, choices and relationships
+    04   The orchard mine              Three routes and their encounters
+    05   What can I pick up?           Exact quantities, uses and odds
+    06   What is it worth?             Shops, orders, crafts and upgrades
+    07   Where the money goes          A party payday and a working market
+    08   Life after a clear            Long stories and future expeditions
+    09   First playable test           How to spot a lifeless or broken loop
+
+If you just want to picture one evening, read the opening, the blue
+boat scene in 03 and the four-player haul in 05.
+
+The other parties have a reason to leave, a reason to turn back and a
+place to go when they get paid. You can change their plans. They can
+also have a perfectly good Tuesday without you.
+
+
+01   WHO ELSE IS OUT THERE?
+────────────────────────────────────────────────────────────────────────
+
+A   SECOND BELL     Four experienced route finders
+    Look for a cream stripe across dark green coats and a dented brass bell.
+    Home table • The Starling, nearest the door
+    Takes jobs • Explore new floors, check routes, bring people home
+    Saving for • A public map room where a beginner can borrow a guidebook
+    Weak spot  • Senna keeps doing jobs her friends are ready to take over
+
+SENNA VALE  /  34  /  Expedition captain and trail guide
+
+    Curls cut close on one side. A sleeve covered in little cloth maps.
+    She always asks the newest person to describe the way out. Her
+    younger sister Isha leads another crew and hates being checked on.
+
+    First meeting    “Point at the stairs. Good. Now you're on my team.”
+    Give her a pocket journal and she tears out the first page. On the
+    next trip she returns it with the route home drawn from your height,
+    including the turn hidden behind Oren's enormous pack.
+    Get close and she asks you to sit in on her sister's briefing and
+    stop her interrupting. Let Isha finish and Senna writes down a route
+    she'd never considered. Back her up every time and Isha politely
+    invites you both to wait outside next time.
+
+OREN PIKE  /  41  /  Expedition porter and quartermaster
+
+    Broad shoulders. Four spoons in a fitted case. His wife Yara works
+    for Low Tide. They've been trying to have the same day off for a month.
+
+    First meeting    “You can take whatever you can carry. You can't
+                      take me to carry whatever you take.”
+    Give him an orchard apple. He cuts it four ways. Later he brings
+    five for your first joint trip because you looked disappointed.
+    He wants to teach a porter class. Help him weigh a load or volunteer
+    to be the difficult customer. Graduates start packing the heavy
+    things first. His dream is to enter a mine carrying just his lunch.
+
+PIA REED  /  26  /  Echo scout and competitive runner
+
+    Red laces, short braids, stopwatch hanging from a loop of wool.
+    Can beat anyone back to the entrance. The way down takes her forever
+    because she stops to hear what each room sounds like.
+
+    First meeting    “Give us a clap. Oh, that's a lovely ceiling.”
+    A sea shell earns a demonstration of the gallery's strangest echo.
+    Later she and Zella invite you to hear a piece for drum and tunnel.
+    A rival crew beats her time while she waits for a nervous newcomer.
+    Congratulate the winner, ask about the newcomer or suggest a relay.
+    The relay puts the two rivals on the same team, both insisting the
+    other should take the last leg.
+
+DAVIN HOLT  /  32  /  Party healer and camp steward
+
+    Round glasses, blue sash, brings a folding stool wherever he goes.
+    He used to sing professionally. He stopped after freezing during a
+    packed performance. Underground he's always humming.
+
+    First meeting    “Tired? Say yes. I've just unfolded this thing.”
+    Give him lavender and he makes little linen bags for the bunks.
+    If you were there when he sang a whole verse, ask privately whether
+    he'd sing at the late supper. Let him choose the size of the room.
+    A quiet kitchen performance becomes a regular after closing. Invite
+    a crowd without asking and he'll choose the songs from the kitchen
+    instead. A later apology can restore his confidence in your discretion.
+
+
+B   THE BRASS DUCKS     A new party trying to pay its own way
+    Look for yellow scarves and a hand-painted duck facing the wrong way.
+    Home table • The fountain steps until they can afford four chairs
+    Takes jobs • Short guild contracts, cave creatures, foraging, deliveries
+    Saving for • Their first stall, selling picnic boxes at the mine gate
+    Weak spot  • They're good at exploring and dreadful at quoting a price
+
+ISHA VALE  /  23  /  Party leader and climbing specialist
+
+    Rolled sleeves and a braid threaded with yellow cord. Senna's sister.
+    Keeps the crew's first rejection letter folded behind its new badge.
+
+    First meeting    “Have you hired us before? Excellent. Fresh start.”
+    Give her a sunflower pin. She wears it upside down until the party
+    completes a contract without a family introduction.
+    Hire the Ducks to find a lost lunch tin or share a chance meeting at
+    the gallery. Later she offers you her first printed business card.
+    If you told Senna about the job in private, Isha can still take pride
+    in the work. Don't quietly give her sister the credit.
+
+BO RILL  /  25  /  Expedition cook and mushroom gatherer
+
+    A white apron over travelling clothes. Lists everything he finds on
+    his cuff, then forgets which sleeve holds the shopping list.
+
+    First meeting    “Would you describe this as pleasantly chewy or
+                      have you been trying to swallow for some time?”
+    A honey biscuit goes into a blind tasting against his own attempt.
+    His loses. Mara gets an unexpected invitation to teach underground.
+    Bo wants his name on a menu. Help him set a price or organise a
+    tasting. If Juno changes his recipe, ask them to share the credit.
+    Later, saying “the usual” gets you the first version he made for you.
+
+REMI MOSS  /  22  /  Cave naturalist and field collector
+
+    Huge round goggles, patched knees, tiny sketches up both sleeves.
+    Their father Calder runs salvage jobs for Low Tide. Remi thinks
+    half of what he calls waste is somebody's home.
+
+    First meeting    “Sorry. Do you mind moving your left foot a bit?
+                      There's a very important beetle underneath it.”
+    Bring a naturally shed shell from the gallery. Remi marks where it
+    came from, then spots matching shells in Calder's sorting baskets.
+    Help parent and child mark a quiet patch for nesting. If you leave
+    them to it, Calder eventually paints a line himself. It's three
+    times larger than requested. Remi takes you to see it.
+
+SOL DANE  /  27  /  Front-line guardian and amateur sign painter
+
+    Tall, heavy boots, yellow scarf long enough for two. Goes first
+    through every unexplored door. Refuses to go near Otis's duck.
+
+    First meeting    “I know what our badge looks like. I've seen it.”
+    Give him a strip of blue glass. He sets it in the painted duck's eye.
+    A second piece goes into an eye on the back. “Now she can't creep up.”
+    Invite him to Willowbank. He'll sit across the river from Madam on
+    the first visit, share a bench with Otis on the next, and eventually
+    paint the ferry garden's sign. The duck on it is life-sized.
+
+
+C   LOW TIDE     A veteran crew who own the goods they bring back
+    Look for blue oilcloth coats and a long wooden box with cup handles.
+    Home table • Tide & Tea, two tables pushed end to end
+    Takes jobs • Recover abandoned fittings, move bulky finds, supply makers
+    Saving for • A workshop on Artisan Row owned equally by all four
+    Weak spot  • A very good order can make them forget who needs a rest
+
+NESSA WARD  /  39  /  Salvage captain and guild negotiator
+
+    Silver hair at the temples. Adds up a bill on her fingers under the
+    table. Knows every merchant's price and almost nobody's birthday.
+
+    First meeting    “Are we chatting, buying or selling? Tea either way.”
+    Give her Kit's sketch of her crew asleep on the return cart. It ends
+    up above the workshop desk with a title, MY BUSINESS PARTNERS.
+    When a buyer offers to take all the copper, she asks your advice.
+    Supply the big order and get a fine new bench for the workshop.
+    Keep some stock local and Nell can finish the town's new lift model.
+    Both jobs can happen eventually. The choice decides who waits.
+
+CALDER MOSS  /  48  /  Deep-floor miner and stone grader
+
+    A crooked grin and an extremely clean pair of shoes reserved for town.
+    Remi's father. Has carried their first drawing in his coat for years.
+
+    First meeting    “Go on, guess which one's worth more.” One stone
+                      is ordinary slate. The other is slate with a face.
+    Give him a rubbing of a gallery creature and he pretends to assess
+    the resale value before carefully putting it with the first drawing.
+    He quietly wants to cut his working week. Offer to introduce an
+    apprentice or help him tell Nessa. On his first free afternoon
+    he's on the orchard bench, taking a remarkably long time over a pear.
+
+YARA PIKE  /  40  /  Relic appraiser and expedition bookkeeper
+
+    Large brass spectacles. Keeps two purses, one for the company and
+    one for emergencies. The emergency is usually cake. Married to Oren.
+
+    First meeting    “May I see what you found? You can say no.”
+    Offer a copy of an old maker's mark. She recognises Nell's workshop.
+    Later she insists you join them when they find the original owner.
+    Help arrange a shared afternoon off with Oren. You can take over a
+    market collection, arrange cover with Rue or simply suggest closing.
+    After dinner she hands you an invoice for one enjoyable afternoon.
+    Total due, another one next month.
+
+FINCH DEY  /  29  /  Dungeon diver and ferry pilot
+
+    Copper curls and a coat that's permanently darker below the knees.
+    Knows where the old mine waterways emerge. Will sing about the boat
+    for a small fee. Will stop for an even smaller one.
+
+    First meeting    “Please tell me you came by the dry entrance.”
+    Bring the little wooden boat from the market. Finch writes the real
+    boat's name along its side and signs the underside, THE WITNESS.
+    Wants a passenger service between the mine and the harbour. Help
+    choose its first public stop. The orchard brings workers on board.
+    The harbour brings visitors. At eight days of friendship, Finch
+    offers to teach you the route on the first quiet run of the evening.
+
+
+THE TIES THAT MATTER WHEN YOU WALK IN
+
+    Senna and Isha     Sisters in rival parties. Each knows the other's
+                       order at Tide & Tea. Neither will order first.
+    Oren and Yara      Married, different employers, separate purses.
+                       Bring one home late and the other may still be up.
+    Remi and Calder    Family, different ideas of what the mine is for.
+    Pia and Isha       Friendly rivals on the same timed route.
+    Nessa and Bo       She spots the missing cost in his lunch prices.
+    Sol and Finch      The reason both boats and ducks are now mentioned
+                       in the guild's very short list of house rules.
+
+Use the contact days in Save Me a Seat. One day to meet, three to feel
+familiar, five and a shared experience to become friends, eight and a
+kept plan for good friends, twelve and a personal story for close friends.
+A contract can make you colleagues on day one. Personal invitations grow
+separately. Friends can help one another without buying presents.
+
+02   WHILE YOU WERE ELSEWHERE
+────────────────────────────────────────────────────────────────────────
+
+A WEEK IN WHICH YOU NEVER ENTER THE MINE
+
+Imagine you and Sam spend the week opening a café. These are the things
+you could still notice. Each day has a cause. It's a sample week, not
+a timetable that starts from the beginning every Monday.
+
+DAY 1   A wet return
+    Second Bell go down before breakfast to chart the Blue Sump. They
+    reach the old pump house. The lift's out of service on their way
+    back. Finch ferries them out along a flooded channel. The empty boat
+    gets left on the orchard cart. Aldermen would like their cart back.
+    The Ducks finish a landing trip with slate in their chest. Their
+    5 Coin cover costs and four shares exactly. Low Tide supply Nell with
+    copper from the gallery. Second Bell and Finch meet for late tea.
+    You see five pairs of socks drying on a line outside The Starling.
+
+DAY 2   Somebody saw it
+    Kit has painted the boat. Sol buys permission to turn it into a
+    souvenir. Nessa orders six for her stall. Second Bell stay in town,
+    updating maps and eating hot food. The Ducks take on a gallery job.
+    They turn back with a damaged specimen box and very little to sell.
+    At closing, Bo asks Juno if he can wash up in exchange for a meal.
+
+DAY 3   A small embarrassment
+    The Ducks earn 3 Coin packing orders. Calder spots Remi showing
+    the box problem with two bread baskets. He offers the young crew the
+    smaller box he used on his first trip. Low Tide go to the Sump.
+    Second Bell take a paying guide job. Oren and Yara miss each other
+    at the harbour by the length of time it takes to eat one hot roll.
+
+DAY 4   Two parties, one landing
+    The Ducks try the gallery again. Second Bell are timing a training
+    circuit. Isha beats Pia back because Pia stopped to walk a first-time
+    visitor home. Remi returns with the first intact shed shell. Tonight
+    there are two notices. One lists the time. One thanks an unnamed
+    runner for waiting. Low Tide take a workshop day.
+
+DAY 5   The price of a free afternoon
+    Yara and Oren put their names under the same day off. The rest of
+    Low Tide sort yesterday's stock. Three members of Second Bell run a
+    short survey while Oren is away. Isha and Bo sell picnic boxes at
+    the entrance. Sol sees no reason to mention the duck on the label.
+    The Pikes finally eat together. They order dessert twice.
+
+DAY 6   The joint job
+    Nessa needs a guide for the route Finch discovered. Senna has a map
+    nobody has tried from the other end. They each send two people. The
+    other four stay in town or take the day off. The Ducks run their own
+    landing job. At the café, Davin begins humming the tune from below.
+    If you sit nearby, you hear Pia tapping out the echo with a teaspoon.
+
+DAY 7   What the town keeps
+    The route is marked as far as the pump house. The kitchen under the
+    orchard is still yours to investigate. Remi hangs a drawing beside
+    the crew register. Nessa has sold four model boats. Two remain.
+    Isha pins up a notice for next week's open expedition. One line reads
+    “Your first trip is a good enough reason to come.”
+
+WHAT CHANGES THE NEXT TRIP?
+
+    A promise comes first. A booked guide meets their group. A promised
+    dinner has a return time. A member with a day off gets to keep it.
+
+    Next check who's free. A short trip needs two willing members, the
+    gallery three, and the Sump four including a guide. Friends from
+    another party can fill a vacancy. Anyone away with you is missing
+    from their usual crew. These are professional crew policies. Players
+    can explore every route alone.
+
+    Check the purse. A crew keeps enough for another outing. If a deep
+    trip would eat the reserve, they take a shorter job or work in town.
+    After a failed trip they fix what sent them home before retrying.
+    After two deep outings in a row they spend a day above ground.
+
+    Then choose a job. Second Bell prefer an unmapped branch. The Ducks
+    want a contract they can finish before their stall opens. Low Tide
+    check Nell's orders and what has been sitting unsold. A crew with
+    no useful work can take a day off, visit family or help another crew.
+
+When you aren't there, use the crew's own preparation to decide how far
+they get. Give each outing one visible complication from the job board.
+
+    Landing   Lunch cart jammed. Any pair can sort it out. They'll miss
+              the morning market if they stay, so a delivery crew on a
+              deadline may turn back for the express post instead.
+    Gallery   Fragile cargo. A padded box lets them take the specimen.
+              Without one, they can still sell the ordinary B materials.
+              If the box breaks before the first stop, a party hired
+              solely for that specimen heads home, as on day 2.
+    Sump      Canal exit flooded. A crew with Finch can ferry out. Others
+              can wait for the lift or return at B to keep a dinner date.
+
+Post the result once. If a player joins before the decision, let them
+offer a box, take the express post or invite Finch. If they arrive
+afterwards, give them the result and a new conversation.
+
+Let those rules leave gaps. On some mornings the mine is quiet. On
+others you're queuing behind twelve people and a pie delivery.
+
+HOW FAR HAVE THEY GOT?
+
+At the board you see names, planned stops and a rough return window.
+On the way out you might see breakfast being packed. At the mine, a
+signed register tells you which passage they took. Inside, the sound
+of spoons, stopwatch clicks or a diver singing tells you who's near.
+Once they return, their notice changes to a result and a place to meet.
+
+    SECOND BELL   •   3 travelling   •   Back by supper
+    Pia, Senna, Davin. Checking the west stairs. Oren has the day off.
+    Later entry in different handwriting
+    “Stairs fine. Do NOT let Pia name them.”  — D.
+
+While everyone is in town, follow the crew through departure, first
+stop, job result and return. No need to walk every unseen step. If a
+player enters midway, the crew is already at the right stop with the
+finds from earlier stops. Watching them leave, joining them and heading
+back early must all describe the same outing.
+
+Let the world advance while it's running. Closing today's temporary
+hosted session ends that visit. For a later persistent world, keep public
+life moving while other friends play. Pause a personal appointment for
+an absent player. I'd skip catch-up trips when the entire world is shut.
+Otherwise a weekend away could flood the shops before anyone returns.
+
+
+03   CAN WE COME WITH YOU?
+────────────────────────────────────────────────────────────────────────
+
+A   THE BOAT IN THE TREES                            Second Bell and Finch
+
+    YOU      “Fine. How did you get back?”
+    OREN     “Very quickly.”
+    FINCH    “My boat has seats for three.”
+    SENNA    “Which is why we made two trips.”
+    FINCH    “And how many journeys did the luggage make?”
+    OREN     “The luggage has asked for privacy.”
+
+Stay to help unload. Choose the first thing you lift.
+
+    A dripping bag     Davin's clean socks. Take them to Edie or give
+                       up your place by the fire. He'll bring a dry pair
+                       the next time you meet in the mine.
+    The spoons         Oren notices the serving spoon is missing. It is
+                       much too large for the fitted case. Ask Finch.
+                       The next boat has a spoon hanging up as its bell.
+    A map case         Ask before opening. Senna shows you the new exit
+                       and asks you to test it from the orchard side.
+
+Walk on and Finch and Oren unload the cart themselves. Later, buy a boat
+from Sol and ask why it comes with five socks. The story is yours either
+way. The private favour belongs to the person who stayed.
+
+
+B   WAIT, YOU KNOW MY SISTER?                             Isha and Senna
+
+You are a good friend of Isha. Sam has been running surveys with Senna.
+Neither of you knows the sisters are related. At the gallery entrance
+the two captains begin the very same sentence.
+
+    BOTH     “Stay where I can see your...”
+    ISHA     “Don't.”
+    SENNA    “I was talking to Sam.”
+    YOU      “You two know each other?”
+    SAM      “You've got the same handwriting.”
+    ISHA     “Wait. You're the Sam who finally made her take a day off?”
+
+Only use the last line if Sam did that and Senna mentioned it at home.
+Otherwise Isha asks where Sam learned to draw such tidy maps.
+
+    Suggest a relay     Each captain gets to lead one stretch. Next week
+                        they run it for newcomers. Both can ask you back.
+    Take separate jobs  Meet at the far gate. Each pair hears a different
+                        version of the first time the sisters got lost.
+    Leave them to it    They sort it out. At supper they are arguing over
+                        who gets to pay. You can ask who got lost first.
+
+If Noor knows both sisters well, they turn to Noor at the same time.
+“Tell her.” Noor can recommend a route, introduce Ash or let them argue.
+Nobody inherits Noor's friendships just by being in the same party.
+
+
+C   A FREE PLACE AT THE LIFT                                 The Ducks
+
+Isha's crew needs one more person because Sol promised to paint a sign.
+She checks with Bo and Remi before she asks you.
+
+    New face       “We're short a pair of eyes. Paid job. Interested?”
+    Familiar       “Last time you spotted the turn before I did.”
+    Friend         “Would you take Sol's place as far as the gallery?”
+    Good friend    “Come with us? Bo's packed the one you like.”
+    Close friend   “I promised I'd let somebody else lead. Fancy it?”
+
+Show the route, expected take, planned stop and the fact that you can
+leave at the lift. You keep your own finds. Nobody charges a joining fee.
+Example paid job. Deliver the shed shell to Kit for a 2 Coin fee.
+Kit keeps the shell for Remi to collect. It's one delivery and one fee
+for the named courier. A social trip has no promised extra pay.
+
+If you already have four players, travel as two parties. The Ducks can
+meet you at the next gate. A friend can join for one room without
+evicting a player. If you decline, the Ducks can recruit another free
+adventurer or take a short job. You can still see them later.
+
+
+D   TWO PEOPLE WANT THE SAME FRIEND                          Low Tide
+
+Yara's a close friend of yours from the market. Sam is her usual partner
+for underwater surveys. You promised her a meal with Oren. Sam wants to
+go straight to the Sump. She points at the reservation in her book.
+
+    YARA     “Twelve days it took us to find tonight. Ask me tomorrow.”
+    OREN     “Thirteen. You were at work the day I started counting.”
+
+Sam can book tomorrow, go with Finch alone on a player outing or join
+you for dessert if the couple invite you. If Sam goes without her, Yara
+asks what they found. If Sam waits, she brings breakfast for two.
+The player with the most days of friendship doesn't own her schedule.
+
+
+E   I THOUGHT YOU'D SOLD IT                            Remi and Calder
+
+Remi gave you a sea shell from their childhood collection. You promised
+to let Kit draw it first. Now a shop has one in the window. Calder thinks
+you sold the gift. If it's a different shell, show him the old crack in
+yours. If you broke your word, apologise and offer to buy it back.
+
+A merchant can hold this particular shell for the price they paid until
+the conversation is resolved. Kit can still draw it at the stall if you
+can't afford it. A borrowed exhibit would be a different matter. Loans
+stay out of the sale tray. This one was yours to keep.
+
+04   THE ORCHARD MINE
+────────────────────────────────────────────────────────────────────────
+
+One entrance, three destinations. Pick a job at the gate or walk in free.
+Time estimates include the return to the gate. They're targets to test.
+There is no timer on an ordinary visit.
+
+    Windmill Farm
+         |
+    Old weighing office     Crew register, free loan lamp, return baskets
+         |
+    First Landing           A • Sort the carts and meet the slatebacks
+         |
+    Echo Gallery            B • Follow the sound to the nursery
+         |        \
+         |         Old dining room • Town story and orchard shortcut
+         |
+    Blue Sump               C • Wake the Ferryman and reach the pump house
+         |
+    Canal exit              Boat back to the orchard after first clear
+
+A   FIRST LANDING   •   About 6 minutes   •   A good first solo trip
+
+A row of carts rattles whenever a round stone creature rolls underneath.
+The slatebacks are building a nest out of everyone else's belongings.
+Sort the carts by the picture on each handle. The last cart holds the
+lunch tin the Ducks were hired to find.
+
+    Alone      Stop a cart at a time and compare its label with the wall.
+    Together   One calls the labels. Others return the stray belongings.
+    On a revisit the nest contains something from a recent visitor. Sol's
+    paintbrush, a guild receipt or a very familiar spoon. A labelled item
+    goes to lost property. The material waiting beside it is yours.
+
+B   ECHO GALLERY   •   About 12 minutes   •   Teamwork and rival crews
+
+A colony of glasswing moths covers the route tiles. Match a short
+sequence on the old station bells to lure the moths towards the empty
+arches. The same pattern appears as large wing shapes on the wall.
+
+    Alone      Replay the pattern at the console. Take as long as needed.
+    Together   Friends watch separate arches or each take a bell.
+    Remi shows you a shortcut for finding the first shape. Pia knows how
+    long the echo lasts. If neither is here, the old conductor's notebook
+    gives the same clues. Completing the crossing exposes a shed shell.
+
+Follow a painted pie into the old dining room for the existing story
+about fourteen ovens. One crew might find the outer corridor first.
+They leave the kitchen question for any player who wants to follow it.
+A friend who missed the opening can investigate the recipe later.
+
+C   BLUE SUMP   •   About 18 minutes   •   A floor guardian and a way home
+
+A brass giant called the Ferryman carries a model town across a pool.
+Every time it sets the town down, a different district lights up. The
+missing district is the harbour. It sank during the last crossing.
+
+    First pass    Follow its shadow to a sunken model lighthouse.
+    Second pass   Get the model across a series of floating platforms.
+                  Set it down at a mooring to keep your progress.
+    Last pass     Put the lighthouse back in its socket and ride the
+                  model's outer rim to the pump house. The giant kneels
+                  so the shortest member can step off first.
+
+One person can move each platform from a nearby lever. Friends can
+call out the route, steer from opposite banks or carry the lighthouse.
+A missed jump returns you to the last mooring. A player who can't hear
+Finch's song can follow the painted arrows. No role or purchase is
+required. On a repeat visit the missing district can change.
+
+The first crossing earns a little brass ferry badge for your coat and
+opens the canal exit in that world. Later visitors can still do their
+own first crossing and earn a badge. The crew who got there yesterday
+can show you how ridiculous the ride home looks from the bank.
+
+
+05   WHAT CAN I PICK UP?
+────────────────────────────────────────────────────────────────────────
+
+A player can take a shorter route and leave or push deeper. Collect the
+listed finds from the scenery. Every player gets their own set. Each
+line below adds to what you've already picked up on the way.
+
+    Stop and thing to inspect              Take on this trip     Sell each
+
+    A   Ore tray beside the scales          2 iron sand             1
+        Old lunch shelf                     1 glowcap               2
+                                            Added value             4 Coin
+
+    B   Copper seams behind the tiles       2 copper ore            3
+                                            Added value             6 Coin
+
+    C   Pump house window display           1 blue glass            4
+        Spool under the ferry model         1 silk cord             2
+                                            Added value             6 Coin
+
+At each stop there is a clear prompt to take your share. If somebody
+else does the puzzle, the tray still opens for you. If you miss a pickup
+you can collect it from that stop's return basket before leaving. The
+basket shows only things you haven't already taken. The last stop never
+quietly empties your bag to make room for a prize.
+
+ONE FINISHING CHEST PER PLAYER PER OUTING
+
+Claim it when you go back through the gate, based on the deepest stop
+you completed. Opening the landing chest ends that outing. Going deeper
+gives you the deeper materials plus a single chest at the end.
+
+    Draw once     Ordinary chest contents         Quantity   Sale value
+    60%           Smooth slate                         1          1
+    30%           Copper ore                           1          3
+    10%           Honey amber                          1          5
+
+    Average chest value is 2 Coin.
+    Sixty slate, thirty copper and ten amber would sell for 200 Coin
+    across a hundred openings. A short run of bad luck is still possible.
+
+    Completed route   Material value   Total low / average / high
+    A  Landing               4                   5 /  6 /  9
+    B  Gallery              10                  11 / 12 / 15
+    C  Sump                 16                  17 / 18 / 21
+
+These totals assume every material picked up and sold at the base offer.
+They exclude orders, optional spending and keepsakes. If you leave after
+B without trying C, B counts. If you turn back partway through C, keep
+everything collected through B. The pump house finds become available
+together when the crossing is complete. Leaving before A keeps any
+secured materials but gives no chest. Put A's two pickups after the
+cart task and B's after the bells so a doorway alone never earns a haul.
+
+CLOTHES, SOUVENIRS AND THINGS WORTH KEEPING
+
+On completing a route, also get one stamp for that destination. There
+is a separate 20% chance of one keepsake from that row. Within a row,
+both designs are equally likely. No extra sale value is hidden here.
+
+    A   Dusty yellow neckerchief        Slateback plush for a shelf
+    B   Glasswing shoulder cape         Little brass station bell
+    C   Ferryman's blue raincoat        Moving model of the harbour
+
+Five stamps from one destination let you choose either item from its
+row. Spend the stamps at the guild. A duplicate random design becomes
+one extra stamp for that row. Stamps and personal keepsakes stay with
+their owner. A stamp is proof of a trip, separate from spendable Coin.
+Repeated bad luck still gets you the thing you came for.
+
+If you return from C you earn the C stamp. Visit a friend on the short
+route to work towards an A design. Keep the distinctive party uniforms
+for friendship stories so people remember who gave them the scarf.
+
+WHAT GOES WHERE
+
+    Iron sand    Nell's ink weights, small shop fittings, map presses.
+    Glowcap      Bo's picnic boxes, Juno's glowing mushroom broth.
+    Copper ore   Nell's bell orders and the town workshop.
+    Blue glass   Sol's signs, glass lamps and café windows.
+    Silk cord    Edie's travel accessories, parcel ties, display hangers.
+    Slate        Signs for market stalls and erasable lunch menus.
+    Honey amber  Jewellery, buttons and scale windows for model boats.
+
+    Optional finds with no sale price
+    One shed shell per gallery visit if you inspect the empty arch.
+    One copy of a maker's mark to show Yara, once per distinct mark.
+    One copy of the oven recipe per character. Share it with Mara.
+    A named parcel, borrowed box or someone else's journal goes back
+    to its owner. Anyone can handle the return. Only one original exists.
+
+TRADE, FULL BAGS AND A FRIEND WHO ARRIVES LATE
+
+The seven priced materials can be kept, gifted, sold or exchanged.
+Use the town's 99-per-item stack limit. At 98 copper, one more fits.
+Offer to leave the rest in your labelled return basket. Show the
+quantity before someone confirms. A held item cannot also be sold.
+Keep the basket available for the rest of that visit to town, warn
+before a fresh outing replaces it and offer a direct sale at base value.
+
+A companion never takes a player's share. A player must be there for
+the room's task to earn that stop. Carrying, observing clues, guiding
+and working the controls all count. Invite a late friend to join at
+the next stop. Earlier trays belong to the people who earned them.
+Someone who completes only C gets the C materials, C stamp and one
+chest. They can earn A and B normally on a later outing.
+
+Rejoining the same outing never awards a second tray, stamp or chest.
+A player who leaves after the bells can finish B early while their
+friends continue. A new trip starts at the weighing office with a fresh
+task. Record claimed stops per traveller if lasting worlds arrive.
+
+FOUR FRIENDS OPEN THEIR BAGS AT THE GALLERY
+
+    You    2 iron sand, 1 glowcap, 2 copper, 1 slate          11 Coin
+    Sam    2 iron sand, 1 glowcap, 3 copper                   13 Coin
+    Noor   2 iron sand, 1 glowcap, 2 copper, 1 amber          15 Coin
+    Ash    2 iron sand, 1 glowcap, 2 copper, 1 slate          11 Coin
+                                                              -------
+    Together, if all sold at base prices                       50 Coin
+
+Check the market cart. Eight sand sell for 8, four glowcaps for 8,
+nine copper for 27, two slate for 2 and one amber for 5. Total 50.
+No one receives 50 each. No one needs to divide an indivisible amber.
+
+Noor might keep the amber for Edie. You might sell Sam your two copper
+for 7 Coin because the shop asks 10 for the pair. You receive 1 more
+than a base sale. Sam saves 3. The trade creates no new Coin. Sam can
+decline, and either player changing the offer calls for fresh agreement.
+
+06   WHAT IS IT WORTH?
+────────────────────────────────────────────────────────────────────────
+
+All prices are in Coin per item. BUY is what a player pays the shop.
+SELL is what the player receives. A dash means the shop doesn't stock it.
+
+CURRENT TOWN PRICES                         BUY    SELL
+
+    Orchard apple                             —       1
+    Lavender                                 —       2
+    Sea shell                                —       2
+    Honey biscuit                            2       1
+    Pocket journal                           4       2
+    Sunflower pin                            5       3
+    Courier bag                              8       5
+
+Start with 5 Coin. A honey roll costs 2, or 1 with Mara's discount.
+Toma pays 3 on delivery. The trip leaves 1 or 2. An empty wallet still
+has the option to gather an apple, lavender or a shell to sell.
+
+PROPOSED MATERIAL COUNTER                    BUY    SELL   FIRST LOCAL BUYER
+
+    Iron sand                                2       1    Nell
+    Glowcap                                  4       2    Bo
+    Copper ore                               5       3    Nell
+    Blue glass                               7       4    Sol
+    Silk cord                                4       2    Edie
+    Smooth slate                             2       1    Kit
+    Honey amber                              9       5    Yara
+
+The guild buys at the listed base rate even if local shelves are full.
+Surplus leaves on the next freight cart. A shop can sell you only what
+it actually has. A workshop in a hurry posts a small order above base.
+That's the part I'd let change first. The novice arriving late should
+still know what the copper in their pocket is worth.
+
+A SHOPPING LIST AFTER YOUR FIRST TRIP
+
+    1 Coin   A plain hot drink or a tiny ink print for a friend.
+    2 Coin   A biscuit, a seat on Finch's return ferry or a bowl of soup.
+    4 Coin   A journal or a hand-painted model of the infamous boat.
+    6 Coin   A hot supper for two with tea. The restaurant keeps a table.
+    8 Coin   A courier bag. Already in the town catalogue.
+   12 Coin   Edie adds a coloured lining and embroidered initials to a coat.
+   18 Coin   A pair of matching travelling cloaks, chosen together.
+   24 Coin   A painted sign and hanging bracket for your own business.
+   36 Coin   A glass display cabinet for keepsakes in your home.
+   60 Coin   A set of café tables, chairs and serving dishes for friends.
+
+The ferry is a convenience. A free walking route always remains. No
+mandatory food, repairs or travel fee before a player can earn Coin.
+Let players pay for company, appearance, convenience and bigger plans.
+
+With 5 in your pocket, even the lowest full A return takes you to 10.
+Buy the 8 Coin bag and keep 2 for a snack. Two average B trips from an
+empty wallet pay for a sign. Five average B trips from empty pay for
+the furniture if you sell everything and spend nothing else. These are
+goals for a first session, subject to playtesting.
+
+CAN I MAKE A LIVING WITHOUT GOING DOWN THERE?
+
+Aim for roughly 1 Coin per active minute of ordinary paid work. Count
+time walking, finding a buyer and bringing goods home. These times are
+design estimates, not measured earnings. Sitting with friends is free.
+
+    Work, with one customer                   Target time      Net Coin
+    Sort and deliver a town postbag            6 minutes          6
+    Pick and sell six orchard apples           6 minutes          6
+    Run a supper shift at Tide & Tea          12 minutes         12
+    Complete a portrait job for Kit           18 minutes         18
+    Clear A, B or C and sell everything       6 / 12 / 18      6 / 12 / 18
+                                                               average
+
+For the paid shifts, the employer supplies the post, food or paints.
+The shift pays when the work is done. No separate sale of those supplies.
+A casual visitor can help a little without taking a full shift. A friend
+can split the same order by prior agreement, or work a separate one.
+
+Check the honey-roll route first. At a 2 Coin margin even a single
+delivery per minute doubles the target. If the short walk beats every
+other job, give Toma a satisfying lunch and let later orders come from
+different customers around town. Keep his first payment and the discount.
+Measure actual gathering speed too before setting any new job in stone.
+
+FOUR THINGS A MAKER CAN SELL
+
+Compare each order with the value of selling its ingredients separately.
+The difference pays for the work and the wait for the right customer.
+These are optional one-off orders for finished goods. Shop counters pay
+only the ordinary sale value for spare stock.
+
+    Bo's picnic box        1 glowcap + 1 apple + 1 honey biscuit
+        Ingredient sales   2 + 1 + 1 = 4
+        Named order        7     Extra over selling parts       3
+        Spare box          4     Use it to share lunch on the trail.
+
+    Kit's menu board       2 smooth slate + 1 iron sand
+        Ingredient sales   2 + 1 = 3
+        Named order        6     Extra over selling parts       3
+        Spare board        3     Write the day's special outside your shop.
+
+    Edie's travel clasp    1 blue glass + 1 silk cord + 1 copper ore
+        Ingredient sales   4 + 2 + 3 = 9
+        Named order       14     Extra over selling parts       5
+        Spare clasp        9     Wear it or give it to a friend.
+
+    Nell's table lamp      2 copper ore + 1 blue glass + 1 iron sand
+        Ingredient sales   6 + 4 + 1 = 11
+        Named order       17     Extra over selling parts       6
+        Spare lamp        11     Put it in a window. Friends can spot it.
+
+Buying every lamp ingredient from shops costs 10 + 7 + 2 = 19.
+Even a named order pays 17. A maker has a reason to deal with explorers.
+
+Example. You found the glass and sand. Sam sells you two copper for 7.
+Deliver the lamp for 17. You have 10 more Coin in your purse. You also
+used up materials you could have sold for 5. Your gain over that option
+is 5. Sam gets 1 above the ordinary copper offer. Both did better.
+
+A FRIEND'S SHOP
+
+Let a player place a specific order with Coin set aside in advance.
+“Sam wants 2 copper. 7 Coin for the pair.” Show who wants it and when
+they need it. Once filled, move the two copper and the seven Coin once.
+Return unused money when a listing expires. Keep private gifts separate.
+
+For the first version, face-to-face offers already fit the town's trade
+rules. Start there before adding unattended shop orders. Pay for one
+kind of item at a time. Both sides see the final quantities and agree.
+A shop window can advertise a price without automatically taking goods.
+
+
+07   WHERE THE MONEY GOES
+────────────────────────────────────────────────────────────────────────
+
+NPC PARTIES HAVE BILLS TOO
+
+An independent crew brings back one commercial load per outing. Give it
+the same quantities as one complete player haul for that destination.
+This limits the goods entering a small town while keeping the party's
+work visible. A player walking with them earns a separate personal haul.
+An NPC visiting your party without a crew earns no extra commercial load.
+A joint job with four NPCs from two crews has one load split by agreement.
+
+The party puts a day's expenses aside first, then pays each traveller.
+Anything left stays in their common purse for projects or a bad day.
+For the sample week start Second Bell with 16, the Ducks with 6 and
+Low Tide with 12. These opening funds belong to each crew as a whole.
+
+    Trip       Expenses for crew     Target pay each     Minimum purse
+    A                1                       1                  2
+    B                3                       1                  6
+    C                4                       2                  8
+
+The minimum purse covers this trip and reserves another trip's expenses.
+A small crew shares food. These wholesale costs are per crew, separate
+from what a visitor pays in a café. Crews use their own prices and buy
+in bulk. They don't use a party account to sell you discounted supplies.
+
+    A GOOD DAY FOR LOW TIDE
+    Begin with 12. Spend 4 on breakfast and freight. Purse now 8.
+    A C trip with copper in its chest brings back the following.
+
+        2 iron sand       2        1 glowcap       2
+        3 copper ore      9        1 blue glass    4
+        1 silk cord       2        Total          19
+
+    Sell the load at base. Purse now 27. Pay Nessa, Calder, Yara and
+    Finch 2 each. Purse closes at 19. The workshop fund grew by 7.
+    Yara can spend her 2 on soup. Finch saves his towards a model boat.
+
+    A BAD DAY FOR THE DUCKS
+    Begin with 6. Spend 3 on a gallery job. The specimen box breaks
+    before they clear the landing. They return with no goods. Purse 3.
+    The remaining money stays with the crew. Nobody goes into debt.
+    Tomorrow a short A trip is possible. Another B trip needs 6.
+    A paid packing shift worth 3 to the crew gets them back to 6.
+    If stuck at zero, that shift is always available and takes a morning.
+
+    WHEN SOMEONE KEEPS A FIND
+    Yara wants the glass for a present. She puts 4 from her personal
+    savings into the company purse instead. No glass reaches the shop.
+    The accounts balance, and her husband might be wearing it next week.
+
+If proceeds fall short of the pay target, protect the next short trip's
+1 Coin expense, then pay equal whole amounts from what remains. Keep
+the odd Coin in the purse. Tell the crew what they earned. Repeated
+short pay leads to a different contract, a town shift or a rest day.
+Never use a player's wallet to cover an adventurer's losses.
+
+A MARKET DAY YOU CAN FOLLOW BY HAND
+
+Nell pays 3 for copper. Her counter sells it for 5. Each morning she
+checks how much she has before posting a small extra order. She wants
+4 for workshop jobs per day. She has shelf space for 8. Starting below
+4, she offers 4 Coin apiece for just enough to reach 4. No bonus above
+that. A player can see the quantity left before agreeing.
+
+    Morning    Shelf  1    Extra order for 3 at 4 each.
+    Breakfast  Shelf  3    Sam sells 2 to the order and receives 8.
+    Noon       Shelf  4    The Ducks sell the last bonus unit for 4.
+    Afternoon  Shelf  7    Low Tide sell 3 at the base rate, receiving 9.
+    Dusk       Shelf  5    A player buys 2 from Nell for 10.
+    Closing    Shelf  1    Nell uses 4 to make fittings for town jobs.
+
+    Check      Started at 1. Six arrived. Two sold. Four used. One left.
+               Suppliers received 21 Coin. The shopper paid 10.
+               The remaining 11 came from Nell's workshop budget.
+
+For this test give Nell a 24 Coin purchasing envelope each morning
+funded by town orders. She spent 21 of it. Her till also took 10.
+Before a fresh budget she can still buy one more unit for 3 if it fits.
+The guild takes anything else for export at 3 per unit.
+A merchant who has run out of money should say so before taking anything.
+
+If the Ducks never show up, Low Tide get the final bonus on their first
+unit. If nobody visits, Nell uses the one she has and postpones the other
+three fittings. Her next order grows. If you arrive after both crews,
+the base offer is still there. The shelf doesn't have to be empty for
+the work of other parties to matter.
+
+Where fresh money enters    Guild exports, town wages and funded orders.
+Where money leaves          Meals, travel, tailoring, shop fittings and
+                            imports paid for outside the town.
+Where it just moves         Gifts of Coin and player trades.
+Where goods leave           Recipes, town orders, exports and donations.
+
+This is a small market with outside buyers. The guild's base offer can
+create a lot of money over time. I'd keep it dependable for a short
+session. In a lasting world, compare Coin earned with Coin actually spent
+over several weeks. If wallets grow without decisions, add attractive
+long-term projects and paid services before reducing everyone's wages.
+
+BUSY WORLDS
+
+A shared bonus can sell out. A personal quest, dinner with a friend or
+ordinary sale shouldn't disappear because somebody else plays all day.
+Keep everyday jobs available. At higher populations, try more independent
+buyers across districts before raising prices. A member of one party
+shouldn't be able to reserve every public contract and then log out.
+
+08   LIFE AFTER A CLEAR
+────────────────────────────────────────────────────────────────────────
+
+THREE STORIES THAT CAN FINISH WITHOUT YOU
+
+SECOND BELL   /   The map with no names
+
+    First sign    The crew's public maps all say S. VALE. Pia quietly
+                  draws a tiny pair of red shoes on the corner of hers.
+    Next trip     The same wrong turn shows up on two different maps.
+                  Senna gets the complaint. Davin knows who drew it.
+    Your choice   Suggest everyone sign their own section, ask Senna to
+                  let a newcomer test the route or leave them to talk.
+    With you      Run a map backwards with a first-timer. You catch the
+                  misleading turn because they ask which side is “left”.
+                  A drawing of Oren's spoons marks the correct turn.
+    Without you   They borrow a new runner from the Ducks. The corrected
+                  map gets a tiny yellow duck and Pia's red shoes.
+    Lasting mark  For 30 Coin, the party can pay Kit to fit out the
+                  public map corner. The first map is covered in names.
+                  Ask Senna whose it is. For once she says “Ours.”
+
+THE BRASS DUCKS   /   Four chairs
+
+    First sign    Bo's been drawing a restaurant on the inside of their
+                  lunch box. Four chairs. No till and no door.
+    Next trip     A big order lands on a day Isha's promised the crew off.
+                  Nessa spots that the quoted price leaves nothing for Bo.
+    Your choice   Bring a smaller order at a fair price, help them lay
+                  out a stall, or offer your own café for an evening.
+    With you      You get to name the first picnic box. If several friends
+                  helped, Bo asks for a name and a description from
+                  different people. Sol draws exactly what they said.
+    Without you   They refuse the big order. Bo starts selling lunches
+                  from a basket. Their first regular is Senna. Isha knows
+                  everything about the suspiciously large tips.
+    Lasting mark  For 18 Coin the Ducks buy a folding stall and four
+                  unmatched chairs. They keep one empty whenever they're
+                  expecting someone. Ask who. Sometimes it's you.
+
+LOW TIDE   /   An equal share
+
+    First sign    Everyone wants a workshop. Only three names appear on
+                  the draft lease. Calder plans to cut his hours and
+                  assumes he's lost his place in the business.
+    Next trip     Remi asks you whether a person can retire from lifting
+                  boxes and still be the best stone grader in the capital.
+    Your choice   Bring an example of his work, help arrange an apprentice
+                  trial or ask Yara to show Calder the other page.
+    With you      You discover Nessa has been saving the front counter
+                  for him. Ask what he'd actually like. He chooses a
+                  workbench by the window and mornings only.
+    Without you   Remi brings him to the viewing. He measures the window
+                  himself and writes his own hours into the lease.
+    Lasting mark  For 42 Coin they open a shared workshop. Three
+                  names on the outside wall. Calder's is on the glass,
+                  so he can turn it round when he's gone fishing.
+
+Project prices are one-off group expenses. Keep the next planned trip's
+minimum purse after paying. For example, Low Tide need 50 in hand to pay
+42 and still afford their 8 Coin Sump reserve. If nobody has the money
+yet, the story can resolve and the shop can open later. A half-finished
+sign or a chair on layaway tells you what they're working towards.
+
+A RETURN VISIT MUCH LATER
+
+You and Sam are back after several trips. Sol is wearing a grown-up
+blue coat. There's a yellow scarf sticking out of one pocket. He took
+a job showing Low Tide's new recruits round the mine twice a week.
+On those days the Ducks have a vacancy. Ask Isha if she minds.
+
+    ISHA    “I'm furious. They pay him on time, they've got a roof,
+             and yesterday he came back with dental.”
+    SOL     “A dentist bought a box of slate.”
+    ISHA    “Let me have this.”
+
+A member taking another job opens a real spot. They keep their friends,
+their old badge and their stories. Nobody has to start again at “Hello”.
+
+TWO LATER DUNGEONS TO GROW INTO
+
+    The Root Library   •   Whispering Woods
+    The Ducks hear that a record of the old roads was woven into bark.
+    Remi wants to study the little orchard moths nesting in its shelves.
+    A group can trace the road, return lost plant labels and open a
+    nursery in town. A solo traveller can use pressed leaves as markers.
+    First thing you notice at home, Pella sells plants labelled with
+    the routes people took to find them.
+
+    The Rain Theatre   •   Azure Coast
+    Ruined terraces fill and empty with the tide. Second Bell want the
+    upper map. Finch wants the old passenger route. Zella wants to hear
+    what the stage sounds like in the rain. A group can split between
+    the balcony and stalls. A solo visitor can set the scenery in place
+    before taking the stairs. The first clear brings a travelling show
+    to Festival Green. The final bow is a joint job for all three crews.
+
+I'd price those places after seeing how long the mine actually takes.
+Their first rewards should change what you can do back home. A larger
+pile of copper alone won't give you much reason to remember the coast.
+
+
+09   FIRST PLAYABLE TEST
+────────────────────────────────────────────────────────────────────────
+
+Start with the Ducks, their four names on the register, the landing,
+one café table and a buyer. A single trip can answer most of the hard
+questions. These are suggested trials for later development.
+
+    STAY HOME    Spend the trip cooking. Who went down? Who came back?
+                 Could you tell what happened without opening a menu?
+                 A sold lunch, a changed notice and a muddy customer
+                 should answer those questions.
+
+    FOLLOW THEM  Leave after the crew. Meet them at the cart. Go ahead
+                 and turn back. Do you meet the same people carrying
+                 the same box? Does one load reach the market exactly once?
+
+    BORROW SOL   Invite him painting before departure. The Ducks can run
+                 the gallery as three. They can't claim a four-person
+                 Sump clear while he's on the Green.
+
+    SAY NO       Decline a trip with Isha. Look for her at supper.
+                 Does she have a story from the day you spent apart?
+
+    COME BROKE   Start with 0 Coin. Gather something, take a free outing
+                 or work a shift. Come home able to buy a hot meal.
+
+    BRING FOUR   Let one player turn back at A, another at B and two
+                 reach C. With all finds, their combined base sale should
+                 land between 50 and 66 Coin, averaging 54. A player who
+                 returns to the party can't claim the same chest twice.
+
+    FLOOD TOWN   Bring 20 copper to a shelf with space for 2. If there
+                 is no premium and the buyer can afford both, two stay
+                 in town and eighteen go to export. Total 60 Coin.
+                 Show whose order was filled and where the rest went.
+
+    COMPARE JOBS Time a complete round trip, including sales. If the best
+                 repeatable job earns more than twice the ordinary rate,
+                 find out why. Check quick deliveries, free gathering
+                 and repeat chest claims before raising every price.
+
+If nobody remembers the crew, give them a more visible departure and a
+better return conversation before adding more floors.
+
+DESIGN REFERENCES IN THIS PROJECT
+
+    docs/STARFALL_ROADMAP.md
+        Shared town, independent skills, abandoned mine and solo options.
+    docs/STARFALL_NPC_LIVES_AND_FRIENDSHIPS.txt
+        Contact days, separate friendships, the gallery and old kitchen.
+    docs/STARFALL_EVERYDAY_TOWN_STORIES.txt
+        Late supper, picnic jobs and the town's habit of sharing tables.
+    room_3d/goods.gd and room_3d/market_story.gd
+        Existing seven goods, stack size, wallet, roll price and delivery.
+    room_3d/party_trade.gd and room_3d/README.md
+        Confirmed trades and the limits of the temporary group.
+
+Treat the new prices, times, chances and party budgets as first guesses.
+The examples are worked out on paper. Trip times and earnings still
+need a playtest.
+
+    A few weeks later, a new player points at the boat in the orchard.
+
+    NEW PLAYER   “How did that get up there?”
+    YOU          “We've got time. Do you want the captain's version,
+                  the diver's version, or shall we go and ask the cook?”

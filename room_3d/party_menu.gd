@@ -7,7 +7,9 @@ signal leave_requested
 signal resume_requested
 signal cancel_requested
 signal distance_selected(index: int)
+signal character_saved(look: Dictionary)
 
+const Creator := preload("res://room_3d/character_creator.gd")
 const PORT := 24736
 const CAPACITY := 4
 const COLOURS := [Color("ffcf78"),Color("78f0d6"),Color("ff9aab"),Color("a4caff")]
@@ -29,8 +31,10 @@ const PAD_KEYS := ["1","2","3","4","5","6","7","8","9",".","0","Del"]
 const DISTANCES := ["Low","Medium","High"]
 const DISTANCE_DETAILS := ["64 m   ·   Keep nearby scenery","104 m   ·   Balance detail and performance","220 m   ·   See farther across town"]
 const DEFAULT_DISTANCE := 1
-enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS }
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER }
 
+var character: Dictionary
+var creator: Creator
 var _page := Page.HOME
 var _veil := MarginContainer.new()
 var _chip := Label.new()
@@ -190,6 +194,9 @@ func show_home(message: String = "") -> void:
 	_screen(Page.HOME,"L A N T E R N   M A R K E T","Starfall")
 	if not message.is_empty():
 		_label(message,16,COLOURS[2])
+	var edit := _button(_column,"Character   ·   "+character.name,_open_character)
+	edit.add_theme_color_override("font_color",MINT)
+	edit.clip_text = true
 	var solo := _button(_column,"Play solo",solo_requested.emit,"Continue your own save")
 	_button(_column,"Host a game",host_requested.emit,"Up to %d players on a trusted network"%CAPACITY)
 	_button(_column,"Join a game",_join_screen,"Connect with the host’s IP address")
@@ -197,6 +204,26 @@ func show_home(message: String = "") -> void:
 	_label("Co-op progress lasts for this visit only.",15,MUTED)
 	_label("F2  /  Start    ·    Game menu",15,MUTED)
 	solo.grab_focus()
+
+func _open_character() -> void:
+	_page = Page.CHARACTER
+	_veil.hide()
+	creator = Creator.new()
+	add_child(creator)
+	creator.saved.connect(_save_character)
+	creator.cancelled.connect(_finish_character)
+	creator.build(character)
+
+func _save_character(look: Dictionary) -> void:
+	character = look.duplicate()
+	character_saved.emit(character)
+	_finish_character()
+
+func _finish_character() -> void:
+	creator.hide()
+	creator.queue_free()
+	creator = null
+	show_home()
 
 func _join_screen() -> void:
 	_screen(Page.JOIN,"S T A R F A L L","Join a game")
@@ -321,7 +348,7 @@ func close_menu() -> void:
 	_chip.visible = not _chip.text.is_empty()
 
 func is_open() -> bool:
-	return _veil.visible
+	return _veil.visible or creator != null
 
 func back() -> void:
 	match _page:
@@ -329,3 +356,4 @@ func back() -> void:
 		Page.CONNECTING: cancel_requested.emit()
 		Page.PAUSE: resume_requested.emit()
 		Page.SETTINGS: _settings_return.call()
+		Page.CHARACTER: creator.back()

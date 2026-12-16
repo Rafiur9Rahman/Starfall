@@ -3,6 +3,7 @@ extends Node
 ## Test fixtures move players beside interaction points on the host. All
 ## actions and both guest door crossings use the actual game input path.
 const Scene := preload("res://room_3d/room.tscn")
+const Looks := preload("res://room_3d/character_look.gd")
 const HOST := "127.0.0.1"
 const WAIT := 12.0
 const GROUP_WAIT := 85.0
@@ -13,8 +14,19 @@ const BY_MILL := Vector3(-114,0,-30)
 const MILL_SIGNAL_STEP := .35
 const BY_DOOR := Vector3(0,0,-4.55)
 const BY_CHAIR := Vector3(1.26,0,.10)
+const TRADE_OFFSET := Vector3(1.25,0,0)
+const APPLE := {"item":"apple","qty":1,"coins":0}
+const APPLE_PLUS_COIN := {"item":"apple","qty":1,"coins":1}
+const ONE_COIN := {"item":"","qty":0,"coins":1}
+const TWO_COIN := {"item":"","qty":0,"coins":2}
 const NEAR := .08
 const SAVE := "user://starfall_market.json"
+const FIRST_PARTY := ["host","guest","late","fourth"]
+const PROFILES := {
+	"host":[0,"Arden"], "guest":[1,"Kai"], "late":[2,"Nia"], "fourth":[3,"Rue"],
+	"visitor":[5,"Nova"],
+	"rejoin":[4,"Sol"], "flow":[5,"Iris"], "full":[0,"Finn"], "invalid":[1,"Lark"],
+}
 
 var room = Scene.instantiate()
 var party
@@ -34,6 +46,14 @@ func _ready() -> void:
 		return
 	role = args[0]
 	signals_dir = args[2]
+	# Write fixtures only inside the runner's fresh, per-process profile.
+	var profile := signals_dir.get_base_dir().path_join(role)
+	if not PROFILES.has(role) or not ProjectSettings.globalize_path(SAVE).begins_with(profile+"/") or (
+			FileAccess.file_exists(SAVE) or FileAccess.file_exists(Looks.FILE)):
+		verify(false,"missing clean test profile")
+		return
+	var local := character(role)
+	verify(Looks.save(local) == OK,"saved test character")
 	if role == "flow":
 		await menu_flow(args[1].to_int())
 		return
@@ -44,32 +64,72 @@ func _ready() -> void:
 	members = party.play.members
 	await get_tree().process_frame
 	verify(party.menu.is_open(),"menu at launch")
+	verify(room.look == local,"loaded saved character at launch")
 	if role == "host":
 		await serve()
 	else:
+		if role == "invalid":
+			# Simulate a mismatched catalogue on the wire, leaving disk valid.
+			room.look.outfit = Looks.OUTFITS.size()
 		party.join(HOST)
-		if role == "full":
-			await until(func(): return party.failure == party.FULL and party._peer == null,"full game message")
-			verify(not party.active and members.is_empty(),"no fifth player")
+		if role in ["full","invalid"]:
+			var rejection: String = party.FULL if role == "full" else party.INVALID_LOOK
+			await until(func(): return party.failure == rejection and party._peer == null,"rejection message")
+			verify(not party.active and members.is_empty(),"rejected before admission")
 		else:
 			await until(func(): return party.active and members.has(0) and members[0].received,"join and receive frame")
+			verify_roster(role if role in ["visitor","rejoin"] else "fourth")
 			match role:
 				"guest": await explore()
 				"late": await late_join()
+				"visitor": await leave_mid_trade()
 				"fourth", "rejoin": await claim_chair()
 			if role != "guest":
 				print("READY ",role)
-			if role == "fourth":
-				await until(func(): return marker("drop"),"leave signal",GROUP_WAIT)
+			if role == "late":
+				await until(func(): return members.has(3),"fourth player arrived",GROUP_WAIT)
+				verify_roster()
+				await verify_public_wear()
+			if role in ["guest","late"]:
+				await until(func(): return members.has(3) and members[3].body.look.name == PROFILES.rejoin[1],
+						"replacement player arrived",GROUP_WAIT)
+				verify_roster("rejoin")
+			if role in ["fourth","visitor"]:
+				await until(func(): return marker("drop-"+role),"leave signal",GROUP_WAIT)
 				party.leave()
 				await until(func(): return not party.active,"leave game")
 			else:
 				await until(func(): return not party.active,"host disconnect",GROUP_WAIT)
 				verify(get_tree().get_meta(party.RETURN_MESSAGE,"") == party.ENDED,"reason for disconnect")
 	verify(not FileAccess.file_exists(SAVE) and room.save_path.is_empty(),"solo save untouched")
+	verify(Looks.load_player() == local,"other characters never overwrite my profile")
 	if not failed:
 		print("PASS ",role)
 	get_tree().quit(int(failed))
+
+func character(peer: String) -> Dictionary:
+	var look := Looks.preset(PROFILES[peer][0])
+	look.name = PROFILES[peer][1]
+	if peer == "guest":
+		look.outfit = Looks.OUTFITS.find("Hoodie")
+		look.hair = Looks.HAIR.find("Bob")
+		look.hair_colour = Looks.HAIR_NAMES.find("Ocean")
+	elif peer == "late":
+		look.outfit = Looks.OUTFITS.find("Plate armour")
+		look.skin = Looks.SKIN_NAMES.find("Ebony")
+		look.dye = Looks.DYE_NAMES.find("Steel")
+	return look
+
+func verify_roster(fourth := "fourth") -> void:
+	for number in members:
+		var expected := character(fourth if number == 3 else FIRST_PARTY[number])
+		var body = members[number].body
+		verify(body.look == expected,"appearance for P%d"%(number+1))
+		if number == party.slot:
+			continue
+		var tag: Label3D = body.actor.get_node_or_null("PlayerTag")
+		verify(tag != null and tag.text == "P%d · %s"%[number+1,expected.name] and (
+				tag.modulate == party.Menu.COLOURS[number]),"player name and colour for P%d"%(number+1))
 
 func verify(ok: bool, label: String) -> void:
 	if not ok:
@@ -113,11 +173,6 @@ func pad(button: JoyButton) -> void:
 
 func menu_flow(port: int) -> void:
 	# Run beside the current scene to survive its real leave / reload cycle.
-	# Never create a fixture unless this is the harness's private profile.
-	var profile := signals_dir.get_base_dir().path_join("flow")
-	if not ProjectSettings.globalize_path(SAVE).begins_with(profile+"/") or FileAccess.file_exists(SAVE):
-		verify(false,"missing clean test profile")
-		return
 	var fixture = room.Story.new()
 	fixture.act("mara","charge")
 	fixture.outside = true
@@ -143,6 +198,7 @@ func menu_flow(port: int) -> void:
 	await pad(JOY_BUTTON_DPAD_DOWN)
 	await pad(JOY_BUTTON_A)
 	verify(party.hosting and room.story.coins == 5 and not room.outside,"controller hosted a fresh town")
+	verify(room.look == character(role),"host kept saved character")
 	party.play._change_zone(room,true)
 	await pad(JOY_BUTTON_START)
 	verify(party.menu.is_open(),"controller opened session menu")
@@ -154,6 +210,7 @@ func menu_flow(port: int) -> void:
 	verify(room.town.stream.distance == 0 and room.party.menu._distance == 0,"saved device view distance")
 	await pad(JOY_BUTTON_A)
 	verify(not room.party.menu.is_open() and room.story.snapshot() == fixture.snapshot(),"restored previous solo progress")
+	verify(room.look == character(role) and Looks.load_player() == room.look,"same character back in solo")
 	verify(FileAccess.get_file_as_bytes(SAVE) == original and not FileAccess.file_exists(SAVE+".bak"),"solo save byte-for-byte unchanged")
 	if not failed:
 		print("PASS flow")
@@ -188,6 +245,7 @@ func serve() -> void:
 	await until(func(): return members.has(2),"late arrival",GROUP_WAIT)
 	place(2,BY_BENCH)
 	await until(func(): return members.has(3),"fourth arrival",GROUP_WAIT)
+	verify_roster()
 	place(3,BY_CHAIR)
 	await until(func(): return members[3].body.sit_amount == 1.0,"fourth seated")
 	await press()
@@ -208,12 +266,23 @@ func serve() -> void:
 	verify(room.town.stream.distance == room.town.stream.DEFAULT and room.town.stream.loaded_details > 0,
 			"guest view settings and travel leave host scenery independent")
 	await until(func(): return members[1].direction.is_zero_approx(),"guest stopped")
+	await host_trade()
 	place(1,BY_DOOR)
 	await until(func(): return not members[1].body.outside,"guest returned home")
 	await until(func(): return not members.has(3),"fourth left",GROUP_WAIT)
 	verify(members.size() == 3,"freed exactly one slot")
 	print("FREE slot")
+	# Keep the original seated disconnection test. A second visitor to P4
+	# quits after confirming a gift that the guest has not yet confirmed.
+	await until(func(): return members.has(3),"trading visitor",GROUP_WAIT)
+	verify_roster("visitor")
+	place(3,members[1].body.actor.position+TRADE_OFFSET)
+	await until(func(): return not members.has(3),"trading visitor left",GROUP_WAIT)
+	verify(not party.trades.busy(1) and not party.trades.busy(3) and members[1].story.coins == 3,
+			"disconnect discards unconfirmed gift and releases both players")
+	print("FREE slot")
 	await until(func(): return members.has(3),"slot reused",GROUP_WAIT)
+	verify_roster("rejoin")
 	place(3,BY_CHAIR)
 	await until(func(): return marker("finish"),"finished",GROUP_WAIT)
 	verify(members.size() == 4 and members[3].body.sitting,"new player took vacated chair")
@@ -248,10 +317,17 @@ func explore() -> void:
 	var start: Vector3 = room.town.walkers[0].npc.position
 	await until(func(): return room.town.walkers[0].npc.position.distance_to(start)>.1,"replicated walkers")
 	await until(func(): return room.actor.position.distance_to(BY_MARA)<NEAR,"Mara fixture")
+	# Bypass the menu filters. These reliable requests reach the host before
+	# the following conversation and must both fail despite enough money.
+	party.inventory_action("buy","journal","toma")
+	party.inventory_action("gather","apple")
 	await choose("mara","charge")
 	await until(func(): return room.story.coins == 6 and room.story.permit == room.story.READING,"accepted tip")
+	verify(room.story.bag.is_empty() and room.gather_until_ms.is_empty(),"wrong vendor and distant pickup denied")
 	print("READY guest")
 	await until(func(): return room.story.permit == room.story.FILED and members[0].body.visible,"host files permit",GROUP_WAIT)
+	verify(members.size() == FIRST_PARTY.size(),"guest saw both later arrivals")
+	verify_roster()
 	verify(room.town.stream.distance == 0 and room.town.stream.loaded_count > 0,"individual guest streaming")
 	verify(room.hud.minimap._party.has(0) and room.story.coins == 6,"host on map with separate wallet")
 	await choose("mara","open")
@@ -271,9 +347,91 @@ func explore() -> void:
 	Input.action_press(&"move_right")
 	await until(func(): return room.actor.position.distance_to(BY_MILL)>MILL_SIGNAL_STEP,"step at farm")
 	Input.action_release(&"move_right")
+	await guest_trade()
 	await until(func(): return room.actor.position.distance_to(BY_DOOR)<NEAR,"return fixture",GROUP_WAIT)
 	await cross(false)
 	verify(members[2].body.visible and room.orbit.desired_distance == 16.0,"reunited with zoom intact")
+	await until(func(): return room.bag.trade.get("stage") == "incoming","visitor invitation",GROUP_WAIT)
+	verify(room.bag.trade.other == 3,"invitation came from replacement visitor")
+	room.bag.send("accept")
+	await until(func(): return room.bag.trade.is_empty(),"unconfirmed trade closed on disconnect",GROUP_WAIT)
+	verify(room.story.coins == 3 and room.story.bag == {"pin":1} and not room.bag.is_open(),
+			"disconnect before both confirm changes nothing")
+
+func host_trade() -> void:
+	var stand: Vector3 = room.forage.spots[0].stand
+	place(0,stand+TRADE_OFFSET)
+	place(1,stand)
+	await until(func(): return room.bag.trade.get("stage") == "incoming","apple trade invitation")
+	verify(members.size() == 4 and room.bag.trade.other == 1 and members[1].story.bag == {"apple":1},
+			"four players present and duplicate pickup denied")
+	room.bag.send("accept")
+	await until(func(): return room.bag.trade.get("theirs") == APPLE,"guest offered apple")
+	room.bag.send("offer",ONE_COIN)
+	await until(func(): return room.bag.trade.get("other_ready",false),"guest confirmed first price")
+	var previous: int = room.bag.trade.revision
+	room.bag.send("offer",TWO_COIN)
+	verify(room.bag.trade.revision > previous and not room.bag.trade.other_ready and not room.bag.trade.ready,
+			"editing the price clears the guest confirmation")
+	room.bag.send("confirm")
+	await until(func(): return room.bag.trade.get("theirs") == APPLE_PLUS_COIN,"guest revised offer")
+	verify(not room.bag.trade.ready and not room.bag.trade.other_ready and room.story.coins == 3 and
+			room.story.bag.is_empty(),"guest edit clears host confirmation and stale click did not settle")
+	room.bag.send("confirm")
+	await until(func(): return room.bag.trade.is_empty(),"matched final confirmations")
+	verify(room.story.bag == {"apple":1} and room.story.coins == 2 and
+			members[1].story.bag.is_empty() and members[1].story.coins == 8,"one atomic exchange")
+	place(1,BY_MARA)
+	await until(func(): return members[1].body.worn == "pin","guest wears purchase")
+	verify(members[1].story.coins == 3 and members[1].story.equipped == "pin","host charged the listed price")
+
+func guest_trade() -> void:
+	await until(func(): return room.actor.position.distance_to(room.forage.spots[0].stand)<NEAR,"apple fixture")
+	await press()
+	await until(func(): return room.story.bag == {"apple":1} and room.gather_until_ms.has("apple"),"pickup and local cooldown")
+	party.inventory_action("gather","apple")
+	room.bag._invite(0)
+	await until(func(): return room.bag.trade.get("stage") == "open","host accepted")
+	room.bag.send("offer",APPLE)
+	await until(func(): return room.bag.trade.get("theirs") == ONE_COIN,"first price")
+	var stale := {"id":room.bag.trade.id,"revision":room.bag.trade.revision}
+	room.bag.send("confirm")
+	await until(func(): return room.bag.trade.get("theirs") == TWO_COIN and room.bag.trade.other_ready,"new price")
+	verify(not room.bag.trade.ready and room.story.coins == 7 and room.story.bag == {"apple":1},
+			"first confirmation cannot approve the edited price")
+	# The old click would complete the trade prematurely if it were accepted.
+	# This edit travels behind it on the same reliable channel.
+	party.trade_action("confirm",stale)
+	room.bag.send("offer",APPLE_PLUS_COIN)
+	await until(func(): return room.bag.trade.get("mine") == APPLE_PLUS_COIN and room.bag.trade.other_ready,
+			"host confirmed revised item and Coin")
+	verify(room.bag.trade.theirs == TWO_COIN and not room.bag.trade.ready,"both sides show final terms")
+	room.bag.send("confirm")
+	await until(func(): return room.bag.trade.is_empty(),"guest received receipt")
+	verify(room.story.coins == 8 and room.story.bag.is_empty(),"guest balance and bag after exchange")
+	await until(func(): return room.actor.position.distance_to(BY_MARA)<NEAR,"Mara counter")
+	room.inventory_action("buy","pin","mara")
+	room.inventory_action("equip","pin")
+	await until(func(): return room.worn == "pin" and room.story.equipped == "pin","wear purchase")
+	verify(room.story.coins == 3 and room.story.bag == {"pin":1},"private purchase snapshot")
+
+func verify_public_wear() -> void:
+	await until(func(): return members[1].body.worn == "pin","public accessory",GROUP_WAIT)
+	verify(room.story.coins == 5 and room.story.bag.is_empty() and room.bag.trade.is_empty() and
+			members[0].story.bag.is_empty() and members[1].story.bag.is_empty(),
+			"peer sees worn pin without private bags or trade")
+
+func leave_mid_trade() -> void:
+	await verify_public_wear()
+	await until(func(): return room.actor.position.distance_to(members[1].body.actor.position) <= party.TRADE_RANGE,
+			"visitor near guest")
+	room.bag._invite(1)
+	await until(func(): return room.bag.trade.get("stage") == "open","guest accepted visitor")
+	room.bag.send("offer",ONE_COIN)
+	await until(func(): return room.bag.trade.get("mine") == ONE_COIN,"visitor offered gift")
+	room.bag.send("confirm")
+	await until(func(): return room.bag.trade.get("ready",false),"visitor confirmed gift")
+	verify(not room.bag.trade.other_ready and room.story.coins == 5,"gift needs both confirmations")
 
 func late_join() -> void:
 	verify(party.slot == 2 and members.size() == 3 and room.story.permit == room.story.READING,"late town state")
@@ -285,6 +443,9 @@ func late_join() -> void:
 
 func claim_chair() -> void:
 	verify(party.slot == 3 and members.size() == 4,"four players")
+	if role == "rejoin":
+		await verify_public_wear()
+		verify(not room.bag.is_open(),"new occupant inherits no pending trade")
 	await until(func(): return room.actor.position.distance_to(BY_CHAIR)<NEAR,"free chair fixture")
 	await press()
 	await until(func(): return room.sit_amount == 1.0 and room.occupied == room.chairs[1],"chair claimed")
@@ -308,7 +469,7 @@ func preview() -> void:
 	party.port = 0
 	party.host(HOST)
 	for number in range(1,room.Party.Menu.CAPACITY):
-		party.play.add_member(number)
+		party.play.add_member(number,character(FIRST_PARTY[number]))
 	party._count()
 	await shot("party")
 	var key := InputEventKey.new()

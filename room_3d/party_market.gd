@@ -17,6 +17,7 @@ func apply_personal(data: Dictionary) -> void:
 		return
 	copy_town(data)
 	coins = int(data.coins)
+	_restore_bag(data)
 	gifted = data.gifted
 	met_toma = data.met_toma
 	carrying_roll = data.carrying_roll
@@ -27,7 +28,7 @@ func page(who: String) -> Dictionary:
 		match permit:
 			FIRST:
 				return _page("That was Mum’s stall. The rain washed my name off the permit and the market bell’s due any minute. Can you help me get it sorted? I can spare a coin.", [
-					["charge","Help and accept the tip   +%d Coin"%READING_FEE],
+					["charge","Help and accept the tip   +%d Coin"%READING_FEE,coins <= Goods.MAX_COIN - READING_FEE],
 					["gift","Help for free"]])
 			READING:
 				return _page("Toma keeps a copy of every permit. Look for the green coat by the fountain.")

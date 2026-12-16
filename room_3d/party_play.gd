@@ -5,12 +5,14 @@ const Traveller := preload("res://room_3d/traveller.gd")
 const Market := preload("res://room_3d/party_market.gd")
 const Passage := preload("res://room_3d/passage.gd")
 const Menu := preload("res://room_3d/party_menu.gd")
+const Goods := preload("res://room_3d/goods.gd")
 const SPAWN_X := [0.0,-1.26,1.26,2.52]
 const INPUT_TTL := .30
 const FOLLOW_RATE := 26.0
 const LABEL_HEIGHT := 2.08
 const LABEL_RANGE := 26.0
 const LABEL_SCALE := .0052
+const LABEL_MAX_WIDTH := 1.20 # metres, just inside the gap between spawn points
 const NO_SEAT := -1
 # A fixed-width numeric frame keeps four poses and twelve walkers in one packet.
 enum Field { SLOT, X, Z, YAW, SPEED, TURN, OUTSIDE, SEAT, SITTING, BLEND, CROSS, HOLD, COUNT }
@@ -41,11 +43,11 @@ func begin(scene, network) -> void:
 	room.town.party_active = true
 	room.town.party_guest = not session.hosting
 	room.town.home_sign.text = "MARKET  HOUSE"
-	add_member(session.slot)
+	add_member(session.slot,room.look)
 	room._refresh()
 	room.orbit._frame(1.0)
 
-func add_member(number: int) -> void:
+func add_member(number: int, appearance: Dictionary) -> void:
 	if members.has(number) or number < 0 or number >= Menu.CAPACITY:
 		return
 	var m := Member.new()
@@ -53,27 +55,26 @@ func add_member(number: int) -> void:
 	if number == session.slot:
 		m.body = room
 		room.story = m.story
-		if number != 0:
-			room.model.queue_free()
-			room.model = Traveller.Model.new()
-			room.actor.add_child(room.model)
-			room.model.build(room.kit,number)
-			room.model.pose(0.0,0.0,0.0)
 	else:
 		var visitor := Traveller.new()
 		room.add_child(visitor)
 		visitor.kit = room.kit
 		visitor.town = room.town
 		visitor.chairs = room.chairs
-		visitor._player(number)
+		visitor._player(number,appearance)
 		visitor.seat_notice.connect(func(message): session.cue(number,"notice",message))
 		m.body = visitor
-		var tag: Label3D = room.town._text(visitor.actor,"P%d"%(number+1),Vector3.UP*LABEL_HEIGHT,LABEL_SCALE,true)
+		var label := "P%d · %s"%[number+1,visitor.look.name]
+		var tag: Label3D = room.town._text(visitor.actor,label,Vector3.UP*LABEL_HEIGHT,LABEL_SCALE,true)
+		tag.name = "PlayerTag"
+		var width := tag.font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,tag.font_size).x
+		tag.pixel_size = minf(LABEL_SCALE,LABEL_MAX_WIDTH/maxf(width,1.0))
 		tag.modulate = Menu.COLOURS[number]
 		tag.visibility_range_end = LABEL_RANGE
 		visitor.visible = session.hosting and not room.outside
 		if session.hosting:
 			m.story.copy_town(room.story)
+	m.body.wear(m.story.equipped)
 	m.body.actor.position.x = SPAWN_X[number]
 	_layers(m.body)
 	m.body.actor.reset_physics_interpolation()
@@ -114,7 +115,7 @@ func simulate(delta: float) -> void:
 
 func _interact(number: int, m: Member) -> void:
 	var body := m.body
-	if body.passage.crossing or not m.speaker.is_empty():
+	if body.passage.crossing or not m.speaker.is_empty() or session.trades.busy(number):
 		return
 	if body.occupied:
 		if body.sit_amount == 1.0 and body.sitting:
@@ -142,6 +143,10 @@ func _interact(number: int, m: Member) -> void:
 			var toward: Vector3 = room.town.MARKERS[who]-body.actor.position
 			body.actor.rotation.y = atan2(toward.x,toward.z)
 			session.cue(number,"talk",who)
+			return
+		var item: String = room.forage.nearest(body)
+		if not item.is_empty():
+			inventory_action(number,"gather",item,"")
 			return
 	var seat := body.nearest_chair()
 	if not seat:
@@ -176,6 +181,37 @@ func answer(number: int, action: String) -> void:
 		if other != number:
 			members[other].story.copy_town(m.story)
 		session.send_market(other,message if other == number else "")
+
+func inventory_action(number: int, kind: String, item: String, who: String) -> void:
+	var m: Member = members[number]
+	var body := m.body
+	# Validate against this traveller's current position and wallet on the host.
+	# In particular, an indoor player can share the coordinates of a street shop.
+	if session.trades.busy(number) or body.passage.crossing or body.occupied or not m.speaker.is_empty():
+		session.send_market(number,"Finish your current activity first.",true)
+		return
+	if kind not in ["buy","sell","equip","unequip","gather"] or not Goods.ITEMS.has(item):
+		session.send_market(number,"That item is unavailable.",true)
+		return
+	if kind in ["buy","sell"] and (not body.outside or who.is_empty() or room.town.nearest_at(body.actor.position) != who):
+		session.send_market(number,"Stand closer to the trader.",true)
+		return
+	if kind == "gather":
+		# Don't start a cooldown if the bag can't accept another item.
+		if m.story.bag.get(item,0) >= Goods.STACK_LIMIT:
+			session.send_market(number,"You’re carrying the maximum already.",true)
+			return
+		if not body.outside or item not in Goods.GATHERABLE or not room.forage.take(body,item):
+			session.send_market(number,"There’s nothing to gather here right now.",true)
+			return
+	var previous := m.story.equipped
+	var message := m.story.inventory_action(kind,item,who)
+	if message.is_empty():
+		session.send_market(number,"Check the item, price and space in your bag.",true)
+		return
+	if previous != m.story.equipped:
+		session.send_worn(number)
+	session.send_market(number,message,true,item if kind == "gather" else "")
 
 func _wall(body: Traveller) -> Vector3:
 	return Passage.OUTSIDE if body.outside else Passage.INSIDE
@@ -258,7 +294,7 @@ func present() -> void:
 		if m.body.visible and m.body.outside:
 			pins[number] = m.body.actor.position
 	room.hud.minimap.set_party(pins)
-	if not room.hud.panel.visible and not session.menu.is_open():
+	if not room.hud.panel.visible and not session.menu.is_open() and not room.bag.is_open():
 		room.nearby = room.nearest_chair()
 		room.update_prompts()
 

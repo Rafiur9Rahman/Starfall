@@ -1,0 +1,205 @@
+STARFALL
+Ideas for a world to share with friends
+16 December 2026  |  Design discussion after Phase 8
+
+Start small. Keep the Town 1 map we like. Give friends more reasons to spend
+time here before adding another region. The capital should still feel like
+home long after the world grows beyond it.
+
+The direction is an open-world roleplaying game where you can live a second
+life with your friends. A merchant could spend hundreds of hours building a
+business without entering a dungeon. Their best friend could become a famous
+explorer. Both should have a reason to meet for supper and play together.
+
+Keep advanced NPC interactions for a later phase while the stories develop.
+The earlier roadmap lists neighbours next. That order is on hold. Only the
+first section below describes what is already playable. The rest is a record
+of ideas, with a deliberately small first experiment.
+
+
+1. WHERE WE ARE NOW
+===================
+
+Phases 1 to 4   Moving through the world
+    A fully 3D room, walking and running, a player-controlled camera, zoom,
+    opening doors, sitting and standing. Keyboard, mouse and controller play.
+
+Phase 5         Town 1
+    The 300 x 210 metre capital includes Lantern Market, Central Square,
+    the riverside, Willowbank, Windmill Farm, Festival Green, Artisan Row
+    and Starfall Harbour. Twelve neighbours follow routes. Mara and Toma
+    have conversations, a permit errand and a honey-roll delivery.
+
+Phase 6         Playing together
+    One host and up to three friends can share a temporary visit over a
+    trusted network. Players can split up between the shop and the town.
+    View distance, streamed scenery and performance work support the map.
+
+Phase 7         Character creation
+    Six starting looks, names, hairstyles, skin tones, clothing and dyes.
+    Friends can recognise one another in town. All eight outfits remain free.
+
+Phase 8         Inventory, equipment and trading
+    Gather apples, lavender and shells. Buy and sell goods with Mara and
+    Toma. Wear a sunflower pin or courier bag. Offer items and Coin to a
+    friend, with both people confirming the same terms. Solo saves keep the
+    bag and wallet. Multiplayer items and Coin last for the current visit.
+
+Our biggest open question
+    Once four friends have explored the streets and tried trading, what
+    would they want to do together for the rest of the evening? What would
+    make them want to sign back in tomorrow?
+
+
+2. FIVE PARTS OF THE GAME WE WANT
+================================
+
+Exploration
+    Gradually connect a much larger world. Give each town its own culture
+    and architecture. Hide discoveries in forests, mountains, islands and
+    villages. Let people travel by mount, boat, train or carriage. Give
+    every new place a reason to visit and a reason to come home.
+
+Living
+    Buy or rent a home, decorate its rooms and share it with friends.
+    Keep pets. Own a shop, restaurant or farm. A first test could use the
+    shop we already have, with a few furnishings players can place.
+
+Economy
+    Offer different ways to earn a living. Let players gather, craft,
+    choose professions and run businesses. Explore a marketplace with
+    changing prices, rare goods and collectibles. Keep a way to earn Coin
+    with an empty wallet.
+
+Adventure
+    Explore multi-floor dungeons. Develop levels, skills and abilities.
+    Solve puzzles and face bosses together. Bring back unusual materials
+    and equipment. Form adventurer guilds and try expedition rankings.
+    Give cooks, suppliers and merchants meaningful parts in an expedition.
+
+Social life
+    Develop friendships, relationships and NPC interactions in a later
+    phase. Let players use emotes, play minigames and attend festivals.
+    Let the town remember choices through changed behaviour, invitations
+    and small details people can see when they return.
+
+
+3. FOUR POSSIBLE NEXT DIRECTIONS
+================================
+
+A. A living world
+    Give the town a shared clock, daylight, sunset, night and weather.
+    Later, try rain, snow, seasons, a calendar and festivals.
+
+B. A bigger world
+    Add countryside, forests, mountains, roads and mounts when the current
+    town has enough to do. Begin with one short connected road that gives
+    friends a reason to travel together and return.
+
+C. A place to call home
+    Buy property, furnish rooms and make a shared home with friends.
+
+D. Becoming an adventurer
+    Try character progression, equipment, skills and guilds. Build one
+    complete trip through a small dungeon before planning more floors.
+
+Suggested order for discussion
+    Start with A on the current map. Try B later. Keep C and D available
+    as alternatives. No new phase number or production schedule is fixed.
+
+The smallest first experiment
+    Take the existing route from the shop past the bakery to the harbour.
+    Let friends watch the same sunset, see the lamps come on and walk back
+    together. Check that a late arrival sees the same sky and that the
+    market stays readable and smooth at every view distance. If that walk
+    feels different at night, try one change in weather next.
+
+The longer-term feeling
+    Leave home at sunrise, meet friends at the bakery, travel through the
+    countryside and come back to a lantern-lit capital in a thunderstorm.
+
+
+4. AMBITIOUS IDEAS TO KEEP
+==========================
+
+Player reputation
+    Become known for something in the world, perhaps as a wealthy merchant,
+    talented chef or accomplished explorer. Let the people you help tell
+    different stories about you.
+
+Physical travel
+    Book a carriage, board a ship or catch a train. Watch the scenery go by,
+    meet fellow travellers and experience the journey with friends.
+
+Shared guild houses
+    Pool money and materials to build a headquarters. Let the group choose
+    how to furnish it and display reminders of past expeditions.
+
+World events
+    A travelling circus arrives. A strange island appears offshore. A new
+    dungeon opens. Give the town something for friends to discover together.
+
+Discoverable professions
+    Learn fishing by fishing, cooking by cooking and crafting by crafting.
+    Let players change direction and try another livelihood on the same
+    character.
+
+Player-written books
+    Leave journals, guides and stories in the town library. A new group
+    could plan a journey using notes written by earlier explorers.
+
+An evolving capital
+    Let players jointly fund a bridge, a public building or a new district.
+    Leave a visible record of what the community built.
+
+
+5. TECHNICAL PRIORITIES TO REMEMBER
+===================================
+
+Persistent characters and worlds
+    Decide what belongs to a person, a party and a world. Give players
+    durable identities before saving multiplayer possessions. Display names
+    can change. Each new visit currently starts with 5 Coin. Prevent repeat
+    starting grants from becoming a way to create permanent money.
+
+World streaming
+    Keep Low, Medium and High view distances local to each device. Extend
+    streaming to terrain, collisions and distant regions as the map grows.
+    Prepare the route ahead of a moving player. The host must support four
+    friends exploring in different directions. Measure slow frames, memory
+    and loading on a lower-spec machine before expanding.
+
+Menus and settings
+    Build on the existing Solo, Host, Join, Character and Settings screens.
+    Aim for a complete main menu and settings experience that is comfortable
+    on both a controller and a keyboard.
+
+GitHub backups
+    Keep regular, playable checkpoints. Preserve the original 2D campaign
+    and the 2.5D prototype. The backup due at this discussion covers the
+    Phase 7 characters, Phase 8 inventory and trading, and these ideas.
+    Record changes, decisions, tests and benchmarks in the development log.
+
+Multiplayer scale
+    Make four-player sessions reliable first. Test persistence, disconnects,
+    shared activity and server load before aiming for twenty concurrent
+    players. Keep the first implementations small enough to playtest.
+
+
+THE QUESTION TO COME BACK TO
+============================
+
+It is Friday evening. You and three friends have just signed in. You have
+three hours together. Would you explore, run a business, decorate a house,
+prepare for an expedition or just wander around town getting into things?
+What happened tonight that somebody will still be talking about next week?
+
+Related working notebooks
+    docs/STARFALL_NPC_LIVES_AND_FRIENDSHIPS.txt
+    docs/STARFALL_EVERYDAY_TOWN_STORIES.txt
+    docs/STARFALL_ADVENTURING_PARTIES_AND_LOOT.txt
+
+Project references
+    docs/STARFALL_ROADMAP.md
+    docs/STARFALL_DEV_LOG.md
+    room_3d/README.md

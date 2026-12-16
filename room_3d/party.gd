@@ -1,10 +1,14 @@
 extends Node
-## One server-owned RPC endpoint at a stable path. Guests send control input,
-## never coordinates, currency, seat IDs or someone else's player number.
+## One server-owned RPC endpoint at a stable path. Guests send inputs and
+## requests. Only the host assigns players, moves bodies and changes balances.
 const Menu := preload("res://room_3d/party_menu.gd")
 const Play := preload("res://room_3d/party_play.gd")
+const Looks := preload("res://room_3d/character_look.gd")
+const Trades := preload("res://room_3d/party_trade.gd")
+const Goods := preload("res://room_3d/goods.gd")
 const SERVER := 1
-const PROTOCOL := 1
+const PROTOCOL := 3
+const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
 const JOIN_TIMEOUT := 9.0
@@ -12,12 +16,14 @@ const HANDSHAKE_TIMEOUT := 4.0
 const UPDATE_HZ := 30.0
 const RETURN_MESSAGE := &"starfall_return_message"
 const FULL := "This game is full. All four places are taken."
+const INVALID_LOOK := "Couldn’t join. Choose a valid character and try again."
 const FAILED := "Couldn’t join. Check the host’s address and network."
 const ENDED := "The host ended the session or lost connection."
 
 var room
 var menu := Menu.new()
 var play := Play.new()
+var trades := Trades.new()
 var port := Menu.PORT
 var slot := UNASSIGNED
 var active := false
@@ -33,6 +39,7 @@ var _leaving := false
 
 func build(scene) -> void:
 	room = scene
+	trades.session = self
 	add_child(menu)
 	menu.build()
 	menu.solo_requested.connect(_solo)
@@ -79,7 +86,7 @@ func _solo() -> void:
 	room.begin_solo()
 
 func handle_menu(event: InputEvent) -> bool:
-	if room.hud.panel.visible:
+	if room.hud.panel.visible or room.bag.is_open():
 		return false
 	var toggle: bool = (event is InputEventKey and event.pressed and event.keycode == KEY_F2) or (
 			event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START)
@@ -165,37 +172,56 @@ func _connected(id: int) -> void:
 
 func _introduce() -> void:
 	if not hosting and _waiting > 0.0:
-		_knock.rpc_id(SERVER,PROTOCOL)
+		_knock.rpc_id(SERVER,PROTOCOL,room.look)
 
 @rpc("any_peer","call_remote","reliable")
-func _knock(version: int) -> void:
+func _knock(version: int, appearance: Variant = null) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not hosting or not _pending.has(id) or _slots.has(id):
 		return
 	if version != PROTOCOL or _slots.size() >= Menu.CAPACITY:
 		_rejected.rpc_id(id,FULL if version == PROTOCOL else "Different version of Starfall.")
 		return
+	if not Looks.valid(appearance):
+		_rejected.rpc_id(id,INVALID_LOOK)
+		return
 	_pending.erase(id)
 	var number := 1
 	while play.members.has(number):
 		number += 1
-	var existing := PackedInt32Array(play.members.keys())
+	# A look is fixed for the visit. Send it once on the reliable roster,
+	# never in the 30 Hz pose stream or the shared market save.
+	var existing := {}
+	for other in play.members:
+		existing[other] = play.members[other].body.look
 	for other in _slots:
 		if other != SERVER:
-			_roster.rpc_id(other,number,true)
+			_roster.rpc_id(other,number,true,appearance)
 	_slots[id] = number
-	play.add_member(number)
+	play.add_member(number,appearance)
 	_welcome.rpc_id(id,number,existing,play.members[number].story.snapshot())
+	# These reliable updates follow roster creation. Only worn items are public.
+	for other in existing:
+		var worn: String = play.members[other].story.equipped
+		if not worn.is_empty():
+			_worn.rpc_id(id,other,worn)
 	_count()
 	room.hud.notify("P%d joined the market"%(number+1))
 
 @rpc("authority","call_remote","reliable")
-func _welcome(number: int, others: PackedInt32Array, market: Dictionary) -> void:
+func _welcome(number: int, others: Dictionary, market: Dictionary) -> void:
 	if hosting or active or _waiting <= 0.0 or number <= 0 or number >= Menu.CAPACITY:
 		return
+	if not others.has(HOST_SLOT) or others.has(number) or others.size() >= Menu.CAPACITY:
+		_failed(INVALID_LOOK)
+		return
+	for other in others:
+		if not other is int or other < 0 or other >= Menu.CAPACITY or not Looks.valid(others[other]):
+			_failed(INVALID_LOOK)
+			return
 	_start(number)
 	for other in others:
-		play.add_member(other)
+		play.add_member(other,others[other])
 	_market(market,"Joined the market as P%d"%(number+1))
 	_count()
 
@@ -205,11 +231,13 @@ func _rejected(message: String) -> void:
 		_failed(message)
 
 @rpc("authority","call_remote","reliable")
-func _roster(number: int, arrived: bool) -> void:
-	if not active or slot == number:
+func _roster(number: int, arrived: bool, appearance: Dictionary = {}) -> void:
+	if not active or slot == number or number <= HOST_SLOT or number >= Menu.CAPACITY:
 		return
 	if arrived:
-		play.add_member(number)
+		if not Looks.valid(appearance):
+			return
+		play.add_member(number,appearance)
 	else:
 		play.remove_member(number)
 	_count()
@@ -220,6 +248,7 @@ func _disconnected(id: int) -> void:
 	if not hosting or not _slots.has(id):
 		return
 	var number: int = _slots[id]
+	trades.departed(number)
 	_slots.erase(id)
 	_roster(number,false)
 	for other in _slots:
@@ -235,11 +264,14 @@ func tick(delta: float) -> void:
 			if _waiting <= 0.0:
 				_failed()
 		return
-	var axis: Vector2 = Vector2.ZERO if menu.is_open() or room.hud.panel.visible else room.read_axis()
+	var blocked: bool = menu.is_open() or room.hud.panel.visible or room.bag.is_open()
+	var axis: Vector2 = Vector2.ZERO if blocked else room.read_axis()
 	var yaw: float = room.orbit.yaw if room.exit_input.is_zero_approx() else room.exit_walk_yaw
 	var direction := axis.rotated(-yaw)
 	var run := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_B)
-	if room.interact_queued:
+	if blocked:
+		room.interact_queued = false
+	elif room.interact_queued:
 		room.interact_queued = false
 		if hosting:
 			play.members[slot].interact = true
@@ -257,6 +289,7 @@ func tick(delta: float) -> void:
 				_peer.disconnect_peer(id)
 		play.controls(slot,direction,run)
 		play.simulate(delta)
+		trades.tick(delta)
 		if send and _slots.size() > 1:
 			var data := play.pack_players()
 			var walkers: PackedFloat32Array = room.town.pack_walkers()
@@ -301,18 +334,73 @@ func _answer(action: String) -> void:
 	if hosting and _slots.has(id):
 		play.answer(_slots[id],action)
 
-func send_market(number: int, message: String) -> void:
-	if number == slot:
-		_market({},message)
+func inventory_action(kind: String, item: String, who := "") -> void:
+	if not active or _leaving:
+		return
+	if hosting:
+		play.inventory_action(slot,kind,item,who)
 	else:
-		_market.rpc_id(_slots.find_key(number),play.members[number].story.snapshot(),message)
+		_inventory.rpc_id(SERVER,kind,item,who)
+
+@rpc("any_peer","call_remote","reliable")
+func _inventory(kind: String, item: String, who: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and not _leaving and _slots.has(id):
+		play.inventory_action(_slots[id],kind,item,who)
+
+func send_worn(number: int) -> void:
+	var item: String = play.members[number].story.equipped
+	_worn(number,item)
+	for id in _slots:
+		if id != SERVER:
+			_worn.rpc_id(id,number,item)
 
 @rpc("authority","call_remote","reliable")
-func _market(data: Dictionary, message: String) -> void:
+func _worn(number: int, item: String) -> void:
+	if active and play.members.has(number) and (item.is_empty() or Goods.is_wearable(item)):
+		play.members[number].body.wear(item)
+
+func trade_action(kind: String, payload: Dictionary) -> void:
+	if not active or _leaving:
+		return
+	if hosting:
+		trades.action(slot,kind,payload)
+	else:
+		_trade.rpc_id(SERVER,kind,payload)
+
+@rpc("any_peer","call_remote","reliable")
+func _trade(kind: String, payload: Dictionary) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and not _leaving and _slots.has(id):
+		trades.action(_slots[id],kind,payload)
+
+func send_trade(number: int, state: Dictionary, message: String) -> void:
+	if number == slot:
+		_trade_update(state,message)
+	else:
+		_trade_update.rpc_id(_slots.find_key(number),state,message)
+
+@rpc("authority","call_remote","reliable")
+func _trade_update(state: Dictionary, message: String) -> void:
+	if active and not _leaving:
+		room.trade_changed(state,message)
+
+func send_market(number: int, message: String, inventory := false, gathered := "") -> void:
+	if number == slot:
+		_market({},message,inventory,gathered)
+	else:
+		_market.rpc_id(_slots.find_key(number),play.members[number].story.snapshot(),message,inventory,gathered)
+
+@rpc("authority","call_remote","reliable")
+func _market(data: Dictionary, message: String, inventory := false, gathered := "") -> void:
 	if not hosting:
 		room.story.apply_personal(data)
+		if gathered in Goods.GATHERABLE:
+			room.forage.mark(room,gathered)
 	room._refresh()
-	if not message.is_empty():
+	if inventory:
+		room.bag_changed(message)
+	elif not message.is_empty():
 		room.hud.notify(message)
 
 func cue(number: int, kind: String, detail := "") -> void:
@@ -327,7 +415,7 @@ func _cue(kind: String, detail: String) -> void:
 		"notice": room.hud.notify(detail)
 		"door": room.orbit.show_door(room.outside)
 		"talk":
-			if menu.is_open():
+			if menu.is_open() or room.bag.is_open():
 				respond("")
 			else:
 				room._talk(detail)
@@ -367,6 +455,7 @@ func shutdown() -> void:
 	_waiting = 0.0
 	active = false
 	hosting = false
+	trades.clear()
 	if _peer:
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 		_peer.close()

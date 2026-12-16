@@ -6,6 +6,8 @@ signal seat_notice(message: String)
 const Kit := preload("res://room_3d/kit.gd")
 const Furniture := preload("res://room_3d/furniture.gd")
 const Model := preload("res://room_3d/oracle_model.gd")
+const Looks := preload("res://room_3d/character_look.gd")
+const Accessories := preload("res://room_3d/accessories.gd")
 const Town := preload("res://room_3d/town.gd")
 const Passage := preload("res://room_3d/passage.gd")
 const SPAWN := Vector3(0,0,2.83)
@@ -39,6 +41,11 @@ var actor := CharacterBody3D.new()
 var body_shape := CapsuleShape3D.new()
 var passage := Passage.new()
 var model := Model.new()
+var look: Dictionary
+var worn := ""
+var _accessories := Accessories.new()
+# A newly connected player gets a new body, even if their party slot is reused.
+var gather_until_ms: Dictionary = {}
 var chairs: Array[Node3D] = []
 var nearby: Node3D
 var occupied: Node3D
@@ -49,7 +56,8 @@ var approach := PackedVector3Array()
 var path_index := 0
 var outside := false
 
-func _player(slot := 0) -> void:
+func _player(slot := 0, appearance: Dictionary = {}) -> void:
+	look = appearance.duplicate() if Looks.valid(appearance) else Looks.fallback(slot)
 	actor.name = "Oracle"
 	add_child(actor)
 	actor.position = SPAWN
@@ -63,8 +71,29 @@ func _player(slot := 0) -> void:
 	collider.shape = body_shape
 	actor.add_child(collider)
 	actor.add_child(model)
-	model.build(kit,slot)
+	model.build(kit,slot,look)
+	_accessories.mount(kit,model,worn)
 	model.pose(0.0,0.0,0.0)
+
+func wear(item: String) -> void:
+	if item == worn or item not in Accessories.ITEMS:
+		return
+	worn = item
+	if model.get_parent() == actor:
+		_accessories.mount(kit,model,worn)
+
+func apply_look(appearance: Dictionary) -> void:
+	if not Looks.valid(appearance) or appearance == look:
+		return
+	look = appearance.duplicate()
+	# Keep the same physics body, capsule and seat ownership across changes.
+	model.hide()
+	model.queue_free()
+	model = Model.new()
+	actor.add_child(model)
+	model.build(kit,0,look)
+	_accessories.mount(kit,model,worn)
+	model.pose(0.0,0.0,smoothstep(0.0,1.0,sit_amount))
 
 func move_body(delta: float, motion: Vector3, run: bool) -> float:
 	if passage.opening:

@@ -1,0 +1,1229 @@
+STARFALL  /  TOWN 1
+SAVE ME A SEAT
+Fourteen people to come home to
+
+NPC stories, friendships and shared adventures  •  Concept only
+A companion to the co-op roadmap  •  16 December 2026
+
+
+    You come out of the mine late. The chairs at Tide & Tea are up on
+    the tables. Juno is sweeping apple peelings into a little heap.
+
+    JUNO     “You're late.”
+    YOU      “Sorry. I thought you'd still be serving.”
+    JUNO     “We aren't.”
+
+    From behind the menu board you hear a terrible imitation of your
+    equally terrible duck impression.
+
+    ZELLA    “Was that them?”
+    LYRA     “Ask if they found my other boot.”
+
+    Juno gets a chair down with one hand, still sweeping with the other.
+
+    JUNO     “As I said. You're late.”
+
+    At the table sit the two people who told you, separately, that
+    they didn't really know anyone in the capital.
+
+
+WHERE TO START
+
+    01   The third chair             Play the conversation above
+    02   How friendship grows        Days, trust, absence and making up
+    03   Fourteen lives              Stories, jobs, gifts and invitations
+    04   Who knows whom              Friends, couples and changing circles
+    04B  One resident, several friends   A four-player example
+    05   A table at Tide & Tea       Restaurant nights and awkward reunions
+    06   What became of my gift?     From a first thank-you to a running joke
+    07   Under the orchard           The first dungeon and who comes along
+    08   A fortnight in town         A worked example with two players
+    09   Much later, maybe a date    Friendship, romance and shared worlds
+    10   Where I'd start             Three scenes to try on paper
+
+The 3D town supplies Mara, Toma, six walkers with trades and six named
+district residents. Today's game has temporary co-op for up to four
+players. The district residents already have visual routines. Their
+stories here, the passing of days, sit-down meals, lasting friendships
+and dungeon encounters are proposals.
+
+I've kept the names and occupations in the current town. Rue, Pella,
+Hal, Lio, Edie and Nell are working names for the six walkers. Kit is
+the painter. Bram works at Windmill Farm. All fourteen are adults.
+Ages, households and romantic availability are creative suggestions.
+
+The question behind every scene is simple. What can somebody do today
+that they wouldn't have done before they knew you?
+
+
+01   THE THIRD CHAIR
+────────────────────────────────────────────────────────────────────────
+
+A first evening to imagine playing. You've had a few good days with
+Lyra at the Observatory. Zella taught you a rhythm on Festival Green.
+Neither has mentioned the other. Now they're sharing your chips.
+The opening assumes you did the duck impression at rehearsal. If you
+picked a rhythm instead, that's what you hear behind the menu board.
+
+As you approach, the drummer tucks her feet under the table. Lyra is
+wearing one muddy boot and one very small embroidered slipper.
+
+    YOU      “Oh, I didn't know you two were friends.”
+    LYRA     “We're not. She's an expense.”
+    ZELLA    “I paid for dinner.”
+    LYRA     “With the money I gave you to buy me boots.”
+    ZELLA    “You said you couldn't walk another step. We sat down.”
+
+Juno leaves a third menu. What do you do?
+
+    Pull up a chair. “How did you meet?”
+        Zella says they met exploring. Lyra says they met getting lost.
+        They both reach for the salt to draw a map. You get to decide
+        whose version to hear first. On your next trip below town, one
+        passage has TWO arrows scratched into it, pointing opposite ways.
+        Lyra quietly covers the one with her initials.
+
+    “Looking for something under the table?”
+        Only if you brought back the missing boot. Put it under the
+        table and let Lyra find it with her toes. She keeps talking for
+        a full sentence after she notices. Then she starts laughing so
+        hard Zella turns round to see who came in.
+        Later Lyra leaves a boot-shaped biscuit at your usual table.
+
+    “I'll leave you to it. Looked like you were in the middle of something.”
+        They were. Zella has been offered a place on a travelling crew.
+        They finish the conversation privately. The next time you meet
+        Zella she asks you to take a walk. She tells you herself.
+
+    Ask Juno from across the counter instead.
+        JUNO    “They've been ordering one pudding and two spoons since
+                 before I had a second spoon.”
+        You learn they're regulars. You still don't know how they met.
+
+OTHER VERSIONS OF THE SAME TABLE
+
+    You know only Lyra.   “This is Zella. You can believe most of it.”
+    You know only Zella.  “Lyra, this is the one who does the duck.”
+                          If you never did the impression, she uses the
+                          place you actually met. “We met at the Green.”
+    You know neither.     “Excuse me, is that stool taken?” They make
+                          space. You can learn both names over supper.
+    You saw them before.  “Who drew the right arrow, then?” They both
+                          say “Me.” Save this line for the map story.
+    You introduced a      Use this version for Pella and Kit in 04.
+    different pair.       “You two kept meeting up without me?”
+                          “We did invite you. Check your coat pocket.”
+
+A friend coming up behind you can join at the next pause. They hear
+their own introduction. Nobody repeats the boot story from the start.
+If you walk past the window, you can simply see the pair laughing.
+
+
+02   HOW FRIENDSHIP GROWS
+────────────────────────────────────────────────────────────────────────
+
+Count the days you actually did something together. Remember what it was.
+The numbers here are starting points for a paper test. Players should
+hear the change in a greeting before they need to look at a menu.
+
+ONE DAY OF CONTACT
+
+A proper exchange counts. You might answer a personal question, share
+a meal, take a short walk, give a welcomed present, work a shift, keep
+a promise or explore together. One in-game date can count once for
+each person involved. The dates do not need to be consecutive.
+
+A passing wave, buying ten apples or standing beside a party member
+who's doing all the talking won't build a close friendship by itself.
+A quiet player can contribute by setting places or taking the long way
+home with someone. A shared meal can count for several people if you
+actually engage with each. One table doesn't befriend the entire room.
+
+Stay all evening if you like. The second conversation can still reveal
+a secret, settle an argument or change tomorrow's plan. An outing that
+crosses midnight counts as one outing. A new day needs a new exchange.
+
+SUGGESTED PACE       WHAT THEY MIGHT DO FIRST
+
+    1 day   Met          Exchange names. Remember one detail about you.
+    3 days  Familiar     Call you over, remember an order, tease gently.
+    5 days  Friend       After a shared experience, invite you somewhere
+                         outside the usual place you meet.
+    8 days  Good friend  After either of you has followed through on a
+                         plan, offer to join a trip or ask a real favour.
+   12 days  Close        After a personal story together, make you part
+                         of a routine, share a worry or trust your advice.
+
+Give a shy player a route through each step. On the fifth day a familiar
+resident can suggest a walk. Taking it is a shared experience. A plan as
+small as “I'll bring the mugs” works. A close friend's story can happen
+entirely in town. No gift, dating choice or dungeon clear is required.
+
+If you've had twelve days of friendly chatter with a merchant but never
+spent time together, let them offer something natural right there.
+“Got a minute? Help me pick the name for this place.” Don't quietly
+freeze their friendship and leave the player wondering what's missing.
+
+SAME PERSON, SAME DOOR, FIVE DIFFERENT GREETINGS
+
+    Juno, day 1    “Table for one? Sit where you like.”
+          day 3    “Window again? I've put the wobble on the other side.”
+          day 5    “Could you taste this before Bram gets home? He lies.”
+          day 8    “You look done in. Talk, eat or sit? I can do all three.”
+          day 12   “Give us a hand turning the sign. We're eating in here.”
+
+Those greetings assume you took the window seat and helped with supper.
+If you always sit outside she wipes down the sheltered terrace chair.
+If you've never met Bram she says “my husband” before using his name.
+
+TIME AWAY AND FALLING OUT
+
+    Back after a few days       “Oh good. You can settle something.”
+    Back after a long trip      “You're back! Do you want the news in
+                                 order or shall I start with the duck?”
+    Missed a casual invitation  Someone else ate the pudding. Life goes on.
+    Broke a specific promise    They remember what went wrong. Offer an
+                                 apology and a smaller chance to show up.
+    Left the game mid-plan      Hold the personal invitation for next time.
+                                 Nobody accuses you of leaving them behind.
+
+Example. You agreed to cover Mara's stall so she could see Zella play.
+You chose a mine trip instead, after being reminded of the overlap.
+
+    MARA    “I heard the last bit. From here.”
+
+You can apologise, listen and offer to cover the next break. If you send
+flowers instead, she thanks you and asks who is taking the stall. You
+keep your history. She waits for you to turn up before depending on you
+again. If you warned her and found cover, she remembers that too.
+
+Keep these separate. Familiarity tells someone they can joke with you.
+Trust tells them whether to hand you the keys. Knowing a private detail
+tells them what they are willing to discuss in front of someone else.
+
+03   FOURTEEN LIVES
+────────────────────────────────────────────────────────────────────────
+
+The day numbers refer to that person's contact days. Each later scene
+assumes you shared the earlier experience. Take a different route and
+the dialogue should remember that instead. Dates are the earliest I'd
+offer a scene. There's no deadline to catch it.
+
+THE MARKET AND THE SQUARE
+
+01   MARA VENN  •  29  •  Baker and stallholder  •  Single
+
+     Flour on her cheek. Counts change twice while holding an entire
+     conversation with the next customer. Wants to bake something so
+     good people stop asking if it was her mother's recipe.
+
+     Day 1   “If you're going to lean there, hold this.” You're handed
+             a warm bag while she ties the string. She asks what you ate
+             after school. Choose sweet, salty or whatever was going.
+     Day 3   There's a test bun that fits your answer. The last option
+             gets three mismatched ends. “Those were my favourite too.”
+     Day 5   Toma offers to letter the new menu. Mara wants you to name
+             her first original bun. Give it a silly name and she makes
+             you say it out loud to a queue before she agrees.
+     Day 8   Cover her break or teach her to put a CLOSED sign up. The
+             next concert finds her dancing or watching with her feet up.
+
+     Gift    A battered recipe tin. She puts blank cards in it and asks
+             for a recipe of yours. A bought cake makes her equally happy.
+             “You have no idea how nice it is to eat someone else's.”
+     Later   A heavy parcel reads FOR THE WAY BACK. Even if you never
+             go adventuring she brings one on your next long market day.
+
+
+02   TOMA  •  33  •  Scrivener and keeper of expedition records  •  Single
+
+     Green coat, careful hands. People tell him their proudest moments
+     for the register. His own entry is a name and a very old address.
+
+     Day 1   A honey roll arrives. “Three Coin for the delivery.” As you
+             turn to go he asks what you charge to stay and eat with him.
+     Day 3   He brings two rolls. You can talk, eat in peace or draw the
+             fountain on the wrapper. He adds an extremely accurate duck.
+     Day 5   “Would it be strange to ask someone else?” Suggest Mara for
+             a short lunch, Otis for a drawing lesson or keep it private.
+     Day 12  He asks you to witness his first entry about himself. If you
+             encouraged drawing, it records his first paid illustration.
+             If you kept lunch private, it's a drawing of the two of you
+             with the caption “A regular appointment I look forward to.”
+
+     Gift    A pocket sketchbook. The first page comes back to you as a
+             portrait drawn from the other side of the lunch table.
+     Later   He asks returning explorers who did the unglamorous work.
+             The town board can finally credit the person who made dinner.
+
+
+03   RUE  •  24  •  Courier and adventurers' guild runner  •  Single
+
+     Red cap and mailbag. Knows which doors stick and which dogs will
+     trade a sock for a crust. Wants a route beyond the city gates.
+     Edie raised him for several years. He still calls her Auntie.
+
+     Day 1   “Quick, pretend you live here.” He's rehearsing how to tell
+             a customer that a parcel has been on the wrong boat twice.
+     Day 3   He greets you by the place you first played along. “Morning,
+             Number Six.” Admit you were terrible and he salutes anyway.
+     Day 5   Walk his round. He speeds up until you ask him to slow down.
+             “Oh. I thought you were trying to beat me.”
+     Day 8   At the mine landing with a sealed survey packet. “My run
+             ends here. Fancy making it OUR run to the next stop?”
+             He knows the surface way home and has promised to be back
+             for supper. He leaves at the agreed fork, even if you press on.
+
+     Gift    A waterproof sleeve for letters. Next rainy round he unfolds
+             a dry drawing from Edie. The thank-you reaches you by post.
+     Later   Refuse to pry into the packet and he's willing to carry a
+             private note of yours. He will never tell you who wrote his.
+
+
+04   PELLA  •  31  •  Florist, seed merchant and window gardener  •  Single
+
+     A yellow coat with soil in the pockets. Runs an excellent business
+     and an absolutely dreadful lending library out of the same basket.
+     Dreaming of a garden people can use without buying a thing.
+
+     Day 1   She catches you looking at a flower on the bench. “Go on.
+             The man who paid for it wants somebody to take it.”
+     Day 3   Tell her where you put it. If you left it, she describes
+             the person who took it. She doesn't insist you were kinder.
+     Day 5   She needs a sign for the garden. Introduce Kit, paint it
+             yourself or leave a blank board and let visitors add names.
+     Day 12  She asks you to pick the first permanent planting. Herbs
+             bring Juno with scissors. Night flowers bring Lio after work.
+
+     Gift    A chipped mug with a good handle. She drills a hole in the
+             base and plants mint. Later she asks before passing it to Juno.
+     Later   On a difficult day she puts a flower beside you and carries
+             on reading. If you sit down she tilts the book so you can see.
+
+
+THE WATERFRONT AND THE PEOPLE WHO KEEP TOWN RUNNING
+
+05   HAL  •  51  •  Fisherman and retired expedition porter  •  Edie's husband
+
+     White hair, navy stripes. Claims his best catch was an armchair.
+     Quietly buys the bench flower. Wants to make a harbour chart of all
+     the places a person can sit comfortably without spending anything.
+
+     Day 1   “Watch my line a moment.” He walks four paces and sits down.
+     Day 3   He brings you a stool. Ask about the old tunnel entrance
+             and he draws the shoreline as it looked before the orchard.
+     Day 5   He trusts you with the flower story. Edie used to leave one
+             for him when he came back from a trip after the shops shut.
+     Day 8   He takes you to the mine entrance. “That's my stop.” Accept
+             his boundary and he shows you where the old footpath starts.
+             He'll happily fish with you until the others come back.
+
+     Gift    Mark a good seat on his map. Later it's named after you.
+             Give him an expensive new rod and he'll offer to lend it
+             back. “Can't come out with me if you haven't got one.”
+     Later   He and Edie invite you to their anniversary walk. Bring your
+             own story about the town and it goes on the back of his map.
+
+
+06   EDIE  •  49  •  Seamstress and travel outfitter  •  Hal's wife
+
+     Rose shawl, round glasses, pin cushion. People turn up for hems
+     and stay for advice. She would like one evening where nobody
+     brings her a pair of trousers in a bag.
+
+     Day 1   She asks where you keep your hands when you're nervous.
+             Whatever you answer becomes a suggestion for a pocket.
+     Day 3   She lets you choose the lining of a sample coat. The colour
+             reappears when she wears the coat to dinner.
+     Day 5   “Can you get me past my nephew without him asking for a
+             favour?” Distract Rue or teach her to say “Tomorrow, love.”
+     Day 8   Her plan for the evening is a beginners' dance. Hal has
+             secretly booked the same lesson. Let them discover it or
+             admit you knew. He has practised the wrong dance all week.
+
+     Gift    A ridiculous button. It's inside her cuff where only she
+             can see it. When a customer asks for something impossible,
+             she shows you the button under the counter.
+     Later   Ask for a lesson. She saves your first crooked stitch beside
+             one of hers. Both are equally bad. She has dated them.
+
+
+07   LIO  •  28  •  Lamplighter and part-time cave guide  •  Single
+
+     Star pin, low voice, knows the town after closing. Likes company
+     provided nobody feels responsible for filling every silence.
+
+     Day 1   “Walk with me? You don't have to say anything.” Staying
+             alongside him until the corner is a complete first meeting.
+     Day 3   He leaves room on the inside of the pavement for you.
+             You can volunteer a bit of news or hear the night market.
+     Day 5   He admits he hates being treated as the person who always
+             knows the way. Pick a street and let him follow for once.
+     Day 8   Off duty underground, he asks to come along. At the fork
+             he asks you to choose first. Waiting while he studies the
+             faded wall marks reveals the miners' quiet room.
+
+     Gift    A small book of plays. On the next round he mumbles a part
+             under his breath. Answer the line and you get a second part.
+     Later   On his night off he invites you to the show. If you always
+             walked quietly, the two of you have a whole row to yourselves.
+
+
+08   NELL  •  35  •  Mechanic, salvage buyer and lift surveyor  •  Single
+
+     Blue apron and a pencil behind each ear. Insists everything has
+     a sensible use. Making a machine that applauds when she gets home.
+
+     Day 1   “Keep making that sound.” She's trying to work out whether
+             the squeak is your boot or the shop door. It's both.
+     Day 3   She greets you with the squeak. Try to beat her imitation.
+     Day 5   She offers fair Coin for a bent brass maker's plate or an
+             afternoon learning how to take a rubbing. Either reveals
+             her old workshop stamp beneath the dirt.
+     Day 8   At the mine lift she wants company while she checks who
+             finished a project she started. Agree to wait and she finds
+             the apprentice's new stamp beside her own. “Good for her.”
+             Rush ahead and she shows you the rubbing back in town.
+
+     Gift    A box of mismatched springs. One powers a pair of clapping
+             hands. Gift a pristine toolkit and she asks if it's a loan
+             before accepting something that dear.
+     Later   The machine applauds your entrance. “It likes you. I tried
+             to explain the door to it, but it's made up its mind.”
+
+
+AROUND THE DISTRICTS
+
+09   JUNO  •  36  •  Restaurateur at Tide & Tea  •  Bram's wife
+
+     Mint teapot. Remembers where every regular likes to sit. Loves her
+     business. Misses having dinner with the man who grows half the menu.
+
+     Day 1   Choose a table. Ask if she's eaten and she points at a cup
+             of tea that's gone completely cold.
+     Day 3   Your drink arrives the way you asked for it. If you only
+             had water she puts a jug within reach without asking.
+     Day 5   She tests a new supper. “Be honest. He's going to call it
+             lovely even if I bring him a wet shoe.”
+     Day 8   Help arrange an evening off. Run a short service, introduce
+             a willing cook or suggest they close early and have a picnic.
+             Closing early leaves a chalk note signed by both of them.
+
+     Gift    A second-hand novel with the ending intact. Next break she's
+             halfway through. Much later the receipt has a recommended
+             book on the back. Fresh apples earn a grin. “Have you met
+             my husband? We've got a room that's just apples.”
+     Later   She saves your place after expeditions. She will also put
+             two tables apart if you've told her you need a quiet meal.
+
+
+10   BRAM  •  38  •  Orchard grower and produce merchant  •  Juno's husband
+
+     Carries the fruit basket like it's a sleeping cat. Sells the best
+     apples and keeps the funny shapes for his wife. Terrible at saying
+     when he needs help. Plans to grow pears behind the windmill.
+
+     Day 1   “Try this. Now try the other one.” They're slices of the
+             same apple. He wants to see if you'll tell him.
+     Day 3   Your verdict appears on a tiny price card. “Both excellent”
+             or “Almost certainly the same apple.”
+     Day 5   He asks you to deliver a lumpy parcel to the café. It's a
+             pear sapling in a flour bag. The label says OUR FIRST TREE.
+     Day 8   He admits he's taken on more than he can manage. Arrange
+             a picking afternoon or help him trim the restaurant order.
+             Juno would rather have him home than another crate.
+
+     Gift    A savoury bun. He eats it on the orchard bench and asks for
+             the baker's name. Later Mara has her first farm order.
+     Later   He invites you to plant the pear tree together. Come back
+             with Juno and they disagree cheerfully over who proposed.
+
+
+11   KIT  •  26  •  Painter and map illustrator on Artisan Row  •  Single
+
+     Mixes colours on a battered palette. Paints strangers beautifully
+     and friends with enormous heads. Saving to exhibit ten ordinary
+     people at work. Embarrassed to ask anyone to sit still for it.
+
+     Day 1   “Could you move left? You're standing in exactly the right
+             light and I'm trying to paint the wall.”
+     Day 3   Kit has painted your shadow on it. Suggest what the shadow
+             should be doing. Next visit it has a book or a fishing rod.
+     Day 5   Sit for a portrait or introduce a volunteer. If Pella needs
+             a sign, Kit accepts the commission in exchange for a sitting.
+     Day 12  At the exhibition there's an empty frame with a chair in
+             front. Kit sits down. “Your turn.” Describe a portrait in
+             words, choose a rough sketch or wave Pella over to help.
+
+     Gift    A sample of ordinary soil from somewhere you've visited.
+             Kit mixes a swatch and notes the place. The exhibition
+             includes a strip of your travels down one edge.
+     Later   Kit draws route cards from explorers' descriptions and
+             proudly leaves the unvisited parts blank.
+
+
+12   ZELLA  •  27  •  Working adventurer and festival drummer  •  Single
+
+     Fast grin. Takes short guild contracts between performances. Knows
+     a dozen ways to tell a long story and no way to ask a friend to stay.
+
+     Day 1   She taps a rhythm for you to finish. Tap back, clap or do an
+             appalling duck impression. She works your answer into the set.
+     Day 3   She spots you across the Green and plays your little ending.
+     Day 5   After rehearsal she shows you a contract for a travelling
+             crew. “Tell me what you'd miss if you went away.” Your
+             answer decides where she takes you for a last free evening.
+     Day 8   Near the mine gallery she calls you over. “You know that bit
+             we do? Something down there is doing the first half.”
+             If she joins, the two of you discover an old echo chamber.
+
+     Gift    A strip of cloth in your favourite colour. She ties it to
+             her drum case. Give it before the show and she points it out
+             from the stage. Afterwards she wears it at the next rehearsal.
+     Later   She chooses whether to take the contract. Offer to write
+             and a postcard arrives. Encourage a shorter tour and she
+             brings a visiting performer back. Either way she returns.
+
+
+13   OTIS  •  45  •  Willowbank animal carer  •  Widowed  •  Friendship only
+
+     Walks a duck called Madam along the bank. Addresses her formally,
+     especially when she's pinched something. Used to host Sunday lunch
+     with his husband Ivo. Would like the house busy again.
+
+     Day 1   “If she offers you anything shiny, it isn't hers.”
+     Day 3   Madam recognises you before he does. She brings a teaspoon.
+             Otis turns it over. “Oh dear. That's a restaurant one.”
+     Day 5   Take it back together. Juno has a drawer labelled RETURNS.
+             Otis stays for tea. You can ask about Ivo if he mentions him.
+     Day 12  Otis wants to cook for people again. Invite two friends or
+             help pack a picnic for the garden. At lunch he tells the
+             story of the first dish Ivo ever made. It was mostly smoke.
+
+     Gift    A sketch of Madam earns pride of place. A second picture,
+             this time of Otis, catches him off guard. “Look at that.
+             Someone's remembered I'm on the other end of the walk.”
+     Later   You can spend a whole afternoon helping at the garden.
+             He can look after a travelling friend's animal by agreement.
+
+
+14   LYRA  •  30  •  Expedition surveyor and Observatory astronomer  •  Single
+
+     Brass telescope, tidy handwriting. Leads surveys underground to
+     connect old shafts to landmarks above. Draws a little circle on
+     every map where the group stopped to have a good time.
+
+     Day 1   She asks you to point out the first place you recognised
+             from the hill. She labels the map in your words.
+     Day 3   There are two mugs on the Observatory steps. “I made too
+             much.” There are also two different kinds of tea.
+     Day 5   She asks for a second opinion on a route she abandoned.
+             Listen before suggesting a shortcut and she explains why
+             Zella was carrying both pairs of boots by the end of it.
+     Day 8   In the mine she offers to combine surveys. If you wait while
+             she marks the way back, she'll follow you down the path
+             she's been putting off. She needs a companion more than a map.
+
+     Gift    A stubby pencil that fits under the telescope strap. Your
+             first shared route is drawn with it. When it's too short
+             she frames it beside the map and dates the last mark.
+     Later   She hands you the pencil at a junction. “Where were we
+             happiest?” The circle you draw becomes a future meeting spot.
+
+04   WHO KNOWS WHOM
+────────────────────────────────────────────────────────────────────────
+
+Give each pair a history you can discover, then something they can
+change between themselves. Here's the starting picture.
+
+    Married          Juno and Bram. Edie and Hal.
+    Family           Edie is Rue's aunt. Hal taught Rue to fish.
+    Old companions   Zella and Lyra. Lio learned the lower paths from Hal.
+    Work friends     Mara and Toma. Nell buys scrap that Rue brings back.
+    Small secret     Pella knows who pays for the bench flowers.
+    Sunday regulars  Otis and Juno used to swap recipes with Ivo.
+    Barely met       Kit and Pella. Otis and Toma. Nell and Zella.
+    Friction         Lyra wants clean maps. Kit wants people on the maps.
+                     Each thinks the other is missing the entire point.
+
+HOW TWO RESIDENTS BECOME FRIENDS
+
+Take Pella and Kit. Follow one of these routes, or watch from a distance.
+
+    Strangers     Pella needs a garden sign. Kit has space in the diary.
+                  Introduce them. Alternatively, leave the request on
+                  the board. Kit can answer it while you're elsewhere.
+    Acquainted    You see them measuring the flower basket together.
+                  They greet each other by name on the next market day.
+    Work friends  Pella sits for the exhibition. Kit paints the sign.
+                  Each has now done something for the other.
+    Friends       On another free afternoon, Kit visits without paint.
+                  Pella puts down her book. They leave for Tide & Tea.
+    Close         Rain spoils a painting. Pella closes early to help
+                  rehang the show. Kit spends the following morning
+                  resetting the garden labels that washed away too.
+
+If Pella made her own sign, Kit can meet her through the exhibition.
+If neither event brings them together, they can stay strangers. Let
+some pairs remain polite colleagues. Friendship needs a reason.
+
+You spot them heading down to the harbour. Talk to either one.
+
+    If you introduced them
+    YOU      “Hang on. You two go out for lunch now?”
+    PELLA    “Every week.”
+    KIT      “We'd have asked you, but apparently we need to book you
+              three weeks in advance.”
+    YOU      “Try asking me now.”
+    PELLA    “We're going for lunch. Try keeping up.”
+
+    If they met without you
+    YOU      “Oh, I didn't know you two were friends.”
+    KIT      “I did the sign. Then she made me read a book.”
+    PELLA    “He'd painted it upside down.”
+    KIT      “The book. The sign was fine.”
+
+    If one is a stranger to you
+    PELLA    “This is Kit. He did the lettering. Kit, this is the one
+              who brought the chipped mug.”
+    If you never gave the mug, she mentions a shared public activity
+    or simply introduces you by name.
+
+    If you've had this conversation already
+    YOU      “Same table?”
+    BOTH     “If it's free.”
+
+If you decline, they still eat. When you next visit, Juno asks you to
+settle a public dispute about whether soup counts as a drink. If you
+go along, sit for the argument and cast the deciding vote.
+
+A FRIEND OF YOURS IS A STRANGER TO ME
+
+Three people on the promenade. You, another player called Sam and Rue.
+You've just met Rue. Sam has been doing delivery rounds with him for days.
+
+    RUE      “Sam! Number Six finally wrote back!”
+    YOU      “Wait, how do you two know each other?”
+    SAM      “We work together.” / “Ask him about the boat.” / Wave it off.
+    RUE      “Excellent colleague. Appalling sense of direction.”
+
+If Sam waves it off, Rue keeps it simple. “We've done a few rounds.”
+You can offer to take the next one. You earn your own introduction and
+your own memories. Sam's errands and private letters stay Sam's business.
+
+If you and Sam have both helped Rue separately, he gets the surprise.
+
+    RUE      “Hold on. You two know each other?”
+    SAM      “We live together.”
+    RUE      “I've been walking to that house twice.”
+
+Only offer the shared-house answer if it's true. Otherwise try “We came
+up from the harbour together” or let Sam introduce you in their own way.
+
+WHO ACTUALLY HAS TIME TO MEET?
+
+One possible market day. Use the rhythm even before adding a calendar.
+The gaps give you a decent chance to find someone between appointments.
+
+    Opening      Bram drops fruit at Tide & Tea on the way to market.
+                 Juno offers him breakfast. He usually eats standing up.
+    Lunch        Pella finishes a delivery on Artisan Row. On a free day
+                 Kit walks her down to the terrace. If the exhibition
+                 is going up, she brings two lunch bags to the easels.
+    Afternoon    Rue takes the harbour round. He can carry a message to
+                 Juno from Bram if you missed him earlier.
+    Dusk         Lio starts his round. Zella packs up unless there's a
+                 show. Lyra heads up to the Observatory unless she's
+                 taken a survey contract.
+    Closing      A late table forms if someone has arranged it. Otherwise
+                 Juno shuts up and meets Bram on the orchard bench.
+
+A firm promise comes before an ordinary habit. If you book supper with
+Zella before she takes a job, she'll propose a different meeting time
+or turn the job down. If you ask while she's already packing, she can
+say “Back after the gallery. What about breakfast?” A notice, a colleague
+or a note on the usual seat should tell you when to try again.
+
+FRIENDS CAN DISAGREE
+
+Lyra removes the people from Kit's map because they obscure an exit.
+Kit refuses to sign the revision. You can hear them arguing in the square.
+
+    Side with Lyra     Kit makes a separate picture for the restaurant.
+                       They work apart for a while. Both maps are useful.
+    Side with Kit      Lyra puts the route on a folding strip. Kit keeps
+                       the picture and has to carry the unwieldy result.
+    Ask their readers  Juno says visitors unfold the map upside down.
+                       They both go quiet. Later the new map has a tiny
+                       drawing of her holding it the wrong way up.
+    Walk on            They print a picture on one side and directions
+                       on the other. They're still sulking at supper.
+
+A few days later either may ask you to carry an apology. Let the two
+resolve it over revisions themselves if you stay out. Friendship allows
+a familiar grumble. It shouldn't make every argument your assignment.
+
+
+04B  ONE RESIDENT, SEVERAL FRIENDS
+────────────────────────────────────────────────────────────────────────
+
+Imagine four players arriving at the harbour. Juno looks up and says,
+“Good, you're both here.” All four of you turn round.
+
+    JUNO   “Sorry. You two. I want the one who hates onions and the one
+            who told me I couldn't make soup without them.”
+    SAM    “You know each other?”
+    YOU    “I have lunch here.”
+    SAM    “I make your lunch.”
+
+One Juno. Two genuine friendships. Neither player knew about the other.
+The other two players can laugh, order separately or ask for a spoon.
+
+A SNAPSHOT OF ONE SHARED WORLD
+
+    Resident    You                Sam               Noor          Ash
+    Juno        Good friend, 8     Close, 12         Met, 1        New
+    Lyra        Close, 12          Familiar, 3       Friend, 5     New
+    Rue         Met, 1             Good friend, 8    New           Friend, 5
+    Pella       New                New               Close, 12     Close, 12
+
+These are example contact days with the shared experiences to match.
+New means they haven't met. The numbers are for the writer. In play
+you find out through a greeting, an introduction or a place saved.
+
+Juno knows how you take your tea and trusts Sam to close the café.
+She remembers Noor asking for directions. She asks Ash's name. There
+is no limit of two friends. Everyone can eventually become close to her,
+and she can still have a different reason to call each of you over.
+
+ONE EVENING, FOUR DIFFERENT MEMORIES
+
+    You bring Juno a blue soup bowl from Artisan Row.
+    Sam cooks with her and promises to bring a ladle tomorrow.
+    Noor tastes both soups and suggests serving them in one bowl.
+    Ash arrives as the others leave and buys a bun without chatting.
+
+    Tomorrow the menu says HALF & HALF. Anyone can order it. Juno asks
+    you where to get more bowls, asks Sam for the ladle, and gives Noor
+    the first taste. She still needs an introduction to Ash.
+
+    If the first three spent time with her, each gets a day with Juno.
+    Sam's promise belongs to Sam. If you bring a spare ladle, she can
+    thank you without assuming Sam asked you to do it.
+
+WHO GETS ASKED WHEN TWO FRIENDS ARE STANDING TOGETHER?
+
+Choose the friend with a reason to be asked. Let the other friend join
+when the plan makes sense for a group. A promise already made comes first.
+
+    THE COOK AND THE REGULAR
+    Juno needs to test a new dish. Sam knows the recipe. You have strong
+    views about onions. “Sam, take over the pot. You, sit where I can
+    see your face.” If Sam is away, Juno does the cooking herself.
+    If it's just you and Sam later, you can tell Sam how the dish went.
+
+    TWO CLOSE FRIENDS, ONE AFTERNOON
+    Pella promised Noor a quiet walk to pick a spot for the garden.
+    Ash arrives with two tickets to the show. Pella keeps her walk.
+    “Save me the last song? I'll meet you by the drum.”
+    Noor can invite Ash along if Pella agrees. If the walk was private,
+    Pella just says she's busy. No one gets told they ranked second.
+
+    TWO PARTIES, ONE SURVEYOR
+    You arranged to meet Lyra at the mine. Noor asks her to look at an
+    old map in town. “I'm due underground. Bring it to the landing?”
+    If Noor comes, she can explain the map without having to join your
+    party. If she stays in town, Lyra offers a time after the trip.
+    Nobody sees a second Lyra waiting in a different place.
+
+WHEN A FRIEND INTRODUCES A FRIEND
+
+    LYRA   “Noor, you know the person who drew that ridiculous circle
+            round half the orchard? This is them.”
+    NOOR   “That was YOU?”
+    YOU    “She said to mark the spot where we had the best time.”
+    LYRA   “You could've narrowed it down to a tree.”
+
+Only use that joke if you actually drew the circle and Noor has seen
+the map. If Lyra hasn't shared it, she can introduce two people who
+both like the orchard. If you and Noor already explored together,
+Lyra gets to be the surprised one. “Why did I draw you separate maps?”
+
+THE THREE OF US
+
+After you, Sam and Juno have shared a particular meal, she can recognise
+the three of you as a group. This sits alongside both friendships.
+
+    Both return   She sets a bowl between you. “Same argument as usual?”
+    You alone     “Want the other half packed up, or is that optimistic?”
+    Sam alone     “They went back for seconds. I saw them.”
+    Noor joins    “We need an impartial judge.” Noor gets to choose.
+    A new group   Juno asks what everyone wants. The joke can wait.
+
+If Noor joins in, later she might come in alone and ask for “the jury
+special”. A joke between three people has become a fourth friendship.
+Give the town time to learn it. The baker across the road has no reason
+to use the name until somebody orders it in front of her.
+
+A FALLING-OUT STAYS WITH THE PEOPLE INVOLVED
+
+Sam shared a private recipe without asking. Juno still greets you as
+usual. She'll eat with Sam, but she's put the recipe book away. You
+can ask if they'd like help. Either can say no. Sam can apologise and
+ask the recipient to take the copied recipe off their public menu.
+
+If the dish was sold publicly, other people can recognise it. They
+don't automatically know how it got there. Sam's apology can't be
+delivered by another player just to clear the air for the party.
+
+WHEN FRIENDS COME AND GO
+
+    • An absent player misses no promised personal meeting just because
+      the host kept playing. The public show can finish. The musician
+      can offer that player a rehearsal when they return.
+    • A newcomer sees the soup on the menu and can ask who named it.
+      They can start their own friendship without replaying its origin.
+    • A private conversation stays private if another player joins
+      midway. Juno can say “We'll finish this later” and take orders.
+    • If the group grows, keep the conversation around the people at
+      that table. A large room can hold several little conversations.
+      Friends passing by can wave without interrupting every table.
+
+These long-running memories assume a future world that recognises a
+returning character. For a temporary gathering, the introduction,
+the meal and the joke can all happen before everyone heads home.
+
+
+05   A TABLE AT TIDE & TEA
+────────────────────────────────────────────────────────────────────────
+
+A restaurant visit should answer three questions. Who chose to come?
+Who made room for you? What are they still talking about when they leave?
+
+WALK IN
+
+    Juno nods towards an empty terrace seat. You can eat alone, ask to
+    join friends or invite someone. Nearby residents stay in the middle
+    of their own conversations. You catch a line before you sit down.
+
+    If the table is full a friend can offer a walk after the meal. A
+    player sitting there keeps their seat. If the pair are talking
+    privately they can say “Give us a minute” and come find you later.
+
+ORDER
+
+    Agree up front on separate bills, one person's treat or sharing a
+    plate. A player only spends their own Coin willingly. A broke friend
+    can still come for water, sit on the terrace or suggest a picnic.
+    “My treat” from a resident means they actually cover the order.
+
+    Mara wants whatever she didn't have to bake. Lyra tries a new dish
+    if somebody else shares it. Hal orders the cheapest thing until
+    Edie says “It's our anniversary.” Then he orders two puddings.
+
+STAY FOR SOMETHING THAT WASN'T ON THE MENU
+
+    FAMILY NIGHT   You know Bram from the orchard. You know Juno from
+    the café. You've never seen them together. Bram strolls behind the
+    counter and kisses her cheek. You get a new line.
+
+    YOU      “You two are married?”
+    JUNO     “Eleven years.”
+    BRAM     “Twelve if you count the year she interviewed me.”
+    JUNO     “He applied for a job.”
+    BRAM     “Didn't get it.”
+
+    Ask how they met and Juno points at the chair you're sitting in.
+    Ask what happened to the job and Bram points at the broken chair
+    beside it. If you've already delivered OUR FIRST TREE, you can ask
+    instead, “So where have you put the pear tree?”
+
+    NEXT VISIT   Bram comes in holding a spare chair leg. Juno hands you
+    his job application. Under qualifications he's written “Improving.”
+
+    A QUIET ANNIVERSARY   Edie and Hal have booked a table for two.
+    If you've become close to both, you can ask Juno to send pudding.
+    They wave. They finish dinner together. On the walk back, Hal stops
+    by your table to say the old armchair story was Edie's idea.
+    If you don't know him, Edie introduces him before the story starts.
+
+    THE BAD NIGHT   Rue has had a rotten first trip beyond the gates.
+    Zella wants to cheer him up with her funniest travel disaster.
+    Rue wants to go home. You notice him folding the napkin smaller
+    each time somebody says “one more story”.
+
+        Walk him home.   Tomorrow he asks if you'll do the round together.
+        Turn it around.  Ask everyone for one good thing about being home.
+                         Rue stays for tea and says “A door that locks.”
+        Leave it be.     Edie notices, takes his coat down and joins him.
+                         Later Zella asks whether she came on too strong.
+
+LEAVE TOGETHER
+
+    “Heading my way?” offers the best conversation of the meal. Pick a
+    companion or split off. Halfway over the bridge they ask one small
+    question that would have been hard to ask in a crowd. A friend who
+    shared something personal can say “Let's keep that between us.”
+
+    If you own a café one day, these same people can book your tables.
+    Juno arrives as a customer, turns every cup so the handles line up,
+    catches herself doing it and sits on her hands.
+
+
+06   WHAT BECAME OF MY GIFT?
+────────────────────────────────────────────────────────────────────────
+
+The best part of a gift can happen several days after it leaves your bag.
+Show a decision from the recipient. They use it, save it, share it with
+permission, politely return it or give it a completely unexpected job.
+
+ONE ORDINARY SCARF, FOUR POSSIBLE OWNERS
+
+    Rue    “You sure? It's going to smell of wet post.” Next rain the
+           bright end sticks out of his bag. He's keeping the letters dry.
+    Lyra   “This'll help.” She ties it where the path divides. On the way
+           back you spot it before she does. She retrieves it and smiles.
+    Edie   “Who did that edge?” If you made it she shows you one trick
+           and refuses to unpick the wobbly bit. “That's your signature.”
+    Bram   “Proper wool? I've got three. Would you mind if Juno wore it
+           on the terrace?” Say yes and she thanks you by name. Say you'd
+           rather keep it and he hands it back with no hard feelings.
+
+WHAT CHANGES WITH FAMILIARITY
+
+    A stranger giving Lyra a costly telescope
+    “I can't take that. Let me have a look through it, though?”
+    You keep it. You can still spend time looking at the sky together.
+
+    A friend giving Lyra that stubby pencil
+    “You remembered how short the strap is.” She immediately puts it
+    where it belongs. Later you can spot it in the map story.
+
+    A close friend giving her another pencil
+    “Have you seen the size of the one you gave me? Perfect timing.”
+    If the original is still new, “I've barely put a dent in the first
+    one. Save it for your own map.” She doesn't take it.
+
+THE MUG THAT TRAVELS
+
+    First visit    You offer Pella a chipped blue mug. Tell her it was
+                   your first attempt at pottery, or just say it's spare.
+    Next visit     It's a mint pot. If you mentioned making it, she's
+                   turned the chip towards the sun. “Best bit of it.”
+    Later          She wants to put it at Tide & Tea. You can agree,
+                   ask to keep it here or ask to carry it over together.
+    At the café    Juno serves mint tea. If Pella told her who made the
+                   pot, she asks about pottery. Otherwise she credits
+                   Pella for the mint. She can't know a private detail.
+    Much later     On the first day you open your own place, Pella brings
+                   a cutting. The old pot stays where you chose to put it.
+
+A person can like the thought and decline the item. Keep it with the
+giver until accepted. Keep ordinary trades and presents separate. If two
+friends offer the same present at once, let the recipient mention the
+duplicate before the second handover. A gift carries no romantic meaning
+unless both people already agreed that it does.
+
+For a player with no spare Coin, a good seat marked on a map, a saved
+place at rehearsal or time covering a stall can carry just as much weight.
+
+07   UNDER THE ORCHARD
+────────────────────────────────────────────────────────────────────────
+
+A first dungeon story for the abandoned mine. The pleasure is meeting
+someone down there whom you usually only see on the way to buy bread.
+
+BEFORE YOU GO
+
+Bram brings a strange order to the market. His grandfather's orchard
+ledger lists deliveries to an underground dining room for years after
+the mine supposedly closed. The last order is for fourteen apple pies.
+The bottom of the page says PAID IN SONG.
+
+    BRAM    “If you find the room, will you tell me how big the oven is?
+             Otherwise I'm going to be thinking about it all week.”
+
+Mara wants a recipe. Kit wants a rubbing of the dining room sign. Toma
+can show you the old staff list. Take whichever question interests you.
+If you head straight into the mine, a copy of the order hangs in the old
+entrance office. Discover the story from either end.
+
+MEET A FRIEND UNDERGROUND
+
+At the first landing a lamp shines over a pair of familiar muddy boots.
+Lyra's comparing the tunnel ceiling with a sketch. Her greeting depends
+on your relationship and what you last did together.
+
+    Never met     “Afternoon. Lyra, survey party. Is the light behind
+                   you daylight or have I walked in a circle?”
+                   Exchange names and directions. An introduction here
+                   counts exactly as it would in town.
+
+    Familiar      “Oh, the one from the hill! Found your landmark down
+                   here. Come and see.” She shows you an old place name.
+
+    Friends       “Would you walk as far as the lift with me? I could
+                   use another pair of eyes.” A short shared section.
+
+    Good friends  “I was hoping I'd catch you. Can I tag along? I'll
+                   mark the way back if you pick the route.”
+                   She wants to reach the old dining room with you.
+
+    Close         “I've kept the left-hand page blank for you.”
+                   If you once drew a circle together, she hands over
+                   the journal. She asks what you want to find today.
+
+    Let her down  “I'm going to finish my own survey. Meet me at the
+                   lift when you said you would and we'll go from there.”
+                   Showing up gives her a reason to try again.
+
+HOW TO ANSWER
+
+    “Come with us.”              She confirms her destination and joins.
+    “Just until the lift.”       She flags the fork and says goodbye.
+    “We're meeting someone.”     She marks where you'll find her later.
+    “Actually, I'm lost.”        She offers a walk back to the entrance.
+    “Another time.”              “Fair enough. Save me a seat tonight?”
+
+An offer is personal. Adding someone to a shared outing is a group
+decision. A good friend of Sam's can meet you through Sam. You don't
+inherit their friendship. If only one of you wants company, arrange a
+meeting at the next stop. Four players can all stay in their group.
+A guest resident can travel the same stretch as a guide or meet them
+at the lift. Nobody loses their place when a familiar face appears.
+
+WHO ELSE MIGHT BE THERE?
+
+    Zella    A professional adventurer scouting the echo chamber. Invites
+             you to answer the first half of your rhythm. Stays through
+             the gallery, then has a rehearsal. If you've promised to
+             attend, “Don't make me beat you back to my own show.”
+
+    Nell     Buying salvage for Artisan Row. Wants to check the two maker's
+             marks before heading up. Wait for her and she brings the
+             workshop story to supper. Carry on and she keeps her own pace.
+
+    Rue      On his first underground delivery. Wants company for one
+             stretch and very much wants Edie to think he went alone.
+             Agree to let him tell his story. At dinner he surprises you
+             by giving you credit without being asked.
+
+    Lio      Off shift, quietly trying a route he learned from Hal. If
+             you've walked in silence together he offers a hand sign
+             instead of calling across the chamber. “Same as usual?”
+
+    Hal      At the entrance with lunch for Edie's nephew. He'll join
+             you on the way back to the harbour. Asking again won't
+             change his mind about going below.
+
+Choose one encounter that makes sense for the trip. A resident working
+a shift elsewhere can't be in two places. If Lyra and Zella are on the
+same survey, give them their own conversation.
+
+    ZELLA    “This time I say left.”
+    LYRA     “That's what you said last time.”
+    YOU      “I've seen the arrows.”
+    BOTH     “Which one?”
+    Offer your line only after seeing the marks. Otherwise you can
+    ask why they're laughing or let them keep the joke for later.
+
+THE OLD DINING ROOM
+
+At the lift you find a route board with movable destination tiles. One
+shows a pie. A corridor on the wall map stops at a blank section. In the
+gallery, looking back through a doorway lines up the other half of the
+map painted on a sliding panel.
+
+    Together   One friend can stand by the map and call out the marks
+               while another moves the tiles. A third can follow the
+               tune coming through the vents to check the last symbol.
+    Alone      Take a rubbing, lay it beside the tiles and match the
+               pictures. The tune has a visible pattern of carved notes.
+    In town    A player can have Kit compare the old sketch with Bram's
+               order. A missing tile on the drawing is a small pie.
+               Send that clue ahead or save it for your own trip.
+
+The reconstructed route opens a staff passage back to the orchard.
+Beyond it is the dining room. Fourteen little ovens. Each has a name.
+A collection of family recipe cards explains the deliveries. The retired
+miners met here every year to sing and bake for the next shift.
+
+Take a recipe to Mara, a copy of the names to Toma or a sketch to Bram.
+You can bring the others later. The choice is whose reaction you see
+first. The way home stays open even if you head straight outside.
+
+    MARA    “Fourteen ovens and they all had an opinion about cinnamon.”
+    TOMA    “This one's my handwriting.” He turns the card over. “Oh.
+             I used to copy these for my gran. I thought she made it up.”
+    BRAM    “Fourteen little ones.” He sits down. “You know, that was
+             the one answer I hadn't thought of.”
+
+AFTER YOU GET HOME
+
+    Personal   Your companion remembers what you did, including turning
+               back. A cut-short trip can end with tea and a new plan.
+    Party      Everyone present can use the passage home. A late friend
+               can take the old route with someone who knows the story.
+    Town       The discovered route and supper notice become public.
+               Toma records who explored, made a rubbing or supplied
+               food when they agree to be named.
+    Private    What Lyra told you when you were alone stays private.
+               The restaurant can celebrate the trip without retelling it.
+
+The kitchen at Tide & Tea tries the recipe. Someone starts singing
+halfway through their pie. After that the menu says SINGING OPTIONAL.
+
+
+08   A FORTNIGHT IN TOWN
+────────────────────────────────────────────────────────────────────────
+
+Two friends play differently. You like exploring. Sam wants to run a
+restaurant. This example tracks your days with Lyra and Sam's with Juno.
+Each number is a running total. Plans can stretch over more dates.
+
+    Town day      You and Lyra                       Sam and Juno
+
+       1       1  Name a landmark.                1  Choose the terrace.
+       2       2  Help carry maps.                2  Stay for a chat.
+       3       3  Two mugs on the steps.          3  She remembers water.
+       4       3  You fish with Hal.              4  Help chalk the menu.
+       5       4  Walk to the river.              5  Taste the new supper.
+       6       5  Study the abandoned route.      5  Sam is away.
+       7       6  Give her the little pencil.     6  Meet Bram over tea.
+       8       7  Bring a promised sketch.     7  Plan the night off.
+       9       8  Meet at the landing.            8  Take over from Juno.
+      10       9  Share pie at Tide & Tea.        9  Compare supper notes.
+      11       9  You spend all day farming.     10  Pick fruit together.
+      12      10  Return a borrowed journal.     10  Sam works alone.
+      13      11  Explore the quiet room.        11  Test a smaller menu.
+      14      12  Mark a favourite spot.         12  Close up together.
+
+On day 9 Lyra can make the offer once you've caught up at the landing.
+Sam can earn Juno's trust on the same evening by doing what was promised.
+On day 10 the four sit together. Juno tells Sam which dish sold out.
+Lyra asks you to draw the lift. Sam can ask to see it. You can ask why
+Juno keeps calling Sam “boss”. Those are two new friendships beginning.
+
+Change one thing. Suppose you gave Lyra seven pencils on day 1, then
+came straight to the mine on day 9. She remembers the first pencil and
+greets you as someone she's met. She hasn't spent eight days with you.
+You can still share directions and start a friendship underground.
+
+Change something else. Suppose Sam plays alone for the fortnight. Juno
+can invite Bram to bring pears for a supper celebrating the orchard
+harvest. Sam can live a full social life before ever entering a dungeon.
+The old kitchen discovery is still waiting.
+
+
+09   MUCH LATER, MAYBE A DATE
+────────────────────────────────────────────────────────────────────────
+
+I'd write each friendship to a satisfying end first. A friend can save
+you a seat, invite you home, tell you something difficult or cross a
+mountain to meet you. Those moments work for people who never date.
+
+Later, for adult characters who are single and interested, add a clearly
+labelled invitation after a close friendship and a personal story. One
+person can ask. The other can say yes, no or “I need time”. A day count
+can open a conversation. It can't decide how somebody feels.
+
+Four examples of what would change if both people wanted more
+
+    Lyra    Same Observatory steps, same two mugs. This time she puts
+            the maps away. “I'd like to take you somewhere on Friday.
+            As a date. Could I?” She has picked the first place you
+            named on her map. If you stay friends, she brings the map
+            there so you can see how much of it you've filled together.
+
+    Mara    She turns the bakery sign over. “Tonight somebody else is
+            cooking. And if you're up for it I'd like to hold your hand
+            on the way.” As friends, it's a tour of rival bakeries with
+            a very serious scoring sheet. Both end in crumbs.
+
+    Lio     He rehearses an invitation using lines from your favourite
+            play, forgets the middle and asks in his own words. On a
+            first date he lets you choose a street neither of you knows.
+            The friendship version is a night walk to see a new play.
+
+    Nell    She makes a machine that flips a card reading DINNER?
+            If you ask “A date?” she turns it over herself. “Yes.”
+            If you choose friendship, she flips it back. “Still hungry?”
+            You can both go for noodles. She never brings it up again
+            unless you choose to reopen the subject.
+
+A yes might lead to a first date, a conversation about expectations,
+meeting friends as a couple and eventually making plans together.
+A no keeps the friendship and its invitations. A breakup can mean a
+little space followed by a conversation about being friends again.
+No unique route, profession, home or dungeon companion depends on dating.
+
+Juno and Bram, Edie and Hal have their own marriages. Otis wants friends.
+Give their households new stories as often as single residents get them.
+A wedding anniversary, a joint business decision or a first Sunday lunch
+in years can mean more than another round of courtship.
+
+A FUTURE SHARED-WORLD DECISION
+
+My preference for co-op is personal romance stories with private dates.
+Sam and you could each see a personal version of a relationship without
+racing for it. The public world would keep shared marriages and everyday
+friendships consistent. Private dates would happen separately and never
+pull the only shopkeeper away from another player.
+
+This has a trade-off. It works for private scenes, but a public wedding,
+a shared household or a permanent move changes what everyone ought to
+see. Decide how a world recognises those commitments before promising
+them. For the first social version, keep romance out entirely.
+
+
+10   WHERE I'D START
+────────────────────────────────────────────────────────────────────────
+
+Try these as spoken scenes first. One person reads the resident and
+another answers as the player. Come back to the scene a little later.
+
+    A   Toma's second roll
+        It takes one existing errand, one invitation and one later line.
+        Can the player tell Toma has been looking forward to seeing them?
+        Try taking the invitation, delaying it and choosing quiet company.
+
+    B   Pella's bench and Kit's sign
+        Introduce the pair, then run it again without introducing them.
+        Seeing them together at lunch should feel like news either way.
+        Ask the player how they think those two became friends.
+
+    C   Lyra at the mine
+        Read the newcomer version and the good-friend version. Decline
+        the invitation both times. Does each still feel like a worthwhile
+        meeting? Try it again with Sam as the only person Lyra knows.
+
+    D   Two regulars, one restaurant
+        Have Sam arrive first, then you, then a stranger. Repeat in the
+        opposite order. Can each person tell who Juno already knows?
+        Does anyone hear a private story they weren't there to hear?
+
+Listen for what people ask unprompted. “Can I go with them?”, “Where's
+the mug I gave her?” and “Did he make the show?” are more useful early
+signals than whether somebody can recite the friendship levels.
+
+More scenes to try with this cast
+    docs/STARFALL_EVERYDAY_TOWN_STORIES.txt
+
+Project references for this concept
+    docs/STARFALL_ROADMAP.md     Co-op direction and proposed phases
+    room_3d/README.md            Districts, residents and current limits
+    room_3d/resident.gd          The six central walkers and their trades
+    room_3d/market_story.gd      Mara, Toma and the original lunch errand
+
+One last encounter, quite a while later
+
+    You're coming down the market street with a new player. There's a
+    long table outside the café. Half the town is dragging chairs over.
+
+    NEW PLAYER    “Do you know all these people?”
+    YOU           “Most of them.”
+    NEW PLAYER    “How long did that take?”
+
+    Toma sees you and holds up two warm paper bags.
+
+    YOU           “I started by taking that bloke his lunch.”

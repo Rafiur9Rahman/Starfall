@@ -4,7 +4,19 @@ _Last updated 16 December 2026_
 
 ## Active work — Starfall 3D
 
-**Current state.** Phase 6 supports up to four friends in a temporary
+**Current state.** Phase 8 adds [the backpack and trading](room_3d/README.md#phase-8--backpack-and-trading).
+Press Y or I to open the bag or a nearby seller’s counter. Six sparkling
+baskets supply three free goods. Mara and Toma buy goods and sell two
+items each. Player trades require both friends to confirm the same offer.
+Solo checkpoint version 2 reads version 1. Co-op wallets and bags are
+temporary. All peers need party protocol 3.
+
+Phase 7 adds [character creation](room_3d/README.md#phase-7--choose-a-character)
+above Play solo. Six quick picks and eight outfits share the same player
+rig. The local profile is `user://starfall_character.cfg`. Profiles stay independent
+of the items a player owns.
+
+Phase 6 supports up to four friends in a temporary
 town on a trusted network. The two streaming passes cover 1,013 repeated
 placements and 34 district groups. The map is still 300 × 210 m. View
 distance is local to each player and sprint speed is 7.35 m/s. The final
@@ -14,8 +26,8 @@ pass prepares scenery at the door and reuses the road surface. See the
 measurements, test results and open work. The earlier phase notes below
 are retained for context.
 
-The current branch is `codex/starfall-phase-6-town-streaming`. Phase 7
-starts with character creation. When editing the road layout, follow the
+The current branch is `codex/starfall-phase-6-town-streaming`. Phase 9
+covers neighbours and friendships. When editing the road layout, follow the
 [mask regeneration steps](room_3d/README.md#door-crossings-and-startup-16-december-2026).
 
 Run `Play FULL 3D Room.cmd` or press F6 on `room_3d/room.tscn`. The shop,

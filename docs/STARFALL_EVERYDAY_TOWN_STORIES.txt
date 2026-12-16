@@ -1,0 +1,592 @@
+STARFALL  /  TOWN 1
+THE LATE TABLE
+Everyday stories for a shared town
+
+A companion to Save Me a Seat  •  Story proposals for the co-op game
+
+    You and a friend have spent an hour looking for each other in town.
+    You finally sit down at the harbour, both carrying a paper bag.
+
+    YOU     “I got you something.”
+    SAM     “So did I.”
+
+    Two identical honey rolls. Yours has a bee drawn on it. Sam's has
+    a hoverfly in glasses. Neither of you knows why. When you compare
+    the bags there's a whole little conversation written down the sides.
+
+    Somewhere in the square, Toma is starting on a moth.
+
+Go straight to 01 for a lunch break, 03 for a day out with friends or
+06 for an evening that can bring the whole town together.
+
+    01   The second lunch             Toma, Mara and a drawing on a bag
+    02   The cheapest flower          A stranger's gift changes hands
+    03   Six afternoons off           Family, workmates and first outings
+    04   Ten passing conversations    People you can stop and join
+    05   The little notice board      Twenty-four shorter story ideas
+    06   Supper for the late shift    A town event with three endings
+    07   Different versions of home   What friends remember afterwards
+
+The cast and their proposed relationships are in
+STARFALL_NPC_LIVES_AND_FRIENDSHIPS.txt. Each scene can be played alone.
+Sam, Noor and Ash stand in for friends who might be in town with you.
+A line for another player is something they could choose to say.
+
+
+01   THE SECOND LUNCH                                      Central Square
+────────────────────────────────────────────────────────────────────────
+
+After a honey-roll delivery, Toma counts out the agreed Coin and pauses.
+
+    TOMA    “How much for the other bit?”
+    YOU     “The other bit?”
+    TOMA    “Well, you always ask how the book's coming along.
+             Then I tell you. Then you go.”
+             He straightens the coins with one finger.
+            “I wondered what it would cost to get to ask you back.”
+
+If you usually leave quickly, his first line is “Wait. I've been trying
+to think of a way of asking this that doesn't sound like another errand.”
+
+    YOU     “Are you asking me to lunch?”
+    TOMA    “Making a bit of a meal of it, yes.”
+
+You can stay, suggest an open table or ask him to close the book for a
+few minutes and see who else is free. If you're busy, “Another day?”
+keeps the invitation open. Finish any delivery before the extra chat.
+
+A   STAY WITH HIM
+
+    TOMA    “Would you have lunch with me?”
+    YOU     “Yes.”
+    TOMA    “Oh. I had quite a bit more prepared.”
+
+He offers you the larger half. There's a list of questions on the desk.
+He turns it face down.
+
+    TOMA    “What do you do when you first get home?”
+        “Boots off.”        “Civilised.”
+        “Check the post.”   “Even when you've just seen Rue?”
+        “Eat again.”        He pushes the other half towards you.
+
+Later he slips you a note. “Lunch? No reply required if you're already
+on your way.” If Sam walks up, Toma asks whether you'd like company.
+You can introduce Sam, wave and carry on eating or arrange to meet later.
+
+B   START A LATE TABLE
+
+    TOMA    “Shall I put 'all welcome'? Always feels a bit like a threat.”
+
+His notice reads “LATE LUNCH. Bring a cup. I have the other one.”
+Rue arrives with a chipped cup and an extremely formal expression.
+
+    RUE     “I'm here about the vacancy.”
+    TOMA    “It's a seat.”
+    RUE     “Perfect. I've got all the qualifications.”
+
+Names and occupations appear under the notice. Courier. Baker.
+Lamplighter. Then, in extremely neat writing, “Off duty.”
+You can add your trade. Other players can sign up in their own time.
+
+C   CLOSE THE BOOK FOR A MINUTE
+
+TOMA   “That would leave a good deal of square suddenly visible.”
+
+Next time you pass, he's drawn a little bee on the cover. Mara comes to
+ask whether he could possibly do a very small piece of work. She sees
+the closed book. She leans in for a better look.
+
+MARA   “Did you do that?”
+TOMA   “I'm afraid so.”
+MARA   “Could you do twelve?”
+       She catches herself.
+MARA   “Hang on. Have you eaten?”
+
+Later there are bees on Mara's paper bags. Ask who drew them and she
+says “He did. I paid him. Then I took him to lunch. In that order.”
+It opens the question of whose name belongs on her next sign.
+
+WHEN TWO PLAYERS KNOW TOMA
+
+You might have a private lunch on Monday and Sam might suggest a lunch
+club later in the week. Toma can keep both arrangements. If the club
+already exists, he asks Sam to choose a new meeting spot. If Mara already
+ordered the bags, he asks a new lunch guest what else he should draw.
+
+He remembers who stayed when he was awkward. Everyone sees the bags.
+Only people who had that conversation know what the first lunch meant.
+
+
+02   THE CHEAPEST FLOWER                                 Lantern Market
+────────────────────────────────────────────────────────────────────────
+
+    PELLA   “Someone buys my cheapest flower every morning and leaves it
+             on the same bench. Am I supposed to keep selling it?”
+    HAL     (if you spoke to him earlier) “Good bench. Facing the right way.”
+
+Walk down to the river. Underneath the stem is a folded label.
+“For whoever needs to take one home.”
+
+    Take it home
+        Choose a jar or an old cup. Pella recognises the flower if you
+        invite her over. “A teapot is a perfectly good emergency vase.”
+        If she gave you mint in a blue mug, she asks how it's doing.
+
+    Sit a little way off
+        Otis takes the flower. He waits until he's almost out of sight
+        before tucking it into his own buttonhole. On the way back he
+        asks for an honest opinion. Madam the duck has already given hers.
+
+    Add a flower
+        Pella makes room for a jar of spare stems. Mara folds little
+        paper sleeves. If a friend has already filled the jar, you can
+        write a label instead. Someone adds “Does grass count?” Pella
+        writes YES twice and underlines it.
+
+    Walk on
+        Someone takes the flower. The next time you pass, the label has
+        been folded into a tiny paper boat. The exchange carries on.
+
+If Hal trusts you he explains that Edie once left him flowers after
+long trips. You can thank him quietly. He asks you to keep his name
+off the label. Sam can work out who it is by seeing him there early.
+Hearing about a flower from you doesn't give Sam the family story.
+
+A few visits later Edie sits on the bench with a magnificent bouquet.
+
+    YOU     “Special occasion?”
+    EDIE    “Apparently we've been married twenty years this afternoon.”
+    HAL     “This morning. You were busy.”
+
+
+03   SIX AFTERNOONS OFF
+────────────────────────────────────────────────────────────────────────
+
+1  RETURN TO SENDER                                  Rue, Edie and Zella
+
+Rue has an invitation to a festival audition addressed to “The person
+singing outside my window every morning”.
+
+    RUE     “Legally, a very large number of birds qualify.”
+    YOU     “Do you know the tune?”
+    RUE     “I know the difficult bit.”
+
+Ask him to sing it. Edie finishes the phrase as she passes. She wrote
+the invitation. Zella has a rehearsal spot outside The Starling.
+
+    Cheer him on     He asks Edie to sing with him. They leave a verse
+                      open for a friend who knows the tune.
+    Ask for privacy  Hold a rehearsal after closing. For the first time
+                      you hear him sing at full volume. A window opens.
+                      “Could you do the one about the boat?”
+    Let him decline  He volunteers to announce the acts. Every pigeon
+                      on the Green gets introduced by name.
+
+Later, if two friends backed different choices, Rue tells them which
+one he tried. “I heard both of you. In fact, so did half the street.”
+
+
+2  AN ARMCHAIR THIS BIG                                      Hal and Kit
+
+Kit wants to illustrate Hal's famous catch. The size keeps changing.
+
+    KIT     “Yesterday two men could lift it.”
+    HAL     “Yesterday it was dry.”
+
+Take Kit to the harbour, fetch Edie or ask Hal to pose on a bench.
+Edie produces the tiny embroidered chair she once dropped from a boat.
+Hal did fish it out. She doesn't remember him needing a team of six.
+
+Keep the grand version and Kit paints an enormous chair entering port.
+Choose the little one and visitors need a magnifying glass to find it.
+If you and Sam disagree, Kit paints both. One hangs at each end of
+Artisan Row. The two versions share a single title, ACTUAL SIZE.
+
+
+3  THE DARK WINDOW                                        Lio and Nell
+
+Lio has worked every lantern show for years.
+
+    LIO     “I know how it ends. I've never seen the middle.”
+
+He does the rabbit in a shadow play against the wall of Market House.
+His hands are occupied for the entire second act. Offer to take over,
+ask Nell to rig a little cardboard double or invite the audience to put
+their own rabbits on the wall.
+
+With two players, one can make the ears and the other the paws. When
+the ears bow and the paws stay up the children ask you to do it again.
+Alone, use a folded paper rabbit that only needs one hand.
+
+The next evening Lio sees you across the street and raises two fingers
+over his lantern. If he got to sit down, he tells you the bit you missed.
+
+
+4  A COAT FOR A FIRST DATE                                 Edie and Hal
+
+    EDIE    “I made a coat for a first date. It's been back six times.”
+    YOU     “What's wrong with the fit?”
+    EDIE    “Excellent question. I've had six different answers.”
+
+A dance ticket slides out of the sleeve. It's her own coat. She and
+Hal are trying to recreate their first evening together. She can sew
+the coat from memory. Neither can remember how the dance went.
+
+Help her rehearse, ask the band for a slower tune or find the old
+programme at The Starling. The programme reveals the dance was cancelled
+that night. They spent the whole evening outside eating roast potatoes.
+
+    HAL     “Funny. I remember dancing.”
+    EDIE    “You remember me trying to get a stone out of my shoe.”
+
+If you chose rehearsal, she still teaches you the turn. If you found
+the programme, a hot potato wrapped in paper arrives at your table.
+
+
+5  THE USELESS MACHINE                                  Nell and Zella
+
+    NELL    “It turns wind into applause. Don't say scarecrow. Everyone
+             keeps saying scarecrow.”
+    YOU     “Who's it for?”
+    NELL    “Me. Is that allowed?”
+
+Help Nell choose where to try it. On the farm two wooden hands clap
+every time Bram bends over to pick an apple. At the Green they clap
+the moment Zella introduces a nervous first performer. In Nell's own
+workshop they greet her when she comes home and opens the door.
+
+Someone else can ask to borrow the hands for a performance. If Nell
+kept them at home, she makes a smaller pair that fit in a pocket.
+At your next quiet dinner a muffled round of applause comes from Rue.
+
+
+6  THE UMBRELLA LIBRARY                                   Edie and Lio
+
+Edie wants her good umbrella back. Lio's been walking late workers home
+under it. Six chalk marks on the handle are stops on a walking route.
+
+    Return it         The regulars sign a thank-you tucked inside.
+    Ask for a loan    Edie agrees to lend it until the weekend. Juno puts
+                       a borrowing list by the door and sources a spare.
+    Walk the route    You find out who needs shelter most. Bring company
+                       and take one bank each, or stay together and talk.
+
+Two players can meet by accident under the same awning while returning
+different umbrellas. Compare handles to find Edie's. Next drizzle, an
+old acquaintance comes up beside you and tilts theirs to make room.
+
+
+04   TEN PASSING CONVERSATIONS
+────────────────────────────────────────────────────────────────────────
+
+Hear the first exchange while walking. Stop if you want the extra line or
+action. Come back to see a small effect. Each one can stand on its own.
+
+01  Outside the bakery
+    MARA    “You can't post soup.”
+    RUE     “You can. You really shouldn't.”
+    Stay    Suggest a recipe. On the next round Rue carries a flat packet
+            marked THIS WAY UP out of professional pride.
+
+02  Fountain, after the bee drawing
+    PELLA   “That's a hoverfly.”
+    TOMA    “It's a preliminary bee.”
+    Stay    Pella models with two stems for feelers. The next bag has a
+            hoverfly in spectacles. Only use the bag if Mara ordered it.
+
+03  Promenade
+    HAL     “How much to let my trousers out?”
+    EDIE    “Tell me what you caught and I'll tell you what I believe.”
+    Stay    Hold the measuring tape. He measures his lunch instead.
+
+04  The Starling
+    LIO     “Do it in your normal voice.”
+    RUE     (grandly) “This IS my normal voice.”
+    Stay    Ask for directions. Rue announces your route to the entire inn.
+            If Rue chose announcing, you get a full introduction as well.
+
+05  Market House doorstep
+    NELL    “You're standing exactly where the squeak is.”
+    TOMA    “Shall I move?”
+    NELL    “I'm still ruling you out.”
+    Stay    Step inside, then out. Nell solemnly apologises to Toma.
+
+06  Willow Lane
+    EDIE    “You put the price ticket where everyone can see it.”
+    PELLA   “Yes. Saves them buying something to find out.”
+    Stay    Help Edie label a scarf. A customer circles back to try it on.
+
+07  Artisan Row
+    MARA    “How do you spell 'irresistible'?”
+    KIT     “How big's the board?”
+    Stay    Choose the sample sign. Next visit it says WARM or STILL WARM.
+
+08  Market Bridge
+    RUE     “Anything for the other side?”
+    HAL     “My regards.”
+    Stay    Walk across with Rue. On the far bank someone calls
+            “Tell him he's still barred from the raffle.”
+
+09  Festival Green
+    NELL    “It only squeaks if you turn left.”
+    EDIE    “A waltz is going to find that out.”
+    Stay    Test the dance floor. The next band works the squeak into
+            the tune. Edie waits for it before she turns.
+
+10  Harbour rail
+    LIO     “Which little window's yours?”
+    MARA    “That one. The light comes on when the dough wakes up.”
+    Stay    Ask who wakes the baker. They point at each other.
+
+WHO KNOWS WHAT
+
+A visitor tells you something privately. A witness sees an action. A
+rumour is somebody's guess. Give those different lines. When the lunch
+club opens, for instance, Rue can tell others about lunch. Only Toma can
+choose to tell them why he was anxious about asking.
+
+    Seen         “Toma had two cups out.”
+    Guessed      “I think he's interviewing an assistant.”
+    Confirmed    “I asked. It's lunch. Take a cup.”
+    Corrected    “I went for a job and came back with a sandwich.”
+
+If you helped spread the guess, put a correction beneath it in your
+own handwriting. A friend can tease you later. Nobody should freeze
+you out of the market for getting lunch wrong.
+
+Keep routine service easy to reach. If you're holding a warm roll,
+Toma takes it before telling you a long story. A person with nothing
+new to say can wave. Let a quiet walk stay quiet.
+
+05   THE LITTLE NOTICE BOARD
+────────────────────────────────────────────────────────────────────────
+
+Twenty-four small stories. The first line is what someone has pinned
+up. The second is what happens when you get involved.
+
+MONEY AND WORK
+
+01   “Onion bun tasters needed. Honesty preferred.”  Mara
+     Sam loves them. You hate them. Mara sells a bag of two called
+     The Argument. She'll take a solo verdict with a glass of water.
+
+02   “How do I charge a friend?”  Nell
+     Help her print prices. Pella pays the full rate for a cart repair
+     and uses the receipt as a label for a seedling called Fair Trade.
+
+03   “Wanted, new apprentice. Must have an excellent memory.”  Lio
+     Two applicants remember different halves of the route. Invite them
+     to demonstrate together. They ask about sharing the job.
+
+04   “Seeking ordinary hands for a portrait.”  Kit
+     Bring a cook, a miner or yourself. Kit paints the marks work leaves
+     behind. Visitors try to identify their friends from the hands alone.
+
+05   “Free to a quiet home. One wind chime.”  Hal
+     The new owner takes out every second tube. Nell buys the spare ones.
+     There are now two wind chimes. Hal takes a long walk.
+
+06   “Extra fruit available. Bring your own basket.”  Bram
+     You and Noor arrive with empty baskets. Bram has already sold out.
+     He lends you a ladder and offers to split what you pick.
+
+FAMILY AND HOME
+
+07   “Does anyone remember Mum's kitchen song?”  Mara
+     Toma taps a spoon three times. Mara starts singing before she
+     realises she knows it. The third tap used to mean the rolls were out.
+
+08   “Blue coat looking for a second career.”  Edie
+     Turn an old pocket into a bicycle bag or keep the coat for Rue.
+     Either way, the blue pocket goes sailing past you on market day.
+
+09   “Housewarming. Bring a chair.”  Rue
+     Everyone brings a chair. Nobody brings a table. Edie sits down,
+     balances a plate on her knees and says it's the best party in years.
+
+10   “Please stop watering the plants in the window.”  Pella
+     She and Ash have both been looking after a neighbour's house.
+     Make a rota together. Later the owner brings each of you a cutting.
+
+11   “Sunday lunch. Practising for a bigger one.”  Otis
+     Set the places. Someone thinks an empty chair means a missing guest.
+     It belongs to Madam, who is already halfway through the peas.
+
+12   “Recipe wanted. Pear tart, possibly terrible.”  Juno
+     Help her recreate the first tart Bram made her. He recognises it
+     immediately because the pears are still whole.
+
+PEOPLE AND REPUTATIONS
+
+13   “Lost. One good pen. The bad one is still here.”  Toma
+     A kite painter borrowed it. Toma finds his own note granting
+     permission. The kite comes back with an apology in beautiful ink.
+
+14   “Please stop calling me the mayor.”  Pella
+     Someone nominated her at the vegetable show. Ask for a recount.
+     A cabbage wins. She gives an exceptionally gracious speech.
+
+15   “Can whoever is copying my walk please introduce themselves?”  Lio
+     A puppeteer has learned the whole route. Lio tries a sudden turn
+     and the puppet falls over. He volunteers to teach it after work.
+
+16   “Has anyone else heard singing at the fountain?”  Nell
+     Follow the sound. The choir is trying to rehearse quietly through
+     combs. Nell draws up a list of places with fewer windows.
+
+17   “Need somebody to read a poem out loud.”  Toma
+     He wants to hear how the last line sounds. Let him choose whether
+     to sign it. If you read quietly, you get to hear the reply later.
+
+18   “Somebody's left a bouquet on the wrong doorstep.”  Rue
+     The intended recipient lives upstairs. Both households leave a jar
+     out afterwards. By Friday there's a flower on every landing.
+
+DAYS OUT
+
+19   “Meet at the bridge. Please wear something nice.”  No signature
+     Two friends have chosen different bridges. If you wave, they spot
+     each other. If you leave, they meet on the promenade between them.
+
+20   “Any chance of an audience for five minutes?”  Zella
+     A new drummer practises taking a bow. Bring friends and try to clap
+     in time. Alone, you get to practise the introduction too.
+
+21   “Longest scarf in town. Extra hands welcome.”  Edie
+     Each visitor knits a short section. It reaches across Willow Bridge.
+     Volunteers spend the return walk untangling it from their sleeves.
+
+22   “Last boat leaving early. Someone tell the courier.”  Harbour office
+     Catch Rue before he sets off or offer to finish the last few doors.
+     He sends a postcard of the boat. That's all you can see in the fog.
+
+23   “Good view of the river needed. Must be seated.”  Lyra
+     Take her to Hal's favourite bench. She names the bend after him.
+     He asks whether that entitles him to any of the fish.
+
+24   “Looking for someone who knows absolutely nothing about pottery.”  Kit
+     The beginner class needs company. Show up with a friend and make
+     a cup each. The handles match perfectly. Neither cup stands up.
+
+
+06   SUPPER FOR THE LATE SHIFT
+────────────────────────────────────────────────────────────────────────
+
+A town story you can start at the café, on a delivery or after a trip.
+No single player needs to be there for every step.
+
+THE PROBLEM
+
+The festival was brilliant. Half the people who made it happen didn't
+get to see it. You come across Zella eating the broken bits of a pastry
+over a bin. Juno has been back at work for an hour. Lio is going round
+collecting little paper lanterns. One still has a price tag on it.
+
+    ZELLA   “Somebody should put on a festival for the festival staff.”
+    LIO     “All right. Who's going to work that one?”
+
+A folded tablecloth in the inn settles at least part of the question.
+It's made out of old work aprons. There's a list down the hem in faded
+thread. One cup. One wick. Two songs. One apology.
+
+FIND OUT WHAT THE TOWN USED TO DO
+
+    Willowbank     Edie shows you her first crooked stitch. The cloth
+                   used to grow by one apron after every shared supper.
+                   She offers a spare patch for the next one.
+
+    Artisan Row    Kit takes a rubbing from the back of an old sign.
+                   It lists the jobs people swapped for the evening.
+                   The baker was on music. A drummer did the washing up.
+
+    Windmill Farm  Bram has a family recipe that feeds an entire crew.
+                   If you've brought back the mine kitchen recipe, he
+                   compares the two. The miners added twice the cinnamon.
+
+    Harbour        Juno has a photograph of the last dinner. Hal is
+                   holding a raffle ticket and looking appalled.
+                   Ask him about the apology. “Still working on it.”
+
+Show anything you discovered to Toma. He can dig out the rest of the
+old notices, so a player who prefers staying near the square can carry
+the plan forward. Each extra visit gives you a friend with an idea.
+
+HOW FRIENDS CAN SHARE THE WORK
+
+Sam books the kitchen with Juno. You take the late round with Rue.
+Noor gets Edie to mend the cloth. Ash comes back from the mine to find
+a sign in the square asking for chairs and turns up carrying one.
+
+Nobody has to be the first person to speak to every resident. Someone
+joining late can see the current plan, pick a free task or just come as
+a guest. If friends want different evenings, let the people doing the
+work agree on the venue before it goes on the board. The next supper
+can be somewhere else. Alone, ask the residents what they can cover.
+
+THREE WAYS TO SPEND THE EVENING
+
+    The long table on Festival Green
+    Everybody brings a chair. Edie finds her old stitch. Hal finally
+    apologises for writing his name on every raffle ticket. The winner
+    forgives him and keeps the ban. A friend can volunteer to draw the
+    next raffle. Hal insists on standing a very visible distance away.
+
+    The supper that comes to you
+    Take parcels out in pairs or let Rue cover the opposite bank.
+    People swap jobs long enough to give each other a break. The last
+    parcel has been round the market twice. It has your name on it.
+    If a friend prepared it, ask what they put in and why.
+
+    The restaurant on its night off
+    Juno walks in through the front door. Bram has reserved the best
+    table. You and your friends can take orders, play music or sit with
+    a tired guest. If you're alone, Mara brings trays and Toma handles
+    orders. Juno gets up to clear a plate. Four people say “Sit down”
+    at exactly the same moment.
+
+WHEN THE LAMPS GO OUT
+
+The next day the cloth is back at the inn with one new square. The
+people who helped choose a tiny picture to sew on it. A chair, a tied
+parcel or two hands pushing a plate away. A player who missed supper
+can ask three people how it went and get three different answers.
+
+    JUNO    “I sat down for forty minutes.”
+    BRAM    “She counted.”
+    LIO     “I heard a whole song. From the front.”
+
+
+07   DIFFERENT VERSIONS OF HOME
+────────────────────────────────────────────────────────────────────────
+
+A few ways to pick up a story after the party has gone home.
+
+    If you carried supper with Rue, he waits at the corner on the next
+    round. “Which bank are you taking today?” You can simply walk along.
+
+    If Sam ran the kitchen, Juno hands Sam a small notebook. Inside are
+    all the orders in her own handwriting. “I was sitting down. Nobody
+    said I couldn't keep an eye on things.”
+
+    If Noor sewed the apron patch with Edie, a small matching piece of
+    cloth arrives later. “For when you have a table of your own.”
+
+    If Ash only brought the chair, it turns up outside their door with
+    a new cushion. No one needs to clear a list of errands to be noticed.
+
+    If someone missed the whole evening, a resident can invite them to
+    help plan the next one. They don't get thanked for a job they missed.
+
+WHAT IF TWO FRIENDS EACH THINK THEY STARTED IT?
+
+    YOU     “This was my idea. I was there with Zella.”
+    SAM     “Juno and I were already planning it.”
+    TOMA    “According to the minutes the idea has been independently
+             invented by seven people since Tuesday.”
+    YOU     “Who gets the credit, then?”
+    TOMA    “Whoever washes up.”
+
+On the next walk past Tide & Tea, there's a list pinned to the window.
+Seven names under IDEAS. Under WASHING UP, one name in careful green ink.
+
+Toma.

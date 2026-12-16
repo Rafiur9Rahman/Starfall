@@ -2,24 +2,14 @@ extends Node3D
 ## Floor origin, facing +Z. The controller owns translation and facing. All
 ## animation here is local to the puppet, including the shift onto the seat.
 
+const Looks := preload("res://room_3d/character_look.gd")
+const Head := preload("res://room_3d/character_head.gd")
+const Garment := preload("res://room_3d/character_outfit.gd")
 const INK := Color("120c26")
 const NIGHT := Color("211946")
-# Choose the dyes before requesting shared materials from Kit. Slot zero
-# keeps the original solo outfit. All slots keep the gold embroidery.
-const OUTFITS := [
-	{cloth = Color("39338c"), shoulder = Color("6055b8"), mantle = Color("632b80"),
-		lining = Color("39144f"), scarf = Color("aa398e"), silk = Color("c65799")},
-	{cloth = Color("117a76"), shoulder = Color("3eaaa2"), mantle = Color("156057"),
-		lining = Color("093f47"), scarf = Color("49b893"), silk = Color("87e4b7")},
-	{cloth = Color("a32b57"), shoulder = Color("cd5370"), mantle = Color("81264e"),
-		lining = Color("4a193b"), scarf = Color("ea7469"), silk = Color("ffa887")},
-	{cloth = Color("2d62b5"), shoulder = Color("508eda"), mantle = Color("21458a"),
-		lining = Color("142956"), scarf = Color("56bbd9"), silk = Color("97e4f6")},
-]
 const TROUSERS := Color("373369")
 const SADDLE := Color("984737")
 const LEATHER := Color("642e37")
-const PALM := Color("e89953")
 const EYE := Color("ffae2b")
 const LIGHT := Color("fff9b5")
 
@@ -166,6 +156,7 @@ var _shins: Array[Node3D] = []
 var _boots: Array[Node3D] = []
 var _gold: StandardMaterial3D
 var _dye: Dictionary
+var _garment: Garment
 var _clock := 0.0
 var _stride := 0.0
 var _movement := 0.0
@@ -173,15 +164,21 @@ var _run_mix := 0.0
 var _turn := 0.0
 
 
-func build(k, slot := 0) -> void:
-	_dye = OUTFITS[slot]
+func build(k, slot := 0, look: Dictionary = {}) -> void:
+	if look.is_empty():
+		look = Looks.fallback(slot)
+	_dye = Looks.DYES[look.dye]
 	_gold = k.mat(k.GOLD, 0.37, 0.22)
+	_garment = Garment.new(k, look.outfit, _dye, Looks.SKIN[look.skin], _gold)
 	_hips = k.group(self, "Hips")
 	_body = k.group(_hips, "Body")
 	_cape = k.group(_body, "Cape", Vector3(0, 0.238, -0.054))
 	_head = k.group(_body, "Hood", Vector3.UP * NECK)
 	_head.scale = Vector3.ONE * HOOD_SCALE
-	_hood(k)
+	if look.hair == Looks.HOOD:
+		_hood(k)
+	else:
+		_eyes = Head.new().build(k, _head, look)
 	_clothes(k)
 	for side: float in [-1.0, 1.0]:
 		_coat_tail(k,side)
@@ -314,6 +311,11 @@ func _clothes(k) -> void:
 	# The belted jacket ends at the hips. Both trouser legs can now move
 	# through the opening without carrying a solid hem in front of the body.
 	k.ball(_hips, Vector3.DOWN * 0.043, Vector3(0.232,0.122,0.156), TROUSERS, 16)
+	if _garment.style != Looks.NIGHTFALL:
+		_garment.dress(_body, _hips, _cape)
+		if _garment.style in [Garment.BRIAR, Garment.PLATE]:
+			_mantle(k)
+		return
 	k.ball(_body, Vector3.UP * 0.126, Vector3(0.23,0.228,0.173), _dye.cloth, 16)
 	k.cyl(_body, Vector3.UP * 0.118, 0.214,0.233,0.202,_dye.cloth,16).scale.z = 0.8
 	for side in [-1,1]:
@@ -330,6 +332,10 @@ func _clothes(k) -> void:
 	k.ball(_body, Vector3(0,0.197,0.266),Vector3(0.059,0.061,0.027),_gold)
 	k.ball(_body, Vector3(0,0.197,0.281),Vector3(0.043,0.046,0.029),k.mat(Color("7eedfa"),0.15,0.44),8)
 
+	_mantle(k)
+
+
+func _mantle(k) -> void:
 	var cloak := _panel(_cape, "Mantle")
 	var fringe := _pleats(-0.517, 0.366, 0.292)
 	var seam := _pleats(-0.493, 0.362, 0.289)
@@ -340,6 +346,9 @@ func _clothes(k) -> void:
 	_band(cloak, trim, collar, k.mat(_dye.mantle), false)
 	_band(cloak, collar, trim, k.mat(_dye.lining), false)
 	_band(cloak, trim, fringe, k.mat(_dye.lining), false)
+	if _garment.style != Looks.NIGHTFALL:
+		_garment.crest(_cape)
+		return
 	k.star(_cape, Vector3(0,-0.295,-0.249),0.108,_gold,8).rotation = Vector3(-0.23,PI,0)
 	for side in [-1,1]:
 		var crest: Node3D = k.star(_cape,Vector3(side*0.14,-0.375,-0.248),0.039,_gold)
@@ -353,24 +362,26 @@ func _coat_tail(k, side: float) -> void:
 	var waist := PackedVector3Array()
 	var trim := PackedVector3Array()
 	var hem := PackedVector3Array()
+	var cut := _garment.cut(Vector3(COAT_WIDTH, COAT_DROP, COAT_DEPTH))
 	for i in PANEL_SEGMENTS + 1:
 		# Wind both panels the same way. Cut high at the front, longer at
 		# the back and leave an opening for each leg in either direction.
 		var t := float(i) / PANEL_SEGMENTS
 		if side < 0.0:
 			t = 1.0 - t
-		var top := lerpf(0.19, PI - 0.55, t)
-		var bottom := lerpf(0.57, PI - 0.62, t)
+		var top := lerpf(_garment.top_front, PI - _garment.top_back, t)
+		var bottom := lerpf(_garment.hem_front, PI - _garment.hem_back, t)
 		var belt := Vector3(side*0.226*sin(top),0,0.177*cos(top))
-		var edge := Vector3(side*COAT_WIDTH*sin(bottom),-COAT_DROP*(0.67+0.33*t),COAT_DEPTH*cos(bottom))
+		var edge := Vector3(side*cut.x*sin(bottom),-cut.y*(0.67+0.33*t),cut.z*cos(bottom))
 		waist.append(belt)
 		trim.append(edge.lerp(belt,0.118))
 		hem.append(edge)
-	_band(panel,hem,trim,_gold,false)
-	_band(panel,trim,waist,k.mat(_dye.cloth),false)
-	_band(panel,waist,hem,k.mat(_dye.lining),false)
+	_band(panel,hem,trim,_garment.edging,false)
+	_band(panel,trim,waist,k.mat(_garment.fabric),false)
+	_band(panel,waist,hem,k.mat(_garment.lining),false)
 	var front := 0 if side > 0.0 else PANEL_SEGMENTS
-	k.rod(tail,waist[front],hem[front],0.009,_gold)
+	k.rod(tail,waist[front],hem[front],0.009,_garment.edging)
+	_garment.trim_panel(tail, side)
 
 
 func _pleats(y: float, width: float, depth: float) -> PackedVector3Array:
@@ -392,6 +403,15 @@ func _arm(k, side: float) -> void:
 	var seated := Basis.from_euler(Vector3(SEATED_ARM, 0, side * SEATED_SPREAD))
 	var inward := LAP_DIRECTION * Vector3(side, 1, 1)
 	_lap_poses.append(Quaternion(Vector3.DOWN, seated.inverse() * inward.normalized()))
+	if _garment.style == Looks.NIGHTFALL:
+		_nightfall_sleeve(k, arm, elbow)
+	else:
+		_garment.sleeve(arm, elbow, side)
+	k.ball(elbow, Vector3(0, -0.179, 0.004), Vector3(0.071, 0.078, 0.078), _garment.skin)
+	k.ball(elbow, Vector3(-side * 0.044, -0.167, 0.058), Vector3(0.032, 0.044, 0.035), _garment.skin)
+
+
+func _nightfall_sleeve(k, arm: Node3D, elbow: Node3D) -> void:
 	k.ball(arm, Vector3.ZERO, Vector3(0.105, 0.097, 0.112), _dye.shoulder)
 	k.cyl(arm, Vector3.DOWN * 0.043, 0.108, 0.106, 0.03, _gold)
 	k.cyl(arm, Vector3.DOWN * ELBOW * 0.5, 0.091, 0.091, ELBOW, _dye.cloth)
@@ -400,8 +420,6 @@ func _arm(k, side: float) -> void:
 	k.cyl(elbow, Vector3.DOWN * 0.093, 0.103, 0.096, 0.067, SADDLE)
 	k.cyl(elbow, Vector3.DOWN * 0.121, 0.103, 0.096, 0.022, _gold)
 	k.cyl(elbow, Vector3.DOWN * 0.139, 0.085, 0.097, 0.022, NIGHT)
-	k.ball(elbow, Vector3(0, -0.179, 0.004), Vector3(0.071, 0.078, 0.078), PALM)
-	k.ball(elbow, Vector3(-side * 0.044, -0.167, 0.058), Vector3(0.032, 0.044, 0.035), PALM)
 
 
 func _leg(k, side: float) -> void:
@@ -414,6 +432,7 @@ func _leg(k, side: float) -> void:
 	k.ball(thigh,Vector3.ZERO,Vector3.ONE*0.104,TROUSERS)
 	k.cyl(thigh, Vector3.DOWN * THIGH * 0.5, 0.096, 0.113, THIGH, TROUSERS)
 	k.ball(shin, Vector3.ZERO, Vector3.ONE * 0.097, TROUSERS)
+	_garment.leg(thigh, shin)
 	k.cyl(shin, Vector3.DOWN * SHIN * 0.5, 0.074, 0.082, SHIN, NIGHT)
 	k.cyl(shin, Vector3.DOWN * (SHIN - 0.068), 0.086, 0.094, 0.163, LEATHER)
 	k.cyl(shin, Vector3.DOWN * (SHIN - 0.136), 0.101, 0.105, 0.061, SADDLE)
@@ -455,7 +474,8 @@ func pose(delta: float, speed: float, sitting: float, steering := 0.0) -> void:
 	var run_height := RUN_HIP_CENTER - RUN_HIP_BOUNCE * cos(2.0 * step_angle)
 	var hip_height := lerpf(HIP_HEIGHT, lerpf(walk_height,run_height,_run_mix),moving)
 	var breath := sin(TAU * _clock / BREATH_SECONDS) * (1.0 - moving)
-	var blink := fposmod(_clock, BLINK_SECONDS) / BLINK_DURATION
+	# Start with eyes open when a player tries on several looks in a row.
+	var blink := fposmod(_clock + BLINK_DURATION, BLINK_SECONDS) / BLINK_DURATION
 	if Settings.reduced_motion:
 		breath = 0.0
 		blink = 0.0
@@ -472,16 +492,17 @@ func pose(delta: float, speed: float, sitting: float, steering := 0.0) -> void:
 	_head.rotation = Vector3(HEAD_TILT - _body.rotation.x * HEAD_STABILIZATION + HEAD_NOD * breath,
 			TURN_LOOK * corner - _body.rotation.y * HEAD_STABILIZATION,
 			HEAD_ROLL * passing * moving - _body.rotation.z * HEAD_STABILIZATION)
-	var flare := (moving + running) * 0.5
-	var wave := sin(2.0 * step_angle - CLOAK_LAG)
-	_cape.rotation.x = CAPE_FLARE * flare + CAPE_BREATH * breath + running * (RUN_CLOAK_LIFT + RUN_CLOAK_WAVE * wave)
-	_cape.rotation.y = -TURN_CAPE * corner
-	_cape.rotation.z = CAPE_SWING * sin(step_angle - CLOAK_LAG) * moving
-	# Gather the cloth as it trails behind the shoulders. Keep the rear
-	# boot and the driving elbow visible from the normal elevated view.
-	var drape := lerpf(WALK_CLOAK_LENGTH, RUN_CLOAK_LENGTH, _run_mix)
-	_cape.scale.x = lerpf(1.0, CLOAK_WIDTH, moving)
-	_cape.scale.y = lerpf(1.0, drape, moving) + (SEATED_CAPE_DROP - 1.0) * sitting
+	if _garment.trailing_back:
+		var flare := (moving + running) * 0.5
+		var wave := sin(2.0 * step_angle - CLOAK_LAG)
+		_cape.rotation.x = CAPE_FLARE * flare + CAPE_BREATH * breath + running * (RUN_CLOAK_LIFT + RUN_CLOAK_WAVE * wave)
+		_cape.rotation.y = -TURN_CAPE * corner
+		_cape.rotation.z = CAPE_SWING * sin(step_angle - CLOAK_LAG) * moving
+		# Gather the cloth as it trails behind the shoulders. Keep the rear
+		# boot and the driving elbow visible from the normal elevated view.
+		var drape := lerpf(WALK_CLOAK_LENGTH, RUN_CLOAK_LENGTH, _run_mix)
+		_cape.scale.x = lerpf(1.0, CLOAK_WIDTH, moving)
+		_cape.scale.y = lerpf(1.0, drape, moving) + (SEATED_CAPE_DROP - 1.0) * sitting
 
 	for i in _arms.size():
 		var side := -1.0 if i == 0 else 1.0

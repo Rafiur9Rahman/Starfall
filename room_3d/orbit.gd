@@ -166,7 +166,7 @@ func _pan_to(heading: float, tilt: float) -> void:
 		pan_time = PAN_TIME
 
 func _process(delta: float) -> void:
-	if room.hud.panel.visible:
+	if room.hud.panel.visible or room.bag.is_open():
 		zoom_button = JOY_BUTTON_INVALID
 		stick_velocity = Vector2.ZERO
 		return

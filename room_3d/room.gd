@@ -8,6 +8,8 @@ const Hints := preload("res://room_3d/hints.gd")
 const Story := preload("res://room_3d/market_story.gd")
 const Hud := preload("res://room_3d/market_hud.gd")
 const Party := preload("res://room_3d/party.gd")
+const Bag := preload("res://room_3d/bag.gd")
+const Forage := preload("res://room_3d/forage.gd")
 const VIEW_SETTINGS := "user://starfall_view.cfg"
 const STREET_YAW := -90.0
 const EXIT_YAW := -65.0
@@ -40,6 +42,8 @@ var save_path := ""
 var restore_mouse := false
 var interact_queued := false
 var party: Party
+var bag := Bag.new()
+var forage := Forage.new()
 
 func _init() -> void:
 	town = Town.new()
@@ -72,7 +76,8 @@ func _ready() -> void:
 	for part in get_children():
 		if part is Node3D and part != $Orbit:
 			indoors.append(part)
-	_player()
+	var launch_menu := get_tree().current_scene == self and not has_node("/root/OracleProbe")
+	_player(0,Looks.load_player() if launch_menu else {})
 	add_child(light)
 	light.build(self)
 	add_child(orbit)
@@ -82,10 +87,15 @@ func _ready() -> void:
 	add_child(hud)
 	hud.build()
 	hud.chosen.connect(_respond)
+	hud.shop_requested.connect(_open_counter)
+	add_child(bag)
+	bag.build(self)
 	seat_notice.connect(hud.notify)
 	add_child(town)
 	town.hide()
 	town.build(self)
+	town.add_child(forage)
+	forage.build(self)
 	passage.build(self)
 	var config := ConfigFile.new()
 	if get_tree().current_scene == self and FileAccess.file_exists(VIEW_SETTINGS):
@@ -93,15 +103,19 @@ func _ready() -> void:
 	var quality = config.get_value("graphics","distance",Town.Stream.DEFAULT)
 	set_view_distance(quality if quality is int else Town.Stream.DEFAULT,false)
 	# The controller probe runs in a private copy and goes straight to solo.
-	if get_tree().current_scene == self and not has_node("/root/OracleProbe"):
-		setup_menu()
+	if launch_menu:
+		setup_menu(false)
 	else:
 		begin_solo()
 
-func setup_menu() -> void:
+func setup_menu(load_profile := true) -> void:
+	if load_profile:
+		apply_look(Looks.load_player())
 	party = Party.new()
 	party.name = "Party"
 	add_child(party)
+	party.menu.character = look.duplicate()
+	party.menu.character_saved.connect(apply_look)
 	party.build(self)
 	party.menu.set_distance(town.stream.distance)
 	party.menu.distance_selected.connect(set_view_distance)
@@ -123,6 +137,7 @@ func begin_solo() -> void:
 	if get_tree().current_scene == self:
 		save_path = Story.SAVE
 	var message := story.restore(save_path)
+	wear(story.equipped)
 	_refresh()
 	if story.outside:
 		_travel(true,false)
@@ -202,6 +217,9 @@ func _physics_process(delta: float) -> void:
 	if party and (party.active or party.menu.is_open()):
 		party.tick(delta)
 		return
+	if bag.is_open():
+		model.pose(delta,0.0,0.0)
+		return
 	# Seat clearance is a physics query. Resolve the key press here.
 	if interact_queued:
 		interact_queued = false
@@ -242,7 +260,14 @@ func update_prompts() -> void:
 	if not occupied and passage.in_reach(self):
 		prompt = passage.prompt()
 	elif outside:
-		prompt = Town.PROMPTS.get(town.nearest(),"")
+		var who := town.nearest()
+		prompt = Town.PROMPTS.get(who,"")
+		if who in Bag.VENDORS:
+			prompt += "    ·    "+("Y" if hints.using_pad else "I")+"   Shop"
+		elif prompt == "":
+			var item := forage.nearest(self)
+			if item:
+				prompt = "Gather "+Story.Goods.ITEMS[item].name.to_lower()
 	hints.update_hint(sitting and sit_amount==1.0,occupied == null and nearby != null,prompt)
 	hud.guide(self)
 
@@ -326,8 +351,46 @@ func _respond(action: String) -> void:
 	hud.notify(result)
 	_save()
 
+func vendor_here() -> String:
+	var who := town.nearest() if outside else ""
+	return who if who in Bag.VENDORS else ""
+
+func _open_counter() -> void:
+	if hud.panel.visible:
+		_respond("")
+	bag.open(true)
+
+func inventory_action(kind: String, item: String, who := "") -> void:
+	if party and party.active:
+		party.inventory_action(kind,item,who)
+		return
+	if (kind in ["buy","sell"] and (who.is_empty() or who != vendor_here())) or (
+			kind == "gather" and forage.nearest(self) != item):
+		bag_changed("Move closer and try again.")
+		return
+	var message := story.inventory_action(kind,item,who)
+	if message.is_empty():
+		bag_changed("Check your bag space and Coin.")
+		return
+	if kind == "gather":
+		forage.mark(self,item)
+	wear(story.equipped)
+	_refresh()
+	bag_changed(message)
+	_save()
+
+func bag_changed(message: String) -> void:
+	bag.changed(message)
+
+func trade_changed(state: Dictionary, message: String) -> void:
+	if state.get("stage","") == "incoming" and (
+			party.menu.is_open() or hud.panel.visible or occupied or passage.crossing):
+		party.trade_action("cancel",{"id":state.id,"revision":state.revision})
+		return
+	bag.receive(state,message)
+
 func interact() -> void:
-	if hud.panel.visible or passage.crossing:
+	if hud.panel.visible or bag.is_open() or passage.crossing:
 		return
 	if occupied:
 		if sit_amount == 1.0:
@@ -340,6 +403,10 @@ func interact() -> void:
 		var who := town.nearest()
 		if who:
 			_talk(who)
+			return
+		var item := forage.nearest(self)
+		if item:
+			inventory_action("gather",item)
 			return
 	var target := nearest_chair()
 	if not target:
@@ -354,7 +421,16 @@ func interact() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.echo:
 		return
+	if bag.is_open():
+		if event is InputEventKey and event.pressed and event.keycode == KEY_F11:
+			orbit.fullscreen()
+		return
 	if party and party.handle_menu(event):
+		return
+	if (event is InputEventKey and event.pressed and event.keycode == KEY_I) or (
+			event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y):
+		if not passage.crossing and not occupied:
+			_open_counter()
 		return
 	if hud.panel.visible:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_F11:
