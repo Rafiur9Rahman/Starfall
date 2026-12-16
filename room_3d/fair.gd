@@ -1,6 +1,6 @@
 extends RefCounted
-## Street celebrations. Each district is batched separately so the hardware
-## can cull an entire square. Only the carousel deck turns.
+## Fair attractions stream individually. Seats, lights, planting clearances
+## and solid objects stay available to everyone, including distant guests.
 const Kit := preload("res://room_3d/kit.gd")
 const PEACOCK := Color("147486")
 const ROSE := Color("cc3864")
@@ -18,12 +18,16 @@ const ART_STALL_OFFSET := Vector2(7.5,9.4)
 const WHEEL := Vector2(3,89.6)
 const SOUTH_LAWN := Rect2(-20,98,34,14)
 const AUDIENCE_OFFSET := Vector2(7.45,10.25)
+const CORNER_X := 11.5
+const CORNER_Z := 8.0
+const MAST := 6.5
 const WHEEL_RADIUS := 3.6
 const CANOPY_Y := 4.3
 const WHEEL_PEAK := 6.53
 const HORSES := 6
 const PANELS := 24
 const STAGE := Vector2(87,1.8)
+const GRAMOPHONE := Vector3(0,0,2.12)
 const MUSIC_RADIUS := 3.1
 const CABLE_SECTIONS := 12
 const CABLE_DROP := 1.12
@@ -43,35 +47,53 @@ func build(town) -> void:
 	k = town.kit
 	warm = k.mat(LANTERN,0,1.65)
 	trim = k.mat(k.GOLD,.24,.23)
-	var green := k.group(town,"Festival fair")
 	var big_top: Vector2 = town.layout.LANDMARKS["Festival Green"]
 	# Keep the view across the ring road clear from the audience benches.
 	town.reserve_plot(SOUTH_LAWN)
-	_marquee(town,green,big_top)
-	_carousel(town,green)
-	var prizes := _booth(town,green,PRIZES,-PI*.5,IRIS)
-	_prizes(prizes)
+	for side in [-1,1]:
+		var pole: StaticBody3D = town._block(town,Vector3(.42,MAST,.42),true)
+		pole.position = Vector3(big_top.x-CORNER_X,0,big_top.y+CORNER_Z*side)
+	var span := Vector2(CORNER_X,CORNER_Z)
+	town.reserve_plot(Rect2(big_top-span,span*2))
+	town.stream.detail(big_top,"Big top trimmings",_marquee.bind(big_top))
+
+	var size := Vector3(2*WHEEL_RADIUS,CANOPY_Y,2*WHEEL_RADIUS)
+	var wheel: StaticBody3D = town._block(town,size,true)
+	wheel.position = Vector3(WHEEL.x,0,WHEEL.y)
+	town._footprint(wheel,size)
+	town.reserve_plot(Rect2(WHEEL,Vector2.ZERO).grow(WHEEL_RADIUS))
+	town._pool(wheel.position+Vector3.UP*3.52,LANTERN,3.8,6.4)
+	town.stream.detail(WHEEL,"Golden pony carousel",_carousel.bind(town))
+	_booth_site(town,"Prize booth",PRIZES,-PI*.5,IRIS,_prizes)
 	for side in [-1,1]:
 		# Keep the default seated camera to the side of the canopy and
 		# its sightline below the strings hanging from the tent.
 		town._bench(big_top+AUDIENCE_OFFSET*Vector2(side,1),PI)
-	k.batch(green)
 
-	var art := k.group(town,"Artisan fair")
 	var hall: Vector2 = town.layout.LANDMARKS["Artisan Row"]
 	# Tie the bunting to the gallery roofs and the hall's front corners.
 	for side in [-1,1]:
 		var point := hall + Vector2(ART_STALL_OFFSET.x*side,ART_STALL_OFFSET.y)
-		var stall := _booth(town,art,point,0,PEACOCK if side<0 else ROSE)
+		var tie := Vector3(hall.x+side*3,6.5,hall.y+4.1)
 		if side<0:
-			_gallery(stall)
+			_booth_site(town,"Gallery booth",point,0,PEACOCK,_gallery,tie)
 		else:
-			_pottery(stall)
-		_string(art,stall.position+Vector3.UP*BOOTH_PEAK,Vector3(hall.x+side*3,6.5,hall.y+4.1))
-	_music_circle(town,art)
+			_booth_site(town,"Pottery booth",point,0,ROSE,_pottery,tie)
+	town.reserve_plot(Rect2(STAGE,Vector2.ZERO).grow(MUSIC_RADIUS))
+	var gramophone: StaticBody3D = town._block(town,Vector3(1.25,.97,1.02))
+	gramophone.position = Vector3(STAGE.x,0,STAGE.y)+GRAMOPHONE
+	town.stream.detail(STAGE,"Buskers' mosaic",_music_circle)
 	for side in [-1,1]:
 		town._bench(STAGE+Vector2(side*5,0),-side*PI*.5)
-	k.batch(art)
+
+func _booth_site(town, label: String, at: Vector2, yaw: float, tint: Color, stock: Callable,
+		tie := Vector3.ZERO) -> void:
+	var base: StaticBody3D = town._block(town,STALL)
+	base.position = Vector3(at.x,0,at.y)
+	base.rotation.y = yaw
+	town._footprint(base,STALL)
+	town._pool(base.position+base.basis*Vector3(0,2.14,1.05),LANTERN,1.75,3.95)
+	town.stream.detail(at,label,_booth.bind(base.transform,tint,stock,tie))
 
 func _string(root: Node3D, a: Vector3, b: Vector3) -> void:
 	var axis := (b-a).cross(Vector3.UP).normalized()
@@ -92,10 +114,7 @@ func _string(root: Node3D, a: Vector3, b: Vector3) -> void:
 			k._piece(root,Vector3.ZERO,canvas.commit(),BUNTING[(i+i/3)%BUNTING.size()])
 		prev = tip
 
-func _marquee(town, green: Node3D, centre: Vector2) -> void:
-	const CORNER_X := 11.5
-	const CORNER_Z := 8.0
-	const MAST := 6.5
+func _marquee(green: Node3D, centre: Vector2) -> void:
 	var root := k.group(green,"Big top trimmings",Vector3(centre.x,0,centre.y))
 	for side in [-1,1]:
 		var entry := k.group(root,"Velvet portal")
@@ -125,16 +144,11 @@ func _marquee(town, green: Node3D, centre: Vector2) -> void:
 			k.cyl(pole,Vector3.UP*MAST*.5,.12,.078,MAST,k.WOOD,8)
 			k.cyl(pole,Vector3.UP*.45,.21,.18,.9,k.INDIGO,8)
 			k.ball(pole,Vector3.UP*MAST,Vector3.ONE*.22,warm,8)
-			town._block(pole,Vector3(.42,MAST,.42),true)
 			_string(root,tie,post+Vector3.UP*MAST)
-	town.reserve_plot(Rect2(centre-Vector2(CORNER_X,CORNER_Z),Vector2(CORNER_X,CORNER_Z)*2))
+	k.batch_town(root)
 
-func _carousel(town, green: Node3D) -> void:
+func _carousel(green: Node3D, town) -> void:
 	var root := k.group(green,"Golden pony carousel",Vector3(WHEEL.x,0,WHEEL.y))
-	var size := Vector3(2*WHEEL_RADIUS,CANOPY_Y,2*WHEEL_RADIUS)
-	town._block(root,size,true)
-	town._footprint(root,size)
-	town.reserve_plot(Rect2(WHEEL,Vector2.ZERO).grow(WHEEL_RADIUS))
 	k.cyl(root,Vector3.UP*.25,WHEEL_RADIUS,WHEEL_RADIUS,.5,k.INDIGO,PANELS)
 	k.cyl(root,Vector3.UP*.51,WHEEL_RADIUS,WHEEL_RADIUS,.1,trim,PANELS)
 	var turntable := MerryGoRound.new()
@@ -150,7 +164,8 @@ func _carousel(town, green: Node3D) -> void:
 		k.star(horse,Vector3(0,2.57,1.11),.53,warm,6)
 		var body := k.group(horse,"Saddle",Vector3(0,1.8+.21*(i%2),2.47))
 		_pony(body,BUNTING[i])
-	k.batch(turntable)
+	k.batch_town(turntable)
+	town.animate_near(turntable,WHEEL)
 	var rim := WHEEL_RADIUS+.28
 	k.cyl(root,Vector3.UP*4.07,rim,rim,.49,k.WINE,PANELS)
 	for y in [3.8,CANOPY_Y]:
@@ -167,8 +182,8 @@ func _carousel(town, green: Node3D) -> void:
 	var finial := Vector3.UP*(WHEEL_PEAK+.26)
 	k.star(root,finial,.65,trim,5)
 	k.star(root,finial,.65,trim,5).rotation.y=PI*.5
-	town._pool(root.position+Vector3.UP*3.52,LANTERN,3.8,6.4)
 	town.light._halo(root,finial,2.5,LANTERN)
+	k.batch_town(root)
 
 func _pony(p: Node3D, tint: Color) -> void:
 	k.ball(p,Vector3.ZERO,Vector3(.64,.33,.29),VANILLA,8)
@@ -185,11 +200,9 @@ func _pony(p: Node3D, tint: Color) -> void:
 			k.rod(p,Vector3(side*.39,0,z),foot,.096,VANILLA,6)
 			k.ball(p,foot,Vector3(.14,.12,.12),k.DARK,6)
 
-func _booth(town, fair: Node3D, at: Vector2, yaw: float, tint: Color) -> Node3D:
-	var root := k.group(fair,"Craft booth",Vector3(at.x,0,at.y))
-	root.rotation.y = yaw
-	town._block(root,STALL)
-	town._footprint(root,STALL)
+func _booth(fair: Node3D, pose: Transform3D, tint: Color, stock: Callable, tie: Vector3) -> void:
+	var root := k.group(fair,"Craft booth")
+	root.transform = pose
 	k.box(root,Vector3.UP*.5,Vector3(3.81,.94,1.63),tint,.04)
 	k.box(root,Vector3.UP*.99,Vector3(STALL.x,.14,STALL.z),k.WOOD,.04)
 	for y in [.12,.85]:
@@ -207,8 +220,10 @@ func _booth(town, fair: Node3D, at: Vector2, yaw: float, tint: Color) -> Node3D:
 				k.star(root,Vector3(i*.4,.52,side*.825),.21,trim)
 	k.cyl(root,Vector3.UP*4,.055,.055,1.89,k.WOOD,6)
 	k.ball(root,Vector3.UP*BOOTH_PEAK,Vector3.ONE*.145,warm,8)
-	town._pool(root.position+root.basis*Vector3(0,2.14,1.05),LANTERN,1.75,3.95)
-	return root
+	stock.call(root)
+	if not tie.is_zero_approx():
+		_string(fair,root.position+Vector3.UP*BOOTH_PEAK,tie)
+	k.batch_town(fair)
 
 func _prizes(root: Node3D) -> void:
 	for i in 5:
@@ -254,9 +269,8 @@ func _pottery(root: Node3D) -> void:
 			k.cyl(root,base+Vector3.UP*(.25+neck),.16,.17,.065,VANILLA,10)
 			k.cyl(root,base+Vector3.UP*(.29+neck),.12,.12,.016,k.DARK,10)
 
-func _music_circle(town, art: Node3D) -> void:
+func _music_circle(art: Node3D) -> void:
 	var stage := k.group(art,"Buskers' mosaic",Vector3(STAGE.x,0,STAGE.y))
-	town.reserve_plot(Rect2(STAGE,Vector2.ZERO).grow(MUSIC_RADIUS))
 	var bands := [[MUSIC_RADIUS,trim],[2.98,k.INDIGO],[2.52,trim],[2.45,PEACOCK]]
 	for i in bands.size():
 		var r: float = bands[i][0]
@@ -265,8 +279,7 @@ func _music_circle(town, art: Node3D) -> void:
 	for i in 16:
 		var radial := Vector3.BACK.rotated(Vector3.UP,TAU*i/16)
 		k.star(stage,radial*2.77+Vector3.UP*.041,.18,VANILLA).rotation.x=-PI*.5
-	var player := k.group(stage,"Brass gramophone",Vector3(0,0,2.12))
-	town._block(player,Vector3(1.25,.97,1.02))
+	var player := k.group(stage,"Brass gramophone",GRAMOPHONE)
 	k.box(player,Vector3.UP*.5,Vector3(1.25,.94,1.02),k.WOOD,.07)
 	for y in [.15,.93]:
 		k.box(player,Vector3.UP*y,Vector3(1.28,.06,1.05),trim)
@@ -284,3 +297,4 @@ func _music_circle(town, art: Node3D) -> void:
 	k.cyl(horn,Vector3.UP*1.17,.36,.36,.02,k.BRASS,10)
 	k.cyl(horn,Vector3.UP*1.19,.19,.19,.02,k.DARK,10)
 	k.star(player,Vector3(0,.56,-.52),.28,trim)
+	k.batch_town(stage)

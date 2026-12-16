@@ -2,13 +2,30 @@
 
 Double-click **Play FULL 3D Room.cmd** in the project folder. Alternatively, open `room_3d/room.tscn` in Godot 4.7.2 and press **F6**. The room builds at runtime. Use the separate game window for unrestricted mouse movement and fullscreen. F5 and Project Manager Run still open the 2D game.
 
+## Phase 6 · Play with friends
+
+Use the same version of the game on each computer. This first version uses direct IPv4 connections on a trusted network. There is no account, password, relay or public matchmaking service. Anyone who can reach the listening port can join an available place. Leave the port off the public internet.
+
+1. Choose **Host a game**. You are P1. The town has room for three guests.
+2. Press **F2** or the controller **Start** button to see your address. Share the IPv4 address of your Wi-Fi or wired connection with your friends. More than one address can appear if you have several network adapters. The game uses UDP port 24736.
+3. Friends choose **Join a game**, enter that address and select **Connect**. Use the D-pad and A for the number pad. To try it on one computer, launch the game again and use `127.0.0.1` in the second window.
+4. Press **F2** or **Start** to resume or leave. The world keeps moving while the menu is open. If a connection fails, check that the same host is running, both machines can reach one another on the private network and the game is allowed through the private-network firewall.
+
+P1 wears purple, P2 jade, P3 berry and P4 blue. Coloured markers on the minimap show your companions outside. Players can pass one another in doorways. One person at a time can claim a chair or bench. You can split up between Market House and the street or explore together. The host keeps the twelve residents moving while anyone is outdoors.
+
+The group helps Mara replace a washed-out permit. One person can start it, another can gather evidence or pay for a copy, and anyone can return to open the stall. Coin, the free-help discount and honey-roll deliveries are personal. New arrivals inherit the town's progress.
+
+**Co-op is temporary.** Leaving resets your own wallet and deliveries. Ending the host session ends the visit for everyone. **Play solo** continues the original 3D prototype with its existing quest and save. Neither mode uses the 2D campaign save. See the [Starfall roadmap](../docs/STARFALL_ROADMAP.md) for future plans.
+
 ## Playing
+
+Open **Settings → View distance** at the main menu or press **F2** or controller **Start** during play. Choose Low (64 m), Medium (104 m, default) or High (220 m). Each player can choose independently. The device remembers the choice in `user://starfall_view.cfg` across solo and multiplayer visits. When you raise the distance outdoors, the previous view stays in place until the outer scenery is ready.
 
 Follow the compass to the shop door behind the starting rug. Press **A** on a controller or **E** on the keyboard to open it. The view turns towards the door. Push the left stick forward or press **W** to walk through. You can also press interact again or step away to close it. A short fade covers the change of scale between the shop and street. Your chosen zoom and tilt carry across.
 
 When you step outside, the view opens down the street. Keep holding forward to walk straight out. Let go and push forward again to follow the new view. Buildings, trees and stalls stay solid even when they hide you. Move the **right stick** or mouse to look around them. Click **R3** to face along your character's heading or press **Home** to restore the street view.
 
-Talk to Mara under the red bakery awning and follow the compass to the next errand. Toma works by the fountain in Central Square. The notice board stands between the bakery and his green shop. The promenade runs behind the inn. To come home, approach the purple Oracle Inc. storefront, open the door and walk through.
+Talk to Mara under the red bakery awning and follow the compass to the next errand. Toma works by the fountain in Central Square. The notice board stands between the bakery and his green shop. The promenade runs behind the inn. To come home, approach the purple storefront (Market House in co-op, Oracle Inc. in solo), open the door and walk through.
 
 ## Exploring Town 1
 
@@ -47,7 +64,7 @@ Their routines run while you're outside. They pause while you're in the shop and
 | Control | What it does |
 | --- | --- |
 | Left stick, WASD or arrows | Move relative to the camera |
-| Hold B or Shift while moving | Run. Release to return to a walk |
+| Hold B or Shift while moving | Run at 7.35 m/s. Release to walk at 2.65 m/s |
 | Right stick or mouse | Turn and tilt the camera |
 | LB / RB | Zoom out / in. Tap for one step or hold for continuous zoom |
 | R3 (click the right stick) | Centre behind the character and restore the usual tilt. Keep the selected zoom |
@@ -59,11 +76,12 @@ Their routines run while you're outside. They pause while you're in the shop and
 | Q and R, Page Up and Page Down | Turn and tilt without a mouse |
 | 0, Home or middle click | Restore the starting angle and distance (13 m) |
 | F1 | Show or hide controls |
+| F2 or controller Start | Game menu and host address |
 | F11 or Alt+Enter | Toggle fullscreen |
 
 The two lounge chairs, both desk chairs and the blue window bench are usable. Approach the street benches from the front. Mouse look and zoom work while seated. Stand up onto the nearest clear floor in front of the seat or beside it.
 
-## The baker’s permit
+## The baker’s permit in solo
 
 The wallet starts at 5 Coin. A reading earns 1 Coin. Offer it for free and Mara will remember you when setting the price of her honey rolls. Toma can certify a copy for 2 Coin. The witness list on the board lets him file for free, even if the original was turned down. Return to Mara to open the stall across the street. Buy a roll there or from Mara and take it to Toma for 3 Coin. Only one roll can be carried at a time.
 
@@ -73,7 +91,7 @@ The 2D campaign stays separate. The demo autosaves after choices and door crossi
 
 ## Development notes
 
-- `room.gd` sets acceleration, braking, turn rate and the player's collision radius. `TURN_LEAD_SECONDS` controls how far ahead the character looks along a turn. Seat approaches use short waypoints. Standing up checks the floor around the seat with the player's collision shape.
+- `traveller.gd` sets acceleration, braking, turn rate and the player's collision radius. `TURN_LEAD_SECONDS` controls how far ahead the character looks along a turn. Seat approaches use short waypoints. Standing up checks the floor around the seat with the player's collision shape.
 - `passage.gd` handles the two door panels, blocked opening and crossing. On exit, `room.gd` sets `EXIT_YAW` once during the transition. The previous movement direction carries across until you release the stick, steer or turn the camera.
 - `orbit.gd` handles stick response, mouse sensitivity, tilt and zoom. Beyond `START_DISTANCE` the camera tilts down gradually to reveal more floor. Indoor walls and attached shelves cut away while their physical boundaries remain active. Dialogue uses a separate close-up.
 - Outdoor scenery uses the original opaque materials and normal depth testing. The orbit never changes materials, distance or tilt to clear an obstacle. Names appear by distance from the player so zooming out keeps nearby labels visible.
@@ -83,15 +101,49 @@ The 2D campaign stays separate. The demo autosaves after choices and door crossi
 - `town.gd` places the streets, collision and residents. `frontage.gd`, `plaza_props.gd` and `resident.gd` build the models. Indoor and outdoor bodies use different collision layers so the camera and character survive each crossing.
 - `town_layout.gd` holds the road centre lines, riverbanks, district boundaries, bridge widths, plazas and destination points in metres. X is east and Z is south. The player moves on a flat plane, with solid railings between land and water. `town_ground.gd` builds both banks, bridge decks and railings and bakes the road mask once at startup. Moving a bridge moves the opening in both banks.
 - `minimap.gd` draws the same layout, including the building footprints collected during construction. Only the moving overlay and map position need to update during play.
-- `town_scenery.gd` places repeated cottage and tree meshes with MultiMesh. `cottage.gd`, `district_forms.gd` and `harbour.gd` provide the outer district models. The camera far plane in `room.tscn` lets you see landmarks across the river. The orbit settings are unchanged.
+- `town_scenery.gd` places the seeded trees and cottages. `scenery_stream.gd` groups them with crops, willows, stalls, benches and lamps in 32 m squares. Use `stream.prepare()` for repeated models and `stream.detail()` for one-off fixtures. The latter takes a builder that receives a fresh root at the town origin. Keep its owner alive and put only disposable visuals under the root. Register seats, map footprints, collision and reflected lights once when surveying the town.
+- The stream loads the nearest squares and details first. Each frame starts up to two jobs, checks the 850 µs budget between jobs and retires at most three squares. The 8 m prefetch and 12 m retention margins reduce churn at boundaries. After two seconds indoors the town starts releasing outdoor batches. The ground, bridges, market façades, interactive props, colliders, NPC simulation and minimap stay available.
+- `kit.gd` combines matte colours into vertex colours while preserving separate luminous and metallic materials. Mark moving children with `animated` before merging their parent. `town.gd` limits local point lights to 50 m and animates the fountain, boats, sails and carousel within 54 m. Resident pose updates drop to about 12 per second beyond that distance. Host movement and activity checks continue for other players.
+- `oracle_model.gd` holds `BASE_RUN` and `RUN_MULTIPLIER`. The faster run uses a longer airborne stride to retain the original four steps per second. `pedestrian.gd` anticipates overtakes. A sprint into a walker already stepping aside eases briefly if the gap is too tight.
 - `gardens.gd`, `fair.gd` and `quayside.gd` place the planted areas, festival and craft displays, and café. Call `town.reserve_plot()` for tree clearance. Use `town._footprint()` for structures that also belong on the map. Outdoor seats share `town._bench()`, with local +Z pointing toward the sitter's view.
 - Tune the evening sky and `PATH_LIGHTS` in `town.gd`. Lamps register their positions before `town_ground.gd` bakes a light map at startup. `river.gdshader` projects it across the ripples using the viewing angle. These are stylised light reflections. The water does not re-render the town.
 - `pedestrian.gd` moves each neighbour on physics ticks. The original six use `Town.WAYPOINTS`. A 0.45 m radius and the player's 0.47 m radius give 0.92 m between centres at contact. `PERSONAL_SPACE` adds preferred clearance. `LOOK_AHEAD` sets how early a walker predicts a close pass. Animation follows the distance actually moved.
 - `routines.gd` sets the district routes. Each `Stop` holds a position, an optional point to face and seconds to spend working there. `district_walk.gd` starts a gesture after arrival and turning. If you cross during an activity, the resident can step aside and pick it up again. After `MAX_WAIT_FOR_SPOT` seconds away from an interrupted stop, they move on. They wait if you are already standing on their next destination.
 - `district_resident.gd` reuses the original joint and stride calculations. Costumes and prop motions live in `harbour_artist.gd`, `grower_keeper.gd` and `drummer_astronomer.gd`.
 - `market_story.gd` holds Coin tuning, permit choices, memories and the checkpoint format. `market_hud.gd` draws the compass and wallet and passes player actions back to the story for validation.
+- `traveller.gd` holds the shared player body, walking physics and seat logic. `room.gd` owns the local camera and input. `party.gd` sets up ENet, assigns party slots and separates reliable actions from 30 Hz motion frames. `party_menu.gd` owns the local menu, port and player cap.
+- `party_play.gd` runs all party bodies, the shared doorway and seat reservations on the host. Guests send direction and button presses and display interpolated poses from the host. `party_market.gd` separates the common permit from individual balances. It never writes a save.
+
+Run `node room_3d/party_check.mjs` from the project root for the multiplayer test on Windows. It uses isolated profiles and a temporary loopback port. The test launches a host and three guests, verifies seat ownership and independent shop crossings, shares the market errand, attempts a fifth connection, replaces a departing guest and checks host shutdown. The test places players near the shop furniture and market counters to isolate the interactions. The main 3D scene also accepts `-- --solo`, `-- --host` and `-- --join 127.0.0.1` after the Godot arguments.
 
 Run the checks in PowerShell from the project root. The capture commands open a real game window and save images to Godot's user data directory. The town check creates its own temporary save.
+
+For streaming checks and the optional rendering benchmark, run the following commands. The graphical route holds NPC poses still for repeatable views. Compare frame time, GPU time, draw calls, primitives and active instances at the same point and camera angle. The buffer counter measures rendering buffers only. Measure total memory separately when adding terrain or larger districts.
+
+```powershell
+$godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
+& $godot --headless --path . --fixed-fps 60 --scene res://room_3d/scenery_bench.tscn
+& $godot --path . --windowed --resolution 1280x720 --disable-vsync --max-fps 0 --scene res://room_3d/scenery_bench.tscn -- --all
+```
+
+### District benchmark, 16 December 2026
+
+The second pass covers 1,013 repeated placements and 34 one-off groups. At the shop exit the three settings load 202, 429 and 1,013 placements respectively. Group counts there are 16, 30 and 34. A short walk can change those counts at a boundary.
+
+On Medium, median frame time at Lantern Market went from 4.72 to 2.95 ms and Festival Green from 4.98 to 2.83 ms. The table below records the earlier pass with a smaller set of objects. See the [ten-view comparison and method](../docs/performance/2026-12-16-town.md) and [development log](../docs/STARFALL_DEV_LOG.md) for the latest results.
+
+### Market benchmark, 16 December 2026
+
+Godot 4.7.2, Compatibility renderer, RTX 4080 SUPER, 1280 × 720. Each number is the median of three runs at the opening market viewpoint, with 90 warm-up and 60 sample frames per run. Counts vary with position and the recent route. High can cover all of today's map from the centre.
+
+| View | Loaded trees and cottages | Median frame | 95th percentile | GPU time | Draw calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before streaming | 455 | 4.69 ms | 5.64 ms | 1.72 ms | 3,189 |
+| Low | 142 | 3.71 ms | 4.21 ms | 1.23 ms | 2,563 |
+| Medium | 249 | 4.24 ms | 4.80 ms | 1.48 ms | 2,900 |
+| High | 455 | 4.42 ms | 5.00 ms | 1.61 ms | 3,031 |
+
+The biggest gains were at the market and Willowbank. Orchard timing was close to the original. The rendering buffer reading stayed around 40–42 MiB across the runs. These tests do not establish a reduction in total RAM.
 
 The regular town check sweeps the player's capsule along the centre and two passing lines on every road and checks the six routes from the shop and six resident circuits. It checks the district approaches, lamp clearances and sitting and standing at every bench. Use `--expedition` for a continuous simulated controller run from the shop to Festival Green and back via both bridges with all twelve walkers active. Use `--routines` to run past Kit, occupy the gallery stop and check that every resident completes a circuit and performs at every activity stop.
 

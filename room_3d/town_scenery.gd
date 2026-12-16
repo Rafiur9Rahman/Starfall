@@ -32,30 +32,6 @@ func build(town) -> void:
 	_hills(town)
 	_groves(town)
 
-func _scatter(root: Node3D, poses: Array) -> void:
-	# Group the model by material, then repeat each surface with the same
-	# list of transforms. There is no copy of the mesh per house or tree.
-	if poses.is_empty():
-		root.free()
-		return
-	k.batch(root)
-	var buckets := {}
-	k._collect(root,buckets)
-	for pieces in buckets.values():
-		for source: MeshInstance3D in pieces:
-			var local := root.global_transform.affine_inverse()*source.global_transform
-			var instances := MultiMesh.new()
-			instances.transform_format = MultiMesh.TRANSFORM_3D
-			instances.mesh = source.mesh
-			instances.instance_count = poses.size()
-			for i in poses.size():
-				instances.set_instance_transform(i,poses[i]*local)
-			var model := MultiMeshInstance3D.new()
-			model.multimesh = instances
-			model.material_override = source.material_override
-			root.get_parent().add_child(model)
-	root.free()
-
 func _homes(town) -> void:
 	var poses := [[],[],[]]
 	# Rows are ordered by frontage, by district. The clear lanes between
@@ -100,7 +76,7 @@ func _homes(town) -> void:
 	for style in HOUSE_STYLES:
 		var root := k.group(town,"Cottage")
 		Cottage.new().build(k,root,style)
-		_scatter(root,poses[style])
+		town.stream.prepare(k,root,poses[style])
 
 func _hills(town) -> void:
 	var ridges := k.group(town,"Valley rim")
@@ -176,7 +152,7 @@ func _groves(town) -> void:
 	for type in poses.size():
 		var root := k.group(town,"Grove")
 		_tree(root,type)
-		_scatter(root,poses[type])
+		town.stream.prepare(k,root,poses[type])
 
 func _tree(root: Node3D, type: int) -> void:
 	var palette: Array = LEAVES[type]

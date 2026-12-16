@@ -1,4 +1,6 @@
 shader_type sky;
+uniform float horizon_fade = 0.0;
+uniform vec3 horizon_colour : source_color;
 float hash(vec2 p) {
 	return fract(52.982*fract(dot(p,vec2(.06711,.00584))));
 }
@@ -14,5 +16,8 @@ void sky() {
 	float moon = length(dir-normalize(vec3(.92,.47,.13)));
 	sky += vec3(.57,.36,.23)*pow(max(0.,1.-moon*2.8),4.);
 	sky = mix(sky,vec3(1.,.94,.73),1.-smoothstep(.075,.076,moon));
+	if (horizon_fade > 0.0) {
+		sky = mix(horizon_colour,sky,smoothstep(0.0,horizon_fade,y));
+	}
 	COLOR=sky;
 }

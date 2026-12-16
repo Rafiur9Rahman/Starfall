@@ -1,0 +1,141 @@
+# Starfall development log
+
+[Play and test the 3D game](../room_3d/README.md) · [Roadmap](STARFALL_ROADMAP.md) · [Handoff](../HANDOFF.md)
+
+Append a dated entry for each round of work. Record what changed, why,
+what was tested and what remains open. Include a commit only after it exists.
+The first entries reconstruct the project history from the working notes,
+measured runs and Git checkpoints.
+
+## From Oracle Inc. to Starfall
+
+The [2D campaign](../CHANGE_LOG.txt) established the shop, market and
+grid-based movement. The [2.5D shop](../prototype_3d/README.md) put the
+illustration on solid furniture with a limited camera angle. Moving to a
+fully modelled 3D room let players look around freely, walk up to furniture,
+sit and stand beside the seat. The street added Mara, Toma, Coin and a
+permit errand with a persistent solo save.
+
+## 16 December 2026 — Movement and Town 1
+
+| Milestone | What changed and what we learned |
+| --- | --- |
+| Phases 1–2 | [Isolated playtests](../tools/astra/README.md) caught the doorway zoom dropping to 3.43 m at a selected 10.7 m. The repeat held the new 13 m setting through the door and into Central Square. |
+| Phases 2.5–3 | Players preferred manual camera control. We removed the outdoor fade, kept indoor wall cutaways and revised the running stride, coat and cape. The [street review](STARFALL_CAMERA_RESEARCH.md) informed the wider riverside corner. |
+| Phase 4 · `25e615e` | Six market walkers gained solid bodies and learned to yield. Minimum centre separation on the market route rose from 0.15 m to 1.16 m. |
+| Phase 5A · `96434fd` | Expanded the capital to 300 × 210 m with two river crossings, six district destinations and a north-up minimap. |
+| Phase 5B · `98c1b2b` | Added gardens and an orchard, Festival Green, Artisan Row stalls, the harbour café and nine usable benches. Most buildings remain exteriors. |
+| Phase 5C · `7795e3d` | Juno, Kit, Bram, Zella, Otis and Lyra joined the original six walkers. The routine test covered all 22 activity stops. The new residents have visual routines. Mara and Toma handle conversations and trade. |
+
+## 16 December 2026 — Phase 6 and the new direction
+
+Starfall became an original social RPG about sharing a town with friends.
+Fortune-telling retired from co-op. The old solo prototype and the separate
+2D campaign retain their stories. Professions, friendships, properties,
+dungeons and progression between floors are design ideas for future work.
+The longer-term goal is a world for up to twenty players.
+
+**Playable co-op.** One host and three guests can join by direct IPv4 on a
+trusted network. The host manages movement, seats, doors, resident routes
+and the shared permit. Friends can split up between Market House and town.
+Each keeps their own camera, Coin, discount and deliveries. The visit ends
+when the host leaves. There is no persistent party world or public matchmaking.
+
+**Verification.** Four local Godot processes shared a town. The test
+rejected a fifth connection, filled a vacated slot and verified the solo
+save byte for byte. The menu passed simulated controller and keyboard input
+and layout checks at five sizes from 640 × 480 to 1960 × 920. A local test
+does not establish performance across separate computers.
+
+## 16 December 2026 — First scenery pass and sprint
+
+Each device now loads repeated trees and cottages in 32 m squares. Low,
+Medium and High select 64, 104 and 220 m respectively. Medium is the default.
+Roads, landmarks, collisions and residents stay loaded so friends can use
+different settings without changing the shared world.
+
+At the opening market view, Medium reduced loaded trees and cottages from
+455 to 249, median frame time from 4.69 to 4.24 ms and draw calls from
+3,189 to 2,900. These are medians of three runs at 1280 × 720 on an RTX
+4080 SUPER. Gains varied by district. Total memory savings remain unproven.
+See the [benchmark and test commands](../room_3d/README.md#market-benchmark-16-december-2026).
+
+Walking stayed at 2.65 m/s. Sprint rose from 4.9 to 7.35 m/s. The faster
+run initially failed a sharp turn and caused 0.272 m of drift when passing
+a walker. After tuning, the head-on and overtaking checks measured zero
+drift with the original thresholds. Controller, door and market routes
+were exercised at 13 m zoom.
+
+**Passed** — 352 checks across the room (84), town (201), expedition (40)
+and routines (27), plus 11 scenery checks. Phase 6 and the first scenery
+pass were local work at this point. The latest Git checkpoint was Phase 5C.
+
+## 16 December 2026 — Streaming across Town 1
+
+**Decision.** Keep the map at 300 × 210 m. The [roadmap](STARFALL_ROADMAP.md)
+now connects everyday town life to preparing for expeditions, exploring
+dungeon floors with friends and bringing discoveries back to residents.
+That is the direction for future work. The four-player cap and the current
+activities are unchanged.
+
+**What changed**
+
+- Profiled the market, orchard, Willowbank, Festival Green, harbour,
+  Artisan Row, observatory, bridge and windmill, then returned to the market.
+- Moved crop rows, gardens, willows, orchard trees, lamps, benches and stalls
+  into the existing 32 m grid. The stream now covers 1,013 placements.
+  Another 34 tasks assemble landmarks, fair attractions, café sections,
+  piers, boats, field furrows and other one-off scenery near the player.
+- Kept the shared survey and physical world in place. A device may unload
+  a café while another player is sitting outside it. Its seats, collision,
+  map footprint and the host's resident routes still exist.
+- Grouped painted geometry on buildings, bridges and resident joints.
+  Separate lit surfaces preserve the warm windows and lanterns. Near the
+  player, characters keep their usual animation rate. Beyond 54 m, walking
+  poses update about 12 times per second. Nearby boats, fountain spray,
+  windmill and carousel animate while the player is outside.
+- Fade all 86 outdoor point lights over 36–50 m. Their visible lamp models
+  stay opaque. The water keeps its original reflection map. Interior lamp
+  flicker stops outdoors. Hidden party members skip pose updates while
+  their movement still synchronises.
+
+**Issues found during testing**
+
+- The original unload hook tried to bind a dictionary method directly.
+  It left a freed animation node registered. A one-shot exit callback now
+  removes each entry. The reload check verifies all twelve boats and three
+  animated landmarks return exactly once.
+- The door spill was created separately from the street lights. The new
+  light check found it still active at a distance. It now uses the same
+  fade settings as the other lights.
+- Equal-distance parts now follow build order so the café walls precede
+  the roof. A longer view selected outdoors waits for its new area before
+  moving the far plane. Shrinking the view applies immediately.
+
+**Verification**
+
+- All 352 room, town, expedition and routine checks passed. The 24 scenery
+  checks passed, including rapid setting changes, unloading indoors,
+  re-entry, stable collision bodies, benches, reflections and minimap.
+- Four rendered obstruction and four reveal checks passed. Scripted
+  controller, door and market routes held 13 m zoom. The market run's
+  closest walker was 1.16 m away.
+- Four independent Godot processes played together on loopback. One guest
+  explored Windmill Farm on Low while the host stayed at Toma on Medium.
+  The host also simulated walkers from indoors. Shared market state,
+  independent wallets, seats, rejoining, fifth-player rejection, host
+  shutdown and byte-for-byte solo save isolation passed.
+- On Medium, median frame time fell from 4.72 to 2.95 ms at the market and
+  from 4.98 to 2.83 ms at Festival Green. Scene construction fell from
+  766.57 to 640.29 ms. Opening scene nodes fell from 7,014 to 4,314.
+  [Measurements and limits](performance/2026-12-16-town.md) ·
+  [168 raw views](performance/2026-12-16-town.tsv) ·
+  [Passing test output](performance/2026-12-16-checks.md)
+
+**Still open.** The first rendered view can hitch, and some jumps between
+districts have slower peak frames. A job already in progress can run past
+the soft time budget. The ground, central storefronts, collision, shared
+simulation and reusable models are still resident. Measure real crossings,
+whole-process memory and lower-spec hardware before extending the map.
+The multiplayer test ran on a single PC. A multi-machine test remains open.
+These changes are local. The last recorded remote checkpoint is Phase 5C.

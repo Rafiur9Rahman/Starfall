@@ -2,7 +2,6 @@ extends RefCounted
 ## Planting beside the west roads. The farm and the cottages share the
 ## grove instancer, keeping even a whole field down to a handful of meshes.
 const Kit := preload("res://room_3d/kit.gd")
-const Scenery := preload("res://room_3d/town_scenery.gd")
 const SEED := 2461
 const BARK := Color("704037")
 const EARTH := Color("814136")
@@ -26,12 +25,10 @@ const BORDER_WIDTH := 2.72
 const YARD_OFFSET := 3.22
 const WILLOWS := [Vector2(-91,69),Vector2(-116,74),Vector2(-61,60),Vector2(-63,73)]
 var k: Kit
-var scatter := Scenery.new()
 var rng := RandomNumberGenerator.new()
 
 func build(town) -> void:
 	k = town.kit
-	scatter.k = k
 	rng.seed = SEED
 	_fields(town)
 	_orchard(town)
@@ -45,7 +42,8 @@ func _pose(at: Vector2, yaw: float, height := 1.0) -> Transform3D:
 
 func _fields(town) -> void:
 	const SHEAVES := 17
-	var soil := k.group(town,"Furrows")
+	# Survey once in seed order. Streaming a plot again must never reroll
+	# either its crops or the later orchard and willow transforms.
 	var grain := []
 	var pumpkins := []
 	for centre: Vector2 in BEDS:
@@ -54,10 +52,9 @@ func _fields(town) -> void:
 		var size := Vector2(rows,FIELD_DEPTH)
 		var origin := centre-size*.5
 		town.reserve_plot(Rect2(origin,size))
-		k.box(soil,Vector3(centre.x,.018,centre.y),Vector3(size.x,.06,size.y),EARTH)
+		town.stream.detail(centre,"Furrows",_furrows.bind(centre,rows))
 		for row in rows:
 			var x := origin.x+row+.5
-			k.box(soil,Vector3(x,.071,centre.y),Vector3(.68,.1,FIELD_DEPTH-.2),Color("ac6040"))
 			for j in SHEAVES:
 				var position := Vector2(x+rng.randf_range(-.1,.1),origin.y+.43+j*.5)
 				if gourds:
@@ -65,20 +62,26 @@ func _fields(town) -> void:
 						pumpkins.append(_pose(position,rng.randf()*TAU,rng.randf_range(.78,1.12)))
 				else:
 					grain.append(_pose(position,rng.randf()*TAU,rng.randf_range(.75,1.16)))
-	k.batch(soil)
 	var wheat := k.group(town,"Wheat")
 	for i in 4:
 		var dir := Vector3.BACK.rotated(Vector3.UP,i*TAU/4)
 		var head := dir*.24+Vector3.UP*rng.randf_range(.64,.89)
 		k.rod(wheat,dir*.1+Vector3.UP*.09,head,.037,Color("ce8834"),4)
 		k.cyl(wheat,head,.082,.045,.28,k.GOLD if i%2 else FENCE,5).rotation.z = dir.x*.33
-	scatter._scatter(wheat,grain)
+	town.stream.prepare(k,wheat,grain)
 	var vine := k.group(town,"Pumpkin patch")
 	k.ball(vine,Vector3(0,.32,0),Vector3(.33,.26,.33),Color("fa7326"),8)
 	k.cyl(vine,Vector3.UP*.6,.055,.031,.18,BARK,5).rotation.z=.4
 	for side in [-1,1]:
 		k.ball(vine,Vector3(.29*side,.23,0),Vector3(.23,.074,.19),LEAF if side>0 else MOSS,6).rotation.z=.37*side
-	scatter._scatter(vine,pumpkins)
+	town.stream.prepare(k,vine,pumpkins)
+
+func _furrows(soil: Node3D, centre: Vector2, rows: int) -> void:
+	k.box(soil,Vector3(centre.x,.018,centre.y),Vector3(rows,.06,FIELD_DEPTH),EARTH)
+	for row in rows:
+		var x := centre.x-rows*.5+row+.5
+		k.box(soil,Vector3(x,.071,centre.y),Vector3(.68,.1,FIELD_DEPTH-.2),Color("ac6040"))
+	k.batch_town(soil)
 
 func _orchard(town) -> void:
 	const ROWS := 3
@@ -108,7 +111,7 @@ func _orchard(town) -> void:
 				k.ball(tree,pos,Vector3.ONE*.2,PEACH if variety else CORAL,6)
 				k.ball(tree,pos+Vector3(.055,.21,0),Vector3(.13,.045,.08),LIME,5).rotation.z=.45
 		k.ball(tree,Vector3.UP*3.77,Vector3(1.42,1.07,1.44),LEAF if variety else Color("78b453"),8)
-		scatter._scatter(tree,poses[variety])
+		town.stream.prepare(k,tree,poses[variety])
 
 func _cottages(town) -> void:
 	# Gardens stop before the kerb, with a clear path from the street to
@@ -147,7 +150,7 @@ func _cottages(town) -> void:
 					var at := pos+Vector3(rng.randf_range(-.24,.24),.36,rng.randf_range(-.23,.23))
 					var tint: Color = [CORAL,Color("ed91b5"),FENCE,k.GOLD][(j+i+bloom)%4]
 					k.ball(garden,at,Vector3(.14,.16,.14),tint,5)
-	scatter._scatter(garden,poses)
+	town.stream.prepare(k,garden,poses)
 
 func _pickets(root: Node3D, pos: Vector3, yaw: float) -> void:
 	var run := k.group(root,"Pickets",pos)
@@ -183,7 +186,7 @@ func _willows(town) -> void:
 			var tint := Color("70b871") if j%2 else Color("309574")
 			_frond(tree,top,bend,.42,.28,tint)
 			_frond(tree,bend+Vector3.UP*.22,tip,.34,.04,tint)
-	scatter._scatter(tree,poses)
+	town.stream.prepare(k,tree,poses)
 
 func _frond(tree: Node3D, a: Vector3, b: Vector3, ra: float, rb: float, tint: Color) -> void:
 	var leaves := k.cyl(tree,(a+b)*.5,rb,ra,a.distance_to(b),tint,5)

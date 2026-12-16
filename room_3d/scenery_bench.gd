@@ -1,0 +1,245 @@
+extends Node
+## Compare identical outdoor views without the live player's menu or saves.
+## Run uncapped with --disable-vsync. After -- use --all and optionally --shot.
+const SCENE := preload("res://room_3d/room.tscn")
+const SETTLE_FRAMES := 90
+const SAMPLE_FRAMES := 60
+const DEFAULT_MODE := 1
+const USEC_PER_MS := 1000.0
+const BYTES_PER_MIB := 1024.0*1024.0
+const MARKET := Vector3.ZERO
+# Revisit the identical opening shot after crossing two distant districts.
+const ROUTE := [
+	{name = "market", point = MARKET, yaw = -90.0},
+	{name = "orchard", point = Vector3(-83,0,-21), yaw = 0.0},
+	{name = "willowbank", point = Vector3(-97,0,76), yaw = 0.0},
+	{name = "festival", point = Vector3(-9,0,91), yaw = 0.0},
+	{name = "harbour", point = Vector3(61,0,86), yaw = 180.0},
+	{name = "artisan", point = Vector3(89,0,-5), yaw = 0.0},
+	{name = "observatory", point = Vector3(0,0,-49), yaw = 0.0},
+	{name = "bridge", point = Vector3(22.5,0,31), yaw = -90.0},
+	{name = "mill", point = Vector3(-114,0,-30), yaw = 0.0},
+	{name = "return", point = MARKET, yaw = -90.0},
+]
+
+var room
+var viewport_rid: RID
+var frozen_walkers: Array
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var started := Time.get_ticks_usec()
+	room = SCENE.instantiate()
+	add_child(room)
+	print("TOWN startup_ms=%.2f nodes=%d static_MiB=%.2f"%[(Time.get_ticks_usec()-started)/USEC_PER_MS,
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),OS.get_static_memory_usage()/BYTES_PER_MIB])
+	room.set_process_unhandled_input(false)
+	room.orbit.set_process(false)
+	room.hints.hide()
+	if DisplayServer.get_name() == "headless":
+		await _check_stream()
+		return
+	# Keep every NPC mesh in its original pose without pausing town streaming.
+	frozen_walkers = room.town.walkers.duplicate()
+	room.town.walkers.clear()
+	room._travel(true,false)
+	viewport_rid = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport_rid,true)
+	print("BENCH viewport=%s warmup=%d sample=%d"%[get_viewport().size,SETTLE_FRAMES,SAMPLE_FRAMES])
+	var modes := [0,1,2] if "--all" in args else [DEFAULT_MODE]
+	for index in modes:
+		var mode := str(index)
+		room.set_view_distance(index,false)
+		for stop in ROUTE:
+			_place(stop.point,stop.yaw)
+			await _sample(mode,stop.name,"--shot" in args)
+	RenderingServer.viewport_set_measure_render_time(viewport_rid,false)
+	get_tree().quit()
+
+var failures := 0
+var max_builds := 0
+var max_releases := 0
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(message)
+	else:
+		print("PASS ",message)
+
+func _check_stream() -> void:
+	var town = room.town
+	var stream = town.stream
+	var bodies: Array = town.find_children("*","StaticBody3D",true,false)
+	var plan: Array = town.layout.buildings.duplicate()
+	var mill_xz: Vector2 = town.layout.LANDMARKS["Windmill Farm"]
+	var mill := Vector3(mill_xz.x,0,mill_xz.y)
+	var lamps: Array = town.find_children("*","OmniLight3D",true,false)
+	var benches: Array = town.benches.duplicate()
+	var reflections: PackedVector2Array = town.water_lights.duplicate()
+	_check(stream.active.is_empty() and stream.total_count > 0 and stream.loaded_details == 0 and
+			stream.detail_count > 0 and town.skiffs.is_empty(),"shop starts without outdoor scenery buffers")
+	var fade_valid := not lamps.is_empty()
+	for lamp: OmniLight3D in lamps:
+		if not lamp.distance_fade_enabled or lamp.distance_fade_begin+lamp.distance_fade_length >= stream.FAR_METRES.front():
+			print("Lamp outside fade range ",lamp.get_path()," ",lamp.distance_fade_enabled," ",lamp.distance_fade_begin," ",lamp.distance_fade_length)
+			fade_valid = false
+	_check(fade_valid,"lanterns fade before the shortest far plane")
+	room._travel(true,false)
+	var counts := []
+	var details := []
+	for index in stream.FAR_METRES.size():
+		var previous: float = room.orbit.lens.far
+		room.set_view_distance(index,false)
+		if index > 0:
+			_check(room.orbit.lens.far == previous,"larger view waits for its scenery in mode %d"%index)
+		await _settle()
+		counts.append(stream.loaded_count)
+		details.append(stream.loaded_details)
+		_check(room.orbit.lens.far == stream.FAR_METRES[index],"view plane for mode %d"%index)
+	print("SCENERY active at market ",counts," of ",stream.total_count)
+	print("SCENERY district groups ",details," of ",stream.detail_count)
+	_check(details[0] > 0 and details[0] < details[1] and details[1] <= details[2] and
+			details[2] == stream.detail_count,"view distance controls district groups")
+	_check(town.animators.size() == 3 and town.skiffs.size() == 12,"High loads all three animated landmarks and twelve boats")
+	_check(_active_at(town.SQUARE) and not _active_at(mill),"fountain runs while the distant windmill rests")
+	_check(town.walkers.any(func(w): return w.model.distant_pose) and
+			town.walkers.any(func(w): return not w.model.distant_pose),"walkers use both nearby and distant pose rates")
+	_check(counts[0] > 0 and counts[0] < counts[1] and counts[1] < counts[2],"more scenery at each higher setting")
+	room.set_view_distance(0,false)
+	await _settle()
+	var home: Dictionary = stream.active.duplicate()
+	for stop in ROUTE:
+		_place(stop.point,stop.yaw)
+		await _settle()
+		if stop.name == "mill":
+			_check(_active_at(mill) and not _active_at(town.SQUARE),"sails resume and fountain rests at Windmill Farm")
+		if stop.name == "festival":
+			_check(_active_at(Vector3(town.Fair.WHEEL.x,0,town.Fair.WHEEL.y)),"carousel runs at Festival Green")
+		for key in stream.active:
+			var bounds: Rect2 = stream.catalog[key].bounds
+			var centre := Vector2(stop.point.x,stop.point.z)
+			if centre.distance_to(centre.clamp(bounds.position,bounds.end)) > room.orbit.lens.far+stream.PREFETCH_METRES+stream.RETAIN_METRES:
+				_check(false,"distant chunk left behind")
+		if stop.name == "willowbank":
+			var released := false
+			for key in home:
+				if not stream.active.has(key) and not is_instance_valid(home[key]):
+					released = true
+			_check(released,"distant chunks freed on the other bank")
+	# Change direction and distance before earlier queues can settle.
+	for stop in ROUTE:
+		_place(stop.point,stop.yaw)
+		room.set_view_distance(2 if stop.name != "return" else 0,false)
+		await get_tree().process_frame
+	await _settle()
+	_check(max_builds <= stream.MAX_LOADS and max_releases <= stream.MAX_RELEASES,"bounded work after crossing town")
+	_check(town.find_children("*","OmniLight3D",true,false) == lamps and benches == town.benches and
+			reflections == town.water_lights,"changing views preserves lights, seating and river reflections")
+	_check(town.find_children("*","StaticBody3D",true,false) == bodies and town.layout.buildings == plan,
+			"colliders and minimap footprints unchanged")
+	_check(town.walkers.size() == 12,"all twelve residents stay simulated")
+	room._travel(false,false)
+	await get_tree().create_timer(stream.INDOOR_GRACE+.1).timeout
+	for frame in stream.catalog.size():
+		if stream.active.is_empty():
+			break
+		await get_tree().process_frame
+	_check(stream.loaded_count == 0 and stream.loaded_details == 0 and stream.active.is_empty(),"indoor visit releases scenery buffers")
+	_check(town.animators.size() == 1 and not _active_at(town.SQUARE) and town.skiffs.is_empty(),
+			"unloaded animations and boats release all registrations")
+	_check(town.walkers.all(func(w): return not w.model.animate_pose),"outdoor poses sleep in the shop")
+	room._travel(true,false)
+	await _settle()
+	_check(stream.loaded_count == counts[0] and stream.loaded_details == details[0],"same scenery returns at the shop door")
+	room.set_view_distance(2,false)
+	await _settle()
+	_check(town.animators.size() == 3 and town.skiffs.size() == 12 and
+			stream.loaded_details == stream.detail_count,"no duplicate or stale registrations on reload")
+	print("SCENERY failures: ",failures)
+	get_tree().quit(int(failures > 0))
+
+func _active_at(at: Vector3) -> bool:
+	var town = room.town
+	var where := Vector2(at.x,at.z)
+	var node = town.animators.find_key(where)
+	if not node:
+		_check(false,"missing animated landmark at %s"%where)
+		return false
+	return node.is_processing()
+
+func _settle() -> void:
+	var stream = room.town.stream
+	for i in stream.catalog.size()+stream.detail_count+2:
+		var before: Dictionary = stream.active.duplicate()
+		var groups: int = stream.loaded_details
+		var old_groups := {}
+		for key in before:
+			old_groups[key] = stream.catalog[key].details.filter(func(job): return job.loaded).size()
+		await get_tree().process_frame
+		var retired := 0
+		for key in before:
+			if not stream.active.has(key):
+				retired += 1
+				groups -= old_groups[key]
+		max_builds = maxi(max_builds,stream.active.size()-before.size()+retired+stream.loaded_details-groups)
+		max_releases = maxi(max_releases,retired)
+		if stream.settled():
+			return
+	_check(false,"streaming failed to settle")
+
+func _place(point: Vector3, yaw: float) -> void:
+	room.actor.position = point
+	room.actor.velocity = Vector3.ZERO
+	room.actor.rotation.y = deg_to_rad(yaw)+PI
+	room.actor.reset_physics_interpolation()
+	room.orbit.yaw = deg_to_rad(yaw)
+	room.orbit.pitch = deg_to_rad(room.STREET_PITCH)
+	room.orbit.desired_distance = room.orbit.START_DISTANCE
+	room.orbit._frame(1.0)
+	room.hud.guide(room)
+
+func _sample(mode: String, place: String, shot: bool) -> void:
+	var peak_us := 0
+	var last := Time.get_ticks_usec()
+	for i in SETTLE_FRAMES:
+		await RenderingServer.frame_post_draw
+		var at := Time.get_ticks_usec()
+		peak_us = maxi(peak_us,at-last)
+		last = at
+	if not room.town.stream.settled():
+		push_error("Unfinished streaming at " + place)
+	var elapsed := PackedFloat64Array()
+	var gpu := PackedFloat64Array()
+	var primitives := PackedFloat64Array()
+	var calls := PackedFloat64Array()
+	var buffers := PackedFloat64Array()
+	var previous := Time.get_ticks_usec()
+	for i in SAMPLE_FRAMES:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		elapsed.append((now-previous)/USEC_PER_MS)
+		previous = now
+		var gpu_ms := RenderingServer.viewport_get_measured_render_time_gpu(viewport_rid)
+		if gpu_ms>0.0:
+			gpu.append(gpu_ms)
+		primitives.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		buffers.append(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)/BYTES_PER_MIB)
+	var median := _median(elapsed)
+	var p95 := elapsed[ceili(.95*elapsed.size())-1]
+	var gpu_text := "n/a" if gpu.is_empty() else "%.2f"%_median(gpu)
+	var stream = room.town.stream
+	print("BENCH %s %s median_ms=%.2f p95_ms=%.2f gpu_ms=%s prim=%d calls=%d buffer_MiB=%.2f loaded=%d/%d static_MiB=%.2f nodes=%d warm_peak_ms=%.2f details=%d/%d"%[
+		mode,place,median,p95,gpu_text,_median(primitives),_median(calls),_median(buffers),
+		stream.loaded_count,stream.total_count,OS.get_static_memory_usage()/BYTES_PER_MIB,
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT),peak_us/USEC_PER_MS,stream.loaded_details,stream.detail_count])
+	if shot:
+		var path := ProjectSettings.globalize_path("user://scenery_%s_%s.png"%[mode,place])
+		var result := get_viewport().get_texture().get_image().save_png(path)
+		print("SHOT ",path," ",error_string(result))
+
+func _median(values: PackedFloat64Array) -> float:
+	values.sort()
+	var middle := values.size() >> 1
+	return (values[middle]+values[(values.size()-1) >> 1])*.5

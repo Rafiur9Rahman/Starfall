@@ -140,7 +140,7 @@ func _rail(town, a: Vector2, b: Vector2, bridge: bool) -> void:
 			if bridge:
 				var stone := k.box(rail,Vector3(x+gap*.5,.55,0),Vector3(.4,.4,.12),k.GOLD)
 				stone.rotation.z = PI*.25
-	k.batch(rail)
+	k.batch_town(rail)
 
 func _bridge(town, x: float) -> void:
 	var k: Kit = town.kit
@@ -162,7 +162,7 @@ func _bridge(town, x: float) -> void:
 			town._lamp(post,PIER_RADIUS*2)
 			k.cyl(deck,post-centre+Vector3.UP*.16,PIER_RADIUS,.43,1.85,BRICK,8)
 			k.cyl(deck,post-centre+Vector3.UP*1.09,.46,.46,.11,k.GOLD,8)
-	k.batch(deck)
+	k.batch_town(deck)
 
 func _limits(town) -> void:
 	# Boundary walls sit on the last walkable metre. The ocean closes the

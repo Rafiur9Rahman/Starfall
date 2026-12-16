@@ -97,6 +97,9 @@ func advance(room, delta: float) -> void:
 	if opening and room.actor.position.distance_to(OUTSIDE if room.outside else INSIDE)>WALK_AWAY:
 		opening = false
 	var next := move_toward(amount,1.0 if opening else 0.0,delta/SWING_TIME)
+	set_amount(room,next)
+
+func set_amount(room, next: float) -> void:
 	if next==amount:
 		return
 	amount = next

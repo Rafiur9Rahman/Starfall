@@ -10,7 +10,6 @@ const FACES := 24
 const MILL_RADIUS := 4.1
 const AXLE := Vector3(0,8.4,4.05)
 const SAIL_LENGTH := 5.0
-const REVOLUTION_SECONDS := 23.0
 const DOME_RADIUS := 7.5
 const DOME_Y := 7.5
 const DOME_SECTIONS := 8
@@ -27,27 +26,37 @@ var k: Kit
 var glass: StandardMaterial3D
 var trim: StandardMaterial3D
 
+class WindSails extends Node3D:
+	const REVOLUTION_SECONDS := 23.0
+
+	func _process(delta: float) -> void:
+		if is_visible_in_tree() and not Settings.reduced_motion:
+			rotate_z(TAU*delta/REVOLUTION_SECONDS)
+
 func build(town) -> void:
 	k = town.kit
 	glass = k.mat(Color("ffae4d"),0,.95)
 	trim = k.mat(k.GOLD,.22,.23)
-	_mill(_site(town,"Windmill Farm",MILL_RADIUS))
-	_observatory(_site(town,"Observatory",DOME_RADIUS))
+	_site(town,"Windmill Farm",_mill.bind(town),MILL_RADIUS)
+	_site(town,"Observatory",_observatory,DOME_RADIUS)
 	_starlights(town,town.layout.LANDMARKS["Observatory"])
-	_hall(_site(town,"Artisan Row"))
-	_marquee(_site(town,"Festival Green",TENT_RADIUS))
-	var tower := _site(town,"Starfall Harbour",BEACON_RADIUS)
-	_lighthouse(tower)
-	town.light._halo(tower,Vector3.UP*LANTERN_Y,11,Color("ffdb83"))
+	_site(town,"Artisan Row",_hall)
+	_site(town,"Festival Green",_marquee,TENT_RADIUS)
+	_site(town,"Starfall Harbour",_lighthouse.bind(town),BEACON_RADIUS)
 
-func _site(town, label: String, radius := 0.0) -> Node3D:
+func _site(town, label: String, builder: Callable, radius := 0.0) -> void:
+	# Collision and the map must exist even when only a distant guest is here.
 	var pos: Vector2 = town.layout.LANDMARKS[label]
-	var root := k.group(town,label,Vector3(pos.x,0,pos.y))
 	var size := Vector3(radius*2,HALL.y,radius*2) if radius>0 else HALL
-	town._block(root,size,radius>0)
-	var span := Vector2(size.x,size.z)
-	town.layout.buildings.append(Rect2(pos-span*.5,span))
-	return root
+	var body: StaticBody3D = town._block(town,size,radius>0)
+	body.position = Vector3(pos.x,0,pos.y)
+	town._footprint(body,size)
+	town.stream.detail(pos,label,_visual.bind(label,body.position,builder))
+
+func _visual(parent: Node3D, label: String, at: Vector3, builder: Callable) -> void:
+	var root := k.group(parent,label,at)
+	builder.call(root)
+	k.batch_town(root)
 
 func _ring(root: Node3D, y: float, radius: float, height: float, material) -> void:
 	k.cyl(root,Vector3.UP*y,radius,radius,height,material,FACES)
@@ -70,7 +79,7 @@ func _window(root: Node3D, point: Vector3, yaw: float) -> void:
 	k.box(window,Vector3(0,.27,.1),Vector3(1.12,.1,.06),k.DARK)
 	k.box(window,Vector3(0,-.93,.04),Vector3(1.47,.14,.3),trim,.04)
 
-func _mill(root: Node3D) -> void:
+func _mill(root: Node3D, town) -> void:
 	var eave := AXLE.y+.8
 	k.cyl(root,Vector3.UP*eave*.5,MILL_RADIUS-.16,2.64,eave,LINEN,FACES)
 	_ring(root,.36,MILL_RADIUS,.72,SLATE)
@@ -83,8 +92,11 @@ func _mill(root: Node3D) -> void:
 		var angle := i*TAU/8
 		_window(root,Vector3(0,5.4,3.28).rotated(Vector3.UP,angle),angle)
 	k.rod(root,AXLE-Vector3.BACK*1.8,AXLE,.26,k.DARK)
-	var rotor := k.group(root,"Wind sails",AXLE)
+	var rotor := WindSails.new()
+	rotor.name = "Wind sails"
+	rotor.position = AXLE
 	rotor.set_meta(&"animated",true)
+	root.add_child(rotor)
 	for blade in 4:
 		var arm := k.group(rotor,"Sail")
 		arm.rotation.z = blade*PI*.5
@@ -95,12 +107,9 @@ func _mill(root: Node3D) -> void:
 			k.box(arm,Vector3(.59,1.35+.7*i,0),Vector3(1.21,.09,.15),k.BRASS)
 	k.ball(rotor,Vector3.ZERO,Vector3.ONE*.55,k.DARK)
 	k.star(rotor,Vector3.BACK*.56,.47,trim)
-	k.batch(rotor)
-	k.batch(root)
+	k.batch_town(rotor)
 	rotor.rotation.z = PI*.21
-	if not Settings.reduced_motion:
-		var turn := rotor.create_tween().set_loops()
-		turn.tween_property(rotor,^"rotation:z",rotor.rotation.z+TAU,REVOLUTION_SECONDS).from(rotor.rotation.z)
+	town.animate_near(rotor,Vector2(root.position.x,root.position.z))
 
 func _observatory(root: Node3D) -> void:
 	_ring(root,DOME_Y*.5,DOME_RADIUS-.36,DOME_Y,Color("aa93be"))
@@ -134,34 +143,36 @@ func _observatory(root: Node3D) -> void:
 	k.rod(root,end-axis*1.1,end,1.42,k.INDIGO,FACES)
 	k.rod(root,end-axis*.24,end,1.5,trim,FACES)
 	k.rod(root,end,end+axis*.1,1.27,k.mat(Color("73ebf1"),.2,.75),FACES)
-	k.batch(root)
 
 func _starlights(town, site: Vector2) -> void:
 	# Brass armillary lamps frame the north approach between the two forks.
-	for side in [-1,1]:
+	for side: int in [-1,1]:
 		var p := site+Vector2(side*9.45,4.25)
-		var plinth := k.group(town,"Celestial lamp",Vector3(p.x,0,p.y))
 		town.reserve_plot(Rect2(p,Vector2.ZERO).grow(BOWL_RADIUS))
-		town._block(plinth,Vector3(BOWL_RADIUS*2,.63,BOWL_RADIUS*2),true)
-		_ring(plinth,.27,BOWL_RADIUS,.54,LAPIS)
-		_ring(plinth,.56,BOWL_RADIUS,.09,trim)
-		_ring(plinth,.61,BOWL_RADIUS-.12,.04,k.mat(TURQUOISE,.18,.6))
-		k.cyl(plinth,Vector3.UP*1.06,.55,.24,1.,SLATE)
-		_ring(plinth,1.5,.45,.17,trim)
-		var centre := Vector3.UP*GLOBE_Y
-		k.ball(plinth,centre,Vector3.ONE*.58,k.mat(ORBIT_LIGHT,.1,1.6),16)
-		for angle: float in [-.44,.55,1.41]:
-			var axis := Vector3.RIGHT.rotated(Vector3.FORWARD,angle*side)
-			var start := centre+axis*1.11
-			for i in range(1,FACES+1):
-				var a := i*TAU/FACES
-				var end := centre+(axis*cos(a)+Vector3.BACK*sin(a))*1.11
-				k.rod(plinth,start,end,.042,trim,5)
-				start = end
-		k.star(plinth,centre+Vector3.UP*1.31,.38,glass)
-		town.light._halo(plinth,centre,4.9,ORBIT_LIGHT)
-		town._pool(plinth.position+centre,ORBIT_LIGHT,3.1,6.7)
-		k.batch(plinth)
+		var base: StaticBody3D = town._block(town,Vector3(BOWL_RADIUS*2,.63,BOWL_RADIUS*2),true)
+		base.position = Vector3(p.x,0,p.y)
+		town._pool(base.position+Vector3.UP*GLOBE_Y,ORBIT_LIGHT,3.1,6.7)
+		var label := "West celestial lamp" if side<0 else "East celestial lamp"
+		town.stream.detail(p,label,_visual.bind(label,base.position,_lamp.bind(town,side)))
+
+func _lamp(plinth: Node3D, town, side: int) -> void:
+	_ring(plinth,.27,BOWL_RADIUS,.54,LAPIS)
+	_ring(plinth,.56,BOWL_RADIUS,.09,trim)
+	_ring(plinth,.61,BOWL_RADIUS-.12,.04,k.mat(TURQUOISE,.18,.6))
+	k.cyl(plinth,Vector3.UP*1.06,.55,.24,1.,SLATE)
+	_ring(plinth,1.5,.45,.17,trim)
+	var centre := Vector3.UP*GLOBE_Y
+	k.ball(plinth,centre,Vector3.ONE*.58,k.mat(ORBIT_LIGHT,.1,1.6),16)
+	for angle: float in [-.44,.55,1.41]:
+		var axis := Vector3.RIGHT.rotated(Vector3.FORWARD,angle*side)
+		var start := centre+axis*1.11
+		for i in range(1,FACES+1):
+			var a := i*TAU/FACES
+			var end := centre+(axis*cos(a)+Vector3.BACK*sin(a))*1.11
+			k.rod(plinth,start,end,.042,trim,5)
+			start = end
+	k.star(plinth,centre+Vector3.UP*1.31,.38,glass)
+	town.light._halo(plinth,centre,4.9,ORBIT_LIGHT)
 
 func _hall(root: Node3D) -> void:
 	k.box(root,Vector3.UP*HALL.y*.5,HALL-Vector3(.38,0,.38),Color("f39866"))
@@ -195,7 +206,6 @@ func _hall(root: Node3D) -> void:
 		k.box(root,Vector3(side*.63+.11,8.4+side*.16,4.54),Vector3(.13,1.5,.12),trim)
 	k.box(root,Vector3(.11,9.12,4.54),Vector3(1.41,.24,.12),trim).rotation.z=.25
 	k.star(root,Vector3(0,10.84,4.5),.68,glass)
-	k.batch(root)
 
 func _marquee(root: Node3D) -> void:
 	# Two continuous meshes for alternating cloth panels and scallops.
@@ -226,9 +236,8 @@ func _marquee(root: Node3D) -> void:
 	_ring(root,TENT_PEAK+.98,.09,2.7,trim)
 	k.box(root,Vector3(1.2,TENT_PEAK+1.58,0),Vector3(2.36,1.33,.06),k.WINE)
 	k.star(root,Vector3(1.14,TENT_PEAK+1.58,.05),.55,trim)
-	k.batch(root)
 
-func _lighthouse(root: Node3D) -> void:
+func _lighthouse(root: Node3D, town) -> void:
 	_ring(root,.45,BEACON_RADIUS,.9,SLATE)
 	_ring(root,.93,BEACON_RADIUS-.09,.2,k.BRASS)
 	for i in 5:
@@ -250,4 +259,4 @@ func _lighthouse(root: Node3D) -> void:
 	_ring(root,16.81,2.41,.24,k.DARK)
 	k.cyl(root,Vector3.UP*18.05,2.52,.16,2.25,RED,FACES)
 	k.ball(root,Vector3.UP*19.25,Vector3.ONE*.32,trim)
-	k.batch(root)
+	town.light._halo(root,Vector3.UP*LANTERN_Y,11,Color("ffdb83"))

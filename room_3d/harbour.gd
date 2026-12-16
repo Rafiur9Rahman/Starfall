@@ -10,6 +10,9 @@ const HALF_WIDTH := 1.18
 const BERTH_GAP := 1.62
 const DECK_Y := .73
 const PLANK := .36
+const END_INSET := .22
+const POST_Y := .98
+const LANTERN_RISE := .44
 const CEDAR := Color("b36b46")
 const LANTERN := Color("ffc15c")
 const MAST := Vector3(-.35,6.7,0)
@@ -19,7 +22,6 @@ var k: Kit
 
 func build(town) -> void:
 	k = town.kit
-	var piers := k.group(town,"Harbour pontoons")
 	var bank: PackedVector2Array = town.layout.south_bank
 	var berth := 0
 	for i in range(1,bank.size()):
@@ -29,17 +31,30 @@ func build(town) -> void:
 			continue
 		var along := a.direction_to(b)
 		var p := a.lerp(b,.5)
-		var pier := k.group(piers,"Pier",Vector3(p.x,town.WATER_LEVEL,p.y))
-		pier.rotation.y = atan2(along.x,along.y)
+		var yaw := atan2(along.x,along.y)
+		var placement := Transform3D(Basis(Vector3.UP,yaw),Vector3(p.x,town.WATER_LEVEL,p.y))
 		var length: float = PIER_LENGTHS[berth%PIER_LENGTHS.size()]
-		_pontoon(town,pier,length)
-		var mooring := pier.position + pier.basis.x*(length+BERTH_GAP)
-		var boat := k.group(town,"Sailing boat",mooring)
-		boat.rotation.y = pier.rotation.y-PI*.5
-		_boat(boat,JIB_COLOURS[berth%JIB_COLOURS.size()])
-		town.skiffs.append(boat)
+		# The river bakes its reflections once, before any pier is loaded.
+		for side: float in [-HALF_WIDTH,HALF_WIDTH]:
+			town.reflect_lantern(town.to_global(placement*_glow(length,side)))
+		var colour: Color = JIB_COLOURS[berth%JIB_COLOURS.size()]
+		town.stream.detail(p,"Berth",_berth.bind(town,placement,length,colour))
 		berth += 1
-	k.batch(piers)
+
+func _glow(length: float, side: float) -> Vector3:
+	return Vector3(length-END_INSET,POST_Y+LANTERN_RISE,side)
+
+func _berth(root: Node3D, town, placement: Transform3D, length: float, colour: Color) -> void:
+	var pier := k.group(root,"Pier")
+	pier.transform = placement
+	_pontoon(town,pier,length)
+	k.batch_town(pier)
+	# Keep the boat independent of the static pier so it can ride the tide.
+	var mooring := pier.position + pier.basis.x*(length+BERTH_GAP)
+	var boat := k.group(root,"Sailing boat",mooring)
+	boat.rotation.y = pier.rotation.y-PI*.5
+	_boat(boat,colour)
+	town.bob(boat)
 
 func _pontoon(town, pier: Node3D, length: float) -> void:
 	var count := ceili(length/PLANK)
@@ -49,17 +64,16 @@ func _pontoon(town, pier: Node3D, length: float) -> void:
 			CEDAR if i%3 else k.WOOD)
 	for side: float in [-HALF_WIDTH,HALF_WIDTH]:
 		k.box(pier,Vector3(length*.5,.13,side*.75),Vector3(length,.42,.34),k.DARK)
-		for x: float in [.63,length*.5,length-.22]:
+		for x: float in [.63,length*.5,length-END_INSET]:
 			k.cyl(pier,Vector3(x,.34,side),.14,.14,1.67,k.WOOD,8)
 			k.cyl(pier,Vector3(x,1.1,side),.164,.164,.12,k.BRASS,8)
-		var post := Vector3(length-.22,.98,side)
+		var post := Vector3(length-END_INSET,POST_Y,side)
 		var tie := Vector3(length+BERTH_GAP-.74,DECK_Y,side*1.85)
 		k.rod(pier,post,tie,.043,k.CREAM)
-		var glow := post+Vector3.UP*.44
+		var glow := _glow(length,side)
 		k.cyl(pier,glow,.16,.19,.54,k.mat(LANTERN,0,1.65),6)
 		k.cyl(pier,glow+Vector3.UP*.37,.26,.045,.23,k.DARK,6)
 		town.light._halo(pier,glow,2.5,LANTERN)
-		town.reflect_lantern(pier.to_global(glow))
 
 func _boat(boat: Node3D, colour: Color) -> void:
 	# Extend the keel through the waterline at both ends of the tide cycle.
@@ -77,7 +91,7 @@ func _boat(boat: Node3D, colour: Color) -> void:
 	_sail(boat,Vector3(-.12,5.77,0),Vector3(-.12,1.67,0),Vector3(2.69,1.67,0),colour)
 	_sail(boat,MAST,MAST+Vector3.DOWN*.53,MAST+Vector3(-1.52,-.32,0),colour)
 	k.ball(boat,MAST,Vector3.ONE*.12,k.GOLD,8)
-	k.batch(boat)
+	k.batch_town(boat)
 
 func _sail(boat: Node3D, a: Vector3, b: Vector3, c: Vector3, cloth: Color) -> void:
 	var fabric := SurfaceTool.new()

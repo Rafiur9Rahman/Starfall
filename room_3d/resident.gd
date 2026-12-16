@@ -94,6 +94,10 @@ var _elbows: Array[Node3D] = []
 var _thighs: Array[Node3D] = []
 var _knees: Array[Node3D] = []
 var _feet: Array[Node3D] = []
+const DISTANT_POSE_SECONDS := 1.0/12.0
+var animate_pose := true
+var distant_pose := false
+var _pose_elapsed := 0.0
 var _clock := 0.0
 var _phase := 0.0
 var _speech := 0.0
@@ -129,10 +133,10 @@ func build(k, who: String, variant := 0) -> void:
 		_torso.scale = Vector3(LOOKS[_role].width, LOOKS[_role].height, 1.0)
 		_neighbour_hair(k, hair, coat)
 		_outfit(k, skin, coat)
-	k.batch(_head)
+	k.batch_town(_head)
 	# Head and sleeves must stay independent of the jacket's geometry.
 	_head.set_meta(&"animated", true)
-	k.batch(_torso)
+	k.batch_town(_torso)
 	for side in [-1.0, 1.0]:
 		_arm(k, side, skin, coat, baker, scribe)
 		_leg(k, side, baker)
@@ -198,7 +202,7 @@ func _face(k, skin: Color, hair: Color, baker: bool, scribe: bool) -> void:
 			wire.rotation.x = PI * 0.5
 			_head.add_child(wire)
 			k.rod(_head, Vector3(side * 0.23, EYE_Y, 0.319), Vector3(side * 0.354, 0.002, 0.021), 0.01, rim)
-	k.batch(_eyes)
+	k.batch_town(_eyes)
 	var nose := Vector3(0.077, 0.049, 0.062) if _role == Role.FISHERMAN else Vector3(0.029, 0.023, 0.024)
 	k.ball(_head, Vector3(0, -0.084, 0.298), nose, skin)
 	_mouth = k.group(_head, "Smile", Vector3(0, MOUTH_Y, 0.272))
@@ -214,7 +218,7 @@ func _face(k, skin: Color, hair: Color, baker: bool, scribe: bool) -> void:
 		k.ball(_mouth, Vector3.ZERO, Vector3(0.04, 0.013, 0.009), LEATHER)
 		for side in [-1.0, 1.0]:
 			k.rod(_mouth, Vector3(side * 0.027, 0, 0), Vector3(side * 0.05, 0.013, 0), 0.007, LEATHER)
-	k.batch(_mouth)
+	k.batch_town(_mouth)
 
 
 func _hair(k, hair: Color, baker: bool, scribe: bool) -> void:
@@ -444,7 +448,7 @@ func _outfit(k, skin: Color, coat: Color) -> void:
 				k.box(wrench,Vector3(side*0.049,0.118,0),Vector3(0.03,0.068,0.033),SILVER,0.013).rotation.z = -side*0.289
 			k.box(wrench,Vector3(0,0,0.021),Vector3(0.072,0.054,0.018),SADDLE,0.008)
 	if _hem:
-		k.batch(_hem)
+		k.batch_town(_hem)
 
 
 func _flare(k, fabric: Color, width: float, drop: float, trim: Color) -> void:
@@ -532,7 +536,7 @@ func _arm(k, side: float, skin: Color, coat: Color, baker: bool, scribe: bool) -
 	var upper := SHAWL if _role == Role.SEAMSTRESS else sleeve
 	k.ball(shoulder, Vector3.DOWN * 0.055, Vector3(0.094, 0.114, 0.099), upper)
 	k.cyl(shoulder, Vector3.DOWN * 0.126, 0.082, 0.093, 0.058, upper)
-	k.batch(shoulder)
+	k.batch_town(shoulder)
 	var forearm: Node3D = k.group(shoulder, "Elbow", Vector3.DOWN * ELBOW)
 	k.ball(forearm, Vector3.ZERO, Vector3.ONE * 0.072, skin if rolled else sleeve)
 	k.cyl(forearm, Vector3.DOWN * 0.064, 0.062, 0.075, 0.143, skin if baker or rolled else sleeve)
@@ -549,7 +553,7 @@ func _arm(k, side: float, skin: Color, coat: Color, baker: bool, scribe: bool) -
 			_loaf(k, parcel)
 		else:
 			_ledger(k, parcel)
-	k.batch(forearm)
+	k.batch_town(forearm)
 	_arms.append(shoulder)
 	_elbows.append(forearm)
 
@@ -594,12 +598,26 @@ func _leg(k, side: float, baker: bool, trousers := INK, boots := LEATHER) -> voi
 	k.box(boot, Vector3(0, -SOLE + 0.018, 0.032), Vector3(0.177, 0.036, 0.247), INK, 0.014)
 	if _role != Role.SPEAKER:
 		boot.scale.x = WALKER_BOOT_WIDTH
+	# Boots turn independently of the knee during a step.
+	k.batch_town(boot)
+	boot.set_meta(&"animated",true)
+	k.batch_town(knee)
 	_thighs.append(leg)
 	_knees.append(knee)
 	_feet.append(boot)
 
 
 func pose(delta: float, speed: float, talking: bool) -> void:
+	if not animate_pose:
+		_pose_elapsed = 0.0
+		return
+	_pose_elapsed += delta
+	if distant_pose and _pose_elapsed < DISTANT_POSE_SECONDS:
+		return
+	_apply_pose(_pose_elapsed,speed,talking)
+	_pose_elapsed = 0.0
+
+func _apply_pose(delta: float, speed: float, talking: bool) -> void:
 	_clock += delta
 	var stride_scale := sqrt(clampf(speed / WALK_SPEED, 0.0, 1.0))
 	_walk = move_toward(_walk, stride_scale, delta / WALK_BLEND)

@@ -1,0 +1,331 @@
+extends CanvasLayer
+## Local controls only. The session decides when it is safe to enter or leave.
+signal solo_requested
+signal host_requested
+signal join_requested(address: String)
+signal leave_requested
+signal resume_requested
+signal cancel_requested
+signal distance_selected(index: int)
+
+const PORT := 24736
+const CAPACITY := 4
+const COLOURS := [Color("ffcf78"),Color("78f0d6"),Color("ff9aab"),Color("a4caff")]
+const SERIF := preload("res://data/theme/shop_serif.tres")
+const PAPER := Color("fff1cf")
+const GOLD := COLOURS[0]
+const MINT := COLOURS[1]
+const INK := Color("19132af5")
+const MUTED := Color("cec4dc")
+const EDGE := 19
+const BELOW_WALLET := 78
+const MENU_WIDTH := 400
+const LEFT_INSET := .085
+const ROW_GAP := 12
+const COMPACT_HEIGHT := 580
+const COMPACT_ROW_GAP := 5
+const IP_MAX_LENGTH := 15
+const PAD_KEYS := ["1","2","3","4","5","6","7","8","9",".","0","Del"]
+const DISTANCES := ["Low","Medium","High"]
+const DISTANCE_DETAILS := ["64 m   ·   Keep nearby scenery","104 m   ·   Balance detail and performance","220 m   ·   See farther across town"]
+const DEFAULT_DISTANCE := 1
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS }
+
+var _page := Page.HOME
+var _veil := MarginContainer.new()
+var _chip := Label.new()
+var _column: VBoxContainer
+var _party_size: Label
+var _count := 0
+var _settings_return: Callable
+var _distance := DEFAULT_DISTANCE
+var _distance_buttons: Array[Button] = []
+var _address := "127.0.0.1"
+var _field: LineEdit
+var _error: Label
+var _fresh_address := true
+
+func build() -> void:
+	layer = 6
+	add_child(_chip)
+	_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_chip.offset_right = -EDGE
+	_chip.offset_left = -EDGE
+	_chip.offset_top = BELOW_WALLET
+	_chip.add_theme_font_size_override("font_size",15)
+	_chip.add_theme_stylebox_override("normal",_box(INK,Color("ad7448"),13,7))
+	clear_party()
+	add_child(_veil)
+	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	_veil.draw.connect(_backdrop)
+	_veil.resized.connect(_resize)
+	_resize()
+	_veil.hide()
+
+func _resize() -> void:
+	_veil.add_theme_constant_override("margin_left",roundi(_veil.size.x*LEFT_INSET))
+	_veil.queue_redraw()
+
+func _backdrop() -> void:
+	# The left side stays legible while the room remains visible on the right.
+	var size := _veil.size
+	var edge := minf(size.x*LEFT_INSET+MENU_WIDTH,size.x)
+	_veil.draw_rect(Rect2(0,0,edge,size.y),Color("100c22ef"))
+	if edge >= size.x:
+		return
+	_veil.draw_polygon(PackedVector2Array([Vector2(edge,0),Vector2(size.x,0),size,Vector2(edge,size.y)]),
+			PackedColorArray([Color("100c22ef"),Color("100c221c"),Color("100c221c"),Color("100c22ef")]))
+
+func _box(bg: Color, rim: Color, x: int, y: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = bg
+	box.border_color = rim
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(9)
+	box.content_margin_left = x
+	box.content_margin_right = x
+	box.content_margin_top = y
+	box.content_margin_bottom = y
+	return box
+
+func _label(words: String, height: int, colour: Color) -> Label:
+	var label := Label.new()
+	_column.add_child(label)
+	label.text = words
+	label.add_theme_font_size_override("font_size",height)
+	label.add_theme_color_override("font_color",colour)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+func _spark(canvas: Control, centre: Vector2, radius: float, colour: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 8:
+		points.append(centre+Vector2.UP.rotated(TAU*i/8.)*radius*(.28 if i%2 else 1.0))
+	canvas.draw_colored_polygon(points,colour)
+
+func _crest(canvas: Control) -> void:
+	var star := Vector2(23,19)
+	for offset in [-7,0,7]:
+		var tail := star+Vector2(58+offset,offset-13)
+		canvas.draw_line(star,tail,Color("be9368"),1.25,true)
+	canvas.draw_circle(star,17,Color("171029"),true,-1,true)
+	_spark(canvas,star,18,GOLD)
+	_spark(canvas,star+Vector2(23,9),6,MINT)
+	_spark(canvas,star+Vector2(52,1),4,PAPER)
+
+func _screen(page: Page, caption: String, title: String) -> void:
+	_page = page
+	_distance_buttons.clear()
+	_chip.hide()
+	_veil.show()
+	if _column:
+		_column.hide()
+		_column.queue_free()
+	_column = VBoxContainer.new()
+	_veil.add_child(_column)
+	_column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_column.custom_minimum_size.x = MENU_WIDTH
+	# Leave room for a two-line connection error above the home buttons.
+	var compact := get_viewport().get_visible_rect().size.y < COMPACT_HEIGHT
+	_column.add_theme_constant_override("separation",COMPACT_ROW_GAP if compact else ROW_GAP)
+	var brand := _label(caption,14,MINT)
+	brand.autowrap_mode = TextServer.AUTOWRAP_OFF
+	brand.custom_minimum_size.y = 38
+	brand.add_theme_stylebox_override("normal",_box(Color.TRANSPARENT,Color.TRANSPARENT,97,0))
+	brand.draw.connect(_crest.bind(brand))
+	var heading := _label(title,66 if page == Page.HOME and not compact else 39,PAPER)
+	heading.add_theme_font_override("font",SERIF)
+
+func _button(parent: Container, words: String, action: Callable, detail := "") -> Button:
+	var button := Button.new()
+	parent.add_child(button)
+	button.text = words
+	button.pressed.connect(action)
+	button.gui_input.connect(_gamepad_select.bind(button))
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_font_size_override("font_size",18 if detail.is_empty() else 22)
+	button.add_theme_color_override("font_color",PAPER)
+	button.add_theme_color_override("font_focus_color",GOLD)
+	button.add_theme_color_override("font_hover_color",GOLD)
+	if not detail.is_empty():
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_override("font",SERIF)
+		var sub := Label.new()
+		button.add_child(sub)
+		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sub.text = detail
+		sub.add_theme_color_override("font_color",MUTED)
+		sub.add_theme_font_size_override("font_size",15)
+		sub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		sub.offset_left = 20
+		sub.offset_top = -35
+		sub.offset_bottom = -11
+		button.draw.connect(func(): _spark(button,Vector2(button.size.x-31,button.size.y*.5),8,GOLD))
+	for state in ["normal","hover","pressed","focus"]:
+		var lit: bool = state != "normal"
+		var bg := Color("423353") if lit else Color("2a213de8")
+		var box := _box(bg,GOLD if lit else Color("705369"),20,8)
+		if not detail.is_empty():
+			box.content_margin_bottom = 35
+		if state == "focus":
+			box.draw_center = false
+			box.set_border_width_all(2)
+		button.add_theme_stylebox_override(state,box)
+	return button
+
+func _gamepad_select(event: InputEvent, button: Button) -> void:
+	# In this project ui_accept has keyboard bindings only. Keep the extra
+	# binding local to this menu so it cannot double-trigger dialogue options.
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A:
+		button.accept_event()
+		button.pressed.emit()
+
+func show_home(message: String = "") -> void:
+	_screen(Page.HOME,"L A N T E R N   M A R K E T","Starfall")
+	if not message.is_empty():
+		_label(message,16,COLOURS[2])
+	var solo := _button(_column,"Play solo",solo_requested.emit,"Continue your own save")
+	_button(_column,"Host a game",host_requested.emit,"Up to %d players on a trusted network"%CAPACITY)
+	_button(_column,"Join a game",_join_screen,"Connect with the host’s IP address")
+	_button(_column,"Settings",_show_settings.bind(show_home.bind(message)))
+	_label("Co-op progress lasts for this visit only.",15,MUTED)
+	_label("F2  /  Start    ·    Game menu",15,MUTED)
+	solo.grab_focus()
+
+func _join_screen() -> void:
+	_screen(Page.JOIN,"S T A R F A L L","Join a game")
+	_label("Host IPv4 address     ·     UDP %d"%PORT,16,MUTED)
+	_field = LineEdit.new()
+	_column.add_child(_field)
+	_field.text = _address
+	_field.placeholder_text = "192.168.1.10"
+	_field.max_length = IP_MAX_LENGTH
+	_field.clear_button_enabled = true
+	_field.add_theme_font_size_override("font_size",21)
+	_field.add_theme_color_override("font_color",PAPER)
+	_field.add_theme_stylebox_override("normal",_box(INK,Color("705369"),13,9))
+	var focus := _box(Color.TRANSPARENT,GOLD,13,9)
+	focus.set_border_width_all(2)
+	_field.add_theme_stylebox_override("focus",focus)
+	_field.text_submitted.connect(func(_text): _connect_address())
+	_field.text_changed.connect(func(_text): _fresh_address = false)
+	_fresh_address = true
+	# The number pad also lets gamepad users join without a physical keyboard.
+	var pad := GridContainer.new()
+	pad.columns = 3
+	_column.add_child(pad)
+	for key in PAD_KEYS:
+		_button(pad,key,_key.bind(key))
+	_field.focus_neighbor_bottom = _field.get_path_to(pad.get_child(0))
+	_error = _label("Enter an IPv4 address like 192.168.1.10.",15,COLOURS[2])
+	_error.hide()
+	var row := HBoxContainer.new()
+	_column.add_child(row)
+	var connect_button := _button(row,"Connect",_connect_address)
+	_field.gui_input.connect(_gamepad_select.bind(connect_button))
+	_button(row,"Back",show_home)
+	if Input.get_connected_joypads().is_empty():
+		_field.grab_focus()
+		_field.select_all()
+	else:
+		pad.get_child(0).grab_focus()
+
+func _key(key: String) -> void:
+	if _fresh_address:
+		_field.clear()
+		_fresh_address = false
+	if key == "Del":
+		_field.text = _field.text.left(-1)
+	else:
+		_field.text += key
+	_field.caret_column = _field.text.length()
+
+func _connect_address() -> void:
+	var address := _field.text.strip_edges()
+	if not address.is_valid_ip_address() or address.contains(":"):
+		_error.show()
+		return
+	_address = address
+	join_requested.emit(address)
+
+func show_connecting(message: String) -> void:
+	_screen(Page.CONNECTING,"S T A R F A L L","Connecting…")
+	_label(message,18,MUTED)
+	_button(_column,"Cancel",cancel_requested.emit).grab_focus()
+
+func show_pause(is_host: bool, address: String, count: int) -> void:
+	_count = count
+	var solo := count == 0
+	_screen(Page.PAUSE,"S T A R F A L L","Solo game" if solo else "Your party")
+	_party_size = null
+	if not solo:
+		_party_size = _label(_count_text(count),18,MINT)
+		if not address.is_empty():
+			_label("Host address     ·     UDP %d"%PORT,15,MUTED)
+			_label(address,21,GOLD)
+		_label("The town keeps moving while this menu is open.",16,MUTED)
+		_label("Ending the game clears this visit for everyone." if is_host else "Leaving resets your Coin and deliveries.",16,MUTED)
+	_button(_column,"Resume",resume_requested.emit).grab_focus()
+	var leave := "Main menu" if solo else "Leave game"
+	_button(_column,"End game for everyone" if is_host else leave,leave_requested.emit)
+	# Friends can arrive or leave while Settings is open. Read the live count on return.
+	var reopen := func(): show_pause(is_host,address,_count)
+	_button(_column,"Settings",_show_settings.bind(reopen))
+
+func _show_settings(return_to: Callable) -> void:
+	_settings_return = return_to
+	_screen(Page.SETTINGS,"S E T T I N G S","View distance")
+	_label("Shorter views load fewer trees and cottages on this device.",16,MUTED)
+	for i in DISTANCES.size():
+		var option := _button(_column,DISTANCES[i],_select_distance.bind(i),DISTANCE_DETAILS[i])
+		_distance_buttons.append(option)
+	_button(_column,"Back",back)
+	set_distance(_distance)
+	_distance_buttons[_distance].grab_focus()
+
+func set_distance(index: int) -> void:
+	_distance = index if index >= 0 and index < DISTANCES.size() else DEFAULT_DISTANCE
+	for i in _distance_buttons.size():
+		var active := i == _distance
+		_distance_buttons[i].text = DISTANCES[i]+("   ·   Active" if active else "")
+		_distance_buttons[i].add_theme_color_override("font_color",MINT if active else PAPER)
+
+func _select_distance(index: int) -> void:
+	if index != _distance:
+		set_distance(index)
+		distance_selected.emit(index)
+
+func _count_text(count: int) -> String:
+	return "%d of %d players"%[count,CAPACITY]
+
+func set_party(slot: int, count: int, is_host: bool) -> void:
+	_count = count
+	_chip.text = "P%d  ·  %s  ·  %d/%d     F2 / Start"%[slot+1,"Host" if is_host else "Guest",count,CAPACITY]
+	_chip.add_theme_color_override("font_color",COLOURS[slot])
+	_chip.visible = not is_open()
+	if is_open() and _page == Page.PAUSE and is_instance_valid(_party_size):
+		_party_size.text = _count_text(count)
+
+func clear_party() -> void:
+	_chip.hide()
+	_chip.text = ""
+
+func close_menu() -> void:
+	_veil.hide()
+	_chip.visible = not _chip.text.is_empty()
+
+func is_open() -> bool:
+	return _veil.visible
+
+func back() -> void:
+	match _page:
+		Page.JOIN: show_home()
+		Page.CONNECTING: cancel_requested.emit()
+		Page.PAUSE: resume_requested.emit()
+		Page.SETTINGS: _settings_return.call()

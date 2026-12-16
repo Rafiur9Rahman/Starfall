@@ -1,5 +1,17 @@
 # Project
-2D grid-based game in Godot 4.x. Pathfinding uses AStarGrid2D.
+Active work is **Starfall 3D** in Godot 4.7.2. Launch `room_3d/room.tscn`
+with F6 or `Play FULL 3D Room.cmd`. F5 opens the separate 2D campaign
+(AStarGrid2D). Keep their save data and changes separate.
+
+# Working on the 3D demo
+- Use the file map in `room_3d/README.md` for the affected system. The
+  campaign design and architecture docs are for 2D work.
+- Prefer the local `oracle_godot` tools. Look up a specific 4.7.2 member
+  with `godot_reference` when an engine detail is uncertain.
+- Run `godot_checks` for the affected scope and `godot_playtest` for feel
+  or controller changes. Check the measurements and any review flags.
+  Request screenshots only where the picture matters. For command-line
+  equivalents and custom routes see `tools/astra/README.md`.
 
 # How to work with me
 - Explain the reasoning behind any non-obvious code decision. I need to
@@ -22,5 +34,6 @@
   (moved here from `~/Downloads/...` on 2026-09-04; the old folder still holds
   a console wrapper with no main binary, which fails with a misleading
   "Main executable not found")
-- Tests: `"$GODOT" --headless --path . --scene res://tests/run_all.tscn` · smoke: `"$GODOT" --headless --path . --scene res://tools/world_smoke.tscn`
+- `node tools/astra/check.mjs all` runs the 3D suites, campaign and smoke in
+  a temporary profile. The campaign tests overwrite saves in their profile.
 - Full command list in `HANDOFF.md` § Commands.

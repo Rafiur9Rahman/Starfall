@@ -10,6 +10,12 @@ const CONE_HALF_ANGLE := PI * .18
 const MARKER_EDGE := FACE - 14.0
 const MARKER_NEAR := 25.0
 const MARKER_GAP := 24.0
+const PARTY_COLOURS := preload("res://room_3d/party_menu.gd").COLOURS
+const BADGE_RADIUS := 10.0
+const BADGE_BORDER := 1.5
+const BADGE_TEXT_SIZE := 12
+const RIM_POINTER := 5.0
+const BADGE_EDGE := FACE - RIM_POINTER - BADGE_RADIUS - BADGE_BORDER
 const TICKS := 36
 const INK := Color("20172f")
 const GOLD := Color("ffd17d")
@@ -30,6 +36,7 @@ var _home: Vector2
 var _target: Vector2
 var _chart := Node2D.new()
 var _pins := Node2D.new()
+var _party := {}
 
 func build(edge: int) -> void:
 	hide()
@@ -68,6 +75,11 @@ func follow(town, actor: CharacterBody3D, yaw: float, destination: String) -> vo
 
 func _xz(at: Vector3) -> Vector2:
 	return Vector2(at.x,at.z)
+
+func set_party(points: Dictionary) -> void:
+	if points != _party:
+		_party = points.duplicate()
+		_pins.queue_redraw()
 
 func _draw_chart(layout, fountain: Vector2) -> void:
 	# Draw once in metres. Reuse the terrain paths and collider footprints
@@ -147,6 +159,11 @@ func _draw_pins() -> void:
 		shop = shop.normalized()*(outer-MARKER_GAP if home_nearer else outer)
 		goal = goal.normalized()*(outer if home_nearer else outer-MARKER_GAP)
 	var home_color := GOLD if objective=="door" else LILAC
+	if not _party.is_empty():
+		var used := PackedVector2Array([shop])
+		if show_goal:
+			used.append(goal)
+		_draw_party(used)
 	var h := CENTRE+shop
 	_pins.draw_circle(h,10,INK,true,-1,true)
 	_pins.draw_arc(h,10,0,TAU,32,home_color,1.5,true)
@@ -163,3 +180,50 @@ func _draw_pins() -> void:
 	var wing := heading.orthogonal()*7
 	_pins.draw_colored_polygon(PackedVector2Array([CENTRE+heading*11,CENTRE-heading*8-wing,
 		CENTRE-heading*5,CENTRE-heading*8+wing]),MINT)
+
+func _draw_party(used: PackedVector2Array) -> void:
+	# Stable slot order keeps a group arriving at the same doorway legible.
+	# Shift only the labels. Leaders point back to each player's true bearing.
+	var badges := {}
+	for slot in PARTY_COLOURS.size():
+		if not _party.has(slot):
+			continue
+		var dye: Color = PARTY_COLOURS[slot]
+		var world := _xz(_party[slot])
+		var offset := (world-centre_world)*SCALE
+		var badge := _free_badge(_marker(world).limit_length(BADGE_EDGE),used)
+		used.append(badge)
+		badges[slot] = CENTRE+badge
+		var anchor := CENTRE+offset.limit_length(FACE-RIM_POINTER)
+		if badge.distance_to(offset)>BADGE_RADIUS:
+			_pins.draw_line(anchor,CENTRE+badge,INK,3.0,true)
+			_pins.draw_line(anchor,CENTRE+badge,dye,1.4,true)
+		if offset.length()>FACE:
+			var direction := offset.normalized()
+			var tip := CENTRE+direction*FACE
+			var wing := direction.orthogonal()*RIM_POINTER
+			_pins.draw_colored_polygon(PackedVector2Array([tip,anchor+wing,anchor-wing]),dye)
+		elif badge.distance_to(offset)>BADGE_RADIUS:
+			_pins.draw_circle(anchor,3.0,INK,true,-1,true)
+			_pins.draw_circle(anchor,2.0,dye,true,-1,true)
+	for slot: int in badges:
+		var at: Vector2 = badges[slot]
+		_pins.draw_circle(at,BADGE_RADIUS+BADGE_BORDER,INK,true,-1,true)
+		_pins.draw_circle(at,BADGE_RADIUS,PARTY_COLOURS[slot],true,-1,true)
+		_pins.draw_string(FONT,at+Vector2(-BADGE_RADIUS,4),"P%d"%(slot+1),
+			HORIZONTAL_ALIGNMENT_CENTER,BADGE_RADIUS*2,BADGE_TEXT_SIZE,INK)
+
+func _free_badge(ideal: Vector2, used: PackedVector2Array) -> Vector2:
+	# Try adjacent positions on the same ring in increasing angular order.
+	var spacing := 2.0*asin((MARKER_GAP+BADGE_BORDER)/(2.0*ideal.length()))
+	for step in range(ceili(PI/spacing)+1):
+		for side in [-1,1]:
+			var candidate := ideal.rotated(step*side*spacing)
+			var clear := true
+			for point in used:
+				if point.distance_to(candidate)<MARKER_GAP:
+					clear = false
+					break
+			if clear:
+				return candidate
+	return ideal

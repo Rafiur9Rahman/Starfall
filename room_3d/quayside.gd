@@ -7,6 +7,8 @@ const NAME := "TIDE & TEA"
 const EAVES := 4.15
 const SHELL := Vector3(7.5,EAVES,4.6)
 const FRONT := 2.17
+const DISPLAY := Vector3(2.18,1.08,.72)
+const COUNTER_AT := Vector3(-2.09,0,FRONT+.355)
 const HALF_WIDTH := 3.61
 const ROOF_RUN := 2.75
 const ROOF_RISE := 1.93
@@ -40,20 +42,21 @@ func build(town) -> void:
 	glass = k.mat(Color("ffaf56"),0,.85)
 	glow = k.mat(Color("ffe290"),0,1.65)
 	brass = k.mat(k.GOLD,.24,.21)
+	# Keep the footprint and solid furniture in town even while the
+	# café is outside the local camera's viewing distance.
 	town.reserve_plot(TERRACE)
 	var shop := k.group(town,NAME,SITE)
 	shop.rotation.y = PI
 	town._block(shop,SHELL)
 	town._footprint(shop,SHELL)
-	_cabin(town,shop)
-	_roof(shop)
-	_service(town,shop)
-	k.batch(shop)
-	var deck := k.group(town,"Tea terrace",Vector3(TERRACE.position.x,0,TERRACE.position.y))
-	_deck(deck)
-	_table(town,deck,Vector2(56.85,88.65),CORAL)
-	_table(town,deck,Vector2(67,94.45),JADE)
-	k.batch(deck)
+	town._block(shop,DISPLAY).position = COUNTER_AT
+	var centre := Vector2(SITE.x,SITE.z)
+	town.stream.detail(centre,NAME,_shop_part.bind(shop.transform,_cabin.bind(town)))
+	town.stream.detail(centre,"Tea roof",_shop_part.bind(shop.transform,_roof))
+	town.stream.detail(centre,"Tea service",_shop_part.bind(shop.transform,_service.bind(town)))
+	town.stream.detail(TERRACE.get_center(),"Tea terrace",_deck)
+	_register_table(town,Vector2(56.85,88.65),CORAL)
+	_register_table(town,Vector2(67,94.45),JADE)
 	town._bench(Vector2(58.8,90.1),PI)
 	town._bench(Vector2(65.95,91.95),PI*.5)
 	# Looking northeast between the moorings, away from the terrace roofs.
@@ -61,7 +64,13 @@ func build(town) -> void:
 	town._pool(SITE+Vector3(0,2.18,-3.8),LANTERN,2.35,6.7)
 	town._pool(SITE+Vector3(5.2,2.15,0),LANTERN,1.65,5.5)
 
-func _cabin(town, root: Node3D) -> void:
+func _shop_part(root: Node3D, placement: Transform3D, draw_part: Callable) -> void:
+	var shop := k.group(root,NAME)
+	shop.transform = placement
+	draw_part.call(shop)
+	k.batch_town(shop)
+
+func _cabin(root: Node3D, town) -> void:
 	k.box(root,Vector3.UP*EAVES*.5,Vector3(HALF_WIDTH*2,EAVES,FRONT*2),JADE)
 	# The roof overhangs the front and back, so the roofline at the
 	# walls is a little higher than the copper eaves.
@@ -93,7 +102,6 @@ func _cabin(town, root: Node3D) -> void:
 		if side>0:
 			_nameplate(town,wall,4.93)
 			_door(wall)
-			_awning(wall)
 		else:
 			_glazing(wall,0,1.46)
 
@@ -173,7 +181,8 @@ func _roof(root: Node3D) -> void:
 	k.box(root,Vector3(2.6,5.92,-.65),Vector3(.57,1.97,.63),COPPER,.04)
 	k.box(root,Vector3(2.6,6.92,-.65),Vector3(.73,.21,.79),OCEAN,.03)
 
-func _service(town, shop: Node3D) -> void:
+func _service(shop: Node3D, town) -> void:
+	_awning(k.group(shop,"Canopy",Vector3.BACK*FRONT))
 	for side in [-1,1]:
 		var light := k.group(shop,"Ship lantern",Vector3(side*.838,2.05,FRONT+.39))
 		k.cyl(light,Vector3.ZERO,.145,.18,.41,glow,8)
@@ -184,9 +193,7 @@ func _service(town, shop: Node3D) -> void:
 			var offset := Vector3.RIGHT.rotated(Vector3.UP,PI*j*.5)*.16
 			k.rod(light,offset+Vector3.UP*.22,offset+Vector3.DOWN*.22,.017,OCEAN)
 		town.light._halo(light,Vector3.BACK*.12,1.9,LANTERN)
-	var counter := k.group(shop,"Pastries",Vector3(-2.09,0,FRONT+.355))
-	const DISPLAY := Vector3(2.18,1.08,.72)
-	town._block(counter,DISPLAY)
+	var counter := k.group(shop,"Pastries",COUNTER_AT)
 	k.box(counter,Vector3.UP*.506,Vector3(2.04,1,.58),OCEAN,.041)
 	for x in [-.68,0.,.68]:
 		k.box(counter,Vector3(x,.58,.3),Vector3(.59,.62,.05),JADE,.02)
@@ -218,8 +225,9 @@ func _tea(parent: Node3D, at: Vector3) -> void:
 		k.rod(cup,Vector3(.088+.065*sin(a),.126+.055*cos(a),0),
 			Vector3(.088+.065*sin(b),.126+.055*cos(b),0),.016,MILK,6)
 
-func _deck(deck: Node3D) -> void:
+func _deck(root: Node3D) -> void:
 	# Stagger the board ends with the angled approach from the west.
+	var deck := k.group(root,"Boards",Vector3(TERRACE.position.x,0,TERRACE.position.y))
 	var pitch := TERRACE.size.x/BOARDS
 	for i in BOARDS:
 		var x := (i+.5)*pitch
@@ -227,11 +235,15 @@ func _deck(deck: Node3D) -> void:
 		var board := Vector3(x,.003,(TERRACE.size.y+cut)*.5)
 		k.box(deck,board,Vector3(pitch-.01,.018,TERRACE.size.y-cut),OAK if i%3 else k.WOOD)
 		k.box(deck,Vector3(x,.015,cut+.117),Vector3(pitch,.012,.078),brass)
+	k.batch_town(deck)
 
-func _table(town, deck: Node3D, point: Vector2, stripe: Color) -> void:
-	var local := point-TERRACE.position
-	var table := k.group(deck,"Tea for two",Vector3(local.x,0,local.y))
-	town._block(table,Vector3(TABLE_RADIUS*2,TABLE_TOP,TABLE_RADIUS*2),true)
+func _register_table(town, point: Vector2, stripe: Color) -> void:
+	var at := Vector3(point.x,0,point.y)
+	town._block(town,Vector3(TABLE_RADIUS*2,TABLE_TOP,TABLE_RADIUS*2),true).position = at
+	town.stream.detail(point,"Tea for two",_table.bind(at,stripe))
+
+func _table(root: Node3D, at: Vector3, stripe: Color) -> void:
+	var table := k.group(root,"Parasol",at)
 	k.cyl(table,Vector3.UP*.08,.3,.226,.122,OCEAN)
 	k.cyl(table,Vector3.UP*.44,.109,.087,.74,OCEAN)
 	k.cyl(table,Vector3.UP*(TABLE_TOP-.056),TABLE_RADIUS,TABLE_RADIUS,.106,brass,20)
@@ -259,3 +271,4 @@ func _table(town, deck: Node3D, point: Vector2, stripe: Color) -> void:
 				k._facet(fabric,[tip,a,b],Vector3.UP*face)
 				k._facet(fabric,[a,b,hem],Vector3(hem.x,0,hem.z)*face)
 		k._piece(table,Vector3.ZERO,fabric.commit(),stripe if panel else MILK)
+	k.batch_town(table)

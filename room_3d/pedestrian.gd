@@ -2,6 +2,7 @@ extends RefCounted
 ## One market resident. The body owns translation, the model owns the pose.
 ## A route is a loop of straight pavement segments in town coordinates.
 const Resident := preload("res://room_3d/resident.gd")
+const PlayerModel := preload("res://room_3d/oracle_model.gd")
 const RADIUS := 0.45
 const HEIGHT := 1.6
 const WALK := 1.33
@@ -12,6 +13,10 @@ const ARRIVAL := 0.045
 const LOOK_AHEAD := 1.38
 const PERSONAL_SPACE := 0.24
 const PASS_LEAD := 0.245
+const OVERTAKE_ALIGNMENT := .95
+const YIELD_LEAD := .13
+const YIELD_ACCELERATION := 19.0
+const PASS_MARGIN := .06
 const RETURN_LEAD := 1.12
 const CLEAR_DISTANCE := 1.55
 const CROSSING_DOT := 0.56
@@ -45,6 +50,21 @@ func _init(route: Array, street_layer: int, player_layer: int, player_radius: fl
 	npc.add_child(shape)
 	npc.add_child(model)
 
+func overtake_limit(from: Vector3, heading: Vector3, speed: float) -> float:
+	# If a walker is already making room in our lane, leave just enough
+	# time for the last part of the sidestep instead of sliding off them.
+	if _offset.is_zero_approx():
+		return speed
+	var ahead := npc.position-from
+	var distance := ahead.dot(heading)
+	var origin: Vector3 = path[index-1]
+	if distance <= 0.0 or heading.dot(origin.direction_to(path[index])) < OVERTAKE_ALIGNMENT:
+		return speed
+	var missing := clearance-PERSONAL_SPACE+PASS_MARGIN-ahead.slide(heading).length()
+	if missing <= 0.0:
+		return speed
+	return minf(speed,maxf(PlayerModel.WALK,distance*WALK/missing))
+
 func step(delta: float, player: CharacterBody3D) -> void:
 	var dest: Vector3 = path[index]
 	var origin: Vector3 = path[index-1]
@@ -56,7 +76,14 @@ func step(delta: float, player: CharacterBody3D) -> void:
 	pause = maxf(0.0,pause-delta)
 	var pace := WALK if pause == 0.0 else 0.0
 	var ahead := player.position - npc.position
-	var relative := forward * pace - player.velocity
+	# Look through the sprint ramp when approached directly from behind.
+	# The walker turns into the sidestep sooner but never exceeds WALK.
+	var approach := player.velocity
+	var overtaking := (ahead.dot(forward)<0.0 and approach.length()>PlayerModel.WALK+WAIT_SPEED
+			and approach.normalized().dot(forward)>OVERTAKE_ALIGNMENT)
+	if overtaking:
+		approach = approach.normalized()*PlayerModel.RUN
+	var relative := forward * pace - approach
 	var closing := ahead.dot(relative)
 	if not _offset.is_zero_approx():
 		# Hold the same side until the two have passed, even when the player
@@ -74,17 +101,19 @@ func step(delta: float, player: CharacterBody3D) -> void:
 				if ahead.dot(forward) > clearance:
 					pace = 0.0
 			else:
-				_offset = _passing_lane(lane,forward,player.position+player.velocity*t,remaining)
+				_offset = _passing_lane(lane,forward,player.position+approach*t,remaining)
 				if _offset.is_zero_approx():
 					pace = 0.0
 
 	var detour := not _offset.is_zero_approx()
-	var lead := PASS_LEAD if detour else RETURN_LEAD
+	var urgent := detour and overtaking
+	var pass_lead := YIELD_LEAD if urgent else PASS_LEAD
+	var lead := pass_lead if detour else RETURN_LEAD
 	var target := lane + _offset + forward * minf(remaining,lead)
 	if pace == 0.0:
 		target = lane + _offset if detour else npc.position
-	var goal := ((target - npc.position) * (WALK / PASS_LEAD)).limit_length(WALK)
-	npc.velocity = npc.velocity.move_toward(goal,ACCELERATION * delta)
+	var goal := ((target - npc.position) * (WALK / pass_lead)).limit_length(WALK)
+	npc.velocity = npc.velocity.move_toward(goal,(YIELD_ACCELERATION if urgent else ACCELERATION) * delta)
 	var before := npc.position
 	npc.move_and_slide()
 	var motion := npc.position - before

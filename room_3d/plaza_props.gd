@@ -91,7 +91,7 @@ class FountainSpray extends MultiMeshInstance3D:
 				multimesh.set_instance_transform(i * BEADS + j, Transform3D(Basis.IDENTITY, pos))
 
 
-func fountain(k, parent: Node3D) -> void:
+func fountain(k, parent: Node3D) -> FountainSpray:
 	var gilded: Material = k.mat(k.GOLD, 0.36, 0.12)
 	var blue: Material = k.mat(POOL, 0.16, 0.38)
 	k.cyl(parent, Vector3.UP * 0.075, POOL_RADIUS, 2.06, 0.15, SLATE, RIM_BLOCKS)
@@ -131,6 +131,7 @@ func fountain(k, parent: Node3D) -> void:
 	k.ball(parent, ORRERY_CENTER, Vector3.ONE * 0.218, sun, 12)
 	for i in 3:
 		k.star(parent, ORRERY_CENTER, 0.485, sun, 8).rotation.y = PI * i / 3
+	return streams
 
 
 func _foliage() -> ArrayMesh:

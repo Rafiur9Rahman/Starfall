@@ -43,8 +43,8 @@ func build(k, who: String, variant := 0) -> void:
 		_leg(k,side,false,OLIVE if who=="bram" else INK,OILSKIN if who=="otis" else LEATHER)
 	_role = style[0]
 	_dress(k)
-	k.batch(_head)
-	k.batch(_torso)
+	k.batch_town(_head)
+	k.batch_town(_torso)
 	pose(0.0,0.0,false)
 
 func _dress(_kit) -> void:
@@ -53,8 +53,8 @@ func _dress(_kit) -> void:
 func _perform(_amount_active: float, _time: float) -> void:
 	pass
 
-func pose(delta: float, speed: float, talking: bool) -> void:
-	super.pose(delta,speed,talking)
+func _apply_pose(delta: float, speed: float, talking: bool) -> void:
+	super._apply_pose(delta,speed,talking)
 	_amount = move_toward(_amount,float(performing),delta/GESTURE_BLEND)
 	if is_zero_approx(_amount):
 		_elapsed = 0.0

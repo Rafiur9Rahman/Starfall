@@ -1,0 +1,376 @@
+extends Node
+## One server-owned RPC endpoint at a stable path. Guests send control input,
+## never coordinates, currency, seat IDs or someone else's player number.
+const Menu := preload("res://room_3d/party_menu.gd")
+const Play := preload("res://room_3d/party_play.gd")
+const SERVER := 1
+const PROTOCOL := 1
+const HOST_SLOT := 0
+const UNASSIGNED := -1
+const JOIN_TIMEOUT := 9.0
+const HANDSHAKE_TIMEOUT := 4.0
+const UPDATE_HZ := 30.0
+const RETURN_MESSAGE := &"starfall_return_message"
+const FULL := "This game is full. All four places are taken."
+const FAILED := "Couldn’t join. Check the host’s address and network."
+const ENDED := "The host ended the session or lost connection."
+
+var room
+var menu := Menu.new()
+var play := Play.new()
+var port := Menu.PORT
+var slot := UNASSIGNED
+var active := false
+var hosting := false
+var address := ""
+var failure := ""
+var _peer: ENetMultiplayerPeer
+var _slots := {} # Network peer ID -> assigned party slot
+var _pending := {}
+var _waiting := 0.0
+var _send_in := 0.0
+var _leaving := false
+
+func build(scene) -> void:
+	room = scene
+	add_child(menu)
+	menu.build()
+	menu.solo_requested.connect(_solo)
+	menu.host_requested.connect(host)
+	menu.join_requested.connect(join)
+	menu.resume_requested.connect(_resume)
+	menu.leave_requested.connect(leave)
+	menu.cancel_requested.connect(_cancel)
+	multiplayer.peer_connected.connect(_connected)
+	multiplayer.peer_disconnected.connect(_disconnected)
+	multiplayer.connected_to_server.connect(_introduce)
+	multiplayer.connection_failed.connect(_failed)
+	multiplayer.server_disconnected.connect(_lost_host)
+	_overlay(true)
+	var returning := get_tree().has_meta(RETURN_MESSAGE)
+	var message: String = get_tree().get_meta(RETURN_MESSAGE,"")
+	get_tree().remove_meta(RETURN_MESSAGE)
+	menu.show_home(message)
+	if returning:
+		return
+	var args := OS.get_cmdline_user_args()
+	if "--host" in args:
+		host()
+	elif "--join" in args:
+		var index := args.find("--join")+1
+		join(args[index] if index < args.size() else "127.0.0.1")
+	elif "--solo" in args:
+		_solo()
+
+func _overlay(shown: bool) -> void:
+	room.interact_queued = false
+	room.hud.visible = not shown
+	room.hints.visible = not shown
+	room.orbit.set_process(not shown)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if shown else Input.MOUSE_MODE_CAPTURED
+
+func _resume() -> void:
+	menu.close_menu()
+	_overlay(false)
+
+func _solo() -> void:
+	_resume()
+	room.begin_solo()
+
+func handle_menu(event: InputEvent) -> bool:
+	if room.hud.panel.visible:
+		return false
+	var toggle: bool = (event is InputEventKey and event.pressed and event.keycode == KEY_F2) or (
+			event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START)
+	if menu.is_open():
+		if toggle or event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and
+				event.pressed and event.button_index == JOY_BUTTON_B):
+			menu.back()
+		elif event is InputEventKey and event.pressed and event.keycode == KEY_F11:
+			room.orbit.fullscreen()
+		return true
+	if not toggle:
+		return false
+	_overlay(true)
+	menu.show_pause(hosting,address,play.members.size())
+	return true
+
+func _lan_address() -> String:
+	var networks := PackedStringArray()
+	for ip in IP.get_local_addresses():
+		if ip.contains(":") or ip.begins_with("127.") or ip.begins_with("169.254."):
+			continue
+		var second := ip.get_slice(".",1).to_int()
+		if ip.begins_with("192.168.") or ip.begins_with("10.") or (
+				ip.begins_with("172.") and second >= 16 and second <= 31):
+			networks.append(ip)
+	return "  /  ".join(networks) if not networks.is_empty() else "127.0.0.1  (this device)"
+
+func _attach() -> void:
+	# Route every gameplay message through the host, including guest-to-guest updates.
+	multiplayer.server_relay = false
+	multiplayer.multiplayer_peer = _peer
+
+func host(bind_ip := "*") -> void:
+	if _peer or active:
+		return
+	_peer = ENetMultiplayerPeer.new()
+	_peer.set_bind_ip(bind_ip)
+	# One spare connection lets us explain a full game before dropping it.
+	# Admission below is limited to three guests plus the local host.
+	var err := _peer.create_server(port,Menu.CAPACITY)
+	if err != OK:
+		_peer = null
+		menu.show_home("Couldn’t host on UDP %d. Is another game running?"%port)
+		return
+	hosting = true
+	address = _lan_address() if bind_ip == "*" else bind_ip
+	_attach()
+	_slots[SERVER] = HOST_SLOT
+	_start(HOST_SLOT)
+	room.hud.notify("Hosting for four   ·   F2 or Start shows your address")
+
+func join(ip: String) -> void:
+	if _peer or active:
+		return
+	if not ip.is_valid_ip_address() or ip.contains(":"):
+		menu.show_home("Enter the host’s IPv4 address.")
+		return
+	failure = ""
+	address = ip
+	_peer = ENetMultiplayerPeer.new()
+	if _peer.create_client(address,port) != OK:
+		_peer = null
+		menu.show_home(FAILED)
+		return
+	_waiting = JOIN_TIMEOUT
+	menu.show_connecting("Looking for the host at "+address)
+	_attach()
+
+func _start(number: int) -> void:
+	slot = number
+	active = true
+	_waiting = 0.0
+	play.begin(room,self)
+	_resume()
+	_count()
+
+func _count() -> void:
+	menu.set_party(slot,play.members.size(),hosting)
+
+func _connected(id: int) -> void:
+	if hosting:
+		_pending[id] = HANDSHAKE_TIMEOUT
+
+func _introduce() -> void:
+	if not hosting and _waiting > 0.0:
+		_knock.rpc_id(SERVER,PROTOCOL)
+
+@rpc("any_peer","call_remote","reliable")
+func _knock(version: int) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not hosting or not _pending.has(id) or _slots.has(id):
+		return
+	if version != PROTOCOL or _slots.size() >= Menu.CAPACITY:
+		_rejected.rpc_id(id,FULL if version == PROTOCOL else "Different version of Starfall.")
+		return
+	_pending.erase(id)
+	var number := 1
+	while play.members.has(number):
+		number += 1
+	var existing := PackedInt32Array(play.members.keys())
+	for other in _slots:
+		if other != SERVER:
+			_roster.rpc_id(other,number,true)
+	_slots[id] = number
+	play.add_member(number)
+	_welcome.rpc_id(id,number,existing,play.members[number].story.snapshot())
+	_count()
+	room.hud.notify("P%d joined the market"%(number+1))
+
+@rpc("authority","call_remote","reliable")
+func _welcome(number: int, others: PackedInt32Array, market: Dictionary) -> void:
+	if hosting or active or _waiting <= 0.0 or number <= 0 or number >= Menu.CAPACITY:
+		return
+	_start(number)
+	for other in others:
+		play.add_member(other)
+	_market(market,"Joined the market as P%d"%(number+1))
+	_count()
+
+@rpc("authority","call_remote","reliable")
+func _rejected(message: String) -> void:
+	if not active and _waiting > 0.0:
+		_failed(message)
+
+@rpc("authority","call_remote","reliable")
+func _roster(number: int, arrived: bool) -> void:
+	if not active or slot == number:
+		return
+	if arrived:
+		play.add_member(number)
+	else:
+		play.remove_member(number)
+	_count()
+	room.hud.notify("P%d joined the market"%(number+1) if arrived else "P%d left the market"%(number+1))
+
+func _disconnected(id: int) -> void:
+	_pending.erase(id)
+	if not hosting or not _slots.has(id):
+		return
+	var number: int = _slots[id]
+	_slots.erase(id)
+	_roster(number,false)
+	for other in _slots:
+		if other != SERVER:
+			_roster.rpc_id(other,number,false)
+
+func tick(delta: float) -> void:
+	if _leaving:
+		return
+	if not active:
+		if _waiting > 0.0:
+			_waiting -= delta
+			if _waiting <= 0.0:
+				_failed()
+		return
+	var axis: Vector2 = Vector2.ZERO if menu.is_open() or room.hud.panel.visible else room.read_axis()
+	var yaw: float = room.orbit.yaw if room.exit_input.is_zero_approx() else room.exit_walk_yaw
+	var direction := axis.rotated(-yaw)
+	var run := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_B)
+	if room.interact_queued:
+		room.interact_queued = false
+		if hosting:
+			play.members[slot].interact = true
+		else:
+			_interact.rpc_id(SERVER)
+	_send_in -= delta
+	var send := _send_in <= 0.0
+	if send:
+		_send_in = 1.0/UPDATE_HZ
+	if hosting:
+		for id in _pending.keys():
+			_pending[id] -= delta
+			if _pending[id] <= 0.0:
+				_pending.erase(id)
+				_peer.disconnect_peer(id)
+		play.controls(slot,direction,run)
+		play.simulate(delta)
+		if send and _slots.size() > 1:
+			var data := play.pack_players()
+			var walkers: PackedFloat32Array = room.town.pack_walkers()
+			for id in _slots:
+				if id != SERVER:
+					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening)
+	else:
+		if send:
+			_steer.rpc_id(SERVER,direction,run)
+		play.follow(delta)
+	play.present()
+
+@rpc("any_peer","call_remote","unreliable_ordered",1)
+func _steer(axis: Vector2, run: bool) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id) and axis.is_finite() and axis.length_squared() <= 1.01:
+		play.controls(_slots[id],axis.limit_length(),run)
+
+@rpc("any_peer","call_remote","reliable")
+func _interact() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id):
+		play.members[_slots[id]].interact = true
+
+@rpc("authority","call_remote","unreliable_ordered",1)
+func _frame(data: PackedFloat32Array, walkers: PackedFloat32Array, door: float, opening: bool) -> void:
+	if active:
+		play.receive(data)
+		room.town.receive_walkers(walkers)
+		room.passage.opening = opening
+		room.passage.set_amount(room,door)
+
+func respond(action: String) -> void:
+	if hosting:
+		play.answer(slot,action)
+	else:
+		_answer.rpc_id(SERVER,action)
+
+@rpc("any_peer","call_remote","reliable")
+func _answer(action: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id):
+		play.answer(_slots[id],action)
+
+func send_market(number: int, message: String) -> void:
+	if number == slot:
+		_market({},message)
+	else:
+		_market.rpc_id(_slots.find_key(number),play.members[number].story.snapshot(),message)
+
+@rpc("authority","call_remote","reliable")
+func _market(data: Dictionary, message: String) -> void:
+	if not hosting:
+		room.story.apply_personal(data)
+	room._refresh()
+	if not message.is_empty():
+		room.hud.notify(message)
+
+func cue(number: int, kind: String, detail := "") -> void:
+	if number == slot:
+		_cue(kind,detail)
+	else:
+		_cue.rpc_id(_slots.find_key(number),kind,detail)
+
+@rpc("authority","call_remote","reliable")
+func _cue(kind: String, detail: String) -> void:
+	match kind:
+		"notice": room.hud.notify(detail)
+		"door": room.orbit.show_door(room.outside)
+		"talk":
+			if menu.is_open():
+				respond("")
+			else:
+				room._talk(detail)
+
+func _failed(message := FAILED) -> void:
+	if not active and not _leaving:
+		failure = message
+		_waiting = 0.0
+		_cancel.call_deferred()
+
+func _cancel() -> void:
+	shutdown()
+	menu.show_home(failure)
+
+func _lost_host() -> void:
+	if not active:
+		_failed()
+	elif not hosting:
+		leave(ENDED)
+
+func leave(message := "") -> void:
+	if _leaving:
+		return
+	_leaving = true
+	# Never let a closing guest run a solo tick using a replicated seat pose.
+	room.set_physics_process(false)
+	room.set_process_unhandled_input(false)
+	get_tree().set_meta(RETURN_MESSAGE,message)
+	_return_home.call_deferred()
+
+func _return_home() -> void:
+	shutdown()
+	if get_tree().current_scene == room:
+		get_tree().reload_current_scene()
+
+func shutdown() -> void:
+	_waiting = 0.0
+	active = false
+	hosting = false
+	if _peer:
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+		_peer.close()
+		_peer = null
+
+func _exit_tree() -> void:
+	shutdown()

@@ -1,0 +1,41 @@
+# Starfall 3D playtests
+
+The project registers three tools under `oracle_godot` in [Codex settings](../../.codex/config.toml).
+A fresh Codex thread in this checkout loads them. The commands below also work in PowerShell from the repository root. Use the game window for manual play and the tools for disposable runs.
+
+| Task | Tool and example arguments | Command |
+| --- | --- | --- |
+| Check the engine API | `godot_reference {"query":"Input.get_vector"}` | `node tools/astra/docs.mjs Input get_vector` |
+| Room and town | `godot_checks {}` | `node tools/astra/check.mjs` |
+| Full regression | `godot_checks {"scope":"all"}` | `node tools/astra/check.mjs all` |
+| Walk, run, turn | `godot_playtest {"route":"controller"}` | `node tools/astra/play.mjs controller` |
+| Open the shop and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
+| Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
+
+`room` and `town` are individual check scopes. A passing run returns counts. Failures include the first relevant errors. For a particular subsystem, see the [3D file map](../../room_3d/README.md#development-notes). Use `godot_reference` for the installed engine version. It caches the API outside the project and returns up to 1,000 characters.
+
+## Steering a live test
+
+Use `shop` or `street` for a fresh starting point without scripted movement. For example, make these three calls to `godot_playtest` in the same session.
+
+```json
+{"route":"street","steps":[{"ly":-1,"buttons":["b"],"ms":850},{"ms":220}],"keep_open":true}
+{"route":"continue","steps":[{"rx":0.45,"ms":300},{"ms":250}],"screenshot":true,"keep_open":true}
+{"route":"stop"}
+```
+
+Each step specifies the whole pad state. Omitted controls return to neutral. The axes `lx`, `ly`, `rx`, `ry` range from −1 to 1. Up is negative Y. Buttons include `a`, `b`, `lb`, `rb` and `right_stick`. Available actions depend on the game bindings. Use up to 16 steps, 5 seconds per step and 30 seconds total per call. Input releases at the end of the batch. The test closes after the response unless kept open for up to 75 seconds. Leave the physical pad and mouse alone during tests.
+
+## Reading the report
+
+A passing input route means its control assertions worked. Comfort and clipping need separate review. Distances are metres, speed is peak metres per second over a step, angles are degrees. The lens measurement is from the camera to its focus. A dip below 65% of selected zoom triggers a review. A pedestrian centre coming within 0.70 m also triggers review. These are diagnostics. Inspect a screenshot or a short recording for visual confirmation. NPC timing and real-time input vary between runs.
+
+The optional screenshot is a final frame. MCP returns it inline. The CLI prints its temporary file path. The default text report keeps image data and normal logs out of context.
+
+## Isolation and installation
+
+- `session.mjs` copies resources into a unique temporary directory, gives the copy a distinct project name and sets its own APPDATA. The test-only `probe.gd` tracks lens distance, input effects and nearby walkers. The original project receives no autoload. The folder is excluded from Godot's import scan.
+- The underlying [Vollkorn Godot MCP](https://github.com/Vollkorn-Games/godot-mcp/tree/632530638448ea3e79394fbf74e9a5c92c4b67e5) launches real Godot on loopback port 9876. Keep one live session at a time. If the port is busy, stop the existing playtest or wait for it to close. Do not point upstream `run_interactive` directly at the working checkout. It modifies the target project's autoload list.
+- This machine uses Node 22, pnpm and Godot 4.7.2 on the Desktop. The server's source lives in `%LOCALAPPDATA%\OracleIncTools\godot-mcp`. Its generated receiver requires a per-run session key and permits only the limited test commands. The Codex interface accepts no code, scene paths or arbitrary output paths.
+- If rebuilding that exact revision, run `pnpm.cmd install --ignore-scripts --frozen-lockfile` and `npm.cmd run build` in the MCP directory. Then run `node tools/astra/secure-mcp.mjs` from the game root to reapply the local guard to generated files. Review the receiver and guard before upgrading.
+- Project registration uses absolute Windows paths. On another computer, install that revision, update the paths in the project config, open the project once to populate Godot's cache and test `codex mcp get oracle_godot`. No separate API key is required for the local server.

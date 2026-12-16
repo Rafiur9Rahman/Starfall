@@ -1,0 +1,223 @@
+extends RefCounted
+## The town survey and colliders are fixed. Only the local player's graphics
+## are streamed. A chunk owns its GPU instance buffers, never a physics body.
+const CELL_METRES := 32.0
+const FAR_METRES := [64.0,104.0,220.0]
+const DEFAULT := 1
+const RESCAN_METRES := 4.0
+const PREFETCH_METRES := 8.0
+const RETAIN_METRES := 12.0
+const MAX_LOADS := 2
+const MAX_RELEASES := 3
+const BUILD_BUDGET_USEC := 850
+const INDOOR_GRACE := 2.0
+const MIST_START := .24
+const MIST_CURVE := 2.1
+const MIST_END := .95
+const HORIZON_FADE := .16
+
+class Detail:
+	var at: Vector2
+	var label: String
+	var builder: Callable
+	var loaded := false
+	var order: int
+
+class Chunk:
+	var details: Array[Detail] = []
+	var by_style := {} # prototype ID -> transforms in world coordinates
+	var count := 0
+	var bounds: Rect2
+
+var distance := DEFAULT
+var catalog := {}
+var active := {}
+var loaded_count := 0
+var total_count := 0
+var _meshes: Array[ArrayMesh] = []
+var detail_count := 0
+var loaded_details := 0
+var _details: Array[Detail] = []
+var _anchor := Vector2.ZERO
+var _dirty := true
+var _pending_view: Callable
+var _indoors := 0.0
+var _load: Array[Vector2i] = []
+var _release: Array[Vector2i] = []
+
+func _cell(at: Vector2) -> Vector2i:
+	return Vector2i((at/CELL_METRES).floor())
+
+func _chunk(at: Vector2) -> Chunk:
+	var key := _cell(at)
+	if not catalog.has(key):
+		var chunk := Chunk.new()
+		chunk.bounds = Rect2(Vector2(key)*CELL_METRES,Vector2.ONE*CELL_METRES)
+		catalog[key] = chunk
+	return catalog[key]
+
+# Record only the recipe for a one-off building or attraction. Its root has
+# the town's transform so builders can use the original survey coordinates.
+func detail(at: Vector2, label: String, builder: Callable) -> void:
+	var job := Detail.new()
+	job.at = at
+	job.order = detail_count
+	job.label = label.validate_node_name()
+	job.builder = builder
+	_chunk(at).details.append(job)
+	detail_count += 1
+
+func prepare(kit, prototype: Node3D, poses: Array) -> void:
+	var mesh: ArrayMesh = kit.town_mesh(prototype)
+	prototype.free()
+	var style := _meshes.size()
+	_meshes.append(mesh)
+	for pose: Transform3D in poses:
+		var pos := Vector2(pose.origin.x,pose.origin.z)
+		var chunk := _chunk(pos)
+		if not chunk.by_style.has(style):
+			chunk.by_style[style] = []
+		chunk.by_style[style].append(pose)
+		chunk.count += 1
+		total_count += 1
+
+func configure(index: int, camera: Camera3D, sky: Environment, mist: float) -> void:
+	distance = index
+	_dirty = true
+	_pending_view = Callable()
+	# Hold the shorter view while its new outer ring is being built. A
+	# second change supersedes the first even when work is still queued.
+	if not active.is_empty() and camera.far < FAR_METRES[index]:
+		_pending_view = _apply_view.bind(camera,sky,mist)
+	else:
+		_apply_view(camera,sky,mist)
+
+func _apply_view(camera: Camera3D, sky: Environment, mist: float) -> void:
+	camera.far = FAR_METRES[distance]
+	# Let the original long view keep its dusk haze. For shorter distances
+	# blend towards the horizon before the far plane clips the next street.
+	var full_range := distance == FAR_METRES.size()-1
+	var dusk := sky.sky.sky_material as ShaderMaterial
+	dusk.set_shader_parameter("horizon_fade",0.0 if full_range else HORIZON_FADE)
+	dusk.set_shader_parameter("horizon_colour",sky.fog_light_color)
+	if full_range:
+		sky.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+		sky.fog_density = mist
+	else:
+		sky.fog_mode = Environment.FOG_MODE_DEPTH
+		sky.fog_density = 1.0
+		sky.fog_depth_begin = camera.far*MIST_START
+		sky.fog_depth_end = camera.far*MIST_END
+		sky.fog_depth_curve = MIST_CURVE
+
+func tick(town: Node3D, player: Vector3, delta: float) -> void:
+	if not town.visible:
+		_indoors += delta
+		if _indoors >= INDOOR_GRACE and not active.is_empty():
+			_dirty = true
+			_load.clear()
+			_details.clear()
+			_release.assign(active.keys())
+			_retire()
+		return
+	_indoors = 0.0
+	var here := Vector2(player.x,player.z)
+	if _dirty or _anchor.distance_squared_to(here) >= RESCAN_METRES*RESCAN_METRES:
+		_plan(here)
+	_retire()
+	var started := Time.get_ticks_usec()
+	for i in MAX_LOADS:
+		# Cell bounds are always at least as close as any of their details.
+		# Load the nearest work first, breaking equal distances in favour
+		# of the parent cell. A single complex builder may exceed the budget.
+		if not _load.is_empty() and (_details.is_empty() or
+				_distance_sq(_load.back()) <= _detail_distance_sq(_details.back())):
+			_spawn(town,_load.pop_back())
+		elif not _details.is_empty():
+			var job: Detail = _details.pop_back()
+			var root := Node3D.new()
+			root.name = job.label
+			active[_cell(job.at)].add_child(root)
+			job.builder.call(root)
+			job.loaded = true
+			loaded_details += 1
+		else:
+			break
+		if Time.get_ticks_usec()-started >= BUILD_BUDGET_USEC:
+			break
+
+	if _pending_view.is_valid() and settled():
+		_pending_view.call()
+		_pending_view = Callable()
+
+func _detail_distance_sq(job: Detail) -> float:
+	return _anchor.distance_squared_to(job.at)
+
+func _distance_sq(key: Vector2i) -> float:
+	var bounds: Rect2 = catalog[key].bounds
+	return _anchor.distance_squared_to(_anchor.clamp(bounds.position,bounds.end))
+
+func _plan(here: Vector2) -> void:
+	_dirty = false
+	_anchor = here
+	_load.clear()
+	_details.clear()
+	_release.clear()
+	var radius: float = FAR_METRES[distance]+PREFETCH_METRES
+	var keep := radius+RETAIN_METRES
+	for key: Vector2i in active:
+		if _distance_sq(key) > keep*keep:
+			_release.append(key)
+	# Enumerate a bounded neighbourhood even when new regions extend the map.
+	var lo := Vector2i(((here-Vector2.ONE*radius)/CELL_METRES).floor())
+	var hi := Vector2i(((here+Vector2.ONE*radius)/CELL_METRES).floor())
+	for x in range(lo.x,hi.x+1):
+		for y in range(lo.y,hi.y+1):
+			var key := Vector2i(x,y)
+			if not catalog.has(key) or _distance_sq(key) > radius*radius:
+				continue
+			if not active.has(key):
+				_load.append(key)
+			for job in catalog[key].details:
+				if not job.loaded:
+					_details.append(job)
+	# pop_back takes the first registered part at a shared position, so
+	# the café walls are present before its roof or tea service.
+	_details.sort_custom(func(a,b):
+		var da := _detail_distance_sq(a)
+		var db := _detail_distance_sq(b)
+		return a.order > b.order if da == db else da > db)
+	_load.sort_custom(func(a,b): return _distance_sq(a)>_distance_sq(b))
+
+func _spawn(town: Node3D, key: Vector2i) -> void:
+	var chunk: Chunk = catalog[key]
+	var root := Node3D.new()
+	root.name = "Scenery_%d_%d"%[key.x,key.y]
+	for style in chunk.by_style:
+		var poses: Array = chunk.by_style[style]
+		var instances := MultiMesh.new()
+		instances.transform_format = MultiMesh.TRANSFORM_3D
+		instances.mesh = _meshes[style]
+		instances.instance_count = poses.size()
+		for i in poses.size():
+			instances.set_instance_transform(i,poses[i])
+		var model := MultiMeshInstance3D.new()
+		model.multimesh = instances
+		root.add_child(model)
+	town.add_child(root)
+	active[key] = root
+	loaded_count += chunk.count
+
+func _retire() -> void:
+	for i in mini(MAX_RELEASES,_release.size()):
+		var key: Vector2i = _release.pop_back()
+		for job in catalog[key].details:
+			if job.loaded:
+				job.loaded = false
+				loaded_details -= 1
+		active[key].queue_free()
+		active.erase(key)
+		loaded_count -= catalog[key].count
+
+func settled() -> bool:
+	return not _dirty and _load.is_empty() and _details.is_empty() and _release.is_empty()

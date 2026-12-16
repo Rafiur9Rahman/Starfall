@@ -1,0 +1,8 @@
+# This trusted checkout only. Keep game control scoped to disposable sessions.
+[mcp_servers.oracle_godot]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['D:\Programs\Oracle inc\tools\astra\server.mjs']
+cwd = 'D:\Programs\Oracle inc'
+startup_timeout_sec = 20
+tool_timeout_sec = 125
+enabled_tools = ['godot_playtest', 'godot_checks', 'godot_reference']

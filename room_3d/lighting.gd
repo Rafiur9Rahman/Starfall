@@ -107,7 +107,7 @@ func _lamp(at: Vector3, shade: Color, energy: float, reach: float) -> void:
 	power.append(energy)
 
 func _process(delta: float) -> void:
-	if Settings.reduced_motion:
+	if not visible or Settings.reduced_motion:
 		return
 	elapsed += delta
 	for i in 3:

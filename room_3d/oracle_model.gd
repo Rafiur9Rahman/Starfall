@@ -4,12 +4,18 @@ extends Node3D
 
 const INK := Color("120c26")
 const NIGHT := Color("211946")
-const INDIGO := Color("39338c")
-const PERIWINKLE := Color("6055b8")
-const CAPE := Color("632b80")
-const LINING := Color("39144f")
-const SCARF := Color("aa398e")
-const SILK := Color("c65799")
+# Choose the dyes before requesting shared materials from Kit. Slot zero
+# keeps the original solo outfit. All slots keep the gold embroidery.
+const OUTFITS := [
+	{cloth = Color("39338c"), shoulder = Color("6055b8"), mantle = Color("632b80"),
+		lining = Color("39144f"), scarf = Color("aa398e"), silk = Color("c65799")},
+	{cloth = Color("117a76"), shoulder = Color("3eaaa2"), mantle = Color("156057"),
+		lining = Color("093f47"), scarf = Color("49b893"), silk = Color("87e4b7")},
+	{cloth = Color("a32b57"), shoulder = Color("cd5370"), mantle = Color("81264e"),
+		lining = Color("4a193b"), scarf = Color("ea7469"), silk = Color("ffa887")},
+	{cloth = Color("2d62b5"), shoulder = Color("508eda"), mantle = Color("21458a"),
+		lining = Color("142956"), scarf = Color("56bbd9"), silk = Color("97e4f6")},
+]
 const TROUSERS := Color("373369")
 const SADDLE := Color("984737")
 const LEATHER := Color("642e37")
@@ -43,7 +49,9 @@ const DANGLE_SECONDS := 2.73
 # Gait distances are measured from the standing ankle. Stance is the
 # fraction of one full left/right cycle that each sole spends grounded.
 const WALK := 2.65
-const RUN := 4.9
+const BASE_RUN := 4.9
+const RUN_MULTIPLIER := 1.5
+const RUN := BASE_RUN * RUN_MULTIPLIER
 const GAIT_BLEND_SECONDS := 0.105
 const RUN_BLEND_SECONDS := 0.18
 # Steps per second = speed * stance / reach. The long rolling walk has a
@@ -51,7 +59,9 @@ const RUN_BLEND_SECONDS := 0.18
 const WALK_REACH := 0.38
 const RUN_REACH := 0.29
 const WALK_STANCE := 0.51
-const RUN_STANCE := 0.236
+# A shorter ground contact gives a longer stride at the same full-run
+# cadence. Otherwise the faster run would jump from four to six steps/s.
+const RUN_STANCE := 0.236 / RUN_MULTIPLIER
 const WALK_DIP := 0.058
 const RUN_HIP_CENTER := 0.59
 const RUN_HIP_BOUNCE := 0.043
@@ -155,6 +165,7 @@ var _thighs: Array[Node3D] = []
 var _shins: Array[Node3D] = []
 var _boots: Array[Node3D] = []
 var _gold: StandardMaterial3D
+var _dye: Dictionary
 var _clock := 0.0
 var _stride := 0.0
 var _movement := 0.0
@@ -162,7 +173,8 @@ var _run_mix := 0.0
 var _turn := 0.0
 
 
-func build(k) -> void:
+func build(k, slot := 0) -> void:
+	_dye = OUTFITS[slot]
 	_gold = k.mat(k.GOLD, 0.37, 0.22)
 	_hips = k.group(self, "Hips")
 	_body = k.group(_hips, "Body")
@@ -193,12 +205,13 @@ func _hood(k) -> void:
 	_band(hood, face, shadow, k.mat(NIGHT))
 	_band(hood, shadow, braid, k.mat(k.BRASS))
 	_band(hood, braid, edge, _gold)
-	_band(hood, edge, brow, k.mat(INDIGO))
-	_band(hood, brow, crown, k.mat(INDIGO))
-	_band(hood, crown, fold, k.mat(INDIGO))
-	_band(hood, fold, back, k.mat(INDIGO))
-	_band(hood, back, nape, k.mat(INDIGO))
-	_band(hood, nape, _point(nape.size(), Vector3(0, 0.354, -0.363)), k.mat(INDIGO))
+	var cloth: Material = k.mat(_dye.cloth)
+	_band(hood, edge, brow, cloth)
+	_band(hood, brow, crown, cloth)
+	_band(hood, crown, fold, cloth)
+	_band(hood, fold, back, cloth)
+	_band(hood, back, nape, cloth)
+	_band(hood, nape, _point(nape.size(), Vector3(0, 0.354, -0.363)), cloth)
 
 	_eyes = k.group(_head, "Eyes", Vector3(0, 0.234, 0.359))
 	for side: int in [-1, 1]:
@@ -301,8 +314,8 @@ func _clothes(k) -> void:
 	# The belted jacket ends at the hips. Both trouser legs can now move
 	# through the opening without carrying a solid hem in front of the body.
 	k.ball(_hips, Vector3.DOWN * 0.043, Vector3(0.232,0.122,0.156), TROUSERS, 16)
-	k.ball(_body, Vector3.UP * 0.126, Vector3(0.23,0.228,0.173), INDIGO, 16)
-	k.cyl(_body, Vector3.UP * 0.118, 0.214,0.233,0.202,INDIGO,16).scale.z = 0.8
+	k.ball(_body, Vector3.UP * 0.126, Vector3(0.23,0.228,0.173), _dye.cloth, 16)
+	k.cyl(_body, Vector3.UP * 0.118, 0.214,0.233,0.202,_dye.cloth,16).scale.z = 0.8
 	for side in [-1,1]:
 		k.rod(_body,Vector3(side*0.143,0.234,0.152),Vector3(0,0.069,0.188),0.01,_gold)
 		k.ball(_body,Vector3(side*0.104,0.099,0.16),Vector3.ONE*0.016,_gold)
@@ -310,9 +323,9 @@ func _clothes(k) -> void:
 	k.box(_hips, Vector3(0,0.024,0.195), Vector3(0.122,0.084,0.033), _gold,0.015)
 	k.box(_hips, Vector3(0,0.024,0.211), Vector3(0.082,0.049,0.018), NIGHT,0.006)
 	# Crossing folds and a faceted clasp stay on the chest as the hood turns.
-	k.ball(_body, Vector3(0,0.258,0), Vector3(0.306,0.092,0.247), CAPE,16).rotation.z = -0.15
-	k.ball(_body, Vector3(0,0.289,0.044), Vector3(0.311,0.084,0.223), SCARF,16).rotation.z = 0.12
-	k.ball(_body, Vector3(0,0.257,0.166), Vector3(0.201,0.054,0.109), SILK,16).rotation.z = -0.196
+	k.ball(_body, Vector3(0,0.258,0), Vector3(0.306,0.092,0.247), _dye.mantle,16).rotation.z = -0.15
+	k.ball(_body, Vector3(0,0.289,0.044), Vector3(0.311,0.084,0.223), _dye.scarf,16).rotation.z = 0.12
+	k.ball(_body, Vector3(0,0.257,0.166), Vector3(0.201,0.054,0.109), _dye.silk,16).rotation.z = -0.196
 	k.star(_body, Vector3(0,0.197,0.261),0.107,_gold,8)
 	k.ball(_body, Vector3(0,0.197,0.266),Vector3(0.059,0.061,0.027),_gold)
 	k.ball(_body, Vector3(0,0.197,0.281),Vector3(0.043,0.046,0.029),k.mat(Color("7eedfa"),0.15,0.44),8)
@@ -322,11 +335,11 @@ func _clothes(k) -> void:
 	var seam := _pleats(-0.493, 0.362, 0.289)
 	var trim := _pleats(-0.474, 0.359, 0.284)
 	var collar := _pleats(0.0, 0.249, 0.166)
-	_band(cloak, fringe, seam, k.mat(LINING), false)
+	_band(cloak, fringe, seam, k.mat(_dye.lining), false)
 	_band(cloak, seam, trim, _gold, false)
-	_band(cloak, trim, collar, k.mat(CAPE), false)
-	_band(cloak, collar, trim, k.mat(LINING), false)
-	_band(cloak, trim, fringe, k.mat(LINING), false)
+	_band(cloak, trim, collar, k.mat(_dye.mantle), false)
+	_band(cloak, collar, trim, k.mat(_dye.lining), false)
+	_band(cloak, trim, fringe, k.mat(_dye.lining), false)
 	k.star(_cape, Vector3(0,-0.295,-0.249),0.108,_gold,8).rotation = Vector3(-0.23,PI,0)
 	for side in [-1,1]:
 		var crest: Node3D = k.star(_cape,Vector3(side*0.14,-0.375,-0.248),0.039,_gold)
@@ -354,8 +367,8 @@ func _coat_tail(k, side: float) -> void:
 		trim.append(edge.lerp(belt,0.118))
 		hem.append(edge)
 	_band(panel,hem,trim,_gold,false)
-	_band(panel,trim,waist,k.mat(INDIGO),false)
-	_band(panel,waist,hem,k.mat(LINING),false)
+	_band(panel,trim,waist,k.mat(_dye.cloth),false)
+	_band(panel,waist,hem,k.mat(_dye.lining),false)
 	var front := 0 if side > 0.0 else PANEL_SEGMENTS
 	k.rod(tail,waist[front],hem[front],0.009,_gold)
 
@@ -379,10 +392,10 @@ func _arm(k, side: float) -> void:
 	var seated := Basis.from_euler(Vector3(SEATED_ARM, 0, side * SEATED_SPREAD))
 	var inward := LAP_DIRECTION * Vector3(side, 1, 1)
 	_lap_poses.append(Quaternion(Vector3.DOWN, seated.inverse() * inward.normalized()))
-	k.ball(arm, Vector3.ZERO, Vector3(0.105, 0.097, 0.112), PERIWINKLE)
+	k.ball(arm, Vector3.ZERO, Vector3(0.105, 0.097, 0.112), _dye.shoulder)
 	k.cyl(arm, Vector3.DOWN * 0.043, 0.108, 0.106, 0.03, _gold)
-	k.cyl(arm, Vector3.DOWN * ELBOW * 0.5, 0.091, 0.091, ELBOW, INDIGO)
-	k.ball(elbow, Vector3.ZERO, Vector3.ONE * 0.091, INDIGO)
+	k.cyl(arm, Vector3.DOWN * ELBOW * 0.5, 0.091, 0.091, ELBOW, _dye.cloth)
+	k.ball(elbow, Vector3.ZERO, Vector3.ONE * 0.091, _dye.cloth)
 	k.cyl(elbow, Vector3.DOWN * 0.057, 0.096, 0.091, 0.114, NIGHT)
 	k.cyl(elbow, Vector3.DOWN * 0.093, 0.103, 0.096, 0.067, SADDLE)
 	k.cyl(elbow, Vector3.DOWN * 0.121, 0.103, 0.096, 0.022, _gold)

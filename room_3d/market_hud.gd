@@ -232,16 +232,17 @@ func key(event: InputEvent) -> void:
 func guide(room) -> void:
 	var outside: bool = room.outside
 	var town = room.town
-	var place: String = town.district() if outside else "Oracle Inc."
+	var place: String = town.district() if outside else ("Market House" if town.party_active else "Oracle Inc.")
 	var mission: String = room.story.objective() if outside else "Walk to the shop door"
-	if room.passage.opening:
+	var by_door: bool = room.passage.opening and (not town.party_active or room.passage.in_reach(room))
+	if by_door:
 		mission = "Walk through to the shop" if outside else "Walk through to Lantern Market"
 	if location.text != place or goal.text != mission:
 		location.text = place
 		goal.text = mission
 		top.reset_size()
 	var destination: String = town.target if outside else "door"
-	if outside and room.passage.opening:
+	if outside and by_door:
 		destination = "door"
 	minimap.visible = outside and not panel.visible
 	if minimap.visible:

@@ -11,6 +11,7 @@ const PURPLE := Color("553385")
 const CREAM := Color("ffe6ae")
 const BEVEL_LIMIT := 0.49
 const STAR_THICKNESS := 0.012
+var _town_paint: StandardMaterial3D
 var _materials := {}
 var _boxes := {}
 var _round := {}
@@ -159,14 +160,56 @@ func batch(parent: Node3D) -> void:
 		var combined := _piece(parent,Vector3.ZERO,st.commit(),key[0])
 		combined.cast_shadow = key[2]
 
-func _collect(container: Node3D, buckets: Dictionary) -> void:
+# Combine matte paint colours without losing the separate materials for
+# lit windows and polished trim. Never mix indexed primitives with the
+# unindexed triangles from the kit's hand-built bevels and stars.
+func town_mesh(parent: Node3D) -> ArrayMesh:
+	if not _town_paint:
+		_town_paint = mat(Color.WHITE).duplicate()
+		_town_paint.vertex_color_use_as_albedo = true
+		_town_paint.vertex_color_is_srgb = true
+	var groups := {}
+	_collect(parent,groups,true)
+	var mesh := ArrayMesh.new()
+	var inverse := parent.global_transform.affine_inverse()
+	for key in groups:
+		var surface := SurfaceTool.new()
+		var colours := PackedColorArray()
+		for piece: MeshInstance3D in groups[key]:
+			surface.append_from(piece.mesh,0,inverse*piece.global_transform)
+			if key[0] == _town_paint:
+				var tint := PackedColorArray()
+				tint.resize(piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size())
+				tint.fill(piece.material_override.albedo_color)
+				colours.append_array(tint)
+			piece.free()
+		var arrays := surface.commit_to_arrays()
+		if not colours.is_empty():
+			arrays[Mesh.ARRAY_COLOR] = colours
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		mesh.surface_set_material(mesh.get_surface_count()-1,key[0])
+	return mesh
+
+func batch_town(parent: Node3D) -> void:
+	var mesh := town_mesh(parent)
+	if mesh.get_surface_count() > 0:
+		_piece(parent,Vector3.ZERO,mesh,null)
+
+func _collect(container: Node3D, buckets: Dictionary, town := false) -> void:
 	for item in container.get_children():
 		if not item is Node3D or item.has_meta(&"animated"):
 			continue
 		if item is MeshInstance3D and item.get_child_count() == 0 and item.mesh.get_surface_count() == 1 and item.material_override is StandardMaterial3D:
 			var key := [item.material_override, item.mesh.get_class(), item.cast_shadow]
+			if town:
+				var material: StandardMaterial3D = item.material_override
+				if item.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON or material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+					continue
+				if not material.emission_enabled and material.metallic == 0.0 and not material.albedo_texture:
+					key[0] = _town_paint
+				key[1] = item.mesh is ArrayMesh and (item.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_INDEX) == 0
 			if not buckets.has(key):
 				buckets[key] = []
 			buckets[key].append(item)
 		else:
-			_collect(item,buckets)
+			_collect(item,buckets,town)
