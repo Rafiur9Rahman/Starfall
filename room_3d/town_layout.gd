@@ -1,0 +1,162 @@
+extends RefCounted
+## Survey in metres. Map north is -Z, with the shop on the north side
+## of the market. Roads, river meshes, collision and the HUD use this plan.
+const WEST := -150.0
+const EAST := 150.0
+const NORTH := -90.0
+const SOUTH := 120.0
+const ROAD_WIDTH := 6.0
+const QUAY := 22.0
+const SOUTH_QUAY := 42.0
+const BRIDGE_X := [-40.0, 22.5]
+const BRIDGE_WIDTH := 8.0
+const RIVER_WALK := 18.5
+const GARDEN_LANE := 16.35
+const WILLOW_LANE := -26.5
+const CENTRE := Rect2(-45,-19,90,41)
+const LANDMARKS := {
+	"Windmill Farm": Vector2(-114,-41.5), "Observatory": Vector2(0,-64),
+	"Artisan Row": Vector2(89,-21), "Willowbank": Vector2(-93,57),
+	"Festival Green": Vector2(-10,82), "Starfall Harbour": Vector2(88,91)
+}
+# Arrival points lie on the approach, outside each structure.
+const DESTINATIONS := {
+	"Windmill Farm": Vector2(-114,-30), "Observatory": Vector2(0,-49),
+	"Artisan Row": Vector2(90,-6), "Willowbank": Vector2(-103,76),
+	"Festival Green": Vector2(3,70), "Starfall Harbour": Vector2(69,88)
+}
+const PLAZAS := {
+	Vector2(-114,-31): 7.0, Vector2(-83,-12): 6.0, Vector2(-54,-1): 7.0,
+	Vector2(0,-49): 9.0, Vector2(89,-6): 12.0, Vector2(-103,76): 7.0,
+	Vector2(-40,49): 7.0, Vector2(22.5,49): 7.0, Vector2(-10,82): 14.0,
+	Vector2(69,88): 10.0
+}
+
+# Each straight section between bridge mouths is shared by the quay,
+# terrain and physics. A bridge opening is an entire segment of each bank.
+var north_bank := PackedVector2Array([
+	Vector2(WEST,-7), Vector2(-136,-6), Vector2(-126,-1), Vector2(-114,11),
+	Vector2(-100,19), Vector2(-90,20), Vector2(-75,15), Vector2(-63,14),
+	Vector2(-55,17), Vector2(-45,QUAY)
+])
+var south_bank := PackedVector2Array([
+	Vector2(WEST,14), Vector2(-138,15), Vector2(-126,23), Vector2(-112,34),
+	Vector2(-101,38), Vector2(-89,37), Vector2(-73,34), Vector2(-62,35),
+	Vector2(-47,SOUTH_QUAY)
+])
+var buildings: Array[Rect2] = []
+var roads: Array[PackedVector2Array] = []
+
+func _init() -> void:
+	for x: float in BRIDGE_X:
+		for side in [-1.0,1.0]:
+			var edge: float = x+side*BRIDGE_WIDTH*0.5
+			north_bank.append(Vector2(edge,QUAY))
+			south_bank.append(Vector2(edge,SOUTH_QUAY))
+	north_bank.append_array(PackedVector2Array([
+		Vector2(44,QUAY), Vector2(56,25), Vector2(71,33), Vector2(80,37),
+		Vector2(91,37), Vector2(108,32), Vector2(132,21), Vector2(EAST,18)
+	]))
+	south_bank.append_array(PackedVector2Array([
+		Vector2(33,SOUTH_QUAY), Vector2(43,45), Vector2(51,52), Vector2(60,64),
+		Vector2(76,74), Vector2(91,81), Vector2(100,94), Vector2(111,SOUTH),
+		Vector2(EAST,SOUTH+20)
+	]))
+	_market()
+	_north_roads()
+	_south_roads()
+
+func _market() -> void:
+	roads.append_array([
+		PackedVector2Array([Vector2(-46,0),Vector2(13,0),Vector2(16,-2),Vector2(30,-2),Vector2(45,0)]),
+		PackedVector2Array([Vector2(-40,RIVER_WALK),Vector2(-40,-14),Vector2(-37,-18),
+			Vector2(34,-18),Vector2(40,-14),Vector2(40,14),Vector2(36,RIVER_WALK),Vector2(-40,RIVER_WALK)]),
+		PackedVector2Array([Vector2(WILLOW_LANE,-18),Vector2(WILLOW_LANE,RIVER_WALK)]),
+		PackedVector2Array([Vector2(0,0),Vector2(0,RIVER_WALK)]),
+		PackedVector2Array([Vector2(GARDEN_LANE,-18),Vector2(GARDEN_LANE,-1),Vector2(16,8),Vector2(22.5,10),Vector2(22.5,RIVER_WALK)]),
+		PackedVector2Array([Vector2(30,-2),Vector2(30,6),Vector2(26,10),Vector2(22.5,10)])
+	])
+	for x: float in BRIDGE_X:
+		roads.append(PackedVector2Array([Vector2(x,RIVER_WALK),Vector2(x,62)]))
+
+func _north_roads() -> void:
+	roads.append_array([
+		# Orchard lane, mill and northern cottages.
+		PackedVector2Array([Vector2(WEST,-26),Vector2(-122,-26),Vector2(-114,-30),
+			Vector2(-121,-35),Vector2(-123,-42),Vector2(-120,-50),Vector2(-109,-53),Vector2(-82,-53),Vector2(-71,-51),
+			Vector2(-55,-34),Vector2(-45,-24),Vector2(-31,-22),Vector2(-29,-18)]),
+		PackedVector2Array([Vector2(-114,-30),Vector2(-112,-18),Vector2(-104,-12),
+			Vector2(-83,-12),Vector2(-66,-6),Vector2(-55,0),Vector2(-44,0)]),
+		PackedVector2Array([Vector2(-83,-12),Vector2(-83,-40),Vector2(-86,-48),Vector2(-90,-53)]),
+		PackedVector2Array([Vector2(-62,-5),Vector2(-62,-29),Vector2(-58,-35),
+			Vector2(-31,-35),Vector2(-24,-30),Vector2(-23,-18)]),
+		PackedVector2Array([Vector2(-83,-21),Vector2(-62,-21)]),
+		PackedVector2Array([Vector2(-55,0),Vector2(-62,8),Vector2(-71,10),Vector2(-97,10),
+			Vector2(-112,7),Vector2(-124,-4),Vector2(-128,-16),Vector2(-128,-26)]),
+		# Upper gardens and Observatory.
+		PackedVector2Array([Vector2(-61,-36),Vector2(-69,-49),Vector2(-67,-61),
+			Vector2(-56,-69),Vector2(-36,-71),Vector2(-17,-66),Vector2(-11,-53),Vector2(0,-49)]),
+		PackedVector2Array([Vector2(-56,-69),Vector2(-49,-78),Vector2(-44,NORTH)]),
+		PackedVector2Array([Vector2(-29,-70),Vector2(-30,-53),Vector2(-25,-43),
+			Vector2(-15,-40),Vector2(0,-40),Vector2(10,-39),Vector2(16,-33),Vector2(16,-18)]),
+		PackedVector2Array([Vector2(0,-40),Vector2(0,-54)]),
+		PackedVector2Array([Vector2(16,-33),Vector2(27,-33),Vector2(35,-43),Vector2(41,-54),
+			Vector2(53,-64),Vector2(78,-67),Vector2(94,-63),Vector2(114,-44),Vector2(EAST,-50)]),
+		PackedVector2Array([Vector2(0,-49),Vector2(12,-53),Vector2(20,-68),Vector2(33,-66),Vector2(41,-54)]),
+		# East craft quarter and its lower waterside path.
+		PackedVector2Array([Vector2(35,-43),Vector2(48,-35),Vector2(112,-35),Vector2(123,-46)]),
+		PackedVector2Array([Vector2(39,-15),Vector2(50,-26),Vector2(60,-27),Vector2(60,-65)]),
+		PackedVector2Array([Vector2(44,0),Vector2(53,0),Vector2(72,-6),Vector2(90,-6),
+			Vector2(98,-1),Vector2(108,16)]),
+		PackedVector2Array([Vector2(42,17),Vector2(60,9),Vector2(73,21),Vector2(90,24),
+			Vector2(108,16),Vector2(128,8),Vector2(135,-2),Vector2(133,-13),Vector2(114,-44)]),
+		PackedVector2Array([Vector2(58,-1),Vector2(60,9)]),
+		PackedVector2Array([Vector2(74,21),Vector2(74,-6),Vector2(77,-35),Vector2(82,-66)]),
+		PackedVector2Array([Vector2(93,-63),Vector2(93,-35)]),
+		PackedVector2Array([Vector2(90,-6),Vector2(121,-6),Vector2(EAST,-15)]),
+		PackedVector2Array([Vector2(114,-6),Vector2(114,-35)])
+	])
+
+func _south_roads() -> void:
+	roads.append_array([
+		PackedVector2Array([Vector2(-103,76),Vector2(-88,76),Vector2(-77,72),Vector2(-69,55),
+			Vector2(-57,49),Vector2(31,49),Vector2(41,55),Vector2(48,67),Vector2(58,76),
+			Vector2(69,83),Vector2(69,88),Vector2(73,99),Vector2(86,113),Vector2(98,SOUTH)]),
+		PackedVector2Array([Vector2(-141,SOUTH),Vector2(-123,86),Vector2(-112,76),
+			Vector2(-103,76),Vector2(-113,61),Vector2(-109,53),Vector2(-98,47),
+			Vector2(-82,47),Vector2(-73,64)]),
+		PackedVector2Array([Vector2(-97,76),Vector2(-95,91),Vector2(-87,100),
+			Vector2(-54,100),Vector2(-43,96),Vector2(-40,85),Vector2(-40,62)]),
+		PackedVector2Array([Vector2(-76,100),Vector2(-76,SOUTH)]),
+		PackedVector2Array([Vector2(-54,49),Vector2(-56,76),Vector2(-61,84),
+			Vector2(-73,86),Vector2(-88,76)]),
+		PackedVector2Array([Vector2(-40,62),Vector2(-31,69),Vector2(-18,70),Vector2(9,70),Vector2(22.5,62)]),
+		PackedVector2Array([Vector2(-23,70),Vector2(-32,80),Vector2(-29,91),
+			Vector2(-22,99),Vector2(-9,103),Vector2(4,100),Vector2(13,90),
+			Vector2(13,79),Vector2(5,70)]),
+		PackedVector2Array([Vector2(-29,91),Vector2(-41,92)]),
+		PackedVector2Array([Vector2(-9,103),Vector2(-11,SOUTH)]),
+		PackedVector2Array([Vector2(9,95),Vector2(22,101),Vector2(50,99),Vector2(73,99),
+			Vector2(86,99),Vector2(96,104)]),
+		PackedVector2Array([Vector2(30,100),Vector2(30,77),Vector2(36,69),Vector2(48,67)]),
+		PackedVector2Array([Vector2(31,75),Vector2(69,88)])
+	])
+
+func district(at: Vector2) -> String:
+	if at.y >= SOUTH_QUAY:
+		if at.x < -43:
+			return "Willowbank"
+		return "Starfall Harbour" if at.x > 27 else "Festival Green"
+	if at.y > QUAY and absf(at.x) < 46:
+		return "Willow Bridge" if at.x < 0 else "Market Bridge"
+	if at.x < -56:
+		return "Windmill Farm"
+	if at.x > 46:
+		return "Artisan Row"
+	if at.y < -20:
+		return "Observatory"
+	if at.y > 14:
+		return "Riverside Walk"
+	if at.x < -20:
+		return "Willow Lane"
+	return "Central Square" if at.x > 13 else "Lantern Market"

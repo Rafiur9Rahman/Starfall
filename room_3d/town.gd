@@ -5,6 +5,11 @@ const Frontage := preload("res://room_3d/frontage.gd")
 const Props := preload("res://room_3d/plaza_props.gd")
 const Resident := preload("res://room_3d/resident.gd")
 const Pedestrian := preload("res://room_3d/pedestrian.gd")
+const Layout := preload("res://room_3d/town_layout.gd")
+const Ground := preload("res://room_3d/town_ground.gd")
+const Districts := preload("res://room_3d/district_forms.gd")
+const Harbour := preload("res://room_3d/harbour.gd")
+const Scenery := preload("res://room_3d/town_scenery.gd")
 const Story := preload("res://room_3d/market_story.gd")
 const SERIF := preload("res://data/theme/shop_serif.tres")
 const STREET := 4
@@ -22,10 +27,10 @@ const TOMA := Vector3(24,0,-4.12)
 const BOARD := Vector3(14,0,-4.5)
 const STALL := Vector3(11,0,4.1)
 const SQUARE := Vector3(22,0,2.5)
+const GARDEN_TREE := Vector2(19.15,-4.5)
 const TALK_RADIUS := 2.08
-const WEST := -20.0
-const EAST := 36.0
-const RAIL := 16.0
+const SOUTH_ROW := 10.5
+const WALK_Z := Layout.RIVER_WALK
 const WALL := Vector3(Frontage.WIDTH,7.7,Frontage.DEPTH)
 const BENCH := Vector3(2.3,1.14,.8)
 const TRIM := .24
@@ -33,9 +38,6 @@ const SILL_DEPTH := .46
 const SILL_WIDTH := 2.32
 const COUNTER := Vector3(3.4,3.12,1.8)
 const LANTERN_Y := 2.88
-const SKYLINE_DISTANCE := 45.0
-const QUAY_DISTANCE := 33.0
-const FAR_BANK := 30.0
 const WATER_LEVEL := -.58
 const BENCH_APPROACH_Z := .46
 const SIGN := Vector3(0,3.08,3.53)
@@ -46,12 +48,13 @@ const WAYPOINTS := [
 	[Vector3(-16,0,-1.7),Vector3(9,0,-1.7)],
 	[Vector3(18,0,0),Vector3(18,0,7),Vector3(26,0,7),Vector3(26,0,0)],
 	[Vector3(29,0,-2.45),Vector3(13.2,0,-2.45)],
-	[Vector3(11,0,13.3),Vector3(31,0,13.3)],
+	[Vector3(11,0,WALK_Z),Vector3(31,0,WALK_Z)],
 	[Vector3(7,0,.65),Vector3(-10,0,.65)],
-	[Vector3(-14,0,14.2),Vector3(-1,0,14.2),Vector3(-1,0,5.5),Vector3(-1,0,14.2)]
+	[Vector3(-14,0,WALK_Z),Vector3(-1,0,WALK_Z),Vector3(-1,0,5.5),Vector3(-1,0,WALK_Z)]
 ]
 const Kit := preload("res://room_3d/kit.gd")
 var kit: Kit
+var layout := Layout.new()
 var light
 var facades := Frontage.new()
 var props := Props.new()
@@ -73,9 +76,14 @@ func build(room) -> void:
 	light = room.light
 	player = room.actor
 	_lighting()
-	_landscape()
+	Ground.new().build(self)
+	_skiffs()
+	Harbour.new().build(self)
 	_houses()
 	_market()
+	Districts.new().build(self)
+	_crossroads()
+	Scenery.new().build(self)
 	_people(room.FOOT_RADIUS)
 
 func _lighting() -> void:
@@ -138,57 +146,11 @@ func _block(root: Node3D, size: Vector3, round_base := false) -> StaticBody3D:
 	root.add_child(body)
 	return body
 
-func _landscape() -> void:
-	var paving := ShaderMaterial.new()
-	paving.shader = preload("res://room_3d/cobbles.gdshader")
-	paving.set_shader_parameter("square", Vector2(SQUARE.x,SQUARE.z))
-	# Compatibility renderer selects a few lights per mesh. Tile the street
-	# so the closest shop windows light each patch of stone.
-	for x in range(-30,49,6):
-		for z in range(-11,14,6):
-			_plane(Vector3(x,0,z),Vector2(6,6),paving)
-	var water := ShaderMaterial.new()
-	water.shader = preload("res://room_3d/river.gdshader")
-	water.set_shader_parameter("flow",0.0 if Settings.reduced_motion else 1.0)
-	_plane(Vector3(8,WATER_LEVEL,32.5),Vector2(140,33),water)
-	var quay := kit.group(self,"Embankment")
-	var brick := Color("594358")
-	var cap := Color("aa7c71")
-	kit.box(quay,Vector3(8,-.52,15.8),Vector3(63,1,.48),brick)
-	for i in range(-8,19):
-		var x := float(i*2)
-		kit.box(quay,Vector3(x,.52,RAIL),Vector3(.35,1.04,.35),brick,.025)
-		kit.box(quay,Vector3(x,1.05,RAIL),Vector3(.45,.12,.45),cap,.03)
-		if i == 18:
-			continue
-		for h in [.24,.9]:
-			kit.box(quay,Vector3(x+1,h,RAIL),Vector3(1.8,.12,.15),kit.BRASS)
-		for dx in [.5,1,1.5]:
-			kit.box(quay,Vector3(x+dx,.57,RAIL),Vector3(.056,.62,.056),kit.DARK)
-	kit.batch(quay)
-	# Backstops close the narrow architectural seams and the river edge.
-	_block(kit.group(self,"Rail boundary",Vector3(8,0,RAIL)),Vector3(57,2,.34))
-	for x in [WEST-.1,EAST+.1]:
-		_block(kit.group(self,"Street end",Vector3(x,0,5)),Vector3(.24,2,23))
-	_skyline()
-	_quayside()
-
-func _quayside() -> void:
-	var bank := kit.group(self,"Opposite quay",Vector3(8,0,FAR_BANK))
-	kit.box(bank,Vector3.ZERO,Vector3(105,2.25,10),Color("51435c"))
-	kit.box(bank,Vector3(0,1.12,-5),Vector3(105,.25,.49),Color("ae766a"),.04)
-	for i in range(-6,7):
-		var x := float(i*8)
-		kit.box(bank,Vector3(x,0,-5),Vector3(.78,2.73,.67),Color("725065"),.08)
-		var post := kit.group(bank,"Lamp",Vector3(x,1.3,-5))
-		props.lamp(kit,post)
-		light._halo(post,Vector3.UP*LANTERN_Y,3,Color("ffb76e"))
-		if i%2==0:
-			var tree := kit.group(bank,"Willow",Vector3(x+4,1.12,-4))
-			props.tree(kit,tree,i+6)
-	kit.batch(bank)
-	for x in [-11.,3.,21.,31.]:
-		var boat := kit.group(self,"River taxi",Vector3(x,WATER_LEVEL,19+sin(x)))
+func _skiffs() -> void:
+	for pos: Vector2 in [Vector2(-88,27),Vector2(-60,25),Vector2(-11,31),Vector2(3,27),
+			Vector2(33,29),Vector2(68,48),Vector2(104,64),Vector2(123,86)]:
+		var x := pos.x
+		var boat := kit.group(self,"River taxi",Vector3(x,WATER_LEVEL,pos.y))
 		skiffs.append(boat)
 		boat.rotation.y = sin(x)*.35
 		var hull := kit.cyl(boat,Vector3(0,.18,0),1.0,.71,.54,kit.DARK,10)
@@ -209,32 +171,6 @@ func _quayside() -> void:
 		light._halo(boat,Vector3(2,1.9,0),1.5,Color("ffbc63"))
 		kit.batch(boat)
 
-func _skyline() -> void:
-	# Distant silhouettes across the water and beyond the market roofs.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1793
-	var lantern = kit.mat(Color("ffbc65"),0,1.2)
-	for side in 4:
-		var distant := kit.group(self,"Distant spires",Vector3(8,0,5))
-		distant.rotation.y = side*PI*.5
-		for i in range(-10,11):
-			var x := float(i)*4.8
-			# Keep the side skyline beyond the camera even at the limits of
-			# the promenade. The far bank of the river can be much closer.
-			var z := (QUAY_DISTANCE if side%2==0 else SKYLINE_DISTANCE)+rng.randf_range(0.,5.)
-			var h := rng.randf_range(4.4,10.0)
-			var shade := Color("3a305a") if i%2 else Color("514069")
-			kit.box(distant,Vector3(x,h*.5-1,z),Vector3(4.68,h+2,5),shade)
-			kit.cyl(distant,Vector3(x,h+1.63,z),.02,3.58,3.28,Color("252449"),4).rotation.y = PI*.25
-			kit.box(distant,Vector3(x,h-.09,z),Vector3(4.83,.22,5.24),Color("271d40"))
-			for level in range(1,int(h/2)):
-				kit.box(distant,Vector3(x,h-level*1.85,z),Vector3(4.72,.15,5.1),Color("2f2149"))
-			for j in 4:
-				for col in [-1.3,0.0,1.3]:
-					if rng.randf()>.42:
-						kit.box(distant,Vector3(x+col,h-1.1-j*1.8,z-2.51),Vector3(.5,.78,.1),lantern)
-		kit.batch(distant)
-
 func _house(at: Vector3, angle: float, kind: String, variant: int) -> void:
 	var house := kit.group(self,kind.capitalize(),at)
 	house.rotation.y = angle
@@ -243,6 +179,7 @@ func _house(at: Vector3, angle: float, kind: String, variant: int) -> void:
 	# Low trim wraps the walls. Only the projecting shelves need extra
 	# depth. Upper storeys and overhanging canvas affect the camera only.
 	var shell := WALL+Vector3(TRIM*2,0,TRIM*2)
+	_footprint(house,shell)
 	if kind=="oracle":
 		var width := shell.x*.5-Passage.JAMB
 		for side in [-1,1]:
@@ -258,16 +195,22 @@ func _house(at: Vector3, angle: float, kind: String, variant: int) -> void:
 		_text(house, SHOP_NAMES[kind], SIGN, .0056, false)
 		_pool(house.to_global(Vector3(0,2.5,4.18)),Color("ffb466"),1.8,4.9)
 
+func _footprint(node: Node3D, size: Vector3) -> void:
+	var span := Vector2(size.x,size.z)
+	if absf(sin(node.rotation.y))>.5:
+		span = Vector2(size.z,size.x)
+	layout.buildings.append(Rect2(Vector2(node.position.x,node.position.z)-span*.5,span))
+
 func _houses() -> void:
-	var row := ["home","home","oracle","bakery","home","scribe","home"]
-	for i in row.size():
-		_house(Vector3(-16+i*8,0,DOOR.z-WALL.z*.5),0,row[i],i)
-	for i in 3:
-		_house(Vector3(WEST-3,0,-2+i*8),PI*.5,"home",i+3)
-		_house(Vector3(EAST+3,0,-2+i*8),-PI*.5,"home",i)
-	_house(Vector3(-15,0,8),PI,"home",2)
-	_house(Vector3(-7,0,8),PI,"home",4)
-	_house(Vector3(5.5,0,8),PI,"inn",3)
+	# The gap behind the notice board opens north onto the upper gardens.
+	var row := {-16:"home",-8:"home",0:"oracle",8:"bakery",24:"scribe",32:"home"}
+	for x: int in row:
+		_house(Vector3(x,0,DOOR.z-WALL.z*.5),0,row[x],roundi(x/Frontage.LOT_WIDTH)+2)
+	_house(Vector3(-33,0,-9),0,"home",1)
+	_house(Vector3(-33,0,SOUTH_ROW),PI,"home",0)
+	_house(Vector3(-15,0,SOUTH_ROW),PI,"home",2)
+	_house(Vector3(-7,0,SOUTH_ROW),PI,"home",4)
+	_house(Vector3(6.5,0,SOUTH_ROW),PI,"inn",3)
 
 func _text(parent: Node3D, words: String, at: Vector3, scale_m: float, floats: bool) -> Label3D:
 	var tag := Label3D.new()
@@ -291,13 +234,17 @@ func _market() -> void:
 	kit.batch(jet)
 	_block(jet,Vector3(4.3,.7,4.3),true)
 	_pool(SQUARE+Vector3.UP*2.6,Color("67eaff"),2.5,4.9)
-	for data in [[Vector3(-10,0,3.3),"flowers",PI],[Vector3(-14,0,-4),"fruit",0.0],
-			[Vector3(31,0,4),"fruit",-PI*.5],[Vector3(30,0,9),"flowers",-PI*.5]]:
+	for data in [[Vector3(-10,0,4.8),"flowers",PI],[Vector3(-15,0,-4),"fruit",0.0],
+			[Vector3(34,0,4),"fruit",-PI*.5],[Vector3(34,0,10),"flowers",-PI*.5],
+			[Vector3(-23,0,78),"flowers",PI*.5],[Vector3(-23,0,86),"fruit",PI*.5],
+			[Vector3(3,0,82),"bread",-PI*.5],[Vector3(81,0,-16),"flowers",0.0],
+			[Vector3(97,0,-16),"fruit",0.0],[Vector3(-109,0,-26),"fruit",-PI*.5]]:
 		var stall := kit.group(self,"Stall",data[0])
 		stall.rotation.y = data[2]
 		props.stall(kit,stall,data[1])
 		kit.batch(stall)
 		_block(stall,COUNTER)
+		_footprint(stall,COUNTER)
 	var bakery := kit.group(self,"The Honey Loaf",STALL)
 	bakery.rotation.y = PI
 	bakery_open = kit.group(bakery,"Fresh rolls")
@@ -307,32 +254,69 @@ func _market() -> void:
 	kit.batch(bakery_open)
 	kit.batch(bakery_closed)
 	_block(bakery,COUNTER)
+	_footprint(bakery,COUNTER)
 	_notice_board()
-	for xz in [Vector2(-18,2),Vector2(-12,-4.7),Vector2(-4,12.6),Vector2(4,12.6),
-			Vector2(12,11.1),Vector2(16,7.6),Vector2(28,10),Vector2(33,-3.6),Vector2(33,13.2),
-			Vector2(18,-4.5),Vector2(-17,13.4)]:
+	for xz in [Vector2(-21,5),Vector2(-12,-4.7),Vector2(-4,15.1),Vector2(4,15.1),
+			Vector2(12,15.1),Vector2(14,8.5),Vector2(29,12),Vector2(34,-4.6),Vector2(35,15.1),
+			GARDEN_TREE,Vector2(-17,15.1),Vector2(-33,4),Vector2(-34,15.2),Vector2(-24,-5)]:
 		var tree := kit.group(self,"Planter",Vector3(xz.x,0,xz.y))
 		props.tree(kit,tree,int(absf(xz.x+xz.y)))
 		kit.batch(tree)
 		_block(tree,Vector3(1.36,1.6,1.36),true)
 		light._shade(tree,Vector3.ZERO,Vector2(3.2,3.2),.64)
-	for xz in [Vector2(22,10.8), Vector2(8,12.1),Vector2(-10,12.1),Vector2(30,-4.9)]:
+	for xz in [Vector2(28,15.1),Vector2(8,15.1),Vector2(-10,15.1),Vector2(30,-4.9),
+			Vector2(-22,15.1)]:
 		var bench := kit.group(self,"Quay bench",Vector3(xz.x,0,xz.y))
 		props.bench(kit,bench)
 		kit.batch(bench)
 		_block(bench,BENCH)
 		benches.append(bench)
-	for xz in [Vector2(-18,-2.8),Vector2(-9,-3),Vector2(-3,3),Vector2(3.8,-4.78),
-			Vector2(10,1.95),Vector2(16,-3.7),Vector2(16,6),Vector2(28,-3.6),Vector2(28,6),
-			Vector2(-15,15.67),Vector2(0,15.67),Vector2(15,15.67),Vector2(30,15.67)]:
-		var lamp := kit.group(self,"Gaslight",Vector3(xz.x,0,xz.y))
-		props.lamp(kit,lamp)
-		kit.batch(lamp)
-		_block(lamp,Vector3(.46,3,.46),true)
-		var centre := Vector3.UP*LANTERN_Y
-		light._halo(lamp,centre,2.45,Color("ffb451"))
-		_pool(lamp.position+centre,Color("ffa84f"),2.8,5.75)
+	for xz in [Vector2(-21,-3.5),Vector2(-9,-3),Vector2(-3,4.8),Vector2(3.8,-4.78),
+			Vector2(9,3.3),Vector2(13,7),Vector2(29,-4),Vector2(32,7),
+			Vector2(-33,-4.5),Vector2(-24,5),Vector2(36.5,7)]:
+		_lamp(Vector3(xz.x,0,xz.y))
+	for x in [-31,-17,-5,8,32]:
+		_lamp(Vector3(x,0,Layout.QUAY-.33))
 	_strands()
+
+func _crossroads() -> void:
+	# Signs are readable from either bank. Reversing the text on the back
+	# keeps each name on the same geographical side of the pole.
+	for place in [[Vector2(0,21.55),"Willowbank","Harbour"],
+			[Vector2(3.5,3.95),"Windmill","Square"],
+			[Vector2(-36,53),"Willowbank","Festival Green"],
+			[Vector2(19,53),"Festival Green","Harbour"],
+			[Vector2(18,-14.4),"Observatory","Artisan Row"]]:
+		var p: Vector2 = place[0]
+		var post := kit.group(self,"Directions",Vector3(p.x,0,p.y))
+		_block(post,Vector3(.4,2.6,.4),true)
+		kit.cyl(post,Vector3.UP*1.4,.13,.10,2.8,kit.WOOD,8)
+		kit.cyl(post,Vector3.UP*.22,.20,.18,.44,kit.DARK,8)
+		kit.ball(post,Vector3.UP*2.86,Vector3.ONE*.15,kit.mat(kit.GOLD,0,1.25))
+		for i: int in [1,2]:
+			var side := 2*i-3
+			var sign_centre := Vector3(side*.99,1.29+i*.58,0)
+			kit.box(post,sign_centre,Vector3(2.35,.53,.14),kit.BRASS,.04)
+			kit.box(post,sign_centre,Vector3(2.29,.46,.15),kit.INDIGO if i==1 else Color("265463"))
+			kit.box(post,sign_centre+Vector3.RIGHT*1.21*side,Vector3(.34,.34,.11),kit.BRASS).rotation.z=PI*.25
+			for face in [-1,1]:
+				var label := _text(post,place[i],sign_centre+Vector3.BACK*.09*face,.0053,false)
+				label.rotation.y = 0 if face>0 else PI
+				label.visibility_range_end = 32
+		kit.batch(post)
+	for p: Vector2 in [Vector2(5,-46),Vector2(-5,-46),Vector2(-108,-30),Vector2(86,-12),Vector2(92,-12),
+			Vector2(-19,74),Vector2(-1,74),Vector2(-19,90),Vector2(-1,90),Vector2(72,84),
+			Vector2(73,94),Vector2(-98,72),Vector2(26,52.5),Vector2(-44,53)]:
+		_lamp(Vector3(p.x,0,p.y))
+
+func _lamp(at: Vector3, base_diameter := .46) -> void:
+	var lamp := kit.group(self,"Gaslight",at)
+	props.lamp(kit,lamp)
+	kit.batch(lamp)
+	_block(lamp,Vector3(base_diameter,3,base_diameter),true)
+	var centre := Vector3.UP*LANTERN_Y
+	light._halo(lamp,centre,2.45,Color("ffb451"))
+	_pool(at+centre,Color("ffa84f"),2.8,5.75)
 
 func _notice_board() -> void:
 	var board := kit.group(self,"Town notices",BOARD)
@@ -354,17 +338,18 @@ func _notice_board() -> void:
 func _strands() -> void:
 	var garland := kit.group(self,"Lantern strings")
 	var colors := [Color("ffb947"),Color("ed5651"),Color("ffdd98")]
+	var opposite := SOUTH_ROW-WALL.z*.5
 	for x: float in [-12.0,-6.0,3.5,8.7]:
 		var wire := kit.group(garland,"Wire",Vector3(x,0,0))
 		# Carry the string above the street camera on posts at the eaves.
-		for z: float in [DOOR.z,5.0]:
+		for z: float in [DOOR.z,opposite]:
 			var tip := Vector3(0,STRAND_HEIGHT,z)
 			kit.rod(wire,Vector3(0,Frontage.EAVES,z),tip,.045,kit.DARK,6)
 			kit.ball(wire,tip,Vector3.ONE*.09,kit.BRASS,6)
-		var prev := Vector3(x,STRAND_HEIGHT,-6)
+		var prev := Vector3(x,STRAND_HEIGHT,DOOR.z)
 		for j in range(1,13):
 			var t := float(j)/12
-			var pos := Vector3(x,STRAND_HEIGHT-1.16*sin(t*PI),lerpf(-6,5,t))
+			var pos := Vector3(x,STRAND_HEIGHT-1.16*sin(t*PI),lerpf(DOOR.z,opposite,t))
 			kit.rod(wire,prev-Vector3.RIGHT*x,pos-Vector3.RIGHT*x,.017,kit.DARK,5)
 			if j%2:
 				var tint: Color = colors[(j+int(absf(x)))%3]
@@ -418,11 +403,7 @@ func refresh(story) -> void:
 			label.modulate = Color("ffdb71")
 
 func district() -> String:
-	if player.position.z > 11:
-		return "Riverside Walk"
-	if player.position.x > 13:
-		return "Central Square"
-	return "Lantern Market"
+	return layout.district(Vector2(player.position.x,player.position.z))
 
 func _process(delta: float) -> void:
 	if not visible:

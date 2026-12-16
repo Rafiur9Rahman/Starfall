@@ -2,10 +2,13 @@ extends "res://room_3d/check.gd"
 ## Uses a disposable slot instead of the playable town or any 2D saves.
 const Story := preload("res://room_3d/market_story.gd")
 const Town := preload("res://room_3d/town.gd")
+const Ground := preload("res://room_3d/town_ground.gd")
 const DOOR_TICKS := 42
 const CLOSE_TICKS := 62
 const BY_NOTICES := Vector3(15.71,0,-5.04)
 const RIVER_LANE := Vector3(0,0,8)
+const SOUTH_ROAD_Z := 49.0
+const GREEN_APPROACH_Z := 62.0
 const TEMP := "user://town_regression_"
 var temp_path := TEMP + str(Time.get_ticks_usec()) + ".json"
 
@@ -18,6 +21,8 @@ func _ready() -> void:
 		await rendered_visibility()
 	elif "--capture" in OS.get_cmdline_user_args():
 		await town_visuals()
+	elif "--expedition" in OS.get_cmdline_user_args():
+		await expedition()
 	else:
 		await traverse()
 		await pedestrian_checks()
@@ -89,9 +94,12 @@ func talk(who: String, key: Key) -> void:
 	await press(KEY_E)
 	verify(room.hud.panel.visible and room.town.chatting==who,"talk to "+who)
 	if room.hud.panel.visible:
+		verify(not room.hud.minimap.visible,"conversation hides minimap")
 		verify(get_viewport().gui_get_focus_owner()!=null,"choice focused")
 		await press(key)
 		verify(not room.hud.panel.visible,"exit conversation")
+		verify(room.hud.minimap.visible and room.hud.minimap.objective==room.story.target(),
+			"minimap resumes with current objective")
 
 func doorway(capture := false, walk_into_street := false) -> void:
 	var was_outside: bool = room.outside
@@ -103,6 +111,8 @@ func doorway(capture := false, walk_into_street := false) -> void:
 	verify(absf(hinge.rotation.y) > .05 and absf(hinge.rotation.y)<PI*.5, "hinge swings")
 	await frames(DOOR_TICKS)
 	verify(room.actor.position==first and room.outside==was_outside and room.passage.amount==1,"open without crossing")
+	if was_outside:
+		verify(room.hud.minimap.objective=="door","minimap points home when the door is open")
 	if capture:
 		await shot("outside_open" if was_outside else "inside_open")
 	await press(KEY_E)
@@ -140,6 +150,7 @@ func doorway(capture := false, walk_into_street := false) -> void:
 		await frames(1)
 		stable = stable and stable_view(zoom,tilt)
 	verify(room.outside!=was_outside and room.town.visible==room.outside,"walk over threshold")
+	verify(room.hud.minimap.visible==room.outside,"minimap only visible outside")
 	if room.outside:
 		verify(room.exit_input.is_zero_approx(),"release restores camera-relative movement")
 		if not walk_into_street:
@@ -203,7 +214,14 @@ func traverse() -> void:
 	await press(KEY_E)
 	verify(not room.outside and not room.passage.opening,"rug cannot trigger door")
 	await enter_street()
+	route_checks()
 	await travel_x(Town.MARA.x)
+	var minimap = room.hud.minimap
+	var position_xz := Vector2(room.actor.position.x,room.actor.position.z)
+	verify(minimap.centre_world.distance_to(position_xz)<EPS and minimap.heading.distance_to(Vector2.RIGHT)<EPS and
+		minimap.view_direction.distance_to(Vector2.UP)<EPS,"minimap shows eastward travel with camera facing north")
+	verify(room.hints.bar.visible and not minimap.get_global_rect().intersects(room.hints.bar.get_global_rect()),
+		"minimap clears bakery interaction prompt")
 	await talk("mara",KEY_ESCAPE)
 	verify(room.story.permit==Story.FIRST,"cancel with no charge")
 	await talk("mara",KEY_2)
@@ -252,9 +270,10 @@ func traverse() -> void:
 	room.actor.position=Vector3(22,0,-1)
 	await hold(&"move_down",60)
 	verify(absf(room.actor.position.z-(Town.SQUARE.z-2.15-room.FOOT_RADIUS))<EPS,"fountain blocks")
-	room.actor.position=Vector3(19,0,14)
+	var quay: float = room.town.layout.QUAY
+	room.actor.position=Vector3(6,0,quay-2)
 	await hold(&"move_down",70)
-	verify(absf(room.actor.position.z-(Town.RAIL-.17-room.FOOT_RADIUS))<EPS,"quay blocks")
+	verify(absf(room.actor.position.z-(quay-Ground.PARAPET*.5-room.FOOT_RADIUS))<EPS,"quay blocks")
 	for bench in room.town.benches:
 		room.actor.position = bench.position+Vector3(.6,0,1.2)
 		await press(KEY_E)
@@ -285,6 +304,140 @@ func traverse() -> void:
 	await frames(DOOR_TICKS)
 	await hold(&"move_up",54)
 	verify(not room.outside and room._free(room.actor.position),"off-centre approach clears the jamb")
+
+# Sweep the Oracle's real capsule over each leg. Static scenery must leave
+# the route open even when a street bend falls between the sampled points.
+func sweep(query: PhysicsShapeQueryParameters3D, start: Vector2, finish: Vector2) -> float:
+	var space: PhysicsDirectSpaceState3D = room.actor.get_world_3d().direct_space_state
+	query.transform.origin = Vector3(start.x,room.BODY_HEIGHT*.5,start.y)
+	query.motion = Vector3.ZERO
+	# cast_motion ignores an initial overlap.
+	if not space.intersect_shape(query,1).is_empty():
+		return 0.0
+	query.motion = Vector3(finish.x-start.x,0,finish.y-start.y)
+	return space.cast_motion(query)[0]
+
+func route_checks() -> void:
+	var layout = room.town.layout
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room.body_shape
+	query.collision_mask = Town.STREET
+	# A temporarily occupied street isn't a broken road. The expedition
+	# below exercises the same crossings with live pedestrians.
+	var ignored: Array[RID] = [room.actor.get_rid()]
+	for walker in room.town.walkers:
+		ignored.append(walker.npc.get_rid())
+	query.exclude = ignored
+	check_streets(query)
+	var west: float = layout.BRIDGE_X.front()
+	var east: float = layout.BRIDGE_X.back()
+	var quay := Vector2(0,layout.RIVER_WALK)
+	var routes := {
+		"Windmill Farm":[Vector2(-55,0),Vector2(-83,-12),Vector2(-104,-12),Vector2(-112,-18)],
+		"Observatory":[Vector2(16,0),Vector2(16,-33),Vector2(10,-39),Vector2(0,-40)],
+		"Artisan Row":[Vector2(13,0),Vector2(16,-2),Vector2(30,-2),Vector2(53,0),Vector2(72,-6)],
+		"Willowbank":[quay,Vector2(west,quay.y),Vector2(west,SOUTH_ROAD_Z),
+			Vector2(-57,SOUTH_ROAD_Z),Vector2(-69,55),Vector2(-77,72),Vector2(-88,76)],
+		"Festival Green":[quay,Vector2(east,quay.y),Vector2(east,GREEN_APPROACH_Z),Vector2(9,70)],
+		"Starfall Harbour":[quay,Vector2(east,quay.y),Vector2(east,SOUTH_ROAD_Z),
+			Vector2(31,SOUTH_ROAD_Z),Vector2(41,55),Vector2(48,67),Vector2(58,76),Vector2(69,83)]
+	}
+	for district in routes:
+		var start := Vector2(Town.OUTSIDE.x,Town.OUTSIDE.z)
+		var problem := ""
+		for finish: Vector2 in [Vector2.ZERO]+routes[district]+[layout.DESTINATIONS[district]]:
+			if sweep(query,start,finish)<1.0:
+				problem = " blocked from %s to %s"%[start,finish]
+				break
+			start = finish
+		verify(problem.is_empty() and layout.district(start)==district,"shop route to "+district+problem)
+	var middle: float = (layout.QUAY+layout.SOUTH_QUAY)*.5
+	for x: float in layout.BRIDGE_X:
+		for side in [-1,1]:
+			var edge := Vector2(x+side*layout.BRIDGE_WIDTH,middle)
+			var reach := sweep(query,Vector2(x,middle),edge)
+			verify(reach>0.0 and reach<.5,"bridge at %.1f has side rail %d"%[x,side])
+	var bank := sweep(query,Vector2(0,SOUTH_ROAD_Z),Vector2(0,middle))
+	verify(bank>0.0 and bank<1.0,"south embankment blocks river entry")
+	const PROBE := 3.0
+	for edge in [Vector2(layout.WEST,-26),Vector2(layout.EAST,-15),Vector2(-44,layout.NORTH),Vector2(-11,layout.SOUTH)]:
+		var across := Vector2.RIGHT if edge.x in [layout.WEST,layout.EAST] else Vector2.DOWN
+		across *= signf(edge.dot(across))
+		var reach := sweep(query,edge-across*PROBE,edge+across*PROBE)
+		verify(reach>0.0 and reach<=.5,"outer road ends at "+str(edge))
+
+func check_streets(query: PhysicsShapeQueryParameters3D) -> void:
+	# Test the centre and two passing lines on every road. The deliberate
+	# end stops at the four town limits have their own tests above.
+	const SIDE := .75
+	var layout = room.town.layout
+	var inset: float = room.FOOT_RADIUS+Ground.PARAPET
+	var low := Vector2(layout.WEST,layout.NORTH)+Vector2.ONE*inset
+	var high := Vector2(layout.EAST,layout.SOUTH)-Vector2.ONE*inset
+	var blocked: Array[String] = []
+	var segments := 0
+	for road: PackedVector2Array in layout.roads:
+		for i in range(1,road.size()):
+			segments += 1
+			var normal := road[i-1].direction_to(road[i]).orthogonal()
+			for side: float in [-SIDE,0.0,SIDE]:
+				var a := (road[i-1]+normal*side).clamp(low,high)
+				var b := (road[i]+normal*side).clamp(low,high)
+				if sweep(query,a,b)<1.0:
+					blocked.append("%s to %s"%[a,b])
+					break
+	verify(blocked.is_empty(),"%d street segments clear for passing %s"%[segments,", ".join(blocked)])
+
+func steer(axis: Vector2) -> void:
+	for channel in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:
+		var event := InputEventJoypadMotion.new()
+		event.axis = channel
+		event.axis_value = axis.x if channel==JOY_AXIS_LEFT_X else axis.y
+		Input.parse_input_event(event)
+
+# Optional full-length controller run. No repositioning between the shop,
+# Market Bridge, Festival Green, Willow Bridge and the door home.
+func expedition() -> void:
+	const ARRIVAL := .6
+	const TURN_ALLOWANCE_SECONDS := 2.0
+	room.orbit.yaw = PI
+	await hold(&"move_up",77)
+	await doorway(false,true)
+	room.orbit.yaw = 0.0
+	var layout = room.town.layout
+	var west: float = layout.BRIDGE_X.front()
+	var east: float = layout.BRIDGE_X.back()
+	var zoom: float = room.orbit.distance
+	var districts := {}
+	var steady := true
+	await pad_button(JOY_BUTTON_B,true)
+	for goal: Vector2 in [Vector2(0,layout.RIVER_WALK),Vector2(east,layout.RIVER_WALK),
+			Vector2(east,GREEN_APPROACH_Z),Vector2(9,70),layout.DESTINATIONS["Festival Green"],
+			Vector2(-31,69),Vector2(west,GREEN_APPROACH_Z),Vector2(west,0),Vector2.ZERO,
+			Vector2(0,Town.DOOR.z+room.Passage.REACH*.7)]:
+		var here := Vector2(room.actor.position.x,room.actor.position.z)
+		var timeout: float = here.distance_to(goal)/room.Model.RUN+TURN_ALLOWANCE_SECONDS
+		for tick in ceili(timeout*Engine.physics_ticks_per_second):
+			if here.distance_to(goal)<ARRIVAL:
+				break
+			steer(here.direction_to(goal))
+			await frames(1)
+			here = Vector2(room.actor.position.x,room.actor.position.z)
+			districts[room.hud.location.text] = true
+			steady = steady and is_equal_approx(zoom,room.orbit.distance) and room.hud.minimap.centre_world.distance_to(here)<EPS
+		if here.distance_to(goal)>=ARRIVAL:
+			verify(false,"controller route to %s stopped at %s"%[goal,here])
+			break
+	steer(Vector2.ZERO)
+	await pad_button(JOY_BUTTON_B,false)
+	await frames(SETTLE_TICKS)
+	for nameplate in ["Market Bridge","Festival Green","Willow Bridge"]:
+		verify(districts.has(nameplate),"crossed "+nameplate)
+	verify(steady,"minimap tracks live position and zoom stays put throughout expedition")
+	verify(room.passage.in_reach(room),"controller loop ended at the door")
+	if room.passage.in_reach(room):
+		await doorway()
+		verify(not room.outside,"back inside after crossing both bridges")
 
 # These cases run after the timed story route so its normal walker timings
 # and input distances remain a separate regression check.
@@ -430,7 +583,7 @@ func rendered_visibility() -> void:
 	# The short views put the lens between the object and the next house.
 	for pose in [
 			["notice board",Town.BOARD+Vector3.BACK*1.6,orbit.MIN_PITCH,orbit.MIN_DISTANCE,180.,0.],
-			["tree trunk",Vector3(18,0,-1.6),orbit.MIN_PITCH,3.9,180.,0.],
+			["tree trunk",Vector3(Town.GARDEN_TREE.x,0,-1.6),orbit.MIN_PITCH,3.9,180.,0.],
 			["fountain",Town.SQUARE+Vector3.FORWARD*2.8,orbit.MIN_PITCH,5.,0.,180.],
 			["shop exit",landing,orbit.START_PITCH,orbit.START_DISTANCE,180.,room.EXIT_YAW]]:
 		room.actor.position = pose[1]

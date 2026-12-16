@@ -8,5 +8,5 @@ script = ExtResource("1_room")
 [node name="Orbit" type="Camera3D" parent="."]
 current = true
 near = 0.05
-far = 65.0
+far = 220.0
 fov = 44.0

@@ -1,4 +1,4 @@
-# Starfall 3D • Lantern Market
+# Starfall 3D • Town 1
 
 Double-click **Play FULL 3D Room.cmd** in the project folder. Alternatively, open `room_3d/room.tscn` in Godot 4.7.2 and press **F6**. The room builds at runtime. Use the separate game window for unrestricted mouse movement and fullscreen. F5 and Project Manager Run still open the 2D game.
 
@@ -9,6 +9,18 @@ Follow the compass to the shop door behind the starting rug. Press **A** on a co
 When you step outside, the view opens down the street. Keep holding forward to walk straight out. Let go and push forward again to follow the new view. Buildings, trees and stalls stay solid even when they hide you. Move the **right stick** or mouse to look around them. Click **R3** to face along your character's heading or press **Home** to restore the street view.
 
 Talk to Mara under the red bakery awning and follow the compass to the next errand. Toma works by the fountain in Central Square. The notice board stands between the bakery and his green shop. The promenade runs behind the inn. To come home, approach the purple Oracle Inc. storefront, open the door and walk through.
+
+## Exploring Town 1
+
+The bottom-left minimap covers 20 m in each direction and keeps north at the top. The mint arrow is your heading, the translucent cone is the camera view, the house is Oracle Inc. and the gold diamond is the current errand. Distant markers stay on the rim. The map hides inside the shop and during conversations.
+
+* For a round trip, walk straight out of the shop to the river. Turn left along the promenade and cross Market Bridge. Take the road to the right at Festival Green, then return on Willow Bridge. Follow the market street back to the purple shop.
+* Turn west from the shop to reach Willow Lane and Windmill Farm. Walk north through the gap beside the notice board for the Observatory. Past Central Square, the road east leads to Artisan Row.
+* Across the river, Willowbank lies to the west. The road east from Market Bridge follows the waterfront to Starfall Harbour.
+
+Phase 5A lays out a 300 × 210 m town, including the river. The new landmarks and homes are exteriors. The piers and sailing boats are scenery beyond the harbour rail. The original six walkers still use the central routes. Additional townspeople and new interiors are future work.
+
+## Controls
 
 | Control | What it does |
 | --- | --- |
@@ -47,10 +59,15 @@ The 2D campaign stays separate. The demo autosaves after choices and door crossi
 - Each side of the Oracle's coat opens around its own thigh so a raised knee leaves the other side level. Tune the opening angle with `COAT_OPEN`, its range with `COAT_KNEE_START` and `COAT_KNEE_FULL`, and the cape with `RUN_CLOAK_LIFT` and `RUN_CLOAK_WAVE`.
 - `architecture.gd`, `fixtures.gd` and `kit.gd` build the room from meshes. `lighting.gd` controls ambient fill, shadows and lamp intensities. The rainy skyline beyond the windows is a shader.
 - `town.gd` places the streets, collision and residents. `frontage.gd`, `plaza_props.gd` and `resident.gd` build the models. Indoor and outdoor bodies use different collision layers so the camera and character survive each crossing.
+- `town_layout.gd` holds the road centre lines, riverbanks, district boundaries, bridge widths, plazas and destination points in metres. X is east and Z is south. The player moves on a flat plane, with solid railings between land and water. `town_ground.gd` builds both banks, bridge decks and railings and bakes the road mask once at startup. Moving a bridge moves the opening in both banks.
+- `minimap.gd` draws the same layout, including the building footprints collected during construction. Only the moving overlay and map position need to update during play.
+- `town_scenery.gd` places repeated cottage and tree meshes with MultiMesh. `cottage.gd`, `district_forms.gd` and `harbour.gd` provide the outer district models. The camera far plane in `room.tscn` lets you see landmarks across the river. The orbit settings are unchanged.
 - `pedestrian.gd` moves each neighbour on physics ticks along `Town.WAYPOINTS`. A 0.45 m radius and the player's 0.47 m radius give 0.92 m between centres at contact. `PERSONAL_SPACE` adds preferred clearance. `LOOK_AHEAD` sets how early a walker predicts a close pass. The walker checks space both sideways and ahead before committing to a side, then rejoins the route. Animation follows the distance actually moved.
 - `market_story.gd` holds Coin tuning, permit choices, memories and the checkpoint format. `market_hud.gd` draws the compass and wallet and passes player actions back to the story for validation.
 
 Run the checks in PowerShell from the project root. The capture commands open a real game window and save images to Godot's user data directory. The town check creates its own temporary save.
+
+The regular town check sweeps the player's capsule along the centre and two passing lines on every road and checks the six routes from the shop. Use `--expedition` for a continuous simulated controller run from the shop to Festival Green and back via both bridges, with the six walkers active.
 
 The optional `--visibility` run needs a graphical window. It colours the test character green and hides pedestrians. It checks that the board, tree, fountain and shop can block the view, then confirms that a camera turn reveals the player again. Use `--capture` to review the doorway, streets and dialogue.
 
@@ -59,6 +76,7 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --headless --path . --fixed-fps 60 --scene res://room_3d/check.tscn
 & $godot --path . --fixed-fps 60 --scene res://room_3d/check.tscn -- --capture
 & $godot --headless --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn
+& $godot --headless --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --expedition
 & $godot --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --capture
 & $godot --path . --fixed-fps 60 --disable-vsync --scene res://room_3d/town_check.tscn -- --visibility
 ```

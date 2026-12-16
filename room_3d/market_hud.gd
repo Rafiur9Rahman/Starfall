@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Local 3D HUD. Currency, journal and conversation all read the same story.
 const Story := preload("res://room_3d/market_story.gd")
+const Minimap := preload("res://room_3d/minimap.gd")
 const SERIF := preload("res://data/theme/shop_serif.tres")
 const PAPER := Color("fff1cf")
 const GOLD := Color("ffcf78")
@@ -17,6 +18,7 @@ var top := PanelContainer.new()
 var goal := Label.new()
 var balance := Label.new()
 var compass := Control.new()
+var minimap := Minimap.new()
 var distance := Label.new()
 var panel := PanelContainer.new()
 var nameplate := Label.new()
@@ -76,6 +78,8 @@ func build() -> void:
 	_label(stack,location,19,GOLD,true)
 	_label(stack,goal,15,PAPER)
 	_label(row,distance,15,MINT)
+	add_child(minimap)
+	minimap.build(EDGE)
 	var wallet := PanelContainer.new()
 	_panel(self,wallet,15,9)
 	wallet.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -182,6 +186,7 @@ func _dialogue() -> void:
 	panel.hide()
 
 func show_page(who: String, page: Dictionary) -> void:
+	minimap.hide()
 	nameplate.text = Story.NAMES[who]
 	role.text = Story.ROLES[who]
 	speech.text = page.line
@@ -236,12 +241,15 @@ func guide(room) -> void:
 		goal.text = mission
 		top.reset_size()
 	var destination: String = town.target if outside else "door"
+	if outside and room.passage.opening:
+		destination = "door"
+	minimap.visible = outside and not panel.visible
+	if minimap.visible:
+		minimap.follow(town,room.actor,room.orbit.yaw,destination)
 	guiding = not destination.is_empty()
 	distance.visible = guiding
 	if guiding:
 		var point: Vector3 = town.MARKERS[destination] if outside else room.Passage.INSIDE
-		if outside and room.passage.opening:
-			point = room.Passage.OUTSIDE
 		var delta: Vector3 = (point-room.actor.position).rotated(Vector3.UP,-room.orbit.yaw)
 		distance.text = "%d m"%ceili(delta.length())
 		direction = atan2(delta.x,-delta.z)
