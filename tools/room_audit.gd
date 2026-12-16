@@ -1,4 +1,5 @@
 extends Node
+const CLIENT := preload("res://scenes/npcs/client.tscn")
 ## Room-only verification run for the opening Oracle shop (M22).
 ##
 ##   godot res://tools/room_audit.tscn                 (windowed, writes captures)
@@ -11,15 +12,15 @@ extends Node
 ##   shot.gd teleports between spots across the whole town to photograph art.
 ##   world_smoke walks the whole game and is slow to re-run while iterating on
 ##   one room. This does neither: it starts the player at the room's NORMAL
-##   SPAWN and drives the real CharacterBody2D with real input actions, never
-##   teleporting during the staged sequence.
+##   SPAWN and drives the real CharacterBody2D with real input actions on the
+##   desk-access route. Later isolated contact/art probes stage positions.
 ##
 ## That distinction is the point. Teleporting proves a position is legal;
 ## walking proves it is *reachable*. The M22 desk bug — a 6x3 collision block
 ## sealing the owner lane that navigation still considered open — is invisible
-## to a teleport and obvious to a walk. Every stage below therefore moves along
-## a real nav path under real physics, and reports where the body actually got
-## stuck if it cannot follow a route the navigation grid calls walkable.
+## to a teleport and obvious to a walk. Reachability stages therefore move along
+## a real nav path under real physics; staged contact probes test specific edges
+## and are not evidence of a continuous player walkthrough.
 
 const ROOM := &"oracle_shop"
 ## Per-waypoint physics budget before a walk is declared stuck. At SPEED 62 and
@@ -38,6 +39,25 @@ const STALL_WINDOW := 12
 ## How many times to try the other axis before calling the geometry impassable.
 ## A real player nudges; only a genuinely blocked route survives this many.
 const MAX_STALL_NUDGES := 4
+## Enough time to cross the longest staged approach even without a blocker.
+const SIDE_PUSH_FRAMES := 48
+## From the armrest to the clear strip just north of the chair.
+const WALK_BEHIND_FRAMES := 12
+## Allow one pixel for the physics safe margin at contact.
+const CONTACT_TOLERANCE := 1.0
+## Independent test fixtures in world pixels. Each horizontal sample gives
+## the starting feet position and the edge the body should touch.
+const PLANTER_SIDE := {"start": Vector2(72, 168), "edge": 48}
+const PLANTER_SOUTH_APPROACH := Vector2(40, 200)
+const PLANTER_SOUTH_EDGE := 176.0
+const LANTERN_SIDE := {"start": Vector2(264, 120), "edge": 288}
+const DRAWER_SIDE := {"start": Vector2(264, 104), "edge": 304}
+const DESK_WEST := {"start": Vector2(104, 104), "edge": 128}
+const DESK_EAST := {"start": Vector2(248, 104), "edge": 224}
+const CLIENT_CHAIR_WEST := {"start": Vector2(136, 120), "edge": 161}
+const CLIENT_CHAIR_EAST := {"start": Vector2(200, 120), "edge": 175}
+const WAITING_CHAIR_WEST := {"start": Vector2(40, 120), "edge": 49}
+const WAITING_RAIL := ^"WaitingNookChunk01/Foreground"
 
 var _root: Node
 var _player: CharacterBody2D
@@ -72,8 +92,14 @@ func _ready() -> void:
 	await _stage_desk_access()
 	await _stage_sit_and_stand()
 	await _stage_first_chair_collision()
+	await _stage_waiting_chair_side_pose()
+	await _stage_furniture_bases()
+	await _stage_furniture_sides()
+	await _stage_reported_floor_and_depth()
+	await _stage_client_seated_art()
 	await _stage_object_audit()
 	await _stage_overlays_do_not_collide()
+	await _stage_back_room_threshold()
 
 	_report()
 
@@ -182,7 +208,200 @@ func _stage_first_chair_collision() -> void:
 		_player.global_position.x > east_edge,
 		"player centre reached x=%.1f, past the base's east edge at x=%.1f"
 			% [_player.global_position.x, east_edge])
+	_check_waiting_depth("right aisle", true)
 	await _capture("05_first_chair_collision")
+
+func _stage_waiting_chair_side_pose() -> void:
+	var seat := _seat_at(_room.WAITING_SEAT_RIGHT)
+	if seat == null:
+		return
+	# The right waiting chair faces left. Sit through the shared Seat contract so
+	# this capture reviews the actual side frame and the real foreground mask.
+	_player.teleport(seat.global_position + seat.exit_offset, &"up")
+	await _physics(6)
+	seat.interact_with(_player)
+	await _frames(8)
+	var sprite := _player.get_node(^"Sprite2D") as Sprite2D
+	_expect("sit art: waiting chair uses the dedicated sheet",
+		sprite.texture.resource_path == "res://art/characters/oracle_seated_sheet.png",
+		"using %s" % sprite.texture.resource_path)
+	_expect("sit art: waiting chair uses the left-facing pose",
+		sprite.frame == 1, "seated frame is %d" % sprite.frame)
+	await _capture("05b_seated_in_waiting_chair")
+	seat.interact_with(_player)
+	await _frames(4)
+
+func _stage_furniture_bases() -> void:
+	# Consultation chair: unlike the waiting chairs this is reserved for the
+	# ClientActor lifecycle, but the player's feet still need to meet its base.
+	_player.teleport(Vector2(168, 160), &"up")
+	await _push_for(&"move_up", 60)
+	_expect("furniture: consultation chair stops the player before the desk",
+		_player.global_position.y >= 131.0,
+		"player reached y=%.1f; the painted chair base ends near y=127"
+			% _player.global_position.y)
+	await _capture("05c_consultation_chair_collision")
+
+	# Tea table: the authored two-cell solid extends through world y=112..144.
+	_player.teleport(Vector2(72, 176), &"up")
+	await _push_for(&"move_up", 60)
+	_expect("furniture: tea table stops the player at its south edge",
+		_player.global_position.y >= 148.5,
+		"player reached y=%.1f; expected the body below world y=144"
+			% _player.global_position.y)
+	await _capture("05d_tea_table_collision")
+
+	# Right console: its solid footprint ends at world y=160.
+	_player.teleport(Vector2(296, 192), &"up")
+	await _push_for(&"move_up", 60)
+	_expect("furniture: right console stops the player at its south edge",
+		_player.global_position.y >= 164.5,
+		"player reached y=%.1f; expected the body below world y=160"
+			% _player.global_position.y)
+	await _capture("05e_right_console_collision")
+
+func _stage_furniture_sides() -> void:
+	await _check_side("15_planter", PLANTER_SIDE)
+	_player.teleport(PLANTER_SOUTH_APPROACH, &"up")
+	await _push_for(&"move_up", SIDE_PUSH_FRAMES)
+	var body := _player.get_node(^"Body") as CollisionShape2D
+	var north_edge := body.global_position.y - (body.shape as RectangleShape2D).size.y * 0.5
+	_expect("planter: the floor south of the pot stays open",
+		absf(north_edge - PLANTER_SOUTH_EDGE) <= CONTACT_TOLERANCE,
+		"body edge y=%.1f, expected y=%.1f" % [north_edge, PLANTER_SOUTH_EDGE])
+	await _capture("15b_planter_south")
+	await _check_side("16_console_lantern", LANTERN_SIDE)
+	await _check_side("17_evidence_drawer", DRAWER_SIDE)
+	var drawer: Node = _player.current_target()
+	_expect("side: the evidence drawer is usable above the console",
+		drawer is Interactable and drawer.position == _room.evidence_interaction_world(),
+		"probe found %s" % _describe(drawer))
+	await _check_side("18_desk_west", DESK_WEST)
+	await _check_side("19_desk_east", DESK_EAST)
+	await _check_side("20_client_chair_west", CLIENT_CHAIR_WEST)
+	await _check_side("21_client_chair_east", CLIENT_CHAIR_EAST)
+	await _check_side("22_waiting_chair_west", WAITING_CHAIR_WEST)
+	_check_waiting_depth("left aisle", true)
+	# Walk north from the contact point to check the same rail behind the chair.
+	await _push_for(&"move_up", WALK_BEHIND_FRAMES)
+	_check_waiting_depth("behind left chair", false)
+	await _capture("23_behind_left_chair")
+
+func _check_waiting_depth(label: String, in_front: bool) -> void:
+	var actor := _player.get_node(^"Sprite2D") as Sprite2D
+	var rail := _room.get_node(WAITING_RAIL) as Sprite2D
+	_expect("waiting chair depth: " + label,
+		actor.z_index > rail.z_index if in_front else actor.z_index < rail.z_index,
+		"actor depth %d, rail depth %d" % [actor.z_index, rail.z_index])
+
+func _check_side(tag: String, sample: Dictionary) -> void:
+	var start: Vector2 = sample.start
+	var edge_x: float = sample.edge
+	var eastbound := start.x < edge_x
+	_player.teleport(start, &"right" if eastbound else &"left")
+	await _push_for(&"move_right" if eastbound else &"move_left", SIDE_PUSH_FRAMES)
+	var body := _player.get_node(^"Body") as CollisionShape2D
+	var half_width := (body.shape as RectangleShape2D).size.x * 0.5
+	var contact := body.global_position.x + (half_width if eastbound else -half_width)
+	_expect("side: %s stops at the painted edge" % tag,
+		absf(contact - edge_x) <= CONTACT_TOLERANCE,
+		"body edge x=%.1f, expected x=%.1f" % [contact, edge_x])
+	await _capture(tag)
+
+func _stage_reported_floor_and_depth() -> void:
+	# Screenshot 234847: walking north on the floor east of the cupboard used
+	# to stop at y=101 because an invisible extra cupboard column occupied x=96..112.
+	_player.teleport(Vector2(104, 112), &"up")
+	await _push_for(&"move_up", 38)
+	_expect("reported floor: east cupboard passage is physically open",
+		_player.global_position.y < 80.0,
+		"northward movement stopped at %s" % _player.global_position)
+	await _capture("11_reported_cupboard_passage")
+	var sprite := _player.get_node(^"Sprite2D") as Sprite2D
+	for item in [
+		{"position": Vector2(56, 142), "layer": ^"WaitingNookChunk01/Foreground", "tag": "12_front_left_chair"},
+		{"position": Vector2(88, 142), "layer": ^"WaitingNookChunk01/Foreground", "tag": "13_front_right_chair"},
+		{"position": Vector2(168, 142), "layer": ^"ConsultationDeskChunk01/Foreground", "tag": "14_front_consultation_chair"},
+	]:
+		_player.teleport(item.position, &"up")
+		await _frames(4)
+		var foreground := _room.get_node(item.layer) as Sprite2D
+		_expect("depth: %s keeps the foreground player visible" % item.tag,
+			sprite.z_index > foreground.z_index,
+			"actor depth %d, furniture depth %d" % [sprite.z_index, foreground.z_index])
+		await _capture(item.tag)
+	var seat := _seat_at(_room.WAITING_SEAT_RIGHT)
+	seat.interact_with(_player)
+	await _frames(4)
+	_expect("depth: a seated occupant remains behind the chair rail",
+		sprite.z_index < _room.get_node(^"WaitingNookChunk01/Foreground").z_index,
+		"seated actor was drawn over its chair rail")
+	seat.interact_with(_player)
+
+func _stage_client_seated_art() -> void:
+	# Exercise both seated contexts for each bespoke client identity. Waiting uses
+	# the right chair's left-facing pose; consultation uses the true up/back pose.
+	var cases := [
+		{&"id": &"mara_venn", &"tag": "08_mara", &"sheet": "mara_seated_sheet.png"},
+		{&"id": &"elian_rook", &"tag": "09_rook", &"sheet": "rook_seated_sheet.png"},
+		{&"id": &"sister_calyx", &"tag": "10_calyx", &"sheet": "calyx_seated_sheet.png"},
+	]
+	_player.teleport(Vector2(248, 168), &"left")
+	for item: Dictionary in cases:
+		var actor := CLIENT.instantiate() as ClientActor
+		_room.add_child(actor)
+		actor.setup(_room, item.id, ClientActor.St.WAITING, _room.WAITING_SEAT_RIGHT)
+		actor.set_physics_process(false)
+		await _frames(6)
+		var sprite := actor.get_node(^"Sprite2D") as Sprite2D
+		_expect("client art: %s uses a dedicated waiting pose" % item.id,
+			sprite.texture.resource_path.ends_with(item.sheet) and sprite.frame == 1,
+			"texture=%s frame=%d" % [sprite.texture.resource_path, sprite.frame])
+		await _capture("%s_waiting" % item.tag)
+
+		actor._enter(ClientActor.St.TO_DESK)
+		actor.global_position = _room.desk_world()
+		actor._enter(ClientActor.St.REACTING)
+		await _frames(6)
+		_expect("client art: %s uses a back-facing desk pose" % item.id,
+			sprite.texture.resource_path.ends_with(item.sheet) and sprite.frame == 3,
+			"texture=%s frame=%d" % [sprite.texture.resource_path, sprite.frame])
+		await _capture("%s_consulting" % item.tag)
+		actor._enter(ClientActor.St.LEAVING)
+		actor._enter(ClientActor.St.DONE)
+		await _frames(2)
+
+func _stage_back_room_threshold() -> void:
+	# world_smoke already proves the transition. Disable this door briefly so the
+	# room audit can inspect the deepest legal body position against the painted
+	# arch instead of changing rooms before the capture lands.
+	var back_door: Door = null
+	for node in _room.get_children():
+		if node is Door and node.target_location == &"back_room":
+			back_door = node
+			break
+	_expect("threshold: the back-room door exists", back_door != null,
+		"no Door targeting back_room")
+	if back_door == null:
+		return
+	back_door.monitoring = false
+	await _physics(2)
+	_player.teleport(Vector2(280, 112), &"up")
+	await _push_for(&"move_up", 60)
+	_expect("threshold: the doorway remains physically open to its north frame",
+		_player.global_position.y <= 72.0 and _player.global_position.y >= 68.0,
+		"player stopped at y=%.1f instead of the painted north frame"
+			% _player.global_position.y)
+	await _capture("07_back_room_threshold")
+	_player.teleport(Vector2(168, 168), &"down")
+	await _physics(2)
+	back_door.monitoring = true
+
+func _push_for(action: StringName, frames: int) -> void:
+	Input.action_press(action)
+	await _physics(frames)
+	Input.action_release(action)
+	await _frames(4)
 
 ## The three questions the tasklist asks of every object in this room:
 ## can the player reach it, does collision stop at its painted base, and does
@@ -262,7 +481,11 @@ func _stage_overlays_do_not_collide() -> void:
 ## route navigation calls walkable, that disagreement is the finding.
 func _walk_to(target_world: Vector2) -> Dictionary:
 	var crossed := false
-	var path: PackedVector2Array = _room.nav_path(_player.global_position, target_world)
+	var path: PackedVector2Array
+	if _room.has_method(&"player_nav_path"):
+		path = _room.call(&"player_nav_path", _player.global_position, target_world)
+	else:
+		path = _room.nav_path(_player.global_position, target_world)
 	if path.is_empty():
 		return {"ok": false, "why": "navigation returned no route", "crossed_desk": false}
 
@@ -311,8 +534,8 @@ func _walk_to(target_world: Vector2) -> Dictionary:
 ## starting the other.
 ##
 ## Precision matters more than it looks. The shop's owner-desk route threads a
-## one-cell corridor at x=7 (the west fixture ends at x=6, the desk starts at
-## x=8). The player body is 9 px wide in a 16 px cell, so there is only ~3.5 px
+## tile-aligned passage beside the desk. The player body is 9 px wide in a
+## 16 px cell, so a one-cell passage provides only ~3.5 px
 ## of clearance per side: a loose deadzone enters the corridor off-centre and
 ## jams on the corner of geometry a human walks through easily. Pressing both
 ## axes at once has the same problem from the other direction — there is no

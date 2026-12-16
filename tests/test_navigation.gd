@@ -17,6 +17,7 @@ func run() -> Array[String]:
 	await _visible_geometry_matches_walkability()
 	await _player_body_hits_room_collision()
 	await _player_body_hits_chair_collision()
+	await _player_body_hits_consultation_chair_collision()
 	await _player_can_sit_and_stand()
 	await _outdoor_maps_have_atmosphere()
 	_interaction_pick_prefers_the_nearest()
@@ -79,14 +80,40 @@ func _room_nav_routes_around_the_desk() -> void:
 	await Engine.get_main_loop().process_frame
 	# The owner chair is reached through the visible west-side passage. The old
 	# collision surrounded it with wall cabinet + tabletop cells.
-	var owner_seat: Vector2 = room.call(&"oracle_desk_seat_world")
-	var path := room.nav_path(room.call(&"entrance_world"), owner_seat)
+	var owner := room.get_node("OracleDeskSeat") as Seat
+	_check(owner.work_route == &"prophecies", "owner chair must open the working ledger")
+	for child in room.get_children():
+		if child is Seat and child != owner:
+			_check(child.work_route.is_empty(), "waiting chair must not offer desk work")
+	var owner_approach := room.world_of(room.cell_of(owner.position + owner.exit_offset))
+	var path: PackedVector2Array = room.call(
+		&"player_nav_path", room.call(&"entrance_world"), owner_approach)
 	_check(path.size() > 2, "expected a route to the Oracle desk chair, got %d" % path.size())
-	_check(not path.is_empty() and path[-1] == owner_seat,
-		"desk route did not reach the Oracle chair (end=%s)" % (path[-1] if not path.is_empty() else "empty"))
+	_check(not path.is_empty() and path[-1] == owner_approach,
+		"desk route did not reach the Oracle chair approach (end=%s)" % (path[-1] if not path.is_empty() else "empty"))
 	var desk: Rect2 = room.call(&"desk_rect_world")
 	for pt: Vector2 in path:
 		_check(not desk.has_point(pt), "route passes through the desk at %s" % pt)
+		_check(room.cell_of(pt) != room.CLIENT_DESK_CHAIR,
+			"player route passes through the consultation chair at %s" % pt)
+	# Clients deliberately retain the shared open endpoint and ignore the
+	# player-only physical blocker when walking into their consultation pose.
+	var client_path := room.nav_path(room.call(&"entrance_world"), room.call(&"desk_world"))
+	_check(not client_path.is_empty() and client_path[-1] == room.call(&"desk_world"),
+		"client route no longer reaches the consultation chair")
+	# Once Mara leaves the waiting nook, its empty chair is still physical.
+	var from_waiting: PackedVector2Array = room.call(
+		&"player_nav_path", Vector2(56, 142), owner_approach)
+	var chairs: Array[Vector2i] = [room.WAITING_SEAT_LEFT, room.WAITING_SEAT_RIGHT,
+		room.CLIENT_DESK_CHAIR, room.ORACLE_DESK_SEAT]
+	for point in from_waiting:
+		_check(not chairs.has(room.cell_of(point)), "waiting-to-desk route crosses a chair")
+	for cell in chairs:
+		_check(room.is_walkable(cell), "player query left a client seat permanently blocked")
+	room.set_temp_solid(room.WAITING_SEAT_LEFT, true)
+	room.call(&"player_nav_path", Vector2(56, 142), owner_approach)
+	_check(not room.is_walkable(room.WAITING_SEAT_LEFT), "player query erased existing client occupancy")
+	room.set_temp_solid(room.WAITING_SEAT_LEFT, false)
 	room.queue_free()
 	await Engine.get_main_loop().process_frame
 
@@ -214,6 +241,27 @@ func _player_body_hits_chair_collision() -> void:
 	room.queue_free()
 	await Engine.get_main_loop().process_frame
 
+func _player_body_hits_consultation_chair_collision() -> void:
+	# The painted client chair is not a player Seat because ClientActor owns that
+	# consultation position. It still needs the same player-only physical base.
+	var room := load("res://scenes/locations/oracle_shop.tscn").instantiate() as Room
+	var player := load("res://scenes/player/player.tscn").instantiate() as Player
+	Engine.get_main_loop().root.add_child(room)
+	Engine.get_main_loop().root.add_child(player)
+	player.set_physics_process(false)
+	player.teleport(Vector2(168, 160), &"up")
+	await Engine.get_main_loop().physics_frame
+	var hit := player.move_and_collide(Vector2(0, -64))
+	_check(hit != null, "the real player body walked through the consultation chair")
+	_check(hit != null and hit.get_collider().name == &"ClientDeskChairSolid",
+		"the player reached the desk before hitting the consultation chair")
+	_check(player.global_position.y >= 131.0,
+		"consultation-chair collision stopped inside its painted base (y=%.1f)"
+			% player.global_position.y)
+	player.queue_free()
+	room.queue_free()
+	await Engine.get_main_loop().process_frame
+
 func _player_can_sit_and_stand() -> void:
 	ExplorationSystem.force_unlock()
 	var room := load("res://scenes/locations/oracle_shop.tscn").instantiate() as Room
@@ -237,6 +285,12 @@ func _player_can_sit_and_stand() -> void:
 	_check(seat.is_occupied(), "chair did not claim its player occupant")
 	_check(seat.get_prompt() == "Stand up", "occupied chair did not offer the stand prompt")
 	_check(player.facing == seat.sit_facing, "chair did not apply its authored seated facing")
+	var sprite := player.get_node(^"Sprite2D") as Sprite2D
+	_check(sprite.texture.resource_path == "res://art/characters/oracle_seated_sheet.png",
+		"sitting did not swap to the dedicated Oracle seated sheet")
+	var expected_side_frame := 1 if seat.sit_facing == &"left" else 2
+	_check(sprite.frame == expected_side_frame,
+		"waiting chair did not select its authored side-facing seated frame")
 	var seated_position := player.global_position
 	Input.action_press(&"move_down")
 	for i in 8:
@@ -246,6 +300,10 @@ func _player_can_sit_and_stand() -> void:
 	seat.interact_with(player)
 	_check(not player.is_seated(), "interacting again did not stand the player up")
 	_check(not seat.is_occupied(), "standing did not release the chair")
+	_check(sprite.texture.resource_path == "res://art/characters/oracle_sheet.png",
+		"standing did not restore the Oracle walk sheet")
+	_check(sprite.hframes == 3 and sprite.vframes == 4,
+		"standing did not restore the 3x4 walk-sheet layout")
 
 	var owner := room.get_node_or_null(^"OracleDeskSeat") as Seat
 	_check(owner != null, "the Oracle desk chair has no Seat interaction")
@@ -258,6 +316,9 @@ func _player_can_sit_and_stand() -> void:
 		_check(player.global_position == owner.global_position,
 			"the Oracle did not align with the owner chair")
 		_check(player.facing == &"down", "the owner chair does not face the desk")
+		_check(sprite.texture.resource_path == "res://art/characters/oracle_seated_sheet.png"
+			and sprite.frame == 0,
+			"the owner chair did not select the front-facing seated frame")
 		owner.interact_with(player)
 	player.queue_free()
 	room.queue_free()

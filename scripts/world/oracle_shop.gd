@@ -26,12 +26,17 @@ const LAYOUT := [
 const DOOR := preload("res://scenes/world/door.tscn")
 const INTER := preload("res://scenes/world/interactable.tscn")
 const SEAT := preload("res://scenes/world/seat.tscn")
+const SHOP_ATMOSPHERE := preload("res://scripts/world/shop_atmosphere.gd")
+const SIGN_WORLD := Vector2(216, 200)
 
 const STREET_DOOR_CELL := Vector2i(10, 13)
 const BACK_ROOM_DOOR_CELL := Vector2i(17, 4)
 const WAITING_SEAT_LEFT := Vector2i(3, 7)
 const WAITING_SEAT_RIGHT := Vector2i(5, 7)
+const WEST_AISLE_COLUMN := WAITING_SEAT_LEFT.x - 1
+const EAST_AISLE_COLUMN := WAITING_SEAT_RIGHT.x + 1
 const ORACLE_DESK_SEAT := Vector2i(10, 4)
+const CLIENT_DESK_CHAIR := Vector2i(10, 7)
 ## The tabletop occupies rows 5-6. Row 4 is the owner-side chair lane shown in
 ## the concept; the old three-row block made that lane an unreachable pocket.
 const DESK_RECT := Rect2i(8, 5, 6, 2)
@@ -41,8 +46,26 @@ const APPOINTMENTS_INTERACTION_WORLD := Vector2(200, 104)
 const CITY_MAP_INTERACTION_WORLD := Vector2(232, 88)
 const EVIDENCE_INTERACTION_WORLD := Vector2(312, 104)
 const COIN_BOX_INTERACTION_WORLD := Vector2(296, 168)
+## The cupboard canvas ends at x=96; the next tile is visible floor.
+const CUPBOARD_FOOTPRINT := Rect2i(1, 4, 5, 2)
+## The pot is in row 10. Its lower rim overhangs the clear floor in row 11.
+const WAITING_PLANTER_CELL := Vector2i(2, 10)
+## The console starts directly below the evidence drawer's west approach.
+const RIGHT_CONSOLE_FOOTPRINT := Rect2i(18, 7, 2, 3)
+const WAITING_RAIL := ^"WaitingNookChunk01/Foreground"
+## Foreground rails compare against actor feet, not an unconditional top layer.
+const FOREGROUND_DEPTHS := {
+	WAITING_RAIL: 128.0,
+	^"ConsultationDeskChunk01/Foreground": 128.0,
+	^"OracleDeskChairChunk01/Foreground": 74.0,
+	^"RightStorageChunk01/Foreground": 160.0,
+}
+const DEPTH_STEPS_PER_PIXEL := 2
+const LIGHT_DEPTH := 1024
 
 var _solid: Dictionary = {}
+var _depth_actors: Array[Sprite2D] = []
+var _atmosphere := SHOP_ATMOSPHERE.new()
 
 func _ready() -> void:
 	_paint()
@@ -53,6 +76,51 @@ func _ready() -> void:
 	_furnish()
 	build_nav(COLS, ROWS, func(x: int, y: int) -> bool:
 		return _solid.has(Vector2i(x, y)))
+	for path: NodePath in FOREGROUND_DEPTHS:
+		get_node(path).z_index = int(FOREGROUND_DEPTHS[path] * DEPTH_STEPS_PER_PIXEL) + 1
+	for chunk_name in ["ConsultationDeskChunk01", "WaitingNookChunk01", "RightStorageChunk01"]:
+		get_node(chunk_name + "/LocalLight").z_index = LIGHT_DEPTH
+	$ShopFinishChunk01/AmbientLight.z_index = LIGHT_DEPTH + 1
+	_atmosphere.sign_anchor = SIGN_WORLD
+	# Between the painted room and the actors, including anyone at the sign.
+	_atmosphere.z_index = -1
+	add_child(_atmosphere)
+
+func _process(_delta: float) -> void:
+	var feet := PackedVector2Array()
+	for actor in get_tree().get_nodes_in_group(&"player"):
+		if actor is Player and actor.get_viewport() == get_viewport():
+			_update_actor_depth(actor)
+			if not actor.is_seated() and actor.is_visible_in_tree():
+				feet.append(to_local(actor.global_position).round())
+	for actor in get_children():
+		if actor is ClientActor:
+			_update_actor_depth(actor)
+			if actor.state in [ClientActor.St.ENTERING, ClientActor.St.TO_WAIT,
+					ClientActor.St.TO_DESK, ClientActor.St.LEAVING] and actor.is_visible_in_tree():
+				feet.append(actor.position.round())
+	_atmosphere.set_standing_feet(feet)
+
+func _update_actor_depth(actor: Node2D) -> void:
+	var sprite := actor.get_node(^"Sprite2D") as Sprite2D
+	sprite.z_index = int(actor.global_position.y * DEPTH_STEPS_PER_PIXEL)
+	# The chair arms extend into both side aisles. At seat height, only the
+	# occupants belong behind them. Keep normal depth north of the seat centres.
+	var column := cell_of(actor.global_position).x
+	if column == WEST_AISLE_COLUMN or column == EAST_AISLE_COLUMN:
+		if actor.global_position.y >= world_of(WAITING_SEAT_LEFT).y:
+			sprite.z_index = maxi(sprite.z_index, get_node(WAITING_RAIL).z_index + 1)
+	sprite.set_meta(&"depth_room", get_instance_id())
+	if not _depth_actors.has(sprite):
+		_depth_actors.append(sprite)
+
+func _exit_tree() -> void:
+	# The persistent player survives room changes. Do not carry shop depth into
+	# another map or overwrite a newer shop instance's ownership during a reload.
+	for sprite in _depth_actors:
+		if is_instance_valid(sprite) and sprite.get_meta(&"depth_room", 0) == get_instance_id():
+			sprite.z_index = 0
+			sprite.remove_meta(&"depth_room")
 
 ## Where a client stands just inside the front door.
 func entrance_world() -> Vector2:
@@ -60,7 +128,25 @@ func entrance_world() -> Vector2:
 
 ## The client's side of the consultation desk.
 func desk_world() -> Vector2:
-	return Vector2(168, 120)
+	return world_of(CLIENT_DESK_CHAIR)
+
+func client_desk_chair_world() -> Vector2:
+	return world_of(CLIENT_DESK_CHAIR)
+
+## Clients need navigable seat endpoints; players collide with all chair bases.
+## Snapshot each cell before a synchronous query so existing NPC temporary
+## occupancy is preserved, not cleared when the player query finishes.
+func player_nav_path(from_w: Vector2, to_w: Vector2) -> PackedVector2Array:
+	var previous: Dictionary = {}
+	var chair_cells: Array[Vector2i] = [CLIENT_DESK_CHAIR, ORACLE_DESK_SEAT,
+		WAITING_SEAT_LEFT, WAITING_SEAT_RIGHT]
+	for cell in chair_cells:
+		previous[cell] = not is_walkable(cell)
+		set_temp_solid(cell, true)
+	var path := nav_path(from_w, to_w)
+	for cell in chair_cells:
+		set_temp_solid(cell, previous[cell])
+	return path
 
 func oracle_desk_seat_world() -> Vector2:
 	return world_of(ORACLE_DESK_SEAT)
@@ -113,15 +199,13 @@ func _lay_out_collision() -> void:
 	# Individual north-wall fixtures extend below the structural wall. These
 	# extra footprints keep the player's feet below their painted bases instead
 	# of letting the sprite appear embedded in a cupboard or planter.
-	# Stop at x=6. Cell (7,4) is the visible left passage into the owner's side
-	# of the desk; the previous width closed that passage against the tabletop.
-	_fill_rect(Rect2i(1, 4, 6, 2))
+	# Stop at x=96, matching the cupboard canvas. Columns 6 and 7 are visible
+	# floor beside it; the old extra column blocked the reported northbound walk.
+	_fill_rect(CUPBOARD_FOOTPRINT)
 	_fill_rect(Rect2i(13, 4, 4, 2))
 	_fill_rect(Rect2i(19, 4, 2, 3))
-	# Chunk 06's lower console extends left from the structural east wall. Its
-	# two-by-two surface is solid; the coin-box probe stays on the reachable
-	# floor immediately below it.
-	_fill_rect(Rect2i(18, 8, 2, 2))
+	_fill_rect(RIGHT_CONSOLE_FOOTPRINT)
+	_solid[WAITING_PLANTER_CELL] = true
 	_fill_rect(Rect2i(1, 4, 1, 8))
 	_fill_rect(Rect2i(20, 4, 1, 8))
 	_fill_rect(Rect2i(4, 7, 1, 2))
@@ -179,10 +263,20 @@ func _furnish() -> void:
 		"Sit at your desk",
 		"OracleDeskSeat",
 	)
+	$OracleDeskSeat.work_route = &"prophecies"
+	# Clients walk to this painted consultation chair and snap into place, so its
+	# nav cell must remain open. They ignore layer 6; the player does not. This
+	# matches the same split used by Seat without turning a client-only chair into
+	# another player interaction.
+	_add_player_only_blocker(
+		"ClientDeskChairSolid",
+		world_of(CLIENT_DESK_CHAIR) + Vector2(0, 2),
+		Vector2(14, 10),
+	)
 
 	var shop_sign := INTER.instantiate()
 	shop_sign.kind = "toggle_shop"
-	shop_sign.position = Vector2(216, 200)
+	shop_sign.position = SIGN_WORLD
 	add_child(shop_sign)
 
 	_spawn(Vector2(168, 168), &"start", "down")
@@ -223,3 +317,16 @@ func _spawn(pos: Vector2, id: StringName, face: String) -> void:
 	s.facing = face
 	s.position = pos
 	$Spawns.add_child(s)
+
+func _add_player_only_blocker(body_name: String, pos: Vector2, size: Vector2) -> void:
+	var body := StaticBody2D.new()
+	body.name = body_name
+	body.collision_layer = 32
+	body.collision_mask = 0
+	body.position = pos
+	var shape := RectangleShape2D.new()
+	shape.size = size
+	var collision := CollisionShape2D.new()
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)

@@ -7,6 +7,7 @@ var failures: Array[String] = []
 func run() -> Array[String]:
 	failures.clear()
 	ContentDB.ensure_loaded()
+	await _dedicated_seated_art_for_named_clients()
 	await _mara_full_sequence()
 	await _save_reload_mid_visit()
 	await _rejected_client_is_not_re_admitted()
@@ -30,6 +31,41 @@ func _client_in(room: Room, cid: StringName) -> ClientActor:
 		if ch is ClientActor and ch.client_id == cid:
 			return ch
 	return null
+
+func _dedicated_seated_art_for_named_clients() -> void:
+	GameState.new_game(77)
+	var shop := await _shop()
+	var client_scene := load("res://scenes/npcs/client.tscn") as PackedScene
+	var cases := [
+		{&"id": &"mara_venn", &"standing": "mara_sheet.png", &"seated": "mara_seated_sheet.png"},
+		{&"id": &"elian_rook", &"standing": "rook_sheet.png", &"seated": "rook_seated_sheet.png"},
+		{&"id": &"sister_calyx", &"standing": "calyx_sheet.png", &"seated": "calyx_seated_sheet.png"},
+	]
+	for item: Dictionary in cases:
+		var actor := client_scene.instantiate() as ClientActor
+		shop.add_child(actor)
+		actor.setup(shop, item.id, ClientActor.St.WAITING, shop.WAITING_SEAT_RIGHT)
+		actor.set_physics_process(false)
+		var sprite := actor.get_node(^"Sprite2D") as Sprite2D
+		_check(sprite.texture.resource_path.ends_with(item.seated),
+			"%s waiting pose did not use its seated sheet" % item.id)
+		_check(sprite.hframes == 4 and sprite.vframes == 1 and sprite.frame == 1,
+			"%s waiting pose did not select the left-facing seated frame" % item.id)
+
+		actor._enter(ClientActor.St.TO_DESK)
+		_check(sprite.texture.resource_path.ends_with(item.standing)
+			and sprite.hframes == 3 and sprite.vframes == 4,
+			"%s did not restore its walk sheet after standing" % item.id)
+		actor.global_position = shop.desk_world()
+		actor._enter(ClientActor.St.REACTING)
+		_check(sprite.texture.resource_path.ends_with(item.seated) and sprite.frame == 3,
+			"%s consultation pose did not select the back-facing seated frame" % item.id)
+		actor._enter(ClientActor.St.LEAVING)
+		actor._enter(ClientActor.St.DONE)
+		await Engine.get_main_loop().process_frame
+	shop.queue_free()
+	await Engine.get_main_loop().process_frame
+	GameState.reset()
 
 func _mara_full_sequence() -> void:
 	GameState.new_game(101)

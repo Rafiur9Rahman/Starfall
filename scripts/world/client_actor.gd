@@ -14,6 +14,12 @@ const SHEETS := {
 	&"elian_rook": "res://art/characters/rook_sheet.png",
 	&"sister_calyx": "res://art/characters/calyx_sheet.png",
 }
+## Dedicated seated rows: down/front, left, mirrored right, up/back.
+const SEATED_SHEETS := {
+	&"mara_venn": "res://art/characters/mara_seated_sheet.png",
+	&"elian_rook": "res://art/characters/rook_seated_sheet.png",
+	&"sister_calyx": "res://art/characters/calyx_seated_sheet.png",
+}
 
 enum St { ENTERING, TO_WAIT, WAITING, TO_DESK, CONSULTING, REACTING, LEAVING, DONE }
 const NAMES := ["ENTERING", "TO_WAIT", "WAITING", "TO_DESK", "CONSULTING", "REACTING", "LEAVING", "DONE"]
@@ -29,6 +35,9 @@ var _cell := Vector2i(-999, -999)
 var _stuck := 0.0
 var _timer := 0.0
 var _greeted := false
+var _standing_texture: Texture2D
+var _seated_texture: Texture2D
+var _seated_pose := false
 
 @onready var _sprite: Sprite2D = $Sprite2D
 
@@ -44,6 +53,10 @@ func setup(room: Room, cid: StringName, start_state: int = St.ENTERING, seat: Ve
 	elif cd != null:
 		# no bespoke art yet: tint the default sheet so clients stay distinct
 		_sprite.self_modulate = Color.from_hsv(float(absi(hash(cd.display_name)) % 360) / 360.0, 0.35, 1.0)
+	_standing_texture = _sprite.texture
+	var seated_sheet: String = SEATED_SHEETS.get(cid, "")
+	if seated_sheet != "" and ResourceLoader.exists(seated_sheet):
+		_seated_texture = load(seated_sheet) as Texture2D
 	if start_state in [St.WAITING, St.TO_DESK] and _seat.x >= 0:
 		global_position = _room.world_of(_seat)
 		_room.claim_seat(_seat)
@@ -113,6 +126,10 @@ func _enter(s: int) -> void:
 		St.REACTING:
 			_path = PackedVector2Array()
 			velocity = Vector2.ZERO
+			# A restored save can enter REACTING directly, rather than carrying the
+			# CONSULTING pose forward in memory.
+			_set_seated_pose(true)
+			_face_name(&"up")
 		St.LEAVING:
 			_room.release_seat(_seat)
 			_set_seated_pose(false)
@@ -208,13 +225,29 @@ func _face_dir(v: Vector2) -> void:
 
 func _face_name(direction: StringName) -> void:
 	var rows := {&"down": 0, &"left": 1, &"right": 2, &"up": 3}
-	_sprite.set_meta(&"row", int(rows.get(direction, 0)))
+	var row := int(rows.get(direction, 0))
+	_sprite.set_meta(&"row", row)
+	if _seated_pose and _seated_texture != null:
+		_sprite.frame = row
 
 func _set_seated_pose(seated: bool) -> void:
+	_seated_pose = seated
 	_sprite.position = SEATED_SPRITE_POSITION if seated else STANDING_SPRITE_POSITION
+	if seated and _seated_texture != null:
+		_sprite.texture = _seated_texture
+		_sprite.hframes = 4
+		_sprite.vframes = 1
+		_sprite.frame = int(_sprite.get_meta(&"row", 0))
+	elif _standing_texture != null:
+		_sprite.texture = _standing_texture
+		_sprite.hframes = 3
+		_sprite.vframes = 4
 
 func _animate(_delta: float) -> void:
 	var row: int = _sprite.get_meta(&"row", 0)
+	if _seated_pose and _seated_texture != null:
+		_sprite.frame = row
+		return
 	var col := 1
 	if velocity.length() > 1.0:
 		col = int(_timer * 8.0) % 3

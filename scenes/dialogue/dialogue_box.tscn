@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/dialogue_box.gd" id="1_db"]
+[ext_resource type="Script" path="res://scripts/ui/shop_frame.gd" id="2_frame"]
+[ext_resource type="Font" path="res://data/theme/shop_serif.tres" id="3_serif"]
 
 [node name="DialogueBox" type="Control"]
 layout_mode = 3
@@ -10,44 +12,104 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1_db")
 
-[node name="Frame" type="PanelContainer" parent="."]
-theme_type_variation = &"ParchmentPanel"
+[node name="Frame" type="MarginContainer" parent="."]
 layout_mode = 1
-anchors_preset = 12
+anchors_preset = -1
+anchor_left = 0.06
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.94
 anchor_bottom = 1.0
-offset_left = 48.0
-offset_top = -176.0
-offset_right = -48.0
-offset_bottom = -28.0
+offset_top = -192.0
+offset_bottom = -22.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 16
+script = ExtResource("2_frame")
+parchment = true
 
-[node name="Column" type="VBoxContainer" parent="Frame"]
+[node name="Body" type="HBoxContainer" parent="Frame"]
 layout_mode = 2
-theme_override_constants/separation = 6
+mouse_filter = 2
+theme_override_constants/separation = 20
 
-[node name="Speaker" type="Label" parent="Frame/Column"]
+[node name="PortraitFrame" type="MarginContainer" parent="Frame/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 138)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 7
+script = ExtResource("2_frame")
+
+[node name="Portrait" type="TextureRect" parent="Frame/Body/PortraitFrame"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Speaker"
-theme_override_colors/font_color = Color(0.5451, 0.2196, 0.1922, 1)
-theme_override_font_sizes/font_size = 16
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Text" type="Label" parent="Frame/Column"]
+[node name="Column" type="VBoxContainer" parent="Frame/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="NameTab" type="MarginContainer" parent="Frame/Body/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 35
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 35
+theme_override_constants/margin_bottom = 8
+script = ExtResource("2_frame")
+stars = true
+
+[node name="Speaker" type="Label" parent="Frame/Body/Column/NameTab"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Mara Venn"
+theme_override_colors/font_color = Color(1, 0.9373, 0.8157, 1)
+theme_override_fonts/font = ExtResource("3_serif")
+theme_override_font_sizes/font_size = 20
+
+[node name="Text" type="Label" parent="Frame/Body/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 autowrap_mode = 3
 text = "…"
-theme_override_colors/font_color = Color(0.1608, 0.1451, 0.1686, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.16, 0.10, 0.17, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_constants/line_spacing = 3
+vertical_alignment = 1
 
-[node name="Hint" type="Label" parent="Frame/Column"]
+[node name="Footer" type="HBoxContainer" parent="Frame/Body/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Rule" type="ColorRect" parent="Frame/Body/Column/Footer"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.59, 0.35, 0.2, 0.55)
+
+[node name="Hint" type="Label" parent="Frame/Body/Column/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 2
-text = "▾ close"
-theme_override_colors/font_color = Color(0.6118, 0.5373, 0.3961, 1)
-theme_override_font_sizes/font_size = 13
+text = "E   Continue"
+theme_override_colors/font_color = Color(0.36, 0.16, 0.17, 1)
+theme_override_font_sizes/font_size = 15

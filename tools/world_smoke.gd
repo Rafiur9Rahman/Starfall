@@ -169,7 +169,7 @@ func _test_collision() -> void:
 	Input.action_release(&"move_right")
 	if _player.global_position.x > 340.0:
 		_fail("player crossed the east wall (x=%.1f)" % _player.global_position.x)
-	_player.teleport(Vector2(104, 96), &"up")
+	_player.teleport(Vector2(72, 108), &"up")
 	Input.action_press(&"move_up")
 	await _frames(90)
 	Input.action_release(&"move_up")
@@ -211,6 +211,13 @@ func _test_player_seat() -> void:
 	if not _player.is_seated() or not seat.is_occupied():
 		_fail("chair interaction did not seat and claim the player")
 		return
+	var sprite := _player.get_node(^"Sprite2D") as Sprite2D
+	if sprite.texture.resource_path != "res://art/characters/oracle_seated_sheet.png":
+		_fail("waiting chair did not use the dedicated Oracle seated sheet")
+	var expected_side_frame := 1 if seat.sit_facing == &"left" else 2
+	if sprite.frame != expected_side_frame:
+		_fail("waiting chair selected seated frame %d, expected %d"
+			% [sprite.frame, expected_side_frame])
 	var seated_position := _player.global_position
 	Input.action_press(&"move_right")
 	await _frames(20)
@@ -232,15 +239,30 @@ func _test_player_seat() -> void:
 		_fail("player walked through the first waiting chair (y=%.1f)"
 			% _player.global_position.y)
 
+	# The client-only consultation chair is not a Seat, but it is still painted
+	# solid furniture. Clients ignore its layer; the player must hit it first.
+	_player.teleport(Vector2(168, 160), &"up")
+	Input.action_press(&"move_up")
+	await _physics_frames(45)
+	Input.action_release(&"move_up")
+	if _player.global_position.y < 131.0:
+		_fail("player walked through the consultation chair (y=%.1f)"
+			% _player.global_position.y)
+
 	# The beginning room now has an owner-side chair and a real route behind the
 	# desk, matching the concept instead of treating that space as a wall.
 	var owner := room.get_node_or_null(^"OracleDeskSeat") as Seat
 	if owner == null:
 		_fail("Oracle desk chair interaction did not mount")
 		return
-	var route: PackedVector2Array = room.nav_path(room.call(&"entrance_world"), owner.global_position)
-	if route.is_empty() or route[-1] != owner.global_position:
+	var route: PackedVector2Array = room.call(
+		&"player_nav_path", room.call(&"entrance_world"), owner.global_position + owner.exit_offset)
+	var approach: Vector2 = room.world_of(room.cell_of(owner.global_position + owner.exit_offset))
+	if route.is_empty() or route[-1] != approach:
 		_fail("the Oracle desk chair is not reachable from the entrance")
+	for point: Vector2 in route:
+		if room.cell_of(point) == room.CLIENT_DESK_CHAIR:
+			_fail("the player route to the Oracle desk passes through the consultation chair")
 	_player.teleport(owner.global_position + owner.exit_offset, &"right")
 	await _frames(6)
 	if _player.current_target() != owner or owner.get_prompt() != "Sit at your desk":
@@ -250,10 +272,18 @@ func _test_player_seat() -> void:
 	if not _player.is_seated() or _player.global_position != owner.global_position:
 		_fail("Oracle could not sit in the owner-side desk chair")
 		return
+	if (
+		sprite.texture.resource_path != "res://art/characters/oracle_seated_sheet.png"
+		or sprite.frame != 0
+	):
+		_fail("owner chair did not use the front-facing Oracle seated frame")
 	owner.interact_with(_player)
 
 func _test_lock() -> void:
-	_player.teleport(Vector2(160, 120), &"down")
+	# Keep this isolated movement check on clear floor. The old staging point now
+	# overlaps the consultation chair's player-only base, where physics would
+	# legitimately depenetrate the body even while input is locked.
+	_player.teleport(Vector2(240, 160), &"down")
 	ExplorationSystem.push_lock(&"test")
 	var before := _player.global_position
 	Input.action_press(&"move_up")

@@ -445,8 +445,8 @@ light layers at `(16, 80)`. Its horizontal chair layout now matches the two
 existing `Seat` anchors and shares their occupancy rules. The sixth right-storage
 family is approved as 64×128
 ground, furniture, console-front and light layers at `(288, 64)`. The evidence
-drawer and coin-box anchors still resolve to the painted props, and a new 2×2
-console footprint joins the existing east-wall collision. The actor-facing mask
+drawer and coin-box anchors still resolve to the painted props. The 2×3
+console footprint includes the lantern beside the east wall. The actor-facing mask
 is restricted to its lowest eight-pixel lip after a broader live pass hid the
 Oracle. The seventh floor family is approved as 320×144 plum-walnut floorboards
 and a separate celestial runner at `(16,64)`. It covers the complete walkable
@@ -478,11 +478,39 @@ Each `Seat` instead owns a 14×10 `StaticBody2D` base on physics layer 6
 (`chairs`, bit 32). Only the player's movement mask includes this layer; clients
 retain their walls-only mask and snap to seats through the occupancy API. This
 prevents walk-through furniture without making a reserved chair unreachable.
+The painted client-facing consultation chair uses the same split without being
+an interactive `Seat`: `ClientDeskChairSolid` blocks the player on layer 6,
+while the shared nav cell `(10,7)` remains open as the client's consultation
+endpoint. `OracleShop.player_nav_path()` temporarily treats that cell as solid
+for player guidance/audits, so the route to the owner chair uses the visible
+west lane rather than disagreeing with real physics.
 
 The owner chair is an original 32×48 two-layer asset mounted at `(152,40)`.
 `Body` sits behind the actor and desk, while its narrow foreground rail can
 occlude only the lower seated pose. The shop asset manifest records its source,
 normalizer, palette and live captures.
+
+The playable Oracle now has a second texture contract for seating. The existing
+`oracle_sheet.png` remains the untouched 3×4 standing/walk source. While
+`Player.is_seated()` is true, `_apply_frame()` switches the same `Sprite2D` to
+`oracle_seated_sheet.png`, a 3×1 sheet ordered front/down, left and right. The
+seat's existing `sit_facing` selects the frame, so no chair-specific pose logic
+lives in `Seat`. Standing, teleporting or losing the seat during a room change
+restores the 3×4 sheet and dimensions. The right pose is an exact mirror of the
+left source pose; all cells share the standing character's 32×32 canvas and
+y=31 baseline. Character-art provenance lives separately in
+`art/source/characters/asset_manifest.json`.
+
+Named clients follow the same separation without sharing the Oracle identity.
+`ClientActor.SHEETS` remains the 3×4 standing/walk source map, while
+`SEATED_SHEETS` maps Mara Venn, Investigator Elian Rook and Sister Calyx to
+individual 4×1 rows ordered down/front, left, right and up/back. Entering
+WAITING, CONSULTING or REACTING swaps the texture and selects the frame from the
+actor's authored facing; TO_DESK and LEAVING restore the original sheet and
+3×4 layout. Explicitly setting the pose in REACTING also fixes the saved-game
+case that enters that state directly instead of carrying the CONSULTING texture
+forward in memory. Unsupported client identities retain the existing lowered,
+tinted fallback until they have complete character families.
 
 The shared top tracker remains a `Control` overlay and continues to read only
 from `GameState`, but its presentation now mirrors the approved gameplay
@@ -491,11 +519,55 @@ and five independently styled icon/value chips. SVG icon assets contain no game
 state or interaction logic. Tooltips carry the stat names so the row stays
 compact.
 
-`test_navigation` covers owner-seat reachability, real player/chair physics and
-all three seat contracts. `world_smoke` covers the mounted chair layers, live
-route, prompt, sit and stand flow. Market Street M21 remains paused at one
-approved chunk until the starting room's seated-art and overlay-polish tasks
-are complete.
+`test_navigation` covers owner-seat reachability, real player/chair physics,
+all three seat contracts, seated frame selection and standing-sheet restoration.
+`world_smoke` covers the mounted chair layers, separate player/client route,
+prompt, sit/stand and front/side pose selection. `test_client_lifecycle` guards
+all three named clients' seated sheet, direction and standing restoration.
+`room_audit` runs 81 checks and records 31 captures covering side approaches, Oracle seating,
+all six client chair contexts, all audited interactions, all remaining furniture
+bases, the back-room threshold and HUD/location-card clearance. Market Street
+M21 remains paused at one approved chunk while the starting room receives its
+final normal-play opening-loop review.
+
+The 6 September screenshot regressions add clear-floor and standing-depth gates.
+`CUPBOARD_FOOTPRINT` ends at x=96 (the art edge), leaving column 6 walkable.
+`FOREGROUND_DEPTHS` gives each shop rail a feet baseline. Actor sprites receive
+twice their foot y as z-index; rails receive twice the baseline plus one so the
+rail wins ties. In the two outer waiting-chair aisles, actors at or south of
+the seat centreline draw above the projecting arms. Seated actors keep their
+normal depth. Lights stay above this band. The room tracks depth ownership and
+restores the persistent player on exit, without changing other maps' rendering.
+The input-driven desk route is continuous; isolated contact and art probes stage
+positions and must not be described as a complete manual playthrough.
+
+`opening_loop_audit.tscn` separately verifies a continuous, non-teleporting visit
+from sign opening to Mara's departure and both door round trips (37 checks,
+seven captures). It feeds interaction input and reaches UI buttons through
+ui_focus_next/confirm. Runtime establishes initial focus; the test never assigns
+it. This verifies engine keyboard routing, not physical controller hardware.
+Player path queries snapshot/block/restore all four chair cells, including empty
+waiting seats. Targets are chair approach positions, not their solid centres.
+`Player` republishes hints when action text changes; the prompt Control retains
+the latest text across movement locks. `game_root` closes the ledger when sealing
+for a physically present consulting client so the world response is visible.
+Menu-only readings retain the results page. Simulation systems remain untouched.
+
+Only the owner Seat has `work_route = prophecies`. While seated and unlocked,
+Player accepts the named `desk_work` action (R / controller Y) and opens that
+route without standing. E retains its existing stand action. The chair prompt
+advertises both; waiting chairs leave the optional route empty. These bindings
+use Settings.GAME_ACTIONS and share its existing not-yet-remappable limitation.
+The ledger restores focus on each active tab/new template control. Its suite
+mounts deferred and awaits ready before checking real in-tree UI focus.
+
+World zoom and accessibility UI scale are independent. `_fit_stage()` selects
+integer zoom from physical window dimensions, sets the world container's local
+scale to the reciprocal of Window.content_scale_factor, and converts centred
+physical margins to UI coordinates. This preserves the 320x180 SubViewport and
+integer output pixels while Controls retain the user's UI size. The standalone
+`shop_framing_audit` checks 12 window/scale combinations (48 assertions), without
+persisting any settings. Non-16:9 windows keep intentional centred letterboxing.
 
 ## Town gameplay integration (M20 — field sites landed)
 

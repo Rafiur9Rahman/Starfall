@@ -15,6 +15,8 @@ var exit_facing: StringName = &"down"
 var sit_offset := Vector2.ZERO
 var exit_offset := Vector2(0, 18)
 var sit_prompt := DEFAULT_PROMPT
+## Optional workspace access. Waiting chairs deliberately leave this empty.
+@export var work_route: StringName = &""
 var front_texture: Texture2D
 var front_region := Rect2()
 
@@ -46,6 +48,8 @@ func _ready() -> void:
 
 func get_prompt() -> String:
 	if is_instance_valid(_occupant):
+		if not work_route.is_empty():
+			return STAND_PROMPT + "   ·   [R / Y] Work at desk"
 		return STAND_PROMPT
 	if _room != null and _room.is_seat_taken(seat_cell):
 		return OCCUPIED_PROMPT

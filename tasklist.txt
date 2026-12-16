@@ -1,5 +1,33 @@
 ORACLE INC. — NEXT TASKS
-Updated: Saturday 5 September 2026, 14:39
+Updated 16 December 2026
+
+DONE (16 Dec). Checked furniture sides in the opening shop. Fixed the
+planter and lantern console collision and both waiting-chair side views.
+The room audit now has 81 checks and 31 windowed captures.
+
+Previous verification (6 Sep)
+
+Final verification: 20 suites PASS, room audit 68/68, opening loop 37/37,
+framing sweep 48/48, world smoke OK, diff whitespace check clean. Restart an
+already-running debug game before testing. No commits made.
+
+Latest checkpoint — screenshot regressions
+-----------------------------------------
+DONE: Removed the invisible cupboard collision column on the clear floor at
+x=104. Replaced always-on-top chair rails with feet-based room depth so standing
+actors south of chairs stay visible while seated actors remain behind the rail.
+68 room checks and 21 captures now cover the four reported positions; all 20
+suites pass. Captures: runtime_m22_fix_*.png in the concept-art workspace.
+DONE: actual-input opening/client loop and both door depth-cleanup checks.
+opening_loop_audit.tscn passes 37 checks and produces seven captures. It also
+exposed/fixed routes through empty waiting chairs, stale sign/menu hints and
+Mara's post-reading dialogue being covered by the ledger. It now uses keyboard
+focus-next/confirm traversal without assigning focus, and verifies R desk work
+while seated. Physical controller hardware remains untested.
+DONE: UI scale no longer shrinks the world into the top-left corner. The room
+keeps integer physical-pixel zoom and centred letterboxing independently of UI
+size. Framing audit: 48 checks, 12 captures across three windows/four UI scales.
+The earlier seated-art acceptance did not cover these standing positions.
 
 
 =====================================================================
@@ -19,33 +47,44 @@ What was fixed in the beginning room
 - Rebuilt the top tracker as a compact concept-style row: time plaque plus coin,
   insight, action, credibility and suspicion icons. The opaque full-width slab
   is gone.
-- Saved four live review captures in the concept-art folder. All 20 automated
-  suites and the complete world smoke route pass.
+- Added dedicated front and side seated Oracle art. The player swaps to the
+  three-frame seated sheet while occupying a chair and restores the original
+  walkcycle immediately on standing.
+- Audited the consultation chair, tea table, right console and back-room
+  threshold against the real player body at native scale. The unprotected
+  consultation chair now has a player-only base; the other three contact edges
+  were already aligned and remain unchanged.
+- Added dedicated four-direction seated sheets for Mara Venn, Investigator
+  Elian Rook and Sister Calyx. Waiting clients now use the chair's side-facing
+  pose and desk clients show a true back-facing pose toward the Oracle.
+- The room audit now produces 31 captures, including both live chair
+  contexts for all three clients. All 20 automated suites, 81 room checks and the
+  complete world smoke route pass.
 
-The working tree contains both the completed M21 first street chunk and this
-M22 room pass. Neither has been committed without an explicit request.
+The earlier M21/M22 room work is committed. The new Oracle/client seated-art and
+furniture-base passes are present in the working tree and have not been committed
+without an explicit request.
 
 
 Next exact task — stay inside this room
 --------------------------------------
-Play the Oracle shop from its normal start for one focused interaction pass.
-Audit every visible chair and desk-side object against three questions: can the
-player reach it, does collision stop at its painted base, and does the prompt
-name the object actually in front of the player? Correct only failures inside
-oracle_shop. Add each repaired anchor to world_smoke and capture it live.
+Check the opening loop with a physical controller. Desk work
+is now accessible with R/controller Y while seated; E still sits/stands. The
+continuous scripted input walkthrough is complete, not a human manual playtest.
+Keep all changes inside the opening-room experience.
 
 Priority order inside the room
 ------------------------------
-1. NEXT, BLOCKED ON ART. Replace the temporary lowered-idle seated look with a
+1. DONE (5 Sep). Replaced the temporary lowered-idle seated look with a
    dedicated Oracle front seated frame for the new desk chair and a side seated
    frame for the waiting chairs.
-   - The current treatment lowers an idle frame behind a chair-front mask. It
-     reads well in context — see room_audit_03_seated_at_desk.png, which is the
-     "before" capture — but it is not bespoke seated animation.
-   - Needs two generated source frames normalized the way the desk chair was
-     (tools/art/normalize_shop_oracle_desk_chair.py is the pattern).
-   - Once the frames exist the rest is code: wire them into Seat/ClientActor,
-     re-run room_audit and compare captures 03 and 04 against the before.
+   - `oracle_seated_sheet.png` is 96x32: front, left and mirrored right poses,
+     all sharing the 32px cell, y=31 baseline and shipped Oracle palette.
+   - Player selects the pose from the chair's authored facing; standing and
+     forced seat cancellation restore the original 3x4 walk sheet.
+   - The source, prompt, deterministic normalizer, manifest and two approved
+     in-engine captures are retained. Priority 5 now supplies separate client
+     families; none of them reuse the Oracle art.
 
 2. DONE (5 Sep). Location card vs the concept tracker. They overlapped by 4px
    at rest and 6.4px mid-slide, and the card drew over the tracker's chips on
@@ -54,23 +93,50 @@ Priority order inside the room
    worst case (rest rect expanded upward by SLIDE_OFFSET). Concept styling and
    the card's timing/reduced-motion behaviour are unchanged.
 
-3. Review every remaining furniture base at native game scale, especially the
-   consultation chair, tea table, right console and back-room threshold.
-   - room_audit already proves every interactable is reachable and correctly
-     named; this remaining item is the visual judgement it cannot make — does
-     collision stop at the PAINTED base, or a few pixels off it.
-   - Two known-good facts to work from: the seat solid base is 14x10 inside a
-     16px cell (deliberately furniture, not a wall — a 9x6 body can slip past
-     along the top/bottom ~3px of the row), and the owner-desk route threads a
-     one-cell corridor at x=7 with ~3.5px clearance a side.
+3. DONE (5 Sep). Reviewed the consultation chair, tea table, right console and
+   back-room threshold against the painted contact edges at native scale.
+   - The painted consultation chair was the remaining real mismatch: its nav
+     cell had to stay open for clients, but the player could walk straight
+     through it. It now has a 14x10 player-only base on chair layer 6.
+   - Player route guidance temporarily treats that chair cell as solid and
+     takes the west lane to the owner desk; client routing retains its open
+     endpoint and still reaches the consultation pose.
+   - Tea table, right console and north doorway were already aligned. Four new
+     captures retain that visual evidence instead of changing good geometry.
 
 4. DONE (5 Sep). tools/room_audit.tscn — a room-only verification run: normal
    spawn, desk access, sitting, standing, first-chair collision, an audit of
    every interactable in the room (reachable / has a prompt / the probe names
-   that object), and the overlay collision check from item 2. 50 checks, exit
-   0/1, six captures when windowed. It walks the real body from the real spawn
+   that object), seated-art selection, and the overlay collision check from
+   item 2, all remaining furniture bases, all three client seated families and
+   the back-room threshold. 81 checks, exit 0/1, 31 captures when
+   windowed. It walks the real body from the real spawn
    instead of teleporting, which is what makes it able to catch reachability
    bugs like the M22 desk lane.
+
+5. DONE (5 Sep). Gave Mara Venn, Investigator Elian Rook and Sister Calyx their
+   own seated character frames for the waiting and consultation chairs.
+   - Each client's existing walk sheet is the identity and palette source.
+   - Each 128x32 RGBA row is ordered front/down, left, mirrored right, back/up,
+     with exact 32px cells, shared baselines, hard alpha and nearest filtering.
+   - Mounted-room assertions and six native captures approve both chair contexts.
+
+6. DONE (6 Sep). Continuous scripted input opening loop: sign, Mara greeting,
+   owner chair, UI reading/seal/reaction, departure and both door round trips.
+   37 checks, seven captures. No actor staging or direct interaction calls.
+
+7. DONE (6 Sep). R/controller Y opens the working ledger from the owner chair;
+   closing it leaves the player seated. E sit/stand and front-side routes remain.
+
+8. DONE for engine keyboard traversal (6 Sep). Runtime establishes focus; the
+   audit reaches controls with focus-next/confirm, including cancel/handoffs.
+   Physical controller testing and full exploration remapping remain later work.
+
+9. Window-size sweep DONE (6 Sep): 1280x720, 1600x900 and 1280x800 with UI scales
+   0.8, 1.0, 1.25 and 1.5. 48 checks and representative visual captures reviewed.
+
+10. DONE (16 Dec). Reviewed side approaches in windowed captures. A manual
+    walkthrough and physical controller check remain open.
 
 Out of scope for now
 --------------------
@@ -133,8 +199,10 @@ live-capture gates in docs/ART_DIRECTION.md and is marked approved_runtime_v1.
 
 3. Replace remaining placeholder character presentation
 --------------------------------------------------------
-- Proper seated front and side poses for the Oracle and clients (M18's seated
-  treatment is an idle frame behind a chair mask — coherent, but provisional).
+- DONE (M22): dedicated seated front/side/back poses for the Oracle and the
+  three bespoke client characters. Later client identities without their own
+  walk sheets still use the deliberate tinted fallback until their full art
+  families exist.
 - Replace the repeated tinted-Mara townsfolk with distinct NPC silhouettes; the
   three ambient NPCs currently read as three Maras in every capture.
 - Give the street informant their own readable walk/idle appearance.

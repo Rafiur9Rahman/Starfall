@@ -19,46 +19,80 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 
 [node name="Left" type="VBoxContainer" parent="Row"]
-custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
-theme_override_constants/separation = 8
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.21
+theme_override_constants/separation = 12
+alignment = 1
 
-[node name="Portrait" parent="Row/Left" instance=ExtResource("2_pt")]
+[node name="Locket" type="AspectRatioContainer" parent="Row/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+stretch_mode = 2
+alignment_vertical = 2
+
+[node name="Setting" type="PanelContainer" parent="Row/Left/Locket"]
+layout_mode = 2
+theme_type_variation = &"PortraitFrame"
+
+[node name="Portrait" parent="Row/Left/Locket/Setting" instance=ExtResource("2_pt")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="ClientArt" type="TextureRect" parent="Row/Left/Locket/Setting"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
 
 [node name="ClientName" type="Label" parent="Row/Left"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"ReadingTitle"
+autowrap_mode = 3
+horizontal_alignment = 1
 text = "Client"
-theme_override_font_sizes/font_size = 20
 
 [node name="ClientRequest" type="Label" parent="Row/Left"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"ReadingScript"
+horizontal_alignment = 1
 autowrap_mode = 3
 text = "“request”"
-theme_override_colors/font_color = Color(0.6118, 0.5373, 0.3961, 1)
 
-[node name="ShapeLabel" type="Label" parent="Row/Left"]
-layout_mode = 2
-text = "Prophecy shape"
-theme_override_font_sizes/font_size = 14
-
-[node name="TemplateOption" type="OptionButton" parent="Row/Left"]
+[node name="Ornament" type="Control" parent="Row/Left"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
+mouse_filter = 2
+
+[node name="Balance" type="Control" parent="Row/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.4
+mouse_filter = 2
+
+[node name="LeftRule" type="ColorRect" parent="Row"]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.69, 0.52, 0.34, 0.35)
 
 [node name="Center" type="VBoxContainer" parent="Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+size_flags_stretch_ratio = 0.55
+theme_override_constants/separation = 8
 
 [node name="SentenceFrame" type="PanelContainer" parent="Row/Center"]
-theme_type_variation = &"ParchmentPanel"
+theme_type_variation = &"Paper"
 layout_mode = 2
 
 [node name="Sentence" type="Label" parent="Row/Center/SentenceFrame"]
@@ -66,52 +100,77 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 text = "…"
+theme_type_variation = &"ReadingScript"
+horizontal_alignment = 1
 theme_override_colors/font_color = Color(0.1608, 0.1451, 0.1686, 1)
-theme_override_font_sizes/font_size = 19
 
 [node name="Pickers" type="ScrollContainer" parent="Row/Center"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+follow_focus = true
 
-[node name="PickerColumn" type="VBoxContainer" parent="Row/Center/Pickers"]
+[node name="Gutter" type="MarginContainer" parent="Row/Center/Pickers"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 3
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 3
+
+[node name="PickerColumn" type="VBoxContainer" parent="Row/Center/Pickers/Gutter"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="L1" type="Label" parent="Row/Center/Pickers/PickerColumn"]
+[node name="Shape" type="HFlowContainer" parent="Row/Center/Pickers/Gutter/PickerColumn"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+
+[node name="ShapeLabel" type="Label" parent="Row/Center/Pickers/Gutter/PickerColumn/Shape"]
+layout_mode = 2
+theme_type_variation = &"ReadingCaption"
+text = "Prophecy shape"
+
+[node name="TemplateOption" type="OptionButton" parent="Row/Center/Pickers/Gutter/PickerColumn/Shape"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = true
+
+[node name="L1" type="Label" parent="Row/Center/Pickers/Gutter/PickerColumn"]
 layout_mode = 2
 text = "Time window"
-theme_override_colors/font_color = Color(0.8392, 0.6588, 0.2941, 1)
+theme_type_variation = &"ReadingCaption"
 
-[node name="DeadlineRow" type="HFlowContainer" parent="Row/Center/Pickers/PickerColumn"]
+[node name="DeadlineRow" type="HFlowContainer" parent="Row/Center/Pickers/Gutter/PickerColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="L2" type="Label" parent="Row/Center/Pickers/PickerColumn"]
+[node name="L2" type="Label" parent="Row/Center/Pickers/Gutter/PickerColumn"]
 layout_mode = 2
 text = "Precondition (optional)"
-theme_override_colors/font_color = Color(0.8392, 0.6588, 0.2941, 1)
+theme_type_variation = &"ReadingCaption"
 
-[node name="ConditionRow" type="HFlowContainer" parent="Row/Center/Pickers/PickerColumn"]
+[node name="ConditionRow" type="HFlowContainer" parent="Row/Center/Pickers/Gutter/PickerColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="L3" type="Label" parent="Row/Center/Pickers/PickerColumn"]
+[node name="L3" type="Label" parent="Row/Center/Pickers/Gutter/PickerColumn"]
 layout_mode = 2
 text = "Symbol (optional)"
-theme_override_colors/font_color = Color(0.8392, 0.6588, 0.2941, 1)
+theme_type_variation = &"ReadingCaption"
 
-[node name="SymbolRow" type="HFlowContainer" parent="Row/Center/Pickers/PickerColumn"]
+[node name="SymbolRow" type="HFlowContainer" parent="Row/Center/Pickers/Gutter/PickerColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="L4" type="Label" parent="Row/Center/Pickers/PickerColumn"]
+[node name="L4" type="Label" parent="Row/Center/Pickers/Gutter/PickerColumn"]
 layout_mode = 2
 text = "Confidence"
-theme_override_colors/font_color = Color(0.8392, 0.6588, 0.2941, 1)
+theme_type_variation = &"ReadingCaption"
 
-[node name="ConfidenceRow" type="HFlowContainer" parent="Row/Center/Pickers/PickerColumn"]
+[node name="ConfidenceRow" type="HFlowContainer" parent="Row/Center/Pickers/Gutter/PickerColumn"]
 unique_name_in_owner = true
 layout_mode = 2
 
@@ -120,11 +179,13 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 autowrap_mode = 3
-theme_override_colors/font_color = Color(0.6196, 0.2471, 0.298, 1)
+theme_override_colors/font_color = Color(0.9765, 0.7255, 0.6078, 1)
+theme_override_font_sizes/font_size = 14
 
 [node name="Actions" type="HBoxContainer" parent="Row/Center"]
 layout_mode = 2
 theme_override_constants/separation = 10
+alignment = 2
 
 [node name="CancelButton" type="Button" parent="Row/Center/Actions"]
 unique_name_in_owner = true
@@ -134,19 +195,28 @@ text = "Cancel"
 [node name="SealButton" type="Button" parent="Row/Center/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"WaxSeal"
 text = "Press the wax seal"
 
-[node name="Right" type="VBoxContainer" parent="Row"]
-custom_minimum_size = Vector2(320, 0)
+[node name="RightRule" type="ColorRect" parent="Row"]
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
+mouse_filter = 2
+color = Color(0.69, 0.52, 0.34, 0.35)
+
+[node name="Right" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.24
 theme_override_constants/separation = 8
 
 [node name="ReadingLabel" type="Label" parent="Row/Right"]
 layout_mode = 2
-text = "The reading"
-theme_override_font_sizes/font_size = 18
+text = "Prospects"
+theme_type_variation = &"ReadingTitle"
 
 [node name="Reading" type="VBoxContainer" parent="Row/Right"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+size_flags_vertical = 3
+theme_override_constants/separation = 6

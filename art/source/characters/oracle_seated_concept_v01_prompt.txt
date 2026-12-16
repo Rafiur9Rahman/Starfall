@@ -1,0 +1,41 @@
+Tool: OpenAI built-in image generation
+Date: 5 September 2026
+References:
+- Oracle inc concept art/oracle_walkcycle_concept.png — identity, costume,
+  proportions, palette, pixel edge treatment and lighting reference.
+- Oracle inc concept art/runtime_m22_shop_owner_desk_seated.png — front-facing
+  desk-chair pose/context reference only.
+- Oracle inc concept art/runtime_m19_shop_chunk05_seated.png — side-facing
+  waiting-chair pose/context reference only.
+
+Use case: stylized-concept
+Asset type: production source sheet for two seated poses of the playable Oracle
+in a top-down three-quarter 2D pixel-art game.
+
+Create exactly two separate full-character seated sprite poses of the same
+Oracle, arranged side by side with a wide transparent gutter.
+
+Left pose: front-facing/down-facing toward the viewer, genuinely seated on an
+invisible chair, torso upright, hips lowered, knees bent forward, boots tucked
+beneath the robe, hands resting naturally near the lap or desk edge.
+
+Right pose: left-facing three-quarter profile, genuinely seated on an invisible
+chair, torso upright, hips lowered, knees bent, boots extending slightly
+forward, hands resting naturally in the lap.
+
+Match the reference's crisp pixel clusters, chibi proportions, large indigo
+moon-and-star hood, brown hair, violet eyes, indigo cloak, gold trim, violet
+crystal pendant, brown belt pouch, boot shapes and restrained warm upper-left
+light. Preserve identity, head size, body proportions, palette, outline weight,
+light direction and material treatment. Both poses must read as sitting without
+a chair and remain compact enough for 32x32 runtime cells.
+
+Output a genuinely transparent background, exactly two figures, full bodies,
+generous padding and a consistent baseline. Exclude chairs, furniture, desk,
+room background, rugs, floor, shadows, glow, text, labels, dividers, frame
+boxes, extra objects, extra figures, cropped pixels, duplicate limbs, blur,
+signatures and watermarks.
+
+Result note: the generator returned a light neutral RGB checkerboard rather
+than alpha. `tools/art/normalize_oracle_seated.py` removes only the
+border-connected neutral backdrop before normalization.

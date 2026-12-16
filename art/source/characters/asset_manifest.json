@@ -1,0 +1,132 @@
+{
+  "milestone": "M22",
+  "family": "oracle_character",
+  "technical_frame": {
+    "engine": "Godot 4.7",
+    "view": "top-down three-quarter orthographic",
+    "viewport": "320x180",
+    "runtime_filter": "nearest",
+    "cell_size": "32x32",
+    "pivot": "cell center with shared feet baseline at y=31"
+  },
+  "assets": [
+    {
+      "id": "oracle_seated_01",
+      "role": "dedicated seated poses for the playable Oracle",
+      "source": "art/source/characters/oracle_seated_concept_v01.png",
+      "extracted_source": "art/source/characters/oracle_seated_extracted_v01.png",
+      "prompt": "art/source/characters/oracle_seated_concept_v01_prompt.txt",
+      "generation": "OpenAI built-in image generation, 2026-09-05; deterministic border-connected extraction removed the generated RGB checkerboard",
+      "source_size": "1536x1024 RGB",
+      "identity_reference": "art/characters/oracle_sheet.png",
+      "normalization_tool": "tools/art/normalize_oracle_seated.py",
+      "runtime_asset": "art/characters/oracle_seated_sheet.png",
+      "runtime_size": "96x32 RGBA",
+      "layout": [
+        "column 0: front/down seated",
+        "column 1: left-facing seated",
+        "column 2: exact horizontal mirror for right-facing seated"
+      ],
+      "normalization": {
+        "shared_visible_height": 27,
+        "baseline_y": 31,
+        "palette_source": "shipped Oracle walk sheet",
+        "palette_colours": 105,
+        "alpha": "binary after threshold; genuine transparent runtime background"
+      },
+      "consumer": "scripts/player/player.gd",
+      "chair_contract": "owner desk chair selects frame 0; left/right waiting chairs select frames 2/1 from their authored facing; standing restores the 3x4 walk sheet",
+      "review_captures": [
+        "../Oracle inc concept art/runtime_m22_oracle_seated_front_v01.png",
+        "../Oracle inc concept art/runtime_m22_oracle_seated_side_v01.png"
+      ],
+      "status": "approved_runtime_v1",
+      "next_gate": "completed by the three approved client seated families"
+    },
+    {
+      "id": "mara_seated_01",
+      "role": "dedicated seated poses for Mara Venn",
+      "sources": [
+        "art/source/characters/mara_seated_concept_v01.png",
+        "art/source/characters/mara_seated_concept_v02.png"
+      ],
+      "selected_source": "art/source/characters/mara_seated_concept_v02.png",
+      "extracted_source": "art/source/characters/mara_seated_extracted_v02.png",
+      "prompt": "art/source/characters/client_seated_concepts_v02_prompt.txt",
+      "identity_reference": "art/characters/mara_sheet.png",
+      "normalization_tool": "tools/art/normalize_client_seated.py",
+      "runtime_asset": "art/characters/mara_seated_sheet.png",
+      "runtime_size": "128x32 RGBA",
+      "layout": ["front/down", "left", "mirrored right", "back/up"],
+      "normalization": {
+        "shared_visible_height": 27,
+        "baseline_y": 31,
+        "palette_colours": 94,
+        "alpha": "binary after magenta extraction"
+      },
+      "consumer": "scripts/world/client_actor.gd",
+      "review_captures": [
+        "../Oracle inc concept art/runtime_m22_mara_seated_waiting_v01.png",
+        "../Oracle inc concept art/runtime_m22_mara_seated_consulting_v01.png"
+      ],
+      "status": "approved_runtime_v1"
+    },
+    {
+      "id": "rook_seated_01",
+      "role": "dedicated seated poses for Investigator Elian Rook",
+      "sources": [
+        "art/source/characters/rook_seated_concept_v01.png",
+        "art/source/characters/rook_seated_concept_v02.png"
+      ],
+      "selected_source": "art/source/characters/rook_seated_concept_v02.png",
+      "extracted_source": "art/source/characters/rook_seated_extracted_v02.png",
+      "prompt": "art/source/characters/client_seated_concepts_v02_prompt.txt",
+      "identity_reference": "art/characters/rook_sheet.png",
+      "normalization_tool": "tools/art/normalize_client_seated.py",
+      "runtime_asset": "art/characters/rook_seated_sheet.png",
+      "runtime_size": "128x32 RGBA",
+      "layout": ["front/down", "left", "mirrored right", "back/up"],
+      "normalization": {
+        "shared_visible_height": 23,
+        "baseline_y": 31,
+        "palette_colours": 70,
+        "alpha": "binary after magenta extraction"
+      },
+      "consumer": "scripts/world/client_actor.gd",
+      "review_captures": [
+        "../Oracle inc concept art/runtime_m22_rook_seated_waiting_v01.png",
+        "../Oracle inc concept art/runtime_m22_rook_seated_consulting_v01.png"
+      ],
+      "status": "approved_runtime_v1"
+    },
+    {
+      "id": "calyx_seated_01",
+      "role": "dedicated seated poses for Sister Calyx",
+      "sources": [
+        "art/source/characters/calyx_seated_concept_v01.png",
+        "art/source/characters/calyx_seated_concept_v02.png"
+      ],
+      "selected_source": "art/source/characters/calyx_seated_concept_v02.png",
+      "extracted_source": "art/source/characters/calyx_seated_extracted_v02.png",
+      "prompt": "art/source/characters/client_seated_concepts_v02_prompt.txt",
+      "identity_reference": "art/characters/calyx_sheet.png",
+      "normalization_tool": "tools/art/normalize_client_seated.py",
+      "runtime_asset": "art/characters/calyx_seated_sheet.png",
+      "runtime_size": "128x32 RGBA",
+      "layout": ["front/down", "left", "mirrored right", "back/up"],
+      "normalization": {
+        "shared_visible_height": 24,
+        "baseline_y": 31,
+        "palette_colours": 86,
+        "alpha": "binary after magenta extraction"
+      },
+      "consumer": "scripts/world/client_actor.gd",
+      "review_captures": [
+        "../Oracle inc concept art/runtime_m22_calyx_seated_waiting_v01.png",
+        "../Oracle inc concept art/runtime_m22_calyx_seated_consulting_v01.png"
+      ],
+      "status": "approved_runtime_v1",
+      "next_gate": "complete one normal player-controlled opening-client loop inside oracle_shop"
+    }
+  ]
+}

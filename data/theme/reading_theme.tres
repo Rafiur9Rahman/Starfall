@@ -1,0 +1,152 @@
+[gd_resource type="Theme" load_steps=12 format=3]
+
+; Local to the open reading. The other ledger pages keep oracle_theme.
+[sub_resource type="SystemFont" id="serif"]
+font_names = PackedStringArray("Georgia", "Cambria", "DejaVu Serif", "serif")
+
+[sub_resource type="StyleBoxFlat" id="leather"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.1137, 0.0902, 0.1608, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.6824, 0.502, 0.3216, 1)
+shadow_color = Color(0.0353, 0.0196, 0.0706, 0.6275)
+shadow_size = 12
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+content_margin_left = 15.0
+content_margin_top = 9.0
+content_margin_right = 15.0
+content_margin_bottom = 9.0
+bg_color = Color(0.9294, 0.8353, 0.6667, 1)
+border_width_left = 3
+border_width_right = 3
+border_color = Color(0.6941, 0.502, 0.2784, 1)
+
+[sub_resource type="StyleBoxFlat" id="brass"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.0667, 0.0549, 0.102, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8078, 0.6235, 0.3765, 1)
+
+[sub_resource type="StyleBoxFlat" id="choice"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.1882, 0.1529, 0.2471, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3686, 0.298, 0.4078, 1)
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.2706, 0.2118, 0.3255, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9059, 0.7333, 0.4549, 1)
+
+[sub_resource type="StyleBoxFlat" id="selected"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.3922, 0.2549, 0.4157, 1)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 2
+border_width_bottom = 1
+border_color = Color(0.9412, 0.7647, 0.4824, 1)
+
+[sub_resource type="StyleBoxFlat" id="seal"]
+content_margin_left = 18.0
+content_margin_top = 7.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(0.549, 0.1882, 0.2706, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.9412, 0.749, 0.4549, 1)
+
+[sub_resource type="StyleBoxFlat" id="seal_disabled"]
+content_margin_left = 18.0
+content_margin_top = 7.0
+content_margin_right = 18.0
+content_margin_bottom = 7.0
+bg_color = Color(0.251, 0.1569, 0.2078, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4431, 0.2667, 0.3255, 1)
+
+[sub_resource type="StyleBoxFlat" id="track"]
+bg_color = Color(0.2824, 0.2235, 0.3255, 1)
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.8667, 0.6863, 0.4078, 1)
+
+[resource]
+default_font_size = 15
+Button/colors/font_color = Color(0.9529, 0.898, 0.8392, 1)
+Button/colors/font_focus_color = Color(1, 0.9373, 0.7451, 1)
+Button/colors/font_hover_color = Color(1, 0.9529, 0.7922, 1)
+Button/colors/font_pressed_color = Color(1, 0.9451, 0.8118, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.9451, 0.8118, 1)
+Button/font_sizes/font_size = 15
+Button/styles/normal = SubResource("choice")
+Button/styles/pressed = SubResource("selected")
+Button/styles/hover_pressed = SubResource("selected")
+Button/styles/hover = SubResource("hover")
+HFlowContainer/constants/h_separation = 6
+HFlowContainer/constants/v_separation = 4
+Label/colors/font_color = Color(0.949, 0.8824, 0.8078, 1)
+Label/font_sizes/font_size = 15
+OptionButton/colors/font_color = Color(0.9608, 0.8863, 0.7529, 1)
+OptionButton/font_sizes/font_size = 15
+OptionButton/styles/normal = SubResource("choice")
+OptionButton/styles/hover = SubResource("hover")
+OptionButton/styles/pressed = SubResource("selected")
+Paper/base_type = &"PanelContainer"
+Paper/styles/panel = SubResource("paper")
+PortraitFrame/base_type = &"PanelContainer"
+PortraitFrame/styles/panel = SubResource("brass")
+ProgressBar/styles/background = SubResource("track")
+ProgressBar/styles/fill = SubResource("fill")
+ReadingTitle/base_type = &"Label"
+ReadingTitle/fonts/font = SubResource("serif")
+ReadingTitle/colors/font_color = Color(0.9686, 0.8196, 0.5804, 1)
+ReadingTitle/font_sizes/font_size = 22
+ReadingScript/base_type = &"Label"
+ReadingScript/fonts/font = SubResource("serif")
+ReadingScript/font_sizes/font_size = 18
+ReadingCaption/base_type = &"Label"
+ReadingCaption/colors/font_color = Color(0.902, 0.7255, 0.4745, 1)
+ReadingCaption/font_sizes/font_size = 14
+WaxSeal/base_type = &"Button"
+WaxSeal/colors/font_disabled_color = Color(0.7843, 0.6549, 0.6392, 1)
+WaxSeal/colors/font_color = Color(1, 0.9451, 0.8314, 1)
+WaxSeal/styles/normal = SubResource("seal")
+WaxSeal/styles/disabled = SubResource("seal_disabled")
+WoodPanel/base_type = &"PanelContainer"
+WoodPanel/styles/panel = SubResource("leather")

@@ -16,6 +16,7 @@ const GAME_ACTIONS := {
 	&"move_left":  {"keys": [KEY_A, KEY_LEFT],  "buttons": [JOY_BUTTON_DPAD_LEFT],  "axis": [JOY_AXIS_LEFT_X, -1.0]},
 	&"move_right": {"keys": [KEY_D, KEY_RIGHT], "buttons": [JOY_BUTTON_DPAD_RIGHT], "axis": [JOY_AXIS_LEFT_X, 1.0]},
 	&"interact":   {"keys": [KEY_E, KEY_SPACE, KEY_ENTER], "buttons": [JOY_BUTTON_A]},
+	&"desk_work":  {"keys": [KEY_R], "buttons": [JOY_BUTTON_Y]},
 }
 
 var reduced_motion: bool = false

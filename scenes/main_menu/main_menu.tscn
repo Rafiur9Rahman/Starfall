@@ -1,6 +1,26 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" path="res://art/ui/title/oracle.png" id="2_shop"]
+[ext_resource type="Texture2D" path="res://art/ui/title/eye.svg" id="3_eye"]
+[ext_resource type="Script" path="res://scripts/ui/title_lights.gd" id="4_light"]
+
+[sub_resource type="SystemFont" id="serif"]
+font_names = PackedStringArray("Georgia", "Cambria", "DejaVu Serif")
+
+[sub_resource type="FontVariation" id="display"]
+base_font = SubResource("serif")
+spacing_glyph = 4
+
+[sub_resource type="LabelSettings" id="title"]
+font = SubResource("display")
+font_size = 82
+font_color = Color(1, 0.89, 0.627, 1)
+outline_size = 3
+outline_color = Color(0.341, 0.176, 0.145, 1)
+shadow_size = 2
+shadow_color = Color(0.074, 0.043, 0.114, 1)
+shadow_offset = Vector2(0, 4)
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -11,34 +31,58 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Cover" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+texture_filter = 1
+texture = ExtResource("2_shop")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("4_light")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchor_right = 0.415
+anchor_bottom = 1.0
+grow_vertical = 2
 
 [node name="Column" type="VBoxContainer" parent="Center"]
-custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 5
+
+[node name="Emblem" type="TextureRect" parent="Center/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 98)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_eye")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Title" type="Label" parent="Center/Column"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "ORACLE INC."
+text = "ORACLE"
+label_settings = SubResource("title")
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 52
 
 [node name="Subtitle" type="Label" parent="Center/Column"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "vertical slice  ·  placeholder UI"
+theme_override_fonts/font = SubResource("display")
+theme_override_colors/font_color = Color(0.93, 0.741, 0.451, 1)
+theme_override_font_sizes/font_size = 25
+text = "I N C ."
 horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.8392, 0.6588, 0.2941, 1)
-theme_override_font_sizes/font_size = 15
 
 [node name="Gap" type="Control" parent="Center/Column"]
-custom_minimum_size = Vector2(0, 24)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 
 [node name="NewGameButton" type="Button" parent="Center/Column"]
@@ -69,7 +113,7 @@ text = "Quit"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-text = "Settings arrive in Milestone 8."
+autowrap_mode = 2
 horizontal_alignment = 1
 theme_override_colors/font_color = Color(0.6196, 0.2471, 0.298, 1)
 theme_override_font_sizes/font_size = 14

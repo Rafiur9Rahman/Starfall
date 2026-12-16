@@ -20,7 +20,7 @@
       "runtime_size": "80x96",
       "room_position": "16,0",
       "pivot": "bottom-center",
-      "collision_role": "solid furniture footprint at visible base",
+      "collision_role": "CUPBOARD_FOOTPRINT Rect2i(1,4,5,2) ends at x=96; clear floor at x=104 remains walkable (6 September screenshot regression)",
       "required_layers": ["body", "foreground_lip", "local_light"],
       "runtime_assets": {
         "body": "art/props/shop/cupboard_01_body.png",
@@ -90,7 +90,8 @@
       },
       "review_captures": [
         "../Oracle inc concept art/runtime_m19_shop_chunk03_collision.png",
-        "../Oracle inc concept art/runtime_m19_shop_chunk03_door.png"
+        "../Oracle inc concept art/runtime_m19_shop_chunk03_door.png",
+        "../Oracle inc concept art/runtime_m22_furniture_back_threshold_v01.png"
       ],
       "status": "approved_runtime_v1",
       "next_gate": "create shop_consultation_desk_01 with the three approved north-wall chunks as family references"
@@ -113,7 +114,7 @@
         "appointment_book": "200,104",
         "client_chair": "168,120"
       },
-      "collision_role": "desk tabletop uses a 6x2-tile solid footprint at cells 8,5 through 13,6; owner lane cell 10,4 and the west passage at 7,4 remain walkable",
+      "collision_role": "desk tabletop uses a 6x2-tile solid footprint at cells 8,5 through 13,6; owner lane cell 10,4 and the west passage at 7,4 remain walkable; client chair cell 10,7 stays open for ClientActor pathing but has a 14x10 player-only base on physics layer 6",
       "required_layers": ["body", "chair_foreground", "local_light"],
       "runtime_assets": {
         "body": "art/props/shop/consultation_desk_01_body.png",
@@ -127,7 +128,8 @@
       },
       "review_captures": [
         "../Oracle inc concept art/runtime_m19_shop_chunk04.png",
-        "../Oracle inc concept art/runtime_m19_shop_chunk04_collision.png"
+        "../Oracle inc concept art/runtime_m19_shop_chunk04_collision.png",
+        "../Oracle inc concept art/runtime_m22_furniture_consultation_chair_v01.png"
       ],
       "status": "approved_runtime_v1",
       "next_gate": "completed by shop_oracle_desk_chair_01 and its reachable owner-side seat"
@@ -185,7 +187,7 @@
       "room_position": "16,80",
       "seat_anchors_world": ["56,120", "88,120"],
       "seat_facings": ["right", "left"],
-      "collision_role": "rug is walkable; the existing two-cell tea-table footprint remains solid; chair cells remain navigable for occupancy while small player-only bases on physics layer 6 prevent walking through the visible chairs",
+      "collision_role": "The rug is walkable. The two-cell tea table and planter at (2,10) are solid. Chair cells remain navigable for occupancy while small player-only bases on physics layer 6 block the player.",
       "required_layers": ["ground", "body", "chair_foreground", "local_light"],
       "runtime_assets": {
         "ground": "art/props/shop/waiting_nook_01_ground.png",
@@ -202,7 +204,8 @@
       "review_captures": [
         "../Oracle inc concept art/runtime_m19_shop_chunk05.png",
         "../Oracle inc concept art/runtime_m19_shop_chunk05_seated.png",
-        "../Oracle inc concept art/runtime_m22_shop_waiting_chair_collision.png"
+        "../Oracle inc concept art/runtime_m22_shop_waiting_chair_collision.png",
+        "../Oracle inc concept art/runtime_m22_furniture_tea_table_v01.png"
       ],
       "status": "approved_runtime_v1",
       "next_gate": "covered by the approved continuous shop_floor_01; the ground layer now owns only the nook rug"
@@ -229,7 +232,7 @@
         "evidence_drawer": "312,104",
         "coin_box": "296,168"
       },
-      "collision_role": "east wall and upper cabinet retain their existing solids; a 2x2-tile console footprint at cells 18,8 through 19,9 blocks the lower surface while the coin probe stays reachable immediately south",
+      "collision_role": "The console spans cells (18,7) through (19,9), including the lantern. The evidence drawer remains reachable from the west and the coin box from the south.",
       "required_layers": ["ground", "body", "console_foreground", "local_light"],
       "runtime_assets": {
         "ground": "art/props/shop/right_storage_01_ground.png",
@@ -246,7 +249,8 @@
       "review_captures": [
         "../Oracle inc concept art/runtime_m19_shop_chunk06.png",
         "../Oracle inc concept art/runtime_m19_shop_chunk06_collision.png",
-        "../Oracle inc concept art/runtime_m19_shop_chunk06_evidence.png"
+        "../Oracle inc concept art/runtime_m19_shop_chunk06_evidence.png",
+        "../Oracle inc concept art/runtime_m22_furniture_right_console_v01.png"
       ],
       "status": "approved_runtime_v1",
       "next_gate": "covered by the approved continuous shop_floor_01; the ground layer now owns only a compact contact shadow"
@@ -306,7 +310,7 @@
         "edge_shade": 76,
         "ambient_light": 9547
       },
-      "layering": "edge shade at z=-2 behind actors; additive ambient light at z=7 with 0.34 self modulation above actors",
+      "layering": "edge shade at z=-2 behind actors; OracleShop assigns actor/foreground feet depth and raises additive ambient light to LIGHT_DEPTH+1 (1025), preserving 0.34 self modulation",
       "collision_role": "presentation only; no collision or navigation changes",
       "review_captures": [
         "../Oracle inc concept art/runtime_m19_shop_final.png",

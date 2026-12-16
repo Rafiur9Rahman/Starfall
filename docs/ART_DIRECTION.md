@@ -171,8 +171,8 @@ The right-wall evidence and coin storage is the sixth approved runtime chunk.
   runner-covered console projects left into the room at character scale.
 - The existing evidence and coin interaction anchors remain `(312,104)` and
   `(296,168)`. Live captures verify both prompts against their painted objects.
-  A new 2×2-tile console footprint stops the player at the reachable front edge;
-  the original east-wall solids continue to cover the cabinet and outer frame.
+  The 2×3-tile console footprint covers the lantern and keeps the aisle west
+  of the evidence drawer open. The east wall still blocks the cabinet and frame.
 - Separate 35-colour clean-ground, 116-colour body, 50-colour console-front and
   additive amber-light layers preserve the indigo, blue ceramic, parchment and
   aged-brass separation that was missing from the prototype room.
@@ -253,16 +253,58 @@ shop concept but erased by the later opaque consultation-desk layer.
 - Rebuild with `tools/art/normalize_shop_oracle_desk_chair.py`. Generated
   source, prompt and native preview remain under `art/source/shop/`.
 - The first live captures approved both the empty chair and the occupied desk
-  pose. Dedicated seated character frames remain the next character-art gate;
-  the current lowered idle is mechanically correct but provisional.
+  pose.
+
+The playable Oracle's dedicated seated family is now approved.
+
+- Runtime sheet: 96×32, three 32×32 cells ordered front/down, left, right.
+  Every pose uses one shared scale and y=31 baseline; the right pose is an exact
+  horizontal mirror of the left source.
+- The 105-colour runtime palette is mapped from the shipped Oracle walkcycle,
+  preserving the indigo hood, gold trim, brown hair/leather, violet crystal and
+  warm skin values instead of allowing a new generated palette to drift.
+- The generated 1536×1024 source returned an RGB checkerboard. Only the
+  border-connected neutral backdrop is removed; dimensions, hard alpha,
+  palette and frame placement are deterministic in
+  `tools/art/normalize_oracle_seated.py`.
+- The character remains a separate layer from every chair. The owner chair and
+  waiting-chair foreground masks continue to own occlusion, allowing the same
+  pose family to sit naturally in both contexts.
+- Native preview and live desk/waiting captures passed. Source, prompt and the
+  full contract live under `art/source/characters/`.
+
+The three existing bespoke client identities now have matching seated families.
+
+- Mara Venn, Investigator Elian Rook and Sister Calyx each use a 128×32 RGBA
+  row ordered front/down, left, mirrored right and back/up.
+- Their existing walk sheets are the identity, height and palette authorities;
+  the seated rows deliberately preserve Mara's larger red-haired silhouette,
+  Rook's smaller dark silhouette and Calyx's white/gold/plum habit.
+- The real consultation pose is back-facing because clients look north toward
+  the Oracle. A retained v01 generation had only front and side; v02 adds the
+  required back view instead of compromising the chair's narrative direction.
+- `normalize_client_seated.py` owns magenta extraction, largest-figure cleanup,
+  shared per-character scale, y=31 placement, palette mapping and right-pose
+  mirroring. Final occupied palettes are 94, 70 and 86 colours respectively.
+- Six native room captures approve the waiting-chair side pose and consultation-
+  chair back pose for every character. Chair foreground art remains the sole
+  occlusion layer; seated sheets contain no furniture pixels.
 
 The HUD now follows `oracle_inc_gameplay_mockup.png`: one brass-edged time
 plaque, then icon-led values with no full-width backing slab. The dark indigo
 chip backgrounds stay translucent so the saturated room remains visible. Coin
 is gold, insight violet, actions amber, credibility jade and suspicion crimson.
 Labels are carried by tooltips rather than permanently widening the tracker.
-The location banner must be reviewed with this row during transitions and may
-not overlap it in the final beginning-room polish pass.
+The location banner now clears this row throughout its entry slide, guarded by
+the room-audit overlay check.
+
+The beginning-room furniture bases have also completed their native-scale
+acceptance pass. The waiting chairs and client-facing consultation chair use
+small 14×10 player-only bases, preserving the softer silhouette of furniture
+instead of turning a full 16px row into a wall. The tea table and right console
+retain their grid-aligned structural footprints, and the back-room threshold
+remains open up to the painted north frame. Review captures are archived as
+`runtime_m22_furniture_*.png`; the room audit guards all four contact edges.
 
 ## Market Street production rebuild (M21 — paused at 1 of 7)
 

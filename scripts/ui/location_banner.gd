@@ -9,7 +9,7 @@ const FADE_OUT_TIME := 0.38
 const REDUCED_MOTION_HOLD := 1.0
 ## The card slides down into place, so it is briefly this far ABOVE its rest
 ## position. Its rest offset in the scene must leave room for that on top of the
-## HUD tracker's 62 px band, or the slide clips the chips on every room entry.
+## HUD tracker, or the slide clips the time plaque on every room entry.
 ## tools/room_audit.tscn asserts the worst case, including this offset.
 const SLIDE_OFFSET := Vector2(0.0, -8.0)
 
@@ -21,6 +21,12 @@ func _ready() -> void:
 	_rest_position = position
 	visible = false
 	modulate.a = 0.0
+	EventBus.dialogue_requested.connect(_on_dialogue)
+
+func _on_dialogue(_lines: PackedStringArray, _speaker: String) -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_finish()
 
 func show_location(display_name: String) -> void:
 	last_location = display_name
