@@ -68,6 +68,7 @@ func _close(deal: Deal, message: String, settled := false) -> void:
 	_deals.erase(deal)
 	if settled:
 		# Both changes are final before any callback or network message.
+		session.progress.request_save()
 		session.send_market(deal.inviter,"",true)
 		session.send_market(deal.target,"",true)
 	session.send_trade(deal.inviter,{},message)

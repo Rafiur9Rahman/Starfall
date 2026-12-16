@@ -20,6 +20,7 @@ const Fair := preload("res://room_3d/fair.gd")
 const Quayside := preload("res://room_3d/quayside.gd")
 const Scenery := preload("res://room_3d/town_scenery.gd")
 const Stream := preload("res://room_3d/scenery_stream.gd")
+const Weather := preload("res://room_3d/town_weather.gd")
 const Story := preload("res://room_3d/market_story.gd")
 const SERIF := preload("res://data/theme/shop_serif.tres")
 const STREET := 4
@@ -54,10 +55,7 @@ const TAXI_LANTERN := Vector3(2,1.9,0)
 const ANIMATION_RANGE := 54.0
 const LIGHT_FADE_START := 36.0
 const LIGHT_FADE_LENGTH := 14.0
-const TWILIGHT_FILL := .40
-const SETTING_SUN := .39
-const MIST_DENSITY := .0038
-const SKY_HAZE := .16
+const MIST_DENSITY := Weather.CLEAR_MIST
 const PERFORMANCE_LIGHTS := [Vector3(-9.1,2.7,71.65),Vector3(64.2,2.55,87.9)]
 const PERFORMANCE_COLOUR := Color("ffdaae")
 const PERFORMANCE_ENERGY := 1.65
@@ -105,6 +103,7 @@ var light
 var facades := Frontage.new()
 var props := Props.new()
 var sky := Environment.new()
+var weather := Weather.new()
 var signs := {}
 var home_sign: Label3D
 var speakers := {}
@@ -128,8 +127,8 @@ func build(room) -> void:
 	kit = room.kit
 	light = room.light
 	player = room.actor
-	_lighting()
 	var ground := Ground.new()
+	weather.build(self,room,ground)
 	ground.build(self)
 	_skiffs()
 	harbour.build(self)
@@ -148,28 +147,11 @@ func build(room) -> void:
 	_people(room.FOOT_RADIUS)
 	stream.warm_materials(self,sky,ground.paving,ground.river)
 
-func _lighting() -> void:
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://room_3d/dusk.gdshader")
-	sky.sky = Sky.new()
-	sky.sky.sky_material = material
-	sky.background_mode = Environment.BG_SKY
-	sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	sky.ambient_light_color = Color("b2beff")
-	sky.ambient_light_energy = TWILIGHT_FILL
-	sky.fog_enabled = true
-	sky.fog_light_color = Color("7761b0")
-	sky.fog_density = MIST_DENSITY
-	sky.fog_sky_affect = SKY_HAZE
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-48,37,0)
-	key.light_color = Color("ffcfac")
-	key.light_energy = SETTING_SUN
-	key.shadow_enabled = true
-	key.shadow_opacity = .74
-	key.directional_shadow_max_distance = 42
-	key.shadow_normal_bias = .59
-	add_child(key)
+func apply_weather(hour: float, cloud: float, rain: float) -> void:
+	weather.apply(hour,cloud,rain)
+
+func _halo(parent: Node3D, at: Vector3, width: float, color: Color) -> void:
+	weather.track_halo(light._halo(parent,at,width,color))
 
 func _pool(at: Vector3, color: Color, energy: float, radius: float) -> void:
 	var lamp := OmniLight3D.new()
@@ -181,6 +163,7 @@ func _pool(at: Vector3, color: Color, energy: float, radius: float) -> void:
 	lamp.light_specular = .45
 	_fade_light(lamp)
 	add_child(lamp)
+	weather.track_light(lamp)
 
 func _fade_light(lamp: OmniLight3D) -> void:
 	lamp.distance_fade_enabled = true
@@ -239,9 +222,9 @@ func _taxi(root: Node3D, placement: Transform3D) -> void:
 		kit.box(boat,Vector3(stripe*.4,1.76,0),Vector3(.40,.18,1.67),
 			kit.CREAM if stripe%2 else fabric,.046)
 	kit.cyl(boat,Vector3(2,1.08,0),.037,.05,1.37,kit.WOOD)
-	kit.cyl(boat,TAXI_LANTERN,.18,.18,.4,kit.mat(Color("ffb657"),0,1.2))
+	kit.cyl(boat,TAXI_LANTERN,.18,.18,.4,kit.lantern(Color("ffb657"),1.2))
 	kit.cyl(boat,Vector3(2,2.16,0),.04,.24,.16,kit.DARK)
-	light._halo(boat,TAXI_LANTERN,1.5,Color("ffbc63"))
+	_halo(boat,TAXI_LANTERN,1.5,Color("ffbc63"))
 	kit.batch_town(boat)
 	bob(boat)
 
@@ -393,7 +376,7 @@ func _crossroads() -> void:
 		_block(post,Vector3(.4,2.6,.4),true)
 		kit.cyl(post,Vector3.UP*1.4,.13,.10,2.8,kit.WOOD,8)
 		kit.cyl(post,Vector3.UP*.22,.20,.18,.44,kit.DARK,8)
-		kit.ball(post,Vector3.UP*2.86,Vector3.ONE*.15,kit.mat(kit.GOLD,0,1.25))
+		kit.ball(post,Vector3.UP*2.86,Vector3.ONE*.15,kit.lantern(kit.GOLD,1.25))
 		for i: int in [1,2]:
 			var side := 2*i-3
 			var sign_centre := Vector3(side*.99,1.29+i*.58,0)
@@ -429,7 +412,7 @@ func _lamp(at: Vector3, base_diameter := LAMP_DIAMETER) -> void:
 	lamp_poses.append(lamp.transform)
 	_block(lamp,Vector3(base_diameter,3,base_diameter),true)
 	var centre := Vector3.UP*LANTERN_Y
-	light._halo(lamp,centre,2.45,Color("ffb451"))
+	_halo(lamp,centre,2.45,Color("ffb451"))
 	_pool(at+centre,Color("ffa84f"),2.8,5.75)
 	reflect_lantern(at)
 
@@ -484,7 +467,7 @@ func _strands() -> void:
 				var tint: Color = colors[(j+int(absf(x)))%3]
 				var point := pos-Vector3.RIGHT*x
 				kit.cyl(wire,point-Vector3.UP*.10,.05,.05,.21,kit.DARK,6)
-				kit.ball(wire,point-Vector3.UP*.31,Vector3(.14,.205,.14),kit.mat(tint,0,.95),8)
+				kit.ball(wire,point-Vector3.UP*.31,Vector3(.14,.205,.14),kit.lantern(tint,.95),8)
 				kit.cyl(wire,point-Vector3.UP*.51,.08,.08,.076,kit.BRASS,6)
 			prev = pos
 		kit.batch_town(wire)

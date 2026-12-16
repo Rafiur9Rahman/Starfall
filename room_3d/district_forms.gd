@@ -36,7 +36,7 @@ class WindSails extends Node3D:
 
 func build(town) -> void:
 	k = town.kit
-	glass = k.mat(Color("ffae4d"),0,.95)
+	glass = k.lantern(Color("ffae4d"),.95,true)
 	trim = k.mat(k.GOLD,.22,.23)
 	_site(town,"Windmill Farm",_mill.bind(town),MILL_RADIUS)
 	_site(town,"Observatory",_observatory,DOME_RADIUS)
@@ -196,7 +196,7 @@ func _lamp(plinth: Node3D, town, side: int) -> void:
 			k.rod(plinth,start,end,.042,trim,5)
 			start = end
 	k.star(plinth,centre+Vector3.UP*1.31,.38,glass)
-	town.light._halo(plinth,centre,4.9,ORBIT_LIGHT)
+	town._halo(plinth,centre,4.9,ORBIT_LIGHT)
 
 func _hall(root: Node3D) -> void:
 	k.box(root,Vector3.UP*HALL.y*.5,HALL-Vector3(.38,0,.38),Color("f39866"))
@@ -279,7 +279,7 @@ func _lighthouse(root: Node3D, town) -> void:
 	_entry(root,BEACON_RADIUS-.15,k.WOOD)
 	k.cyl(root,Vector3.UP*13.94,1.8,3.31,.88,k.DARK,FACES)
 	_ring(root,14.36,3.33,.22,trim)
-	_ring(root,LANTERN_Y,1.8,2.36,k.mat(Color("ffe687"),0,1.85))
+	_ring(root,LANTERN_Y,1.8,2.36,k.lantern(Color("ffe687"),1.85))
 	for i in 12:
 		var ray := Vector3.BACK.rotated(Vector3.UP,i*TAU/12)
 		var next := ray.rotated(Vector3.UP,TAU/12)
@@ -289,4 +289,4 @@ func _lighthouse(root: Node3D, town) -> void:
 	_ring(root,16.81,2.41,.24,k.DARK)
 	k.cyl(root,Vector3.UP*18.05,2.52,.16,2.25,RED,FACES)
 	k.ball(root,Vector3.UP*19.25,Vector3.ONE*.32,trim)
-	town.light._halo(root,Vector3.UP*LANTERN_Y,11,Color("ffdb83"))
+	town._halo(root,Vector3.UP*LANTERN_Y,11,Color("ffdb83"))

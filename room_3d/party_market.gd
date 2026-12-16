@@ -49,7 +49,7 @@ func act(who: String, action: String) -> String:
 		return "Mara needs a fresh permit   ·   Find Toma by the fountain"
 	return result
 
-# Co-op lasts for this session only. Never load or overwrite a solo checkpoint.
+# PartyProgress stores all players together. Never touch a solo checkpoint here.
 func save(_path: String) -> Error:
 	return OK
 

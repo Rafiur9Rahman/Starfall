@@ -11,6 +11,13 @@ const BORDER := Color("ad7448")
 const EDGE := 19
 const TALK_WIDTH := 856
 const NOTICE_TIME := 3.4
+const SUNRISE_HOUR := 6.0
+const SUNSET_HOUR := 18.0
+const MINUTES_PER_HOUR := 60
+const MINUTE_ROUNDOFF := 1e-9
+const WEATHER_ICON_SIZE := 26
+const CLOCK_WIDTH := 52
+const WEATHER_WIDTH := 54
 
 signal chosen(action: String)
 signal shop_requested
@@ -34,6 +41,11 @@ var choices: Array[Button] = []
 var cancel := Button.new()
 var shop := Button.new()
 var coin_icon := Control.new()
+var day_label := Label.new()
+var clock_label := Label.new()
+var weather_label := Label.new()
+var weather_icon := Control.new()
+var _night := false
 var fade := ColorRect.new()
 
 func _frame(bg: Color, border: Color, margin: int, height: int, radius := 10) -> StyleBoxFlat:
@@ -92,6 +104,23 @@ func build() -> void:
 	var money := HBoxContainer.new()
 	wallet.add_child(money)
 	money.add_theme_constant_override("separation",9)
+	_label(money,day_label,15,MINT)
+	_label(money,clock_label,17,PAPER)
+	# Keep the day and clock still when Cloudy changes to Rain.
+	clock_label.custom_minimum_size.x = CLOCK_WIDTH
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	money.add_child(weather_icon)
+	weather_icon.custom_minimum_size = Vector2.ONE*WEATHER_ICON_SIZE
+	weather_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	weather_icon.draw.connect(_weather_symbol)
+	_label(money,weather_label,15,PAPER)
+	weather_label.custom_minimum_size.x = WEATHER_WIDTH
+	var rule := ColorRect.new()
+	money.add_child(rule)
+	rule.custom_minimum_size = Vector2(1,20)
+	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rule.color = BORDER
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	money.add_child(coin_icon)
 	coin_icon.custom_minimum_size = Vector2(28,28)
 	coin_icon.draw.connect(_coin)
@@ -114,6 +143,41 @@ func build() -> void:
 	add_child(fade)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.hide()
+
+func set_world_time(day: int, hour: float, weather: String) -> void:
+	day_label.text = "Day %d"%day
+	# Exact minutes can land just below the tick when converted to fractional hours.
+	var minutes := (hour-floorf(hour))*MINUTES_PER_HOUR
+	var minute := mini(floori(minutes+MINUTE_ROUNDOFF),MINUTES_PER_HOUR-1)
+	clock_label.text = "%02d:%02d"%[floori(hour),minute]
+	var at_night := hour < SUNRISE_HOUR or hour >= SUNSET_HOUR
+	if weather_label.text != weather or _night != at_night:
+		weather_label.text = weather
+		_night = at_night
+		weather_icon.queue_redraw()
+
+func _weather_symbol() -> void:
+	var icon := weather_icon
+	var c := icon.size*.5
+	var rain := weather_label.text == "Rain"
+	if rain or weather_label.text == "Cloudy":
+		var base := c+Vector2(0,-2 if rain else 2)
+		icon.draw_rect(Rect2(base+Vector2(-7,0),Vector2(14,5)),PAPER)
+		icon.draw_circle(base+Vector2(-7,0),5,PAPER,true,-1,true)
+		icon.draw_circle(base+Vector2(0,-3),7,PAPER,true,-1,true)
+		icon.draw_circle(base+Vector2(7,0),5,PAPER,true,-1,true)
+		if rain:
+			for x in [-6,0,6]:
+				icon.draw_line(base+Vector2(x+1,7),base+Vector2(x-1,11),MINT,2,true)
+	elif _night:
+		icon.draw_circle(c,10,PAPER,true,-1,true)
+		icon.draw_circle(c+Vector2(4,-4),9,INK,true,-1,true)
+		_spark(icon,c+Vector2(7,-6),4,GOLD)
+	else:
+		icon.draw_circle(c,6,GOLD,true,-1,true)
+		for i in 8:
+			var ray := Vector2.UP.rotated(i*TAU/8.)
+			icon.draw_line(c+ray*8,c+ray*12,GOLD,2,true)
 
 func _spark(icon: Control, centre: Vector2, radius: float, shade: Color) -> void:
 	var points := PackedVector2Array()

@@ -70,8 +70,8 @@ func build(kit, parent: Node3D, kind: String, variant: int) -> void:
 	timber = FRAME.get(kind, fabric.darkened(0.42))
 	stripe = style[3]
 	rise = style[4]
-	amber = k.mat(WARM_GLASS, 0, WINDOW_GLOW)
-	honey = k.mat(PALE_GLASS, 0, WINDOW_GLOW)
+	amber = k.lantern(WARM_GLASS,WINDOW_GLOW,true)
+	honey = k.lantern(PALE_GLASS,WINDOW_GLOW,true)
 	gold = k.mat(k.GOLD, 0.18, 0.34)
 	var opening := ORACLE_LINTEL if kind=="oracle" else 0.0
 	Entry.wall_course(k,parent,Vector3.UP*EAVES*.5,Vector3(WIDTH,EAVES,DEPTH),plaster,opening)
@@ -251,7 +251,7 @@ func _shop_sign(wall: Node3D) -> void:
 func _lantern(wall: Node3D, x: float) -> void:
 	var hook := Vector3(x,2.23,0.4)
 	k.box(wall, hook+Vector3(0,0.39,-0.15),Vector3(0.065,0.075,0.45),timber)
-	k.cyl(wall,hook,0.127,0.155,0.37,k.mat(PALE_GLASS,0,LANTERN_GLOW),6)
+	k.cyl(wall,hook,0.127,0.155,0.37,k.lantern(PALE_GLASS,LANTERN_GLOW),6)
 	k.cyl(wall,hook+Vector3.UP*0.269,0.214,0.034,0.19,k.BRASS,6)
 	k.cyl(wall,hook+Vector3.DOWN*0.237,0.051,0.176,0.107,OAK,6)
 	for y in [-0.176,0.176]:

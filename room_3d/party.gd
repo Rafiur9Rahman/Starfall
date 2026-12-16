@@ -6,8 +6,11 @@ const Play := preload("res://room_3d/party_play.gd")
 const Looks := preload("res://room_3d/character_look.gd")
 const Trades := preload("res://room_3d/party_trade.gd")
 const Goods := preload("res://room_3d/goods.gd")
+const Progress := preload("res://room_3d/party_progress.gd")
+const Visitor := preload("res://room_3d/visitor_key.gd")
+const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 3
+const PROTOCOL := 4
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -19,11 +22,16 @@ const FULL := "This game is full. All four places are taken."
 const INVALID_LOOK := "Couldn’t join. Choose a valid character and try again."
 const FAILED := "Couldn’t join. Check the host’s address and network."
 const ENDED := "The host ended the session or lost connection."
+const DUPLICATE := "This player profile is already in the world."
+const ID_ERROR := "Couldn’t verify your saved player profile."
 
 var room
 var menu := Menu.new()
 var play := Play.new()
 var trades := Trades.new()
+var progress := Progress.new()
+var visitor := Visitor.new()
+var _sync_in := WorldTime.SYNC_INTERVAL
 var port := Menu.PORT
 var slot := UNASSIGNED
 var active := false
@@ -42,6 +50,7 @@ func build(scene) -> void:
 	trades.session = self
 	add_child(menu)
 	menu.build()
+	menu.set_saved_world(progress.exists(),Visitor.last_host())
 	menu.solo_requested.connect(_solo)
 	menu.host_requested.connect(host)
 	menu.join_requested.connect(join)
@@ -105,6 +114,13 @@ func handle_menu(event: InputEvent) -> bool:
 
 func _lan_address() -> String:
 	var networks := PackedStringArray()
+	# If a private Tailscale adapter is already running, its address is
+	# useful to friends. Don't assume every carrier-grade NAT IP is one.
+	for adapter in IP.get_local_interfaces():
+		if "tailscale" in (str(adapter.name)+" "+str(adapter.friendly)).to_lower():
+			for ip in adapter.addresses:
+				if ip.is_valid_ip_address() and not ip.contains(":"):
+					networks.append("Tailscale "+ip)
 	for ip in IP.get_local_addresses():
 		if ip.contains(":") or ip.begins_with("127.") or ip.begins_with("169.254."):
 			continue
@@ -122,6 +138,9 @@ func _attach() -> void:
 func host(bind_ip := "*") -> void:
 	if _peer or active:
 		return
+	if progress.open(room) != OK:
+		menu.show_home(progress.store.warning)
+		return
 	_peer = ENetMultiplayerPeer.new()
 	_peer.set_bind_ip(bind_ip)
 	# One spare connection lets us explain a full game before dropping it.
@@ -136,13 +155,19 @@ func host(bind_ip := "*") -> void:
 	_attach()
 	_slots[SERVER] = HOST_SLOT
 	_start(HOST_SLOT)
-	room.hud.notify("Hosting for four   ·   F2 or Start shows your address")
+	progress.arrive(self,HOST_SLOT,Progress.Store.HOST)
+	var notice := progress.store.warning
+	if progress.save(self) == OK:
+		room.hud.notify(notice if notice else "Hosting for four   ·   F2 or Start shows your address")
 
 func join(ip: String) -> void:
 	if _peer or active:
 		return
 	if not ip.is_valid_ip_address() or ip.contains(":"):
 		menu.show_home("Enter the host’s IPv4 address.")
+		return
+	if not visitor.prepare():
+		menu.show_home("Couldn’t open your player key. Check the Starfall profile folder.")
 		return
 	failure = ""
 	address = ip
@@ -168,7 +193,7 @@ func _count() -> void:
 
 func _connected(id: int) -> void:
 	if hosting:
-		_pending[id] = HANDSHAKE_TIMEOUT
+		_pending[id] = {left=HANDSHAKE_TIMEOUT}
 
 func _introduce() -> void:
 	if not hosting and _waiting > 0.0:
@@ -177,13 +202,35 @@ func _introduce() -> void:
 @rpc("any_peer","call_remote","reliable")
 func _knock(version: int, appearance: Variant = null) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if not hosting or not _pending.has(id) or _slots.has(id):
+	if not hosting or not _pending.has(id) or _pending[id].has("nonce") or _slots.has(id):
 		return
 	if version != PROTOCOL or _slots.size() >= Menu.CAPACITY:
 		_rejected.rpc_id(id,FULL if version == PROTOCOL else "Different version of Starfall.")
 		return
 	if not Looks.valid(appearance):
 		_rejected.rpc_id(id,INVALID_LOOK)
+		return
+	_pending[id].appearance = appearance
+	_pending[id].nonce = Visitor.challenge()
+	_challenge.rpc_id(id,_pending[id].nonce)
+
+@rpc("authority","call_remote","reliable")
+func _challenge(nonce: PackedByteArray) -> void:
+	if not hosting and _waiting > 0.0 and nonce.size() == Visitor.NONCE_BYTES:
+		_identify.rpc_id(SERVER,visitor.public_key(),visitor.sign_challenge(nonce))
+
+@rpc("any_peer","call_remote","reliable")
+func _identify(pem: String, signature: PackedByteArray) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not hosting or _leaving or not _pending.has(id) or not _pending[id].has("nonce"):
+		return
+	var entry: Dictionary = _pending[id]
+	var appearance: Dictionary = entry.appearance
+	var key := Visitor.identify(entry.nonce,pem,signature)
+	# One attempt per challenge. Keep rejected sockets on the handshake timeout.
+	entry.erase("nonce")
+	if key.is_empty() or progress.present(key) or _slots.size() >= Menu.CAPACITY:
+		_rejected.rpc_id(id,ID_ERROR if key.is_empty() else (DUPLICATE if progress.present(key) else FULL))
 		return
 	_pending.erase(id)
 	var number := 1
@@ -199,7 +246,10 @@ func _knock(version: int, appearance: Variant = null) -> void:
 			_roster.rpc_id(other,number,true,appearance)
 	_slots[id] = number
 	play.add_member(number,appearance)
-	_welcome.rpc_id(id,number,existing,play.members[number].story.snapshot())
+	var cooldowns := progress.arrive(self,number,key)
+	_welcome.rpc_id(id,number,existing,play.members[number].story.snapshot(),
+		room.world_time.snapshot(),cooldowns,play.pack_players())
+	send_worn(number)
 	# These reliable updates follow roster creation. Only worn items are public.
 	for other in existing:
 		var worn: String = play.members[other].story.equipped
@@ -209,7 +259,8 @@ func _knock(version: int, appearance: Variant = null) -> void:
 	room.hud.notify("P%d joined the market"%(number+1))
 
 @rpc("authority","call_remote","reliable")
-func _welcome(number: int, others: Dictionary, market: Dictionary) -> void:
+func _welcome(number: int, others: Dictionary, market: Dictionary, world: Dictionary,
+		cooldowns: Dictionary, poses: PackedFloat32Array) -> void:
 	if hosting or active or _waiting <= 0.0 or number <= 0 or number >= Menu.CAPACITY:
 		return
 	if not others.has(HOST_SLOT) or others.has(number) or others.size() >= Menu.CAPACITY:
@@ -219,11 +270,27 @@ func _welcome(number: int, others: Dictionary, market: Dictionary) -> void:
 		if not other is int or other < 0 or other >= Menu.CAPACITY or not Looks.valid(others[other]):
 			_failed(INVALID_LOOK)
 			return
+	if not room.world_time.restore(world):
+		_failed("The host sent an invalid clock.")
+		return
+	room.refresh_weather()
 	_start(number)
 	for other in others:
 		play.add_member(other,others[other])
+	play.receive(poses)
+	room.orbit._frame(1.0)
+	for item in cooldowns:
+		if item in Goods.GATHERABLE and Goods.valid_count(cooldowns[item],room.forage.COOLDOWN_MS):
+			room.forage.mark(room,item,int(cooldowns[item]))
 	_market(market,"Joined the market as P%d"%(number+1))
+	if Visitor.remember(address) != OK:
+		room.hud.notify("Joined, but couldn’t remember this address.")
 	_count()
+
+@rpc("authority","call_remote","reliable")
+func _sync_world(world: Dictionary) -> void:
+	if active and not hosting:
+		room.world_time.restore(world,true)
 
 @rpc("authority","call_remote","reliable")
 func _rejected(message: String) -> void:
@@ -249,6 +316,7 @@ func _disconnected(id: int) -> void:
 		return
 	var number: int = _slots[id]
 	trades.departed(number)
+	progress.departed(self,number)
 	_slots.erase(id)
 	_roster(number,false)
 	for other in _slots:
@@ -283,13 +351,20 @@ func tick(delta: float) -> void:
 		_send_in = 1.0/UPDATE_HZ
 	if hosting:
 		for id in _pending.keys():
-			_pending[id] -= delta
-			if _pending[id] <= 0.0:
+			_pending[id].left -= delta
+			if _pending[id].left <= 0.0:
 				_pending.erase(id)
 				_peer.disconnect_peer(id)
 		play.controls(slot,direction,run)
 		play.simulate(delta)
 		trades.tick(delta)
+		progress.tick(self,delta)
+		_sync_in -= delta
+		if _sync_in <= 0.0:
+			_sync_in = WorldTime.SYNC_INTERVAL
+			for id in _slots:
+				if id != SERVER:
+					_sync_world.rpc_id(id,room.world_time.snapshot())
 		if send and _slots.size() > 1:
 			var data := play.pack_players()
 			var walkers: PackedFloat32Array = room.town.pack_walkers()
@@ -452,6 +527,8 @@ func _return_home() -> void:
 		get_tree().reload_current_scene()
 
 func shutdown() -> void:
+	if hosting and active and progress.save(self) != OK:
+		get_tree().set_meta(RETURN_MESSAGE,progress.store.warning)
 	_waiting = 0.0
 	active = false
 	hosting = false

@@ -6,6 +6,9 @@ const Scene := preload("res://room_3d/room.tscn")
 const Looks := preload("res://room_3d/character_look.gd")
 const HOST := "127.0.0.1"
 const WAIT := 12.0
+const TEST_SEED := 763291
+const RAIN_HOUR := 20.75
+const RESUME_HOUR := 20.35
 const GROUP_WAIT := 85.0
 const BY_BENCH := Vector3(4.78,0,0)
 const BY_MARA := Vector3(8,0,-3.08)
@@ -40,12 +43,15 @@ func _ready() -> void:
 	if "--preview" in args:
 		await preview()
 		return
-	if args.size() != 3 or not args[2].contains("starfall-party-"):
+	if args.size() not in [3,4] or not args[2].contains("starfall-party-"):
 		print("Use node room_3d/party_check.mjs")
 		get_tree().quit(2)
 		return
 	role = args[0]
 	signals_dir = args[2]
+	if args.size() == 4 and args[3] == "resume":
+		await restart(args[1].to_int())
+		return
 	# Write fixtures only inside the runner's fresh, per-process profile.
 	var profile := signals_dir.get_base_dir().path_join(role)
 	if not PROFILES.has(role) or not ProjectSettings.globalize_path(SAVE).begins_with(profile+"/") or (
@@ -78,6 +84,7 @@ func _ready() -> void:
 			verify(not party.active and members.is_empty(),"rejected before admission")
 		else:
 			await until(func(): return party.active and members.has(0) and members[0].received,"join and receive frame")
+			check_rain()
 			verify_roster(role if role in ["visitor","rejoin"] else "fourth")
 			match role:
 				"guest": await explore()
@@ -229,6 +236,9 @@ func place(number: int, point: Vector3) -> void:
 func serve() -> void:
 	party.host(HOST)
 	verify(party.active and party.slot == 0,"host session")
+	room.world_time.weather_seed = TEST_SEED
+	room.world_time.seconds = RAIN_HOUR*room.WorldTime.HOUR_SECONDS
+	room.refresh_weather()
 	place(0,BY_BENCH)
 	await press()
 	await until(func(): return room.sit_amount == 1.0,"host seated")
@@ -236,6 +246,7 @@ func serve() -> void:
 	print("READY host")
 	await until(func(): return members.has(1) and members[1].body.outside,"guest left shop",GROUP_WAIT)
 	verify(not room.outside and room.sitting,"independent shop and street")
+	check_rain()
 	await until(func(): return room.town.walkers[0].npc.position.distance_to(start) > .7,"walkers while host indoors")
 	verify(room.town.stream.active.is_empty() and not room.town.walkers[0].model.animate_pose,
 			"host simulates the street without building or posing it")
@@ -286,8 +297,74 @@ func serve() -> void:
 	place(3,BY_CHAIR)
 	await until(func(): return marker("finish"),"finished",GROUP_WAIT)
 	verify(members.size() == 4 and members[3].body.sitting,"new player took vacated chair")
+	room.world_time.seconds = RESUME_HOUR*room.WorldTime.HOUR_SECONDS
+	room.forage.mark(members[1].body,"lavender")
 	party.leave()
 	await until(func(): return not party.active,"host ended")
+
+func check_rain() -> void:
+	verify(room.world_time.weather_seed == TEST_SEED and room.world_time.day == 1 and
+			room.WorldTime.description(room.world_time.weather()) == "Rain","same host weather and day")
+
+func restart(port: int) -> void:
+	var original := "guest" if role == "duplicate" else role
+	var profile := signals_dir.get_base_dir().path_join(original)
+	if not PROFILES.has(original) or not ProjectSettings.globalize_path(SAVE).begins_with(profile+"/") or (
+			not FileAccess.file_exists(Looks.FILE) or FileAccess.file_exists(SAVE)):
+		verify(false,"expected the previous isolated co-op profile")
+		return
+	add_child(room)
+	room.setup_menu()
+	party = room.party
+	party.port = port
+	members = party.play.members
+	await get_tree().physics_frame
+	if role == "host":
+		verify(party.menu._has_world,"continue hosting available")
+		party.host(HOST)
+		verify(party.hosting and room.outside and room.story.bag == {"apple":1} and room.story.coins == 2,
+				"returned to the street with trade proceeds")
+		verify(absf(room.world_time.hour()-RESUME_HOUR) < .01,"clock paused while closed")
+	else:
+		verify(party.menu._address == HOST and party.Visitor.last_host() == HOST,"last successful host remembered")
+		if role == "guest":
+			var renamed: Dictionary = room.look.duplicate()
+			renamed.name = "River"
+			room.apply_look(renamed)
+		# Rejoin from the home menu without entering the address again.
+		await pad(JOY_BUTTON_DPAD_DOWN)
+		await pad(JOY_BUTTON_DPAD_DOWN)
+		await pad(JOY_BUTTON_A)
+		if role == "duplicate":
+			await until(func(): return party.failure == party.DUPLICATE,"rejected duplicate identity")
+			print("PASS ",role)
+			get_tree().quit(int(failed))
+			return
+		await until(func(): return party.active and members.has(0) and members[0].received,"resumed game")
+		if role == "guest":
+			verify(party.slot == 2 and room.story.coins == 3 and room.story.bag == {"pin":1} and
+					room.story.equipped == "pin" and room.story.deliveries == 1 and not room.outside,
+					"returning renamed player retains the correct bag and deliveries in P3")
+			verify(room.gather_until_ms.has("lavender"),"rejoined with active gather timer")
+		else:
+			verify(party.slot == (1 if role == "late" else 3) and room.story.coins == 5 and
+					room.story.bag.is_empty() and not room.occupied,"own wallet and no stuck seat")
+	verify(room.story.permit == room.story.OPEN and room.town.bakery_open.visible,"restored shared town")
+	check_rain()
+	print("READY ",role)
+	if role == "host":
+		await until(func(): return marker("resumed"),"all players returned",GROUP_WAIT)
+		verify(members.size() == 4 and members[2].body.worn == "pin" and members[2].body.look.name == "River",
+				"four rejoined with restored equipment and new name")
+		# Quit directly this time. The runner checks the final save on disk
+		# after the host process exits, covering window close as well as Leave.
+		room.world_time.day = 2
+	else:
+		await until(func(): return not party.active,"reopened host ended",GROUP_WAIT)
+	verify(not FileAccess.file_exists(SAVE),"still separate from solo")
+	if not failed:
+		print("PASS ",role)
+	get_tree().quit(int(failed))
 
 func cross(street: bool) -> void:
 	await until(func(): return room.passage.in_reach(room) and room.passage.amount == 0.0,"reachable door")
@@ -301,6 +378,8 @@ func cross(street: bool) -> void:
 func explore() -> void:
 	verify(party.slot == 1 and members[0].body.occupied == room.chairs.back(),"replicated host seat")
 	room.set_view_distance(0,false)
+	# Exercise the regular correction while a friend is moving.
+	room.world_time.seconds = 0.0
 	room.orbit.desired_distance = 16.0
 	room.orbit.yaw = -PI*.5
 	Input.action_press(&"move_up")
@@ -313,6 +392,8 @@ func explore() -> void:
 	Input.action_release(&"move_up")
 	await get_tree().create_timer(.25).timeout
 	await cross(true)
+	await until(func(): return room.world_time.hour() >= RAIN_HOUR,"guest recovered from clock drift")
+	check_rain()
 	verify(not members[0].body.visible and room.hud.minimap.visible,"other side hidden")
 	var start: Vector3 = room.town.walkers[0].npc.position
 	await until(func(): return room.town.walkers[0].npc.position.distance_to(start)>.1,"replicated walkers")

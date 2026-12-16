@@ -4,6 +4,10 @@ uniform vec2 square;
 uniform vec4 centre;
 uniform vec4 bounds;
 uniform sampler2D roads : filter_linear, repeat_disable;
+uniform float rain;
+uniform bool still;
+const float RIPPLE_SPEED = 1.45;
+const float RINGS_PER_METRE = 1.8;
 varying vec2 ground;
 void vertex(){
 	ground = (MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
@@ -35,7 +39,8 @@ void fragment(){
 	vec2 edge = (0.5-abs(f-.5))*tile;
 	float joint = min(edge.x,edge.y)-.005*hash;
 	float aa = clamp(fwidth(p.y),0.002,0.05);
-	float detail = 1.-smoothstep(.045,.32,length(fwidth(p)));
+	float footprint = length(fwidth(p));
+	float detail = 1.-smoothstep(.045,.32,footprint);
 	float mortar = mix(.96,smoothstep(.002,.018+aa*.25,joint),detail);
 	float fleck = random_cell(floor(p*46.0));
 	vec3 stone = flag ? vec3(.42,.34,.39) : vec3(.21,.20,.29);
@@ -59,7 +64,21 @@ void fragment(){
 	float patch = .5 + .17*sin(p.x*.7+p.y*.4)+.15*cos(p.y*1.3)+.22*random_cell(tuft);
 	vec3 lawn = mix(vec3(.06,.19,.15),vec3(.30,.52,.23),patch);
 	lawn += vec3(.34,.24,.09)*step(.989,random_cell(tuft+71.))*detail;
-	ALBEDO = mix(lawn,stone,paved);
-	ROUGHNESS = mix(1.,mix(.33,.76,smoothstep(-.9,.33,wet)),paved);
-	SPECULAR = .34*paved;
+	// The hollow spots catch rain first. Restrict the little rings to
+	// near, visible puddles, leaving distant paving and lawns calm.
+	float damp = smoothstep(-.9,.33,wet);
+	float puddle = rain*(1.-damp);
+	stone *= 1.-.23*rain;
+	if (puddle>.04 && detail>.1 && paved>.5 && !still) {
+		vec2 drops = p*RINGS_PER_METRE;
+		vec2 cell_id = floor(drops);
+		vec2 offset = vec2(random_cell(cell_id+23.),random_cell(cell_id.yx+59.));
+		float phase = fract(TIME*RIPPLE_SPEED+random_cell(cell_id));
+		float radius = length(fract(drops)-mix(vec2(.36),vec2(.64),offset));
+		float ring = 1.-smoothstep(.01,.027+min(.04,footprint),abs(radius-.32*phase));
+		stone += vec3(.19,.25,.32)*puddle*ring*detail*(1.-phase);
+	}
+	ALBEDO = mix(lawn*(1.-.13*rain),stone,paved);
+	ROUGHNESS = mix(1.,mix(.55,.86,damp)-rain*.27,paved);
+	SPECULAR = (.27+.26*rain)*paved;
 }

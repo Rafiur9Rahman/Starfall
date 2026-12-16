@@ -18,7 +18,7 @@ const STYLES := [
 
 func build(k, root: Node3D, variant: int) -> void:
 	var style: Array = STYLES[posmod(variant,STYLES.size())]
-	var glow = k.mat(Color("ffbd64"),0,.74)
+	var glow = k.lantern(Color("ffbd64"),.74,true)
 	var lit_side := 1 if variant%2==0 else -1
 	k.box(root,Vector3.UP*WALL.y*.5,WALL,style[0])
 	for band in [[.19,.38,.25,STONE],[.42,.09,.19,TIMBER],[LEDGE,.22,.23,TIMBER],

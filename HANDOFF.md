@@ -4,20 +4,26 @@ _Last updated 16 December 2026_
 
 ## Active work — Starfall 3D
 
-**Current state.** Phase 8 adds [the backpack and trading](room_3d/README.md#phase-8--backpack-and-trading).
+**Current state.** [Town 1 through the day](room_3d/README.md#town-1-through-the-day)
+adds a 24-minute day, a weather forecast and a separate saved co-op world.
+One player hosts up to three guests on a trusted network. The owner uses
+Continue hosting. Guests can Rejoin last host. Keep guest profile keys
+private. Closing the host pauses the world. All peers need protocol 4.
+The host keeps the co-op checkpoint in `user://starfall_coop.json`. Solo
+checkpoint version 2 still reads version 1 and can now store its own clock.
+
+Phase 8 adds [the backpack and trading](room_3d/README.md#phase-8--backpack-and-trading).
 Press Y or I to open the bag or a nearby seller’s counter. Six sparkling
 baskets supply three free goods. Mara and Toma buy goods and sell two
 items each. Player trades require both friends to confirm the same offer.
-Solo checkpoint version 2 reads version 1. Co-op wallets and bags are
-temporary. All peers need party protocol 3.
+Co-op wallets and bags persist on the host with the shared market progress.
 
 Phase 7 adds [character creation](room_3d/README.md#phase-7--choose-a-character)
 above Play solo. Six quick picks and eight outfits share the same player
 rig. The local profile is `user://starfall_character.cfg`. Profiles stay independent
 of the items a player owns.
 
-Phase 6 supports up to four friends in a temporary
-town on a trusted network. The two streaming passes cover 1,013 repeated
+The two streaming passes cover 1,013 repeated
 placements and 34 district groups. The map is still 300 × 210 m. View
 distance is local to each player and sprint speed is 7.35 m/s. The final
 pass prepares scenery at the door and reuses the road surface. See the
@@ -26,8 +32,9 @@ pass prepares scenery at the door and reuses the road surface. See the
 measurements, test results and open work. The earlier phase notes below
 are retained for context.
 
-The current branch is `codex/starfall-phase-6-town-streaming`. Phase 9
-covers neighbours and friendships. When editing the road layout, follow the
+The Phase 8 checkpoint is on `codex/starfall-phase-8-backup`. Neighbour
+stories remain on hold per [the design discussion](ideas.txt).
+When editing the road layout, follow the
 [mask regeneration steps](room_3d/README.md#door-crossings-and-startup-16-december-2026).
 
 Run `Play FULL 3D Room.cmd` or press F6 on `room_3d/room.tscn`. The shop,

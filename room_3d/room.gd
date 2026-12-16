@@ -10,6 +10,8 @@ const Hud := preload("res://room_3d/market_hud.gd")
 const Party := preload("res://room_3d/party.gd")
 const Bag := preload("res://room_3d/bag.gd")
 const Forage := preload("res://room_3d/forage.gd")
+const WorldTime := preload("res://room_3d/world_time.gd")
+const SOLO_SAVE_INTERVAL := 30.0
 const VIEW_SETTINGS := "user://starfall_view.cfg"
 const STREET_YAW := -90.0
 const EXIT_YAW := -65.0
@@ -44,6 +46,10 @@ var interact_queued := false
 var party: Party
 var bag := Bag.new()
 var forage := Forage.new()
+var world_time := WorldTime.new()
+var _next_sky := 0.0
+var _solo_running := false
+var _next_save := SOLO_SAVE_INTERVAL
 
 func _init() -> void:
 	town = Town.new()
@@ -102,6 +108,7 @@ func _ready() -> void:
 		config.load(VIEW_SETTINGS)
 	var quality = config.get_value("graphics","distance",Town.Stream.DEFAULT)
 	set_view_distance(quality if quality is int else Town.Stream.DEFAULT,false)
+	refresh_weather()
 	# The controller probe runs in a private copy and goes straight to solo.
 	if launch_menu:
 		setup_menu(false)
@@ -109,6 +116,7 @@ func _ready() -> void:
 		begin_solo()
 
 func setup_menu(load_profile := true) -> void:
+	_solo_running = false
 	if load_profile:
 		apply_look(Looks.load_player())
 	party = Party.new()
@@ -134,9 +142,13 @@ func set_view_distance(index: int, persist := true) -> void:
 			hud.notify("Could not save view distance. Applied for this visit.")
 
 func begin_solo() -> void:
+	_solo_running = true
 	if get_tree().current_scene == self:
 		save_path = Story.SAVE
 	var message := story.restore(save_path)
+	if not story.saved_time.is_empty():
+		world_time.restore(story.saved_time)
+	refresh_weather()
 	wear(story.equipped)
 	_refresh()
 	if story.outside:
@@ -213,7 +225,25 @@ func _walk(delta: float, axis: Vector2) -> float:
 	var motion := Vector3(axis.x,0,axis.y).rotated(Vector3.UP,heading_yaw)
 	return move_body(delta,motion,run)
 
+func refresh_weather() -> void:
+	var sky := world_time.weather()
+	fixtures.set_hour(world_time.hour())
+	town.apply_weather(world_time.hour(),sky.x,sky.y)
+	hud.set_world_time(world_time.day,world_time.hour(),WorldTime.description(sky))
+	_next_sky = WorldTime.SKY_INTERVAL
+
 func _physics_process(delta: float) -> void:
+	# The clock runs through local menus and interiors in a hosted world.
+	# Loading and the title screen must never advance a saved world.
+	if (party and party.active) or (_solo_running and not (party and party.menu.is_open())):
+		world_time.advance(delta)
+		_next_sky -= delta
+		if _next_sky <= 0.0:
+			refresh_weather()
+		if _solo_running and save_path == Story.SAVE and not story.save_locked:
+			_next_save -= delta
+			if _next_save <= 0.0:
+				_save()
 	if party and (party.active or party.menu.is_open()):
 		party.tick(delta)
 		return
@@ -279,6 +309,8 @@ func _refresh() -> void:
 func _save() -> void:
 	if party and party.active:
 		return
+	story.saved_time = world_time.snapshot()
+	_next_save = SOLO_SAVE_INTERVAL
 	if story.save(save_path) != OK:
 		hud.notify("Could not save this visit. Progress is in memory only.")
 
@@ -449,4 +481,8 @@ func _notification(what: int) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _exit_tree() -> void:
+	if _solo_running and save_path == Story.SAVE and not story.save_locked:
+		story.saved_time = world_time.snapshot()
+		if story.save(save_path) != OK:
+			push_warning("Could not save Starfall solo progress on exit.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

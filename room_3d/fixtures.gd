@@ -22,6 +22,10 @@ const MANTEL := 2.06
 const CLOCK_CENTER := Vector3(0.0, 2.99, 0.04)
 const DIAL_RADIUS := 0.637
 const HOUR_MARKS := 12
+const HOUR_LENGTH := 0.30
+const MINUTE_LENGTH := 0.445
+var hour_hand: Node3D
+var minute_hand: Node3D
 const SHELVES := [0.81, 1.35, 1.89, 2.43]
 const BOOK_HEIGHTS := [0.37, 0.405, 0.35, 0.426, 0.39, 0.32, 0.368]
 const BOOK_WIDTHS := [0.119, 0.102, 0.086, 0.095, 0.113, 0.09, 0.106]
@@ -212,11 +216,21 @@ func _clock(k, parent: Node3D) -> void:
 	for point in [Vector2(0.31, 0.14), Vector2(-0.16, -0.32), Vector2(0.09, 0.34)]:
 		k.star(clock, Vector3(point.x, point.y, 0.19), 0.043, k.GOLD)
 	var pin := Vector3(0, 0, 0.23)
-	for tip in [Vector3(0.191, 0.226, 0.23), Vector3(0.314, -0.314, 0.23)]:
-		k.rod(clock, pin, tip, 0.018, k.GOLD)
-		k.star(clock, tip, 0.054, k.GOLD)
+	hour_hand = _hand(k,clock,pin,HOUR_LENGTH)
+	minute_hand = _hand(k,clock,pin+Vector3.BACK*0.02,MINUTE_LENGTH)
 	k.ball(clock, pin, Vector3.ONE * 0.057, k.BRASS)
 	k.star(clock, Vector3(0, 0.778, 0.06), 0.124, k.GOLD, 8)
+
+func _hand(k, clock: Node3D, pin: Vector3, length: float) -> Node3D:
+	var hand: Node3D = k.group(clock,"Hand",pin)
+	hand.set_meta(&"animated",true)
+	k.rod(hand,Vector3.ZERO,Vector3.UP*length,0.018,k.GOLD)
+	k.star(hand,Vector3.UP*length,0.054,k.GOLD)
+	return hand
+
+func set_hour(hour: float) -> void:
+	hour_hand.rotation.z = -TAU*hour/HOUR_MARKS
+	minute_hand.rotation.z = -TAU*fmod(hour,1.0)
 
 
 func _grate(k, parent: Node3D) -> void:

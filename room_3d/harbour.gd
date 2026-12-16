@@ -71,9 +71,9 @@ func _pontoon(town, pier: Node3D, length: float) -> void:
 		var tie := Vector3(length+BERTH_GAP-.74,DECK_Y,side*1.85)
 		k.rod(pier,post,tie,.043,k.CREAM)
 		var glow := _glow(length,side)
-		k.cyl(pier,glow,.16,.19,.54,k.mat(LANTERN,0,1.65),6)
+		k.cyl(pier,glow,.16,.19,.54,k.lantern(LANTERN,1.65),6)
 		k.cyl(pier,glow+Vector3.UP*.37,.26,.045,.23,k.DARK,6)
-		town.light._halo(pier,glow,2.5,LANTERN)
+		town._halo(pier,glow,2.5,LANTERN)
 
 func _boat(boat: Node3D, colour: Color) -> void:
 	# Extend the keel through the waterline at both ends of the tide cycle.

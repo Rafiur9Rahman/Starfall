@@ -2,6 +2,12 @@
 
 Double-click **Play FULL 3D Room.cmd** in the project folder. Alternatively, open `room_3d/room.tscn` in Godot 4.7.2 and press **F6**. The room builds at runtime. Use the separate game window for unrestricted mouse movement and fullscreen. F5 and Project Manager Run still open the 2D game.
 
+## Town 1 through the day
+
+Fresh worlds start at 17:00. Take the bridge just south of Central Square, look west along the river and tilt the camera up a little. Sunset comes about a minute after starting. Wait for the lanterns, then head back towards the bakery. The first shower builds from 20:00 and clears after 22:00. Further forecasts vary by world. A whole day lasts 24 real minutes. The clock beside your Coin shows the current day, local town time and weather.
+
+The host sets the time for everyone, even from inside Market House. The sky, river, lights, wet paving, shop windows and mantel clock follow it. Reduced Motion stops moving rain and water while retaining the lighting changes. Each player still chooses their own view distance.
+
 ## Phase 8 · Backpack and trading
 
 Press **Y** on a controller or **I** on a keyboard while standing to open your bag. Near Mara or Toma the same button opens their counter. **LB / RB** switches tabs. Use the D-pad or arrow keys to browse, then **A / Enter** to select an item and again on the action to confirm. You can also click the item and action. **B / Esc** closes the panel or cancels a trade.
@@ -21,7 +27,7 @@ For your first sale, leave Market House, walk to the sparkling apple basket just
 - Each player can gather one of each kind every 20 seconds. A sparkle marks a ready basket. Each stack holds 99. The delivery slot reserves Toma’s honey roll for his quest.
 - Choose **My bag → Sunflower pin** or **Courier bag → Equip accessory** to wear one with any free outfit. The worn copy is protected until you take it off. Accessories are cosmetic. The biscuit and journal are trade goods.
 - In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, Coin or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as Coin. Older saves start with an empty bag and keep their wallet, permit, delivery and location. **Co-op** gives you a fresh wallet and bag for each visit. Leaving discards them, including trades. Everyone needs the Phase 8 build, which uses party protocol 3.
+- **Solo** keeps your bag and worn item in the same checkpoint as Coin. Older saves retain their wallet, permit, deliveries and location. **Co-op** keeps each player's goods and Coin in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 4.
 
 ## Phase 7 · Choose a character
 
@@ -34,18 +40,23 @@ Open **Character** just above **Play solo**. On a controller, press **Up** then 
 
 ## Phase 6 · Play with friends
 
-Use the same version of the game on each computer. This first version uses direct IPv4 connections on a trusted network. There is no account, password, relay or public matchmaking service. Anyone who can reach the listening port can join an available place. Leave the port off the public internet.
+Use the same version of the game on each computer. The game uses direct IPv4 on a trusted private network. Anyone who can reach the game port can join an available place with a new profile. The player key protects returning saves. There is no guest list, password or built-in traffic encryption. Keep the game port off the public internet.
 
-1. Choose **Host a game**. You are P1. The town has room for three guests.
+1. Choose **Host a game** or **Continue hosting** on the same PC. You are P1. The town has room for three guests.
 2. Press **F2** or the controller **Start** button to see your address. Share the IPv4 address of your Wi-Fi or wired connection with your friends. More than one address can appear if you have several network adapters. The game uses UDP port 24736.
 3. Friends choose **Join a game**, enter that address and select **Connect**. Use the D-pad and A for the number pad. To try it on one computer, launch the game again and use `127.0.0.1` in the second window.
-4. Press **F2** or **Start** to resume or leave. The world keeps moving while the menu is open. If a connection fails, check that the same host is running, both machines can reach one another on the private network and the game is allowed through the private-network firewall.
+4. Press **F2** or **Start** to resume or leave. The world keeps moving while the menu is open. **Save and stop hosting** closes the visit for everyone and pauses the clock.
+5. The next time the owner hosts, choose **Rejoin last host**. Use **Other host** to edit the address if it changed. The game remembers the last successful address. There is no automatic host migration or always-on server.
+
+For friends in different homes, an optional private network such as [Tailscale](https://tailscale.com/docs/features/sharing) must already be set up on each PC. Restrict invited access to the game port. Share the host's Tailscale IPv4 address with the group. F2 lists it when Godot detects a Tailscale adapter. Starfall does not install or configure network software.
 
 Friends keep their chosen clothes. Name tags and minimap markers identify P1 in gold, P2 in mint, P3 in berry and P4 in blue. Players can pass one another in doorways. One person at a time can claim a chair or bench. You can split up between Market House and the street or explore together. The host keeps the twelve residents moving while anyone is outdoors.
 
 The group helps Mara replace a washed-out permit. One person can start it, another can gather evidence or pay for a copy, and anyone can return to open the stall. Coin, the free-help discount and honey-roll deliveries are personal. New arrivals inherit the town's progress.
 
-**Co-op is temporary.** Leaving resets your own wallet and deliveries. Ending the host session ends the visit for everyone. **Play solo** continues the original 3D prototype with its existing quest and save. Neither mode uses the 2D campaign save. See the [Starfall roadmap](../docs/STARFALL_ROADMAP.md) for future plans.
+**Where progress lives.** The host keeps one co-op world in `user://starfall_coop.json` with a previous `.bak` checkpoint. It saves every 15 seconds, shortly after in-game changes, on disconnect and when hosting ends. It includes the clock, forecast, shared permit and each player's progress, inventory, equipment, Coin, gather cooldowns and safe return position. A seated player returns standing. Doors, seats, conversations and resident animations reset when the world reopens. Pre-update co-op sessions had no saved data to recover.
+
+Each guest's local `user://starfall_visitor.key` identifies them across visits and name changes. Keep this private and back it up securely before moving PCs. Losing the key creates a new visitor. Two guests using the same key cannot join together. Starting a world on another PC gives it its own separate save. **Play solo** and the 2D campaign use separate saves.
 
 ## Playing
 
@@ -87,7 +98,7 @@ Phase 5C adds six named residents. Look for their names when you get close. Each
 | Otis | Willowbank | Walks a duck from the cottages to the river, stopping to give it a cuddle |
 | Lyra | Observatory | Scans the sky with a brass telescope from four places around the dome |
 
-Their routines run while you're outside. They pause while you're in the shop and start fresh when you relaunch. Dusk stays fixed. The six new neighbours have visual activities only, with no dialogue or purchases yet. Reduced Motion keeps the work poses still.
+Their routines run while anyone is outside. They pause when everyone is in the shop and start fresh when you relaunch. The world clock continues indoors. The six new neighbours have visual activities only, with no dialogue or purchases yet. Reduced Motion keeps the work poses still.
 
 ## Controls
 
@@ -122,7 +133,7 @@ The 2D campaign stays separate. The demo autosaves after choices and door crossi
 ## Development notes
 
 - `character_look.gd` holds the indexed catalogue, defaults, validation and local save. The orders are part of the save format and the network protocol. Append new options or migrate existing indices. `character_creator.gd` owns the draft. `character_stage.gd` renders six static portraits and a rotating model with the same `character_head.gd` and `character_outfit.gd` as gameplay. Only the visual model changes when saving.
-- Party protocol 3 validates the name and catalogue indices on entry. It sends one reliable roster, worn accessories and subsequent join or leave events. The 30 Hz movement packets carry no outfit data. Everyone needs the same build. Display names can be changed and cannot establish ownership.
+- Party protocol 4 validates the name and catalogue indices on entry. `visitor_key.gd` signs a fresh challenge on the guest PC. `party_progress.gd` matches the public key fingerprint to a record. `party_save.gd` validates and writes one checkpoint for all players. Only the host reads the co-op file. The 30 Hz movement packets carry no outfit or weather data.
 
 - `traveller.gd` sets acceleration, braking, turn rate and the player's collision radius. `TURN_LEAD_SECONDS` controls how far ahead the character looks along a turn. Seat approaches use short waypoints. Standing up checks the floor around the seat with the player's collision shape.
 - `passage.gd` handles the two door panels, blocked opening and crossing. On exit, `room.gd` sets `EXIT_YAW` once during the transition. The previous movement direction carries across until you release the stick, steer or turn the camera.
@@ -139,7 +150,7 @@ The 2D campaign stays separate. The demo autosaves after choices and door crossi
 - `kit.gd` combines matte colours into vertex colours while preserving separate luminous and metallic materials. Mark moving children with `animated` before merging their parent. `town.gd` limits local point lights to 50 m and animates the fountain, boats, sails and carousel within 54 m. Resident pose updates drop to about 12 per second beyond that distance. Host movement and activity checks continue for other players.
 - `oracle_model.gd` holds `BASE_RUN` and `RUN_MULTIPLIER`. The faster run uses a longer airborne stride to retain the original four steps per second. `pedestrian.gd` anticipates overtakes. A sprint into a walker already stepping aside eases briefly if the gap is too tight.
 - `gardens.gd`, `fair.gd` and `quayside.gd` place the planted areas, festival and craft displays, and café. Call `town.reserve_plot()` for tree clearance. Use `town._footprint()` for structures that also belong on the map. Outdoor seats share `town._bench()`, with local +Z pointing toward the sitter's view.
-- Tune the evening sky and `PATH_LIGHTS` in `town.gd`. Lamps register their positions before `town_ground.gd` bakes a light map at startup. `river.gdshader` projects it across the ripples using the viewing angle. These are stylised light reflections. The water does not re-render the town.
+- Tune the pace and forecast in `world_time.gd`, the sky and lighting in `town_weather.gd`, and `PATH_LIGHTS` in `town.gd`. The host sends a snapshot on join and corrections every two seconds. Lamps register their positions before `town_ground.gd` bakes a light map at startup. `river.gdshader` projects it across the ripples using the viewing angle.
 - `pedestrian.gd` moves each neighbour on physics ticks. The original six use `Town.WAYPOINTS`. A 0.45 m radius and the player's 0.47 m radius give 0.92 m between centres at contact. `PERSONAL_SPACE` adds preferred clearance. `LOOK_AHEAD` sets how early a walker predicts a close pass. Animation follows the distance actually moved.
 - `routines.gd` sets the district routes. Each `Stop` holds a position, an optional point to face and seconds to spend working there. `district_walk.gd` starts a gesture after arrival and turning. If you cross during an activity, the resident can step aside and pick it up again. After `MAX_WAIT_FOR_SPOT` seconds away from an interrupted stop, they move on. They wait if you are already standing on their next destination.
 - `district_resident.gd` reuses the original joint and stride calculations. Costumes and prop motions live in `harbour_artist.gd`, `grower_keeper.gd` and `drummer_astronomer.gd`.
@@ -166,6 +177,8 @@ try {
 ```
 
 Run `node room_3d/party_check.mjs` from the project root for the multiplayer test on Windows. It uses isolated profiles and a temporary loopback port. The test launches a host and three guests, verifies custom looks, name tags, invalid profile rejection, seat ownership and independent shop crossings, shares the market errand, attempts a fifth connection, replaces a departing guest and checks host shutdown. The test places players near the shop furniture and market counters to isolate the interactions. The main 3D scene also accepts `-- --solo`, `-- --host` and `-- --join 127.0.0.1` after the Godot arguments.
+
+The party test also restarts all four processes with the same profiles and changed join order. It checks clock correction, rain, a renamed guest, duplicate profile rejection and post-trade balances. For focused tests run `party_save_check.tscn` and `world_time_check.tscn` using the fresh temporary profile above. For a weather review use a fresh folder named `StarfallWeather-<guid>` under TEMP for APPDATA and launch `world_time_check.tscn` with `--windowed --resolution 1280x720` and `-- --capture --hud`. Seven images go in `user://weather/`.
 
 Run the checks in PowerShell from the project root. The capture commands open a real game window and save images to Godot's user data directory. The town check creates its own temporary save.
 

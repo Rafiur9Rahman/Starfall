@@ -39,8 +39,8 @@ var brass: StandardMaterial3D
 
 func build(town) -> void:
 	k = town.kit
-	glass = k.mat(Color("ffaf56"),0,.85)
-	glow = k.mat(Color("ffe290"),0,1.65)
+	glass = k.lantern(Color("ffaf56"),.85,true)
+	glow = k.lantern(Color("ffe290"),1.65)
 	brass = k.mat(k.GOLD,.24,.21)
 	# Keep the footprint and solid furniture in town even while the
 	# café is outside the local camera's viewing distance.
@@ -192,7 +192,7 @@ func _service(shop: Node3D, town) -> void:
 		for j in 4:
 			var offset := Vector3.RIGHT.rotated(Vector3.UP,PI*j*.5)*.16
 			k.rod(light,offset+Vector3.UP*.22,offset+Vector3.DOWN*.22,.017,OCEAN)
-		town.light._halo(light,Vector3.BACK*.12,1.9,LANTERN)
+		town._halo(light,Vector3.BACK*.12,1.9,LANTERN)
 	var counter := k.group(shop,"Pastries",COUNTER_AT)
 	k.box(counter,Vector3.UP*.506,Vector3(2.04,1,.58),OCEAN,.041)
 	for x in [-.68,0.,.68]:

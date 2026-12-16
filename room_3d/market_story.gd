@@ -2,6 +2,7 @@ extends RefCounted
 ## The wallet belongs to the visiting player. The permit belongs to the town.
 ## Actions are checked against the current conversation before money changes hands.
 const Goods := preload("res://room_3d/goods.gd")
+const WorldTime := preload("res://room_3d/world_time.gd")
 const START_COIN := 5
 const MAX_DELIVERIES := 2147483647
 const READING_FEE := 1
@@ -39,6 +40,8 @@ var deliveries := 0
 var outside := false
 var save_locked := false
 var recovered := false
+# Optional in solo checkpoints. Party clocks travel separately from wallets.
+var saved_time := {}
 
 func price() -> int:
 	return FRIEND_PRICE if gifted else ROLL_PRICE
@@ -284,6 +287,9 @@ func restore(path: String) -> String:
 			data.equipped = ""
 		if not _valid(data):
 			continue
+		if data.has("world") and not WorldTime.valid(data.world):
+			continue
+		saved_time = data.get("world",{})
 		var shape := snapshot()
 		for key in shape:
 			if key not in ["version","bag","equipped"]:
@@ -302,7 +308,10 @@ func save(path: String) -> Error:
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file:
 		return FileAccess.get_open_error()
-	var written := file.store_string(JSON.stringify(snapshot()))
+	var checkpoint := snapshot()
+	if not saved_time.is_empty():
+		checkpoint.world = saved_time
+	var written := file.store_string(JSON.stringify(checkpoint))
 	file.flush()
 	var err := file.get_error()
 	file.close()

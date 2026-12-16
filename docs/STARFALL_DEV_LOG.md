@@ -259,3 +259,47 @@ test on two devices with a physical controller. Each visit still starts
 with 5 Coin, so friends could rejoin to obtain extra starting funds.
 Before carrying value into persistent worlds, tie inventory and first-time
 grants to durable identities. Phase 9 focuses on residents and friendships.
+
+## 16 December 2026 — Town 1 · Living world and saved co-op
+
+**Decision.** Keep the current map. Give the town a shared day and a
+weather forecast first. Leave the character stories in the design
+notebooks. One player owns the save and hosts up to three friends on a
+trusted private network. No rental, public listener setup, in-game relay,
+host migration or always-on service. The host menu can display an existing
+Tailscale adapter's IPv4 address. No network software was installed.
+
+**One sky.** New worlds start at 17:00. Each hour lasts one real minute.
+The first evening moves from sunset through a shower to a cloudy night.
+Afterwards the forecast depends on the saved seed and the current two-hour
+period. Transitions take 39 real seconds. The host sends day, seconds and
+seed at admission and every two seconds. Clients gradually correct small
+differences. Each device draws its own sky, shadows, wet streets, lanterns,
+reflections, window glass and rain. The mantel clock follows the HUD.
+Reduced Motion stops moving weather. Graphics distance remains local.
+
+**One checkpoint per host.** Protocol 4 uses a local guest key and a
+fresh signed challenge. Returning guests can change their name, outfit
+and join order. Their inventory, equipment, Coin, quest details, gather
+timers and safe position remain theirs. The current permit belongs to
+the whole town. Save everyone together after changes, on disconnect,
+every 15 seconds and at shutdown. Restore the previous backup on damage.
+Refuse unsupported saves. Discard unfinished offers, release seats and
+start the resident routes again. Solo keeps its own clock and checkpoint.
+
+**Verification.** Godot 4.7.2 on Windows with disposable profiles.
+
+| Check | Result |
+| --- | --- |
+| Clock and save files | 14 clock checks and 23 co-op persistence checks passed, including a shower in progress, midnight, drift, corruption recovery and newer saves. |
+| Four players | Real ENet processes on loopback. Shared weather while split between the shop and street, corrected an intentionally wrong clock, admitted late arrivals and rejected a fifth. Confirmed a trade, interrupted a gift and reused a seat. All passed. |
+| Restart | Closed all processes. Reopened the same world mid-shower. The controller Rejoin button brought players back in a different order. A renamed guest kept the pin, wallet and delivery progress. Rejected a duplicate key. Checked the last checkpoint on disk after a direct host quit. |
+| Visual review | Seven rendered views at 1280 × 720. Reviewed the market, bridge, river and indoor glass. Tuned cloud shapes, rain visibility and midday highlights. Checked Low, Medium, High and Reduced Motion. |
+| Local performance sample | RTX 4080 SUPER, fixed market view, two 140-frame runs per condition before the last cloud and ripple adjustments. Clear median frame 2.76–2.94 ms with updates and 2.60–2.82 ms frozen. Rain 2.58–2.66 ms with updates and 2.54–2.55 ms frozen. Median CPU cost per weather refresh was 0.03–0.14 ms. These are short samples on one PC. |
+| Regression | 165 bag checks and 2 checks after relaunch, 62 character checks, 40 expedition and 27 routine checks passed. The simulated door route held 13 m zoom. The room, town, 2.5D prototype, campaign and smoke checks passed. |
+
+**Boundaries.** The player key proves control of an existing profile.
+Anyone with network access can still create a new profile and receive
+starting Coin. Treat this as a friends-only game. Never share private
+keys. The next network test needs two separate PCs and real latency.
+No external connection or physical controller was tested in this pass.

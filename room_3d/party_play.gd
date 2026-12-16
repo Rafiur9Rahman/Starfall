@@ -177,6 +177,7 @@ func answer(number: int, action: String) -> void:
 		return
 	if m.story.coins != before:
 		message += "    %+d Coin"%(m.story.coins-before)
+	session.progress.request_save()
 	for other in members:
 		if other != number:
 			members[other].story.copy_town(m.story)
@@ -211,6 +212,7 @@ func inventory_action(number: int, kind: String, item: String, who: String) -> v
 		return
 	if previous != m.story.equipped:
 		session.send_worn(number)
+	session.progress.request_save()
 	session.send_market(number,message,true,item if kind == "gather" else "")
 
 func _wall(body: Traveller) -> Vector3:
@@ -250,6 +252,7 @@ func _step(m: Member, delta: float) -> void:
 			door.hold = Passage.ARRIVAL_HOLD
 			_change_zone(b,not b.outside)
 			m.story.outside = b.outside
+			session.progress.request_save()
 	elif not m.speaker.is_empty():
 		b.actor.velocity = Vector3.ZERO
 	elif b.occupied:

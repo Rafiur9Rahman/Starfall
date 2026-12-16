@@ -45,7 +45,7 @@ class MerryGoRound extends Node3D:
 
 func build(town) -> void:
 	k = town.kit
-	warm = k.mat(LANTERN,0,1.65)
+	warm = k.lantern(LANTERN,1.65)
 	trim = k.mat(k.GOLD,.24,.23)
 	var big_top: Vector2 = town.layout.LANDMARKS["Festival Green"]
 	# Keep the view across the ring road clear from the audience benches.
@@ -182,7 +182,7 @@ func _carousel(green: Node3D, town) -> void:
 	var finial := Vector3.UP*(WHEEL_PEAK+.26)
 	k.star(root,finial,.65,trim,5)
 	k.star(root,finial,.65,trim,5).rotation.y=PI*.5
-	town.light._halo(root,finial,2.5,LANTERN)
+	town._halo(root,finial,2.5,LANTERN)
 	k.batch_town(root)
 
 func _pony(p: Node3D, tint: Color) -> void:

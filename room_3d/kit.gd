@@ -15,6 +15,31 @@ var _town_paint: StandardMaterial3D
 var _materials := {}
 var _boxes := {}
 var _round := {}
+var _glass := {}
+var _lamp_power := 1.0
+
+# Distinct from the indoor glass and character materials even if the tint
+# matches. A newly streamed district inherits the lights already in use.
+func lantern(color: Color, glow: float, window := false) -> StandardMaterial3D:
+	var key := [color,glow,window]
+	if not _glass.has(key):
+		var pane := StandardMaterial3D.new()
+		pane.emission_enabled = true
+		pane.emission = color
+		_glass[key] = pane
+		_light_glass(key,pane)
+	return _glass[key]
+
+func dim_lanterns(power: float) -> void:
+	_lamp_power = power
+	for key in _glass:
+		_light_glass(key,_glass[key])
+
+func _light_glass(key: Array, pane: StandardMaterial3D) -> void:
+	const DAY_GLASS := Color("7099ad")
+	var color: Color = key[0]
+	pane.albedo_color = DAY_GLASS.lerp(color,_lamp_power) if key[2] else color
+	pane.emission_energy_multiplier = key[1]*_lamp_power
 
 func group(parent: Node3D, label: String, position := Vector3.ZERO) -> Node3D:
 	var node := Node3D.new()

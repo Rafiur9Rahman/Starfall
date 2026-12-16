@@ -12,6 +12,7 @@ var soft_circle := GradientTexture2D.new()
 var lamps: Array[OmniLight3D] = []
 var power: Array[float] = []
 var elapsed := 0.0
+var window_lights: Array[OmniLight3D] = []
 
 func build(room) -> void:
 	var world := WorldEnvironment.new()
@@ -45,8 +46,8 @@ func build(room) -> void:
 	_lamp(Vector3(-4.45,2.67,.83),CANDLE,1.48,5.2)
 	_lamp(Vector3(3.36,2.75,3.08),CANDLE,1.26,5.9)
 	_lamp(Vector3(-3.23,2.74,-4.84),FIRE,1.9,3.7)
-	_lamp(Vector3(0,3.18,-4.57),MOON,2.3,5.1)
-	_lamp(Vector3(6.12,2.4,-.25),MOON,1.57,4.25)
+	window_lights.append(_lamp(Vector3(0,3.18,-4.57),MOON,2.3,5.1))
+	window_lights.append(_lamp(Vector3(6.12,2.4,-.25),MOON,1.57,4.25))
 	soft_circle.fill = GradientTexture2D.FILL_RADIAL
 	soft_circle.fill_from = Vector2(.5,.5)
 	soft_circle.fill_to = Vector2(1,.5)
@@ -85,7 +86,7 @@ func _shade(parent: Node3D, pos: Vector3, size: Vector2, opacity: float) -> void
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(shadow)
 
-func _halo(parent:Node3D, at:Vector3, width:float, color:Color) -> void:
+func _halo(parent:Node3D, at:Vector3, width:float, color:Color) -> Sprite3D:
 	var halo := Sprite3D.new()
 	halo.texture = soft_circle
 	halo.pixel_size = width/soft_circle.get_width()
@@ -93,8 +94,9 @@ func _halo(parent:Node3D, at:Vector3, width:float, color:Color) -> void:
 	halo.modulate = Color(color,HALO_ALPHA)
 	halo.position = at
 	parent.add_child(halo)
+	return halo
 
-func _lamp(at: Vector3, shade: Color, energy: float, reach: float) -> void:
+func _lamp(at: Vector3, shade: Color, energy: float, reach: float) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.position = at
 	lamp.light_color = shade
@@ -105,6 +107,7 @@ func _lamp(at: Vector3, shade: Color, energy: float, reach: float) -> void:
 	add_child(lamp)
 	lamps.append(lamp)
 	power.append(energy)
+	return lamp
 
 func _process(delta: float) -> void:
 	if not visible or Settings.reduced_motion:

@@ -205,7 +205,7 @@ func lamp(k, parent: Node3D) -> void:
 		k.cyl(parent, Vector3.UP * band[0], band[1], band[2], band[3], band[4], 8)
 	var head: Node3D = k.group(parent, "Lantern", Vector3.UP * LAMP_Y)
 	k.cyl(head, Vector3.DOWN * 0.288, 0.245, 0.245, 0.058, IRON, 6)
-	k.cyl(head, Vector3.ZERO, 0.194, 0.297, 0.523, k.mat(LAMPLIGHT, 0, 1.62), 6)
+	k.cyl(head, Vector3.ZERO, 0.194, 0.297, 0.523, k.lantern(LAMPLIGHT,1.62), 6)
 	for i in 6:
 		var angle := TAU * i / 6
 		var axis := Vector3.BACK.rotated(Vector3.UP, angle)
@@ -283,7 +283,7 @@ func stall(k, parent: Node3D, kind: String) -> void:
 		return
 	for x in [-1.32, 1.32]:
 		k.rod(parent, Vector3(x, 2.61, 0.293), Vector3(x, 1.94, 0.293), 0.009, k.BRASS)
-		k.cyl(parent, Vector3(x, 1.852, 0.293), 0.079, 0.119, 0.192, k.mat(LAMPLIGHT, 0, 1.28), 6)
+		k.cyl(parent, Vector3(x, 1.852, 0.293), 0.079, 0.119, 0.192, k.lantern(LAMPLIGHT,1.28), 6)
 		k.cyl(parent, Vector3(x, 1.969, 0.293), 0.146, 0.045, 0.073, IRON, 6)
 		k.cyl(parent, Vector3(x, 1.752, 0.293), 0.072, 0.102, 0.039, k.BRASS, 6)
 	match kind:

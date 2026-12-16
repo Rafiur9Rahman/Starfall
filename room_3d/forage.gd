@@ -87,14 +87,14 @@ func take(body: Traveller, item: String) -> bool:
 # Also called on the guest after a successful host response. A personal
 # cooldown applies to both sources of the same item. Other players can pick
 # immediately, and a late response still works if the guest has moved.
-func mark(body: Traveller, item: String) -> void:
-	if item not in Goods.GATHERABLE:
+func mark(body: Traveller, item: String, remaining_ms := COOLDOWN_MS) -> void:
+	if item not in Goods.GATHERABLE or remaining_ms <= 0 or remaining_ms > COOLDOWN_MS:
 		return
-	var deadline := Time.get_ticks_msec()+COOLDOWN_MS
+	var deadline := Time.get_ticks_msec()+remaining_ms
 	body.gather_until_ms[item] = deadline
 	if body == _local:
 		_stars[item].hide()
-		var timer := get_tree().create_timer(COOLDOWN_SECONDS,true,false,true)
+		var timer := get_tree().create_timer(remaining_ms/1000.0,true,false,true)
 		timer.timeout.connect(_ready_again.bind(item,deadline))
 
 func _ready_again(item: String, deadline: int) -> void:

@@ -35,7 +35,7 @@ Build one complete trip before designing many floors. Decide which rewards
 belong to a character, which discoveries open a route for the party and
 which changes stay with a world. A returning friend should be able to
 help a newcomer. This is a design direction for later phases. The current
-game still supports four people in a temporary session.
+game supports four people in one saved town while its owner is hosting.
 
 ## Roadmap
 
@@ -44,7 +44,8 @@ game still supports four people in a temporary session.
 | 6 | Friends in Town 1 | One host and up to three guests can meet in the shop, split up, reunite in the market, sit down and help the baker. Solo play keeps its own save. |
 | 7 | Character creation | Pick a look, clothing and a name friends recognise. |
 | 8 | Inventory and trading | Collect items, equip them and trade with residents or a consenting friend. Keep a way to earn Coin with an empty wallet. |
-| 9 | Neighbours | Meet all fourteen residents, build individual relationships and see them make plans with one another. Start with Toma's lunch and the florist's bench. |
+| After 8 | Living world and saved co-op | Share a sunset and rain in Town 1. Reopen the same world and rejoin with personal progress intact. |
+| On hold | Neighbours | Meet all fourteen residents, build individual relationships and see them make plans with one another. Start with Toma's lunch and the florist's bench. |
 | 10 | Property and businesses | Furnish the shop, choose a trade and serve real customers. |
 | 11 | Beyond the capital | Add one connected region with a reason to go there and a reason to return. |
 | 12 | First dungeon | Explore an abandoned mine, uncover hidden passages, solve cooperative environmental puzzles and bring discoveries home. Include solo solutions. |
@@ -63,9 +64,9 @@ place gains activities and connections to the people in town.
 - The host runs movement, collision, chairs, the shop door, resident
   routes and market decisions. Each player controls their view and has
   their own Coin and deliveries. Opening the stall benefits everyone.
-- A party is temporary. Closing the host ends the visit. Parties must
-  never write to a solo checkpoint or the 2D campaign. Persistent worlds
-  need durable player identities and a policy for who owns each change.
+- Phase 6 parties were temporary. The living world update saves the
+  host's town, clock and personal progress together. The owner must
+  reopen the world for guests. Keep solo and 2D saves separate.
 - Verify late joins, a full town, leaving, joining again, independent
   shop crossings, seats, resident movement and the shared market. Keep
   solo controller and movement checks passing.

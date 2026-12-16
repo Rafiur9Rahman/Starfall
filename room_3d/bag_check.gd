@@ -6,12 +6,16 @@ const Looks := preload("res://room_3d/character_look.gd")
 const SLOT := "user://phase8_check.json"
 const MARA := Vector3(8,0,-3.08)
 const TOMA := Vector3(24,0,-3.08)
+const CHECK_HOUR := 20.75
+const CHECK_DAY := 1
+const CHECK_SEED := 43765
 
 # Exercise the actual trade coordinator and controller UI with deterministic
 # local events. The separate party_check.mjs exercises real network delivery.
 class Loopback:
 	var play
 	var room
+	var progress
 	var TRADE_RANGE := 4.0
 	func send_trade(number: int, state: Dictionary, message: String) -> void:
 		if number == 0:
@@ -46,6 +50,9 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	if "--resume" in args:
 		room.begin_solo()
+		verify(room.world_time.weather_seed == CHECK_SEED and room.world_time.day == CHECK_DAY and
+				absf(room.world_time.hour()-CHECK_HOUR) < 0.1 and room.hud.weather_label.text == "Rain",
+				"relaunch restored the solo clock and weather")
 		verify(room.outside and room.worn == "pin" and room.story.equipped == "pin" and
 				room.story.bag.get("pin") == 1 and room.story.coins == 1,"relaunch restored bag, apparel, location and Coin")
 		_finish()
@@ -119,6 +126,8 @@ func _solo() -> void:
 	await pad(JOY_BUTTON_A)
 	await pad(JOY_BUTTON_A)
 	verify(room.story.coins == 1 and room.story.bag == {"pin":1},"buy pin")
+	room.world_time.weather_seed = CHECK_SEED
+	room.world_time.seconds = CHECK_HOUR*room.WorldTime.HOUR_SECONDS
 	await pad(JOY_BUTTON_LEFT_SHOULDER)
 	await pad(JOY_BUTTON_A)
 	await pad(JOY_BUTTON_A)
@@ -178,6 +187,7 @@ func _trade() -> void:
 	var events := Loopback.new()
 	events.room = room
 	events.play = party.play
+	events.progress = party.progress
 	party.trades.session = events
 	room.story.bag = {"apple":2,"lavender":1}
 	var friend = party.play.members[1].story

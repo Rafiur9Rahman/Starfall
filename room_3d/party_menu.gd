@@ -27,6 +27,7 @@ const ROW_GAP := 12
 const COMPACT_HEIGHT := 580
 const COMPACT_ROW_GAP := 5
 const IP_MAX_LENGTH := 15
+const LOOPBACK := "127.0.0.1"
 const PAD_KEYS := ["1","2","3","4","5","6","7","8","9",".","0","Del"]
 const DISTANCES := ["Low","Medium","High"]
 const DISTANCE_DETAILS := ["64 m   ·   Keep nearby scenery","104 m   ·   Balance detail and performance","220 m   ·   See farther across town"]
@@ -44,7 +45,9 @@ var _count := 0
 var _settings_return: Callable
 var _distance := DEFAULT_DISTANCE
 var _distance_buttons: Array[Button] = []
-var _address := "127.0.0.1"
+var _has_world := false
+var _last_host := ""
+var _address := LOOPBACK
 var _field: LineEdit
 var _error: Label
 var _fresh_address := true
@@ -190,6 +193,11 @@ func _gamepad_select(event: InputEvent, button: Button) -> void:
 		button.accept_event()
 		button.pressed.emit()
 
+func set_saved_world(has_world: bool, last_address: String) -> void:
+	_has_world = has_world
+	_last_host = last_address if last_address.is_valid_ip_address() and not last_address.contains(":") else ""
+	_address = _last_host if not _last_host.is_empty() else LOOPBACK
+
 func show_home(message: String = "") -> void:
 	_screen(Page.HOME,"L A N T E R N   M A R K E T","Starfall")
 	if not message.is_empty():
@@ -198,10 +206,20 @@ func show_home(message: String = "") -> void:
 	edit.add_theme_color_override("font_color",MINT)
 	edit.clip_text = true
 	var solo := _button(_column,"Play solo",solo_requested.emit,"Continue your own save")
-	_button(_column,"Host a game",host_requested.emit,"Up to %d players on a trusted network"%CAPACITY)
-	_button(_column,"Join a game",_join_screen,"Connect with the host’s IP address")
-	_button(_column,"Settings",_show_settings.bind(show_home.bind(message)))
-	_label("Co-op progress lasts for this visit only.",15,MUTED)
+	var host_detail := "Resume your town" if _has_world else "Start a shared town"
+	_button(_column,"Continue hosting" if _has_world else "Host a game",host_requested.emit,
+			host_detail+"   ·   Up to %d players"%CAPACITY)
+	var actions: Container = _column
+	if _last_host.is_empty():
+		_button(_column,"Join a game",_join_screen,"Connect with the host’s IP address")
+	else:
+		_button(_column,"Rejoin last host",join_requested.emit.bind(_last_host),
+				"Connect to "+_last_host)
+		actions = HBoxContainer.new()
+		_column.add_child(actions)
+		_button(actions,"Other host",_join_screen)
+	_button(actions,"Settings",_show_settings.bind(show_home.bind(message)))
+	_label("Co-op saves on the host’s PC. Trusted network only.",15,MUTED)
 	_label("F2  /  Start    ·    Game menu",15,MUTED)
 	solo.grab_focus()
 
@@ -227,6 +245,7 @@ func _finish_character() -> void:
 
 func _join_screen() -> void:
 	_screen(Page.JOIN,"S T A R F A L L","Join a game")
+	_label("Join friends on a trusted network only.",16,MINT)
 	_label("Host IPv4 address     ·     UDP %d"%PORT,16,MUTED)
 	_field = LineEdit.new()
 	_column.add_child(_field)
@@ -257,7 +276,10 @@ func _join_screen() -> void:
 	var connect_button := _button(row,"Connect",_connect_address)
 	_field.gui_input.connect(_gamepad_select.bind(connect_button))
 	_button(row,"Back",show_home)
-	if Input.get_connected_joypads().is_empty():
+	# A second press of A rejoins. The pad and editable field remain available.
+	if _address == _last_host:
+		connect_button.grab_focus()
+	elif Input.get_connected_joypads().is_empty():
 		_field.grab_focus()
 		_field.select_all()
 	else:
@@ -297,10 +319,11 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 			_label("Host address     ·     UDP %d"%PORT,15,MUTED)
 			_label(address,21,GOLD)
 		_label("The town keeps moving while this menu is open.",16,MUTED)
-		_label("Ending the game clears this visit for everyone." if is_host else "Leaving resets your Coin and deliveries.",16,MUTED)
+		_label("When you stop hosting, the town saves and pauses for everyone." if is_host
+				else "The host saves your progress. Rejoin while they’re hosting.",16,MUTED)
 	_button(_column,"Resume",resume_requested.emit).grab_focus()
 	var leave := "Main menu" if solo else "Leave game"
-	_button(_column,"End game for everyone" if is_host else leave,leave_requested.emit)
+	_button(_column,"Save and stop hosting" if is_host else leave,leave_requested.emit)
 	# Friends can arrive or leave while Settings is open. Read the live count on return.
 	var reopen := func(): show_pause(is_host,address,_count)
 	_button(_column,"Settings",_show_settings.bind(reopen))

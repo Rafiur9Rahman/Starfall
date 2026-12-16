@@ -32,6 +32,7 @@ const DOOR_LIGHT := 1.65
 var k
 var door_hinge: Node3D
 var door_spill: OmniLight3D
+var windows: Array[ShaderMaterial] = []
 
 func floorboards(kit, parent: Node3D) -> void:
 	k = kit
@@ -138,6 +139,7 @@ func _window(parent: Node3D,x: float, district: int, moon: bool) -> void:
 	pane.set_shader_parameter("district",float(district))
 	pane.set_shader_parameter("moon",moon)
 	pane.set_shader_parameter("still",Settings.reduced_motion)
+	windows.append(pane)
 	var radius := WINDOW_W*.5
 	var spring := WINDOW_H-radius
 	var outline := [Vector2(-radius,0),Vector2(radius,0)]
