@@ -27,6 +27,21 @@ The town covers 300 × 210 m, including the river. Phase 5B adds nine usable ben
 
 The new buildings are exteriors. The café, stalls and carousel are scenery. The original six walkers still use the central routes. The piers and sailing boats are beyond the harbour rail. Mara, Toma and the bread stall still handle the playable permit and trade interactions.
 
+## Meeting the district residents
+
+Phase 5C adds six named residents. Look for their names when you get close. Each has a different loop, with 22 activity stops between them.
+
+| Resident | Where to look | What to watch for |
+| --- | --- | --- |
+| Juno | Tide & Tea at Starfall Harbour | Carries a mint teapot between the counter and parasols and pours a cup |
+| Kit | Artisan Row | Walks between the paintings, pottery and music circle, mixing colours on a palette |
+| Bram | Windmill Farm | Takes a basket from the orchard to the fruit stall and checks an apple |
+| Zella | Festival Green | Circles the tent, stopping to play the drum near the entrances, stalls and carousel |
+| Otis | Willowbank | Walks a duck from the cottages to the river, stopping to give it a cuddle |
+| Lyra | Observatory | Scans the sky with a brass telescope from four places around the dome |
+
+Their routines run while you're outside. They pause while you're in the shop and start fresh when you relaunch. Dusk stays fixed. The six new neighbours have visual activities only, with no dialogue or purchases yet. Reduced Motion keeps the work poses still.
+
 ## Controls
 
 | Control | What it does |
@@ -52,7 +67,7 @@ The two lounge chairs, both desk chairs and the blue window bench are usable. Ap
 
 The wallet starts at 5 Coin. A reading earns 1 Coin. Offer it for free and Mara will remember you when setting the price of her honey rolls. Toma can certify a copy for 2 Coin. The witness list on the board lets him file for free, even if the original was turned down. Return to Mara to open the stall across the street. Buy a roll there or from Mara and take it to Toma for 3 Coin. Only one roll can be carried at a time.
 
-This is a single-player demo. Mara and Toma have authored conversations and the other shops are exteriors. Six neighbours walk the town. They can step aside when you approach or overtake, or wait for you to cross. If both sides are blocked, leave them space to move again.
+This is a single-player demo. Mara and Toma have authored conversations and the other shops are exteriors. Twelve neighbours walk the town. They can step aside when you approach or overtake, or wait for you to cross. If both sides are blocked, leave them space to move again.
 
 The 2D campaign stays separate. The demo autosaves after choices and door crossings to `user://starfall_market.json` with the previous checkpoint in `.bak`. It resumes at the entrance on the last side visited. On Windows the files live under `%APPDATA%\Godot\app_userdata\Oracle Inc`. For a fresh playthrough with the previous one preserved, close the game and move both files to a separate backup folder.
 
@@ -71,12 +86,14 @@ The 2D campaign stays separate. The demo autosaves after choices and door crossi
 - `town_scenery.gd` places repeated cottage and tree meshes with MultiMesh. `cottage.gd`, `district_forms.gd` and `harbour.gd` provide the outer district models. The camera far plane in `room.tscn` lets you see landmarks across the river. The orbit settings are unchanged.
 - `gardens.gd`, `fair.gd` and `quayside.gd` place the planted areas, festival and craft displays, and café. Call `town.reserve_plot()` for tree clearance. Use `town._footprint()` for structures that also belong on the map. Outdoor seats share `town._bench()`, with local +Z pointing toward the sitter's view.
 - Tune the evening sky and `PATH_LIGHTS` in `town.gd`. Lamps register their positions before `town_ground.gd` bakes a light map at startup. `river.gdshader` projects it across the ripples using the viewing angle. These are stylised light reflections. The water does not re-render the town.
-- `pedestrian.gd` moves each neighbour on physics ticks along `Town.WAYPOINTS`. A 0.45 m radius and the player's 0.47 m radius give 0.92 m between centres at contact. `PERSONAL_SPACE` adds preferred clearance. `LOOK_AHEAD` sets how early a walker predicts a close pass. The walker checks space both sideways and ahead before committing to a side, then rejoins the route. Animation follows the distance actually moved.
+- `pedestrian.gd` moves each neighbour on physics ticks. The original six use `Town.WAYPOINTS`. A 0.45 m radius and the player's 0.47 m radius give 0.92 m between centres at contact. `PERSONAL_SPACE` adds preferred clearance. `LOOK_AHEAD` sets how early a walker predicts a close pass. Animation follows the distance actually moved.
+- `routines.gd` sets the district routes. Each `Stop` holds a position, an optional point to face and seconds to spend working there. `district_walk.gd` starts a gesture after arrival and turning. If you cross during an activity, the resident can step aside and pick it up again. After `MAX_WAIT_FOR_SPOT` seconds away from an interrupted stop, they move on. They wait if you are already standing on their next destination.
+- `district_resident.gd` reuses the original joint and stride calculations. Costumes and prop motions live in `harbour_artist.gd`, `grower_keeper.gd` and `drummer_astronomer.gd`.
 - `market_story.gd` holds Coin tuning, permit choices, memories and the checkpoint format. `market_hud.gd` draws the compass and wallet and passes player actions back to the story for validation.
 
 Run the checks in PowerShell from the project root. The capture commands open a real game window and save images to Godot's user data directory. The town check creates its own temporary save.
 
-The regular town check sweeps the player's capsule along the centre and two passing lines on every road and checks the six routes from the shop. It checks the district approaches, new lamp clearances and sitting and standing at every bench. Use `--expedition` for a continuous simulated controller run from the shop to Festival Green and back via both bridges, with the six walkers active.
+The regular town check sweeps the player's capsule along the centre and two passing lines on every road and checks the six routes from the shop and six resident circuits. It checks the district approaches, lamp clearances and sitting and standing at every bench. Use `--expedition` for a continuous simulated controller run from the shop to Festival Green and back via both bridges with all twelve walkers active. Use `--routines` to run past Kit, occupy the gallery stop and check that every resident completes a circuit and performs at every activity stop.
 
 The optional `--visibility` run needs a graphical window. It colours the test character green and hides pedestrians. It checks that the board, tree, fountain and shop can block the view, then confirms that a camera turn reveals the player again. Use `--capture` to review the doorway, streets and dialogue.
 
@@ -86,6 +103,7 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . --fixed-fps 60 --scene res://room_3d/check.tscn -- --capture
 & $godot --headless --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn
 & $godot --headless --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --expedition
+& $godot --headless --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --routines
 & $godot --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --capture
 & $godot --path . --fixed-fps 60 --disable-vsync --scene res://room_3d/town_check.tscn -- --visibility
 ```

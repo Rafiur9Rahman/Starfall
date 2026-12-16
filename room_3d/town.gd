@@ -5,6 +5,9 @@ const Frontage := preload("res://room_3d/frontage.gd")
 const Props := preload("res://room_3d/plaza_props.gd")
 const Resident := preload("res://room_3d/resident.gd")
 const Pedestrian := preload("res://room_3d/pedestrian.gd")
+const DistrictWalk := preload("res://room_3d/district_walk.gd")
+const Routines := preload("res://room_3d/routines.gd")
+const RESIDENT_LABEL_HEIGHT := 2.16
 const Layout := preload("res://room_3d/town_layout.gd")
 const Ground := preload("res://room_3d/town_ground.gd")
 const Districts := preload("res://room_3d/district_forms.gd")
@@ -47,6 +50,10 @@ const TWILIGHT_FILL := .40
 const SETTING_SUN := .39
 const MIST_DENSITY := .0038
 const SKY_HAZE := .16
+const PERFORMANCE_LIGHTS := [Vector3(-9.1,2.7,71.65),Vector3(64.2,2.55,87.9)]
+const PERFORMANCE_COLOUR := Color("ffdaae")
+const PERFORMANCE_ENERGY := 1.65
+const PERFORMANCE_RADIUS := 4.9
 # One pool of light at each turn. Leave the full width of the roads free.
 const PATH_LIGHTS := [
 	# Windmill and orchard walk
@@ -358,6 +365,10 @@ func reflect_lantern(at: Vector3) -> void:
 	water_lights.append(Vector2(at.x,at.z))
 
 func _path_lights() -> void:
+	# Light the performers from the street. At dusk the marquee and café
+	# cast deep shadows across both the drum and tea service.
+	for point: Vector3 in PERFORMANCE_LIGHTS:
+		_pool(point,PERFORMANCE_COLOUR,PERFORMANCE_ENERGY,PERFORMANCE_RADIUS)
 	for p: Vector2 in PATH_LIGHTS:
 		_lamp(Vector3(p.x,0,p.y))
 		reserve_plot(Rect2(p,Vector2.ZERO))
@@ -445,6 +456,12 @@ func _people(player_radius: float) -> void:
 		walker.model.build(kit,"neighbour",i)
 		light._shade(walker.npc,Vector3.ZERO,Vector2(.98,.72),.74)
 		walkers.append(walker)
+	var routes := Routines.routes()
+	for who in routes:
+		var neighbour := DistrictWalk.new(who,routes[who],self,player_radius,walkers.size())
+		light._shade(neighbour.npc,Vector3.ZERO,Vector2(.98,.72),.74)
+		signs[who] = _text(neighbour.npc,who.capitalize(),Vector3.UP*RESIDENT_LABEL_HEIGHT,.0056,true)
+		walkers.append(neighbour)
 
 func refresh(story) -> void:
 	bakery_open.visible = story.permit == Story.OPEN
@@ -452,7 +469,7 @@ func refresh(story) -> void:
 	target = story.target()
 	for who in signs:
 		var label: Label3D = signs[who]
-		label.text = {"door":"Home","mara":"Mara","toma":"Toma","board":"Notices","stall":"Stall 7"}[who]
+		label.text = {"door":"Home","board":"Notices","stall":"Stall 7"}.get(who,who.capitalize())
 		label.modulate = Color("fff1c6")
 		if target == who:
 			label.text = "◆  "+label.text

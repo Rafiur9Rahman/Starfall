@@ -575,12 +575,12 @@ func _ledger(k, parcel: Node3D) -> void:
 		k.box(parcel, Vector3(0.101, y, 0), Vector3(0.051, 0.021, 0.119), k.GOLD, 0.005)
 
 
-func _leg(k, side: float, baker: bool) -> void:
+func _leg(k, side: float, baker: bool, trousers := INK, boots := LEATHER) -> void:
 	var leg: Node3D = k.group(_hips, "Leg", Vector3.RIGHT * side * 0.115)
 	var knee: Node3D = k.group(leg, "Knee", Vector3.DOWN * THIGH)
 	var boot: Node3D = k.group(knee, "Boot", Vector3.DOWN * CALF)
-	var cloth := CREAM if baker else INK
-	var leather := BOOT_GREEN if _role == Role.FISHERMAN else LEATHER
+	var cloth := CREAM if baker else trousers
+	var leather := BOOT_GREEN if _role == Role.FISHERMAN else boots
 	var width := 0.071 if _role == Role.SPEAKER else 0.095
 	if _role == Role.MECHANIC:
 		cloth = LOOKS[_role].coat

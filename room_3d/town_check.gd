@@ -23,6 +23,8 @@ func _ready() -> void:
 		await town_visuals()
 	elif "--expedition" in OS.get_cmdline_user_args():
 		await expedition()
+	elif "--routines" in OS.get_cmdline_user_args():
+		await routines()
 	else:
 		await traverse()
 		await pedestrian_checks()
@@ -335,6 +337,19 @@ func route_checks() -> void:
 	query.exclude = ignored
 	check_streets(query)
 	check_districts(query)
+	var names := {}
+	for walker in room.town.walkers:
+		if walker is Town.DistrictWalk:
+			var who: String = walker.actor.identity
+			names[who] = true
+			var clear := true
+			for i in walker.path.size():
+				var a: Vector3 = walker.path[i-1]
+				var b: Vector3 = walker.path[i]
+				clear = clear and sweep(query,Vector2(a.x,a.z),Vector2(b.x,b.z))==1.0
+			verify(clear,"clear full walking circuit for "+who)
+	verify(names.size()==Town.DistrictWalk.MODELS.size() and room.town.walkers.size()==names.size()+Town.WAYPOINTS.size(),
+		"one resident per routine alongside all market walkers")
 	var west: float = layout.BRIDGE_X.front()
 	var east: float = layout.BRIDGE_X.back()
 	var quay := Vector2(0,layout.RIVER_WALK)
@@ -479,6 +494,103 @@ func expedition() -> void:
 	if room.passage.in_reach(room):
 		await doorway()
 		verify(not room.outside,"back inside after crossing both bridges")
+
+# Optional long run with real physics and all residents active. Running
+# through Kit's painting spot should interrupt the gesture, not finish it.
+func routines() -> void:
+	const MAX_SECONDS := 120
+	const CROSSING_TICKS := 100
+	const RESUME_TICKS := 72
+	const APPROACH := 5.0
+	const MAX_STALL := 2.0
+	const OCCUPY_SECONDS := 6
+	var neighbours := {}
+	var seen := {}
+	var expected := {}
+	var moves := {}
+	var previous := {}
+	var stalled := {}
+	for walker in room.town.walkers:
+		if walker is Town.DistrictWalk:
+			var who: String = walker.actor.identity
+			neighbours[who] = walker
+			seen[who] = {}
+			expected[who] = 0
+			for visit in walker.visits:
+				if visit.seconds>0:
+					expected[who] += 1
+			moves[who] = 0
+			stalled[who] = 0
+	var artist: Town.DistrictWalk = neighbours.kit
+	var initial := artist.pause
+	await frames(SETTLE_TICKS)
+	verify(artist.pause==initial,"indoor time leaves outdoor routines untouched")
+	room._travel(true,false)
+	room.orbit.yaw = 0.0
+	var stop: Vector3 = artist.path.front()
+	room.actor.position = stop+Vector3.BACK*APPROACH
+	await frames(SETTLE_TICKS)
+	verify(artist.actor.performing and room.town.signs.kit.visible,"nearby painter works and shows name")
+	var interrupted := false
+	var stopped_clock := true
+	var minimum := INF
+	await pad_button(JOY_BUTTON_B,true)
+	steer(Vector2.UP)
+	for i in CROSSING_TICKS:
+		var remaining := artist.pause
+		await frames(1)
+		minimum = minf(minimum,room.actor.position.distance_to(artist.npc.position))
+		if artist.npc.position.distance_to(stop)>Town.Pedestrian.RADIUS:
+			interrupted = true
+			stopped_clock = stopped_clock and not artist.actor.performing and artist.pause==remaining
+	steer(Vector2.ZERO)
+	await pad_button(JOY_BUTTON_B,false)
+	verify(minimum>=room.FOOT_RADIUS+Town.Pedestrian.RADIUS-EPS and room.actor.position.z<stop.z,
+		"runner passes the painter without touching (%.2f m)"%minimum)
+	verify(interrupted and stopped_clock,"sidestep pauses work and the activity timer")
+	await frames(RESUME_TICKS)
+	verify(artist.actor.performing and artist.index==1 and artist.npc.position.distance_to(stop)<Town.Pedestrian.ARRIVAL,
+		"painter returns to the same spot and resumes")
+	# Occupy the next destination while Kit finishes this painting.
+	# A moving passer-by and a player parked at a stall need different responses.
+	room.actor.position = artist.path[artist.index]
+	var next := artist.index
+	await frames(OCCUPY_SECONDS*Engine.physics_ticks_per_second)
+	var gap := artist.npc.position.distance_to(room.actor.position)
+	verify(artist.index==next and artist.pause==0 and gap>=artist.clearance and gap<APPROACH
+		and artist.npc.velocity.length()<Town.Pedestrian.WAIT_SPEED,
+		"painter leaves space for a player already at the gallery")
+	room.actor.position = Town.OUTSIDE
+	for who in neighbours:
+		previous[who] = neighbours[who].index
+	var healthy := true
+	for tick in MAX_SECONDS*Engine.physics_ticks_per_second:
+		await frames(1)
+		var done := true
+		for who in neighbours:
+			var w: Town.DistrictWalk = neighbours[who]
+			if w.actor.performing:
+				seen[who][posmod(w.index-1,w.path.size())] = true
+			if w.pause>0.0 or w.npc.velocity.length()>Town.Pedestrian.WAIT_SPEED:
+				stalled[who] = 0
+			else:
+				stalled[who] += 1
+				healthy = healthy and stalled[who]<MAX_STALL*Engine.physics_ticks_per_second
+			if w.index!=previous[who]:
+				moves[who] += 1
+				previous[who] = w.index
+			# Arrival and turning towards a stop happen on different ticks.
+			done = done and moves[who]>=w.path.size() and seen[who].size()==expected[who]
+		if done:
+			break
+	verify(healthy,"no resident stalls between stops")
+	for who in neighbours:
+		var w: Town.DistrictWalk = neighbours[who]
+		var complete: bool = moves[who]>=w.path.size()
+		for i in w.visits.size():
+			if w.visits[i].seconds>0.0:
+				complete = complete and seen[who].has(i)
+		verify(complete,"%s completes circuit with %d/%d activities"%[who,seen[who].size(),expected[who]])
 
 # These cases run after the timed story route so its normal walker timings
 # and input distances remain a separate regression check.

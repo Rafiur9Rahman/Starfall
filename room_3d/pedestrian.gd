@@ -19,7 +19,7 @@ const WAIT_SPEED := 0.08
 const BLOCKED_SECONDS := 0.32
 
 var npc := CharacterBody3D.new()
-var model := Resident.new()
+var model: Resident
 var path: Array
 var index := 1
 var pause := 0.0
@@ -27,7 +27,8 @@ var clearance: float
 var _offset := Vector3.ZERO
 var _blocked := 0.0
 
-func _init(route: Array, street_layer: int, player_layer: int, player_radius: float) -> void:
+func _init(route: Array, street_layer: int, player_layer: int, player_radius: float, puppet: Resident = null) -> void:
+	model = puppet if puppet else Resident.new()
 	path = route
 	clearance = player_radius + RADIUS + PERSONAL_SPACE
 	npc.position = path[0]
