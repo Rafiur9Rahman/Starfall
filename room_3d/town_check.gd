@@ -274,15 +274,20 @@ func traverse() -> void:
 	room.actor.position=Vector3(6,0,quay-2)
 	await hold(&"move_down",70)
 	verify(absf(room.actor.position.z-(quay-Ground.PARAPET*.5-room.FOOT_RADIUS))<EPS,"quay blocks")
-	for bench in room.town.benches:
-		room.actor.position = bench.position+Vector3(.6,0,1.2)
+	for bench: Node3D in room.town.benches:
+		# Outdoor seats face different views, including across the water.
+		room.actor.position = bench.to_global(Vector3(.6,0,1.2))
 		await press(KEY_E)
 		await frames(SEAT_TICKS)
-		verify(room.sit_amount==1.0,"rest on "+bench.name)
+		verify(room.occupied==bench and room.sit_amount==1.0,"rest on "+bench.name)
 		await press(KEY_E)
 		await frames(SEAT_TICKS)
-		verify(room.occupied==null and room.actor.position==room.standing_point and
-			room._free(room.actor.position) and absf(room.actor.position.x-bench.position.x)<EPS,"stand in front of "+bench.name)
+		var local := bench.to_local(room.actor.position)
+		verify(room.occupied==null and room.actor.position==room.standing_point and room._free(room.actor.position)
+			and absf(local.x)<EPS and local.z>=Town.BENCH.z*.5+room.FOOT_RADIUS,"stand in front of "+bench.name)
+	# Sitting may turn the camera. Start the camera-relative wall test
+	# facing north regardless of which view the final bench looks onto.
+	room.orbit.yaw = 0.0
 	room.actor.position=Vector3(5,0,-4)
 	await hold(&"move_up",40)
 	verify(absf(room.actor.position.z-Town.DOOR.z-room.FOOT_RADIUS-Town.SILL_DEPTH)<EPS,"projecting window blocks")
@@ -329,6 +334,7 @@ func route_checks() -> void:
 		ignored.append(walker.npc.get_rid())
 	query.exclude = ignored
 	check_streets(query)
+	check_districts(query)
 	var west: float = layout.BRIDGE_X.front()
 	var east: float = layout.BRIDGE_X.back()
 	var quay := Vector2(0,layout.RIVER_WALK)
@@ -366,6 +372,35 @@ func route_checks() -> void:
 		var reach := sweep(query,edge-across*PROBE,edge+across*PROBE)
 		verify(reach>0.0 and reach<=.5,"outer road ends at "+str(edge))
 
+func check_districts(query: PhysicsShapeQueryParameters3D) -> void:
+	# Each path starts on the existing network and ends where the player
+	# can stand. Keep these independent of the decorated objects' origins.
+	var approaches := {
+		"orchard aisle":[Vector2(-104,-12),Vector2(-104,4)],
+		"Willowbank gate":[Vector2(-103,76),Vector2(-102,67),Vector2(-102,63)],
+		"carousel":[Vector2(13,90),Vector2(7.6,90)],
+		"prize booth":[Vector2(0,70),Vector2(0,76.3)],
+		"art gallery":[Vector2(81.5,-6),Vector2(81.5,-10)],
+		"pottery":[Vector2(96.5,-6),Vector2(96.5,-10)],
+		"music circle":[Vector2(87,-6),Vector2(87,2)],
+		"tea counter":[Vector2(69,88),Vector2(63,88),Vector2(63,89.6)],
+		# The bench faces northeast. Pass the end of the backrest first.
+		"harbour view":[Vector2(69,83),Vector2(76.5,78.3),Vector2(77.9,80.1)]
+	}
+	for label in approaches:
+		var path: Array = approaches[label]
+		var clear := true
+		for i in range(1,path.size()):
+			clear = clear and sweep(query,path[i-1],path[i])==1.0
+		verify(clear,"clear approach to "+label)
+	# The props are solid beyond each approach. Use the player capsule
+	# instead of assuming their visible models and colliders line up.
+	var obstacles := {"carousel":Vector2(3,90),"pottery":Vector2(96.5,-11.6),"tea counter":Vector2(63,91)}
+	for target in obstacles:
+		var stop: Vector2 = approaches[target].back()
+		var hit := sweep(query,stop,obstacles[target])
+		verify(hit>0 and hit<1,target+" has a solid edge")
+
 func check_streets(query: PhysicsShapeQueryParameters3D) -> void:
 	# Test the centre and two passing lines on every road. The deliberate
 	# end stops at the four town limits have their own tests above.
@@ -375,11 +410,16 @@ func check_streets(query: PhysicsShapeQueryParameters3D) -> void:
 	var low := Vector2(layout.WEST,layout.NORTH)+Vector2.ONE*inset
 	var high := Vector2(layout.EAST,layout.SOUTH)-Vector2.ONE*inset
 	var blocked: Array[String] = []
+	var lamps_in_road: Array[Vector2] = []
 	var segments := 0
 	for road: PackedVector2Array in layout.roads:
 		for i in range(1,road.size()):
 			segments += 1
 			var normal := road[i-1].direction_to(road[i]).orthogonal()
+			for lamp: Vector2 in Town.PATH_LIGHTS:
+				var nearest := Geometry2D.get_closest_point_to_segment(lamp,road[i-1],road[i])
+				if lamp.distance_to(nearest)<(layout.ROAD_WIDTH+Town.LAMP_DIAMETER)*.5:
+					lamps_in_road.append(lamp)
 			for side: float in [-SIDE,0.0,SIDE]:
 				var a := (road[i-1]+normal*side).clamp(low,high)
 				var b := (road[i]+normal*side).clamp(low,high)
@@ -387,6 +427,7 @@ func check_streets(query: PhysicsShapeQueryParameters3D) -> void:
 					blocked.append("%s to %s"%[a,b])
 					break
 	verify(blocked.is_empty(),"%d street segments clear for passing %s"%[segments,", ".join(blocked)])
+	verify(lamps_in_road.is_empty(),"new lamps clear the full road width "+str(lamps_in_road))
 
 func steer(axis: Vector2) -> void:
 	for channel in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:

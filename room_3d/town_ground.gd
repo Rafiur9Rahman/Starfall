@@ -14,6 +14,9 @@ const WATER_MARGIN := 120.0
 const BRIDGE_STONES := 18
 const BRIDGE_BEACONS := 3
 const PIER_RADIUS := .51
+const GLOW_RADIUS := 1.55
+const GLOW_TEXELS_PER_METRE := 4
+var river := ShaderMaterial.new()
 
 func build(town) -> void:
 	var plan: Layout = town.layout
@@ -28,13 +31,30 @@ func build(town) -> void:
 	_bank(town,plan.south_bank,Layout.SOUTH,paving)
 	for x: float in Layout.BRIDGE_X:
 		_bridge(town,x)
-	var river := ShaderMaterial.new()
 	river.shader = preload("res://room_3d/river.gdshader")
 	river.set_shader_parameter("flow",0.0 if Settings.reduced_motion else 1.0)
 	var size := Vector2(Layout.EAST-Layout.WEST,Layout.SOUTH-Layout.NORTH)
 	var middle := Vector3(0,town.WATER_LEVEL,(Layout.SOUTH+Layout.NORTH)*0.5)
 	town._plane(middle,size+Vector2.ONE*WATER_MARGIN*2.0,river)
 	_limits(town)
+
+# A low-resolution light map lets the water reflect the actual quays and
+# pontoons without a second camera or a loop over every lamp per pixel.
+func light_river(points: PackedVector2Array) -> void:
+	var area := Rect2(Layout.WEST,Layout.NORTH,Layout.EAST-Layout.WEST,Layout.SOUTH-Layout.NORTH)
+	var size := Vector2i(area.size)*GLOW_TEXELS_PER_METRE
+	var image := Image.create(size.x,size.y,false,Image.FORMAT_R8)
+	var radius := GLOW_RADIUS*GLOW_TEXELS_PER_METRE
+	for point in points:
+		var pos := (point-area.position)*GLOW_TEXELS_PER_METRE
+		for y in range(maxi(0,floori(pos.y-radius)),mini(size.y,ceili(pos.y+radius))):
+			for x in range(maxi(0,floori(pos.x-radius)),mini(size.x,ceili(pos.x+radius))):
+				var d := pos.distance_to(Vector2(x+.5,y+.5))
+				var glow := 1.0-smoothstep(0.0,radius,d)
+				if glow>image.get_pixel(x,y).r:
+					image.set_pixel(x,y,Color(glow,0,0))
+	river.set_shader_parameter("lamps",ImageTexture.create_from_image(image))
+	river.set_shader_parameter("bounds",Vector4(area.position.x,area.position.y,area.size.x,area.size.y))
 
 func _road_mask(plan: Layout) -> ImageTexture:
 	# Bake once, rather than measuring every street in every frame. Keeping

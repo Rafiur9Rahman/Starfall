@@ -9,6 +9,9 @@ const Layout := preload("res://room_3d/town_layout.gd")
 const Ground := preload("res://room_3d/town_ground.gd")
 const Districts := preload("res://room_3d/district_forms.gd")
 const Harbour := preload("res://room_3d/harbour.gd")
+const Gardens := preload("res://room_3d/gardens.gd")
+const Fair := preload("res://room_3d/fair.gd")
+const Quayside := preload("res://room_3d/quayside.gd")
 const Scenery := preload("res://room_3d/town_scenery.gd")
 const Story := preload("res://room_3d/market_story.gd")
 const SERIF := preload("res://data/theme/shop_serif.tres")
@@ -38,7 +41,26 @@ const SILL_DEPTH := .46
 const SILL_WIDTH := 2.32
 const COUNTER := Vector3(3.4,3.12,1.8)
 const LANTERN_Y := 2.88
+const LAMP_DIAMETER := .46
 const WATER_LEVEL := -.58
+const TWILIGHT_FILL := .40
+const SETTING_SUN := .39
+const MIST_DENSITY := .0038
+const SKY_HAZE := .16
+# One pool of light at each turn. Leave the full width of the roads free.
+const PATH_LIGHTS := [
+	# Windmill and orchard walk
+	Vector2(-50,3.55),Vector2(-66,-2),Vector2(-79,-15.5),Vector2(-91,-8.4),
+	Vector2(-110,-11.35),Vector2(-118,-23.5),Vector2(-124.4,-33.7),
+	# The north fork and Artisan Row
+	Vector2(12.6,-24),Vector2(6,-35.9),Vector2(49,3.45),Vector2(65,-7.7),
+	Vector2(78,-2.3),Vector2(95.5,1.95),
+	# Willowbank, Festival Green and the road to the harbour
+	Vector2(-92,79.6),Vector2(-72,71),Vector2(-63,56),Vector2(-48,45.5),
+	Vector2(-27,45.5),Vector2(-9,45.5),Vector2(9,45.5),Vector2(-30,65.6),
+	Vector2(8,66.65),Vector2(18.9,59),Vector2(35,55.7),Vector2(43,71.6),
+	Vector2(53,76.6),Vector2(64,75.7),Vector2(79,94.4)
+]
 const BENCH_APPROACH_Z := .46
 const SIGN := Vector3(0,3.08,3.53)
 const SHOP_NAMES := {"oracle":"ORACLE  INC.", "bakery":"HONEY  LOAF", "scribe":"INK  &  QUILL", "inn":"THE  STARLING"}
@@ -62,7 +84,9 @@ var sky := Environment.new()
 var signs := {}
 var speakers := {}
 var benches: Array[Node3D] = []
+var reserved_plots: Array[Rect2] = []
 var skiffs: Array[Node3D] = []
+var water_lights := PackedVector2Array()
 var tide := 0.0
 var walkers: Array[Pedestrian] = []
 var bakery_open: Node3D
@@ -76,13 +100,19 @@ func build(room) -> void:
 	light = room.light
 	player = room.actor
 	_lighting()
-	Ground.new().build(self)
+	var ground := Ground.new()
+	ground.build(self)
 	_skiffs()
 	Harbour.new().build(self)
 	_houses()
 	_market()
 	Districts.new().build(self)
 	_crossroads()
+	Gardens.new().build(self)
+	Fair.new().build(self)
+	Quayside.new().build(self)
+	_path_lights()
+	ground.light_river(water_lights)
 	Scenery.new().build(self)
 	_people(room.FOOT_RADIUS)
 
@@ -93,15 +123,16 @@ func _lighting() -> void:
 	sky.sky.sky_material = material
 	sky.background_mode = Environment.BG_SKY
 	sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	sky.ambient_light_color = Color("c0c2fe")
-	sky.ambient_light_energy = .49
+	sky.ambient_light_color = Color("b2beff")
+	sky.ambient_light_energy = TWILIGHT_FILL
 	sky.fog_enabled = true
-	sky.fog_light_color = Color("9273ba")
-	sky.fog_density = .003
+	sky.fog_light_color = Color("7761b0")
+	sky.fog_density = MIST_DENSITY
+	sky.fog_sky_affect = SKY_HAZE
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-48,37,0)
-	key.light_color = Color("ffdccc")
-	key.light_energy = .53
+	key.light_color = Color("ffcfac")
+	key.light_energy = SETTING_SUN
 	key.shadow_enabled = true
 	key.shadow_opacity = .74
 	key.directional_shadow_max_distance = 42
@@ -169,6 +200,7 @@ func _skiffs() -> void:
 		kit.cyl(boat,Vector3(2,1.9,0),.18,.18,.4,kit.mat(Color("ffb657"),0,1.2))
 		kit.cyl(boat,Vector3(2,2.16,0),.04,.24,.16,kit.DARK)
 		light._halo(boat,Vector3(2,1.9,0),1.5,Color("ffbc63"))
+		reflect_lantern(boat.to_global(Vector3(2,1.9,0)))
 		kit.batch(boat)
 
 func _house(at: Vector3, angle: float, kind: String, variant: int) -> void:
@@ -200,6 +232,23 @@ func _footprint(node: Node3D, size: Vector3) -> void:
 	if absf(sin(node.rotation.y))>.5:
 		span = Vector2(size.z,size.x)
 	layout.buildings.append(Rect2(Vector2(node.position.x,node.position.z)-span*.5,span))
+
+# Garden beds and furnished terraces need a gap in the trees without
+# appearing as buildings on the map. Walkability comes from actual props.
+func reserve_plot(area: Rect2) -> void:
+	reserved_plots.append(area.grow(Scenery.CANOPY_CLEARANCE))
+
+func _bench(at: Vector2, yaw := 0.0) -> void:
+	var district := layout.district(at)
+	var bench := kit.group(self,"%s bench %d" % [district,benches.size()+1],Vector3(at.x,0,at.y))
+	bench.rotation.y = yaw
+	props.bench(kit,bench)
+	kit.batch(bench)
+	_block(bench,BENCH)
+	benches.append(bench)
+	# The seat, armrests and standing area must stay clear at any rotation.
+	var clearance := maxf(BENCH.x*.5,BENCH.z*.5+BENCH_APPROACH_Z)
+	reserve_plot(Rect2(at,Vector2.ZERO).grow(clearance))
 
 func _houses() -> void:
 	# The gap behind the notice board opens north onto the upper gardens.
@@ -266,11 +315,7 @@ func _market() -> void:
 		light._shade(tree,Vector3.ZERO,Vector2(3.2,3.2),.64)
 	for xz in [Vector2(28,15.1),Vector2(8,15.1),Vector2(-10,15.1),Vector2(30,-4.9),
 			Vector2(-22,15.1)]:
-		var bench := kit.group(self,"Quay bench",Vector3(xz.x,0,xz.y))
-		props.bench(kit,bench)
-		kit.batch(bench)
-		_block(bench,BENCH)
-		benches.append(bench)
+		_bench(xz)
 	for xz in [Vector2(-21,-3.5),Vector2(-9,-3),Vector2(-3,4.8),Vector2(3.8,-4.78),
 			Vector2(9,3.3),Vector2(13,7),Vector2(29,-4),Vector2(32,7),
 			Vector2(-33,-4.5),Vector2(-24,5),Vector2(36.5,7)]:
@@ -309,7 +354,17 @@ func _crossroads() -> void:
 			Vector2(73,94),Vector2(-98,72),Vector2(26,52.5),Vector2(-44,53)]:
 		_lamp(Vector3(p.x,0,p.y))
 
-func _lamp(at: Vector3, base_diameter := .46) -> void:
+func reflect_lantern(at: Vector3) -> void:
+	water_lights.append(Vector2(at.x,at.z))
+
+func _path_lights() -> void:
+	for p: Vector2 in PATH_LIGHTS:
+		_lamp(Vector3(p.x,0,p.y))
+		reserve_plot(Rect2(p,Vector2.ZERO))
+	# Keep a sightline down the orchard lane from its eastern junction.
+	reserve_plot(Rect2(-82,-14,12,6))
+
+func _lamp(at: Vector3, base_diameter := LAMP_DIAMETER) -> void:
 	var lamp := kit.group(self,"Gaslight",at)
 	props.lamp(kit,lamp)
 	kit.batch(lamp)
@@ -317,6 +372,7 @@ func _lamp(at: Vector3, base_diameter := .46) -> void:
 	var centre := Vector3.UP*LANTERN_Y
 	light._halo(lamp,centre,2.45,Color("ffb451"))
 	_pool(at+centre,Color("ffa84f"),2.8,5.75)
+	reflect_lantern(at)
 
 func _notice_board() -> void:
 	var board := kit.group(self,"Town notices",BOARD)

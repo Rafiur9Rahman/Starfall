@@ -14,15 +14,15 @@ const REVOLUTION_SECONDS := 23.0
 const DOME_RADIUS := 7.5
 const DOME_Y := 7.5
 const DOME_SECTIONS := 8
+const ORBIT_LIGHT := Color("79e8fb")
+const BOWL_RADIUS := 1.74
+const GLOBE_Y := 2.68
 const HALL := Vector3(14,6.5,8)
 const TENT_RADIUS := 6.6
 const TENT_EAVE := 4.1
 const TENT_PEAK := 10.2
 const BEACON_RADIUS := 3.45
 const LANTERN_Y := 15.6
-const FIELD := Vector3(-132,0,-46)
-const FIELD_WIDTH := 11.0
-const FIELD_ROWS := 14
 var k: Kit
 var glass: StandardMaterial3D
 var trim: StandardMaterial3D
@@ -33,12 +33,12 @@ func build(town) -> void:
 	trim = k.mat(k.GOLD,.22,.23)
 	_mill(_site(town,"Windmill Farm",MILL_RADIUS))
 	_observatory(_site(town,"Observatory",DOME_RADIUS))
+	_starlights(town,town.layout.LANDMARKS["Observatory"])
 	_hall(_site(town,"Artisan Row"))
 	_marquee(_site(town,"Festival Green",TENT_RADIUS))
 	var tower := _site(town,"Starfall Harbour",BEACON_RADIUS)
 	_lighthouse(tower)
 	town.light._halo(tower,Vector3.UP*LANTERN_Y,11,Color("ffdb83"))
-	_field(k.group(town,"Saffron field",FIELD))
 
 func _site(town, label: String, radius := 0.0) -> Node3D:
 	var pos: Vector2 = town.layout.LANDMARKS[label]
@@ -102,17 +102,6 @@ func _mill(root: Node3D) -> void:
 		var turn := rotor.create_tween().set_loops()
 		turn.tween_property(rotor,^"rotation:z",rotor.rotation.z+TAU,REVOLUTION_SECONDS).from(rotor.rotation.z)
 
-func _field(root: Node3D) -> void:
-	# The low furrows are walkable, including between the two beds.
-	for side in [-1,1]:
-		var z: float = side*5.65
-		k.box(root,Vector3(0,.045,z),Vector3(FIELD_WIDTH,.09,9.6),k.WOOD)
-		for i in FIELD_ROWS:
-			var x := FIELD_WIDTH*((i+.5)/FIELD_ROWS-.5)
-			var tint := k.GOLD if i%2 else Color("d77e30")
-			k.box(root,Vector3(x,.13,z),Vector3(.58,.24,9.4),tint,.12)
-	k.batch(root)
-
 func _observatory(root: Node3D) -> void:
 	_ring(root,DOME_Y*.5,DOME_RADIUS-.36,DOME_Y,Color("aa93be"))
 	_ring(root,.38,DOME_RADIUS,.76,SLATE)
@@ -146,6 +135,33 @@ func _observatory(root: Node3D) -> void:
 	k.rod(root,end-axis*.24,end,1.5,trim,FACES)
 	k.rod(root,end,end+axis*.1,1.27,k.mat(Color("73ebf1"),.2,.75),FACES)
 	k.batch(root)
+
+func _starlights(town, site: Vector2) -> void:
+	# Brass armillary lamps frame the north approach between the two forks.
+	for side in [-1,1]:
+		var p := site+Vector2(side*9.45,4.25)
+		var plinth := k.group(town,"Celestial lamp",Vector3(p.x,0,p.y))
+		town.reserve_plot(Rect2(p,Vector2.ZERO).grow(BOWL_RADIUS))
+		town._block(plinth,Vector3(BOWL_RADIUS*2,.63,BOWL_RADIUS*2),true)
+		_ring(plinth,.27,BOWL_RADIUS,.54,LAPIS)
+		_ring(plinth,.56,BOWL_RADIUS,.09,trim)
+		_ring(plinth,.61,BOWL_RADIUS-.12,.04,k.mat(TURQUOISE,.18,.6))
+		k.cyl(plinth,Vector3.UP*1.06,.55,.24,1.,SLATE)
+		_ring(plinth,1.5,.45,.17,trim)
+		var centre := Vector3.UP*GLOBE_Y
+		k.ball(plinth,centre,Vector3.ONE*.58,k.mat(ORBIT_LIGHT,.1,1.6),16)
+		for angle: float in [-.44,.55,1.41]:
+			var axis := Vector3.RIGHT.rotated(Vector3.FORWARD,angle*side)
+			var start := centre+axis*1.11
+			for i in range(1,FACES+1):
+				var a := i*TAU/FACES
+				var end := centre+(axis*cos(a)+Vector3.BACK*sin(a))*1.11
+				k.rod(plinth,start,end,.042,trim,5)
+				start = end
+		k.star(plinth,centre+Vector3.UP*1.31,.38,glass)
+		town.light._halo(plinth,centre,4.9,ORBIT_LIGHT)
+		town._pool(plinth.position+centre,ORBIT_LIGHT,3.1,6.7)
+		k.batch(plinth)
 
 func _hall(root: Node3D) -> void:
 	k.box(root,Vector3.UP*HALL.y*.5,HALL-Vector3(.38,0,.38),Color("f39866"))
@@ -201,7 +217,7 @@ func _marquee(root: Node3D) -> void:
 			k.cyl(root,a+rim*.5,.075,.075,TENT_EAVE,k.BRASS,6)
 			k.ball(root,edge_a,Vector3.ONE*.155,glass,8)
 		k._piece(root,Vector3.ZERO,canvas.commit(),RED if parity else LINEN)
-	_ring(root,.22,TENT_RADIUS,.44,k.WINE)
+	_ring(root,.22,TENT_RADIUS+.02,.44,k.WINE)
 	_ring(root,TENT_EAVE-.08,TENT_RADIUS*1.05,.22,k.WINE)
 	for side in [-1,1]:
 		var flap := k.group(root,"Tent flap")

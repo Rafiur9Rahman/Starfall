@@ -18,7 +18,14 @@ The bottom-left minimap covers 20 m in each direction and keeps north at the top
 * Turn west from the shop to reach Willow Lane and Windmill Farm. Walk north through the gap beside the notice board for the Observatory. Past Central Square, the road east leads to Artisan Row.
 * Across the river, Willowbank lies to the west. The road east from Market Bridge follows the waterfront to Starfall Harbour.
 
-Phase 5A lays out a 300 × 210 m town, including the river. The new landmarks and homes are exteriors. The piers and sailing boats are scenery beyond the harbour rail. The original six walkers still use the central routes. Additional townspeople and new interiors are future work.
+The town covers 300 × 210 m, including the river. Phase 5B adds nine usable benches. Approach from the open side and press **A** or **E** to sit or stand.
+
+* At Festival Green, follow the flags around the big top to the pony carousel and prize booth. Two benches face the tent. Reduced Motion stops the carousel.
+* On Artisan Row, the painters and potters have stalls across from the gramophone and star mosaic. Two benches face the music circle.
+* At Windmill Farm, the orchard lies south of the lane. Find the bench among the fruit trees and head west for the pumpkins and wheat. In Willowbank, follow the picket fences to the willow grove.
+* At Starfall Harbour, look for the sailboat sign at Tide & Tea. There are two terrace seats and a third bench looking over the boats toward the opposite bank.
+
+The new buildings are exteriors. The café, stalls and carousel are scenery. The original six walkers still use the central routes. The piers and sailing boats are beyond the harbour rail. Mara, Toma and the bread stall still handle the playable permit and trade interactions.
 
 ## Controls
 
@@ -62,12 +69,14 @@ The 2D campaign stays separate. The demo autosaves after choices and door crossi
 - `town_layout.gd` holds the road centre lines, riverbanks, district boundaries, bridge widths, plazas and destination points in metres. X is east and Z is south. The player moves on a flat plane, with solid railings between land and water. `town_ground.gd` builds both banks, bridge decks and railings and bakes the road mask once at startup. Moving a bridge moves the opening in both banks.
 - `minimap.gd` draws the same layout, including the building footprints collected during construction. Only the moving overlay and map position need to update during play.
 - `town_scenery.gd` places repeated cottage and tree meshes with MultiMesh. `cottage.gd`, `district_forms.gd` and `harbour.gd` provide the outer district models. The camera far plane in `room.tscn` lets you see landmarks across the river. The orbit settings are unchanged.
+- `gardens.gd`, `fair.gd` and `quayside.gd` place the planted areas, festival and craft displays, and café. Call `town.reserve_plot()` for tree clearance. Use `town._footprint()` for structures that also belong on the map. Outdoor seats share `town._bench()`, with local +Z pointing toward the sitter's view.
+- Tune the evening sky and `PATH_LIGHTS` in `town.gd`. Lamps register their positions before `town_ground.gd` bakes a light map at startup. `river.gdshader` projects it across the ripples using the viewing angle. These are stylised light reflections. The water does not re-render the town.
 - `pedestrian.gd` moves each neighbour on physics ticks along `Town.WAYPOINTS`. A 0.45 m radius and the player's 0.47 m radius give 0.92 m between centres at contact. `PERSONAL_SPACE` adds preferred clearance. `LOOK_AHEAD` sets how early a walker predicts a close pass. The walker checks space both sideways and ahead before committing to a side, then rejoins the route. Animation follows the distance actually moved.
 - `market_story.gd` holds Coin tuning, permit choices, memories and the checkpoint format. `market_hud.gd` draws the compass and wallet and passes player actions back to the story for validation.
 
 Run the checks in PowerShell from the project root. The capture commands open a real game window and save images to Godot's user data directory. The town check creates its own temporary save.
 
-The regular town check sweeps the player's capsule along the centre and two passing lines on every road and checks the six routes from the shop. Use `--expedition` for a continuous simulated controller run from the shop to Festival Green and back via both bridges, with the six walkers active.
+The regular town check sweeps the player's capsule along the centre and two passing lines on every road and checks the six routes from the shop. It checks the district approaches, new lamp clearances and sitting and standing at every bench. Use `--expedition` for a continuous simulated controller run from the shop to Festival Green and back via both bridges, with the six walkers active.
 
 The optional `--visibility` run needs a graphical window. It colours the test character green and hides pedestrians. It checks that the board, tree, fountain and shop can block the view, then confirms that a camera turn reveals the player again. Use `--capture` to review the doorway, streets and dialogue.
 

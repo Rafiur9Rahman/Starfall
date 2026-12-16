@@ -1,5 +1,5 @@
 extends RefCounted
-## Repeated exteriors and planting for Phase 5A. Each model is built once.
+## Repeated exteriors and planting. Each model is built once.
 ## Only street-level objects need physics, the distant hills are scenery.
 const Layout := preload("res://room_3d/town_layout.gd")
 const Kit := preload("res://room_3d/kit.gd")
@@ -8,6 +8,7 @@ const SEED := 1793
 const TREE_RADIUS := .43
 const TREE_PITCH := 6.5
 const ROAD_MARGIN := 1.5
+const CANOPY_CLEARANCE := 2.0
 const HOME_SIZE := Vector3(8.1,6.3,6.4)
 const HOUSE_STYLES := 3
 const HILL_STEP := 15
@@ -123,7 +124,7 @@ func _clear(plan: Layout, p: Vector2) -> bool:
 	if Layout.CENTRE.grow(1).has_point(p) or Rect2(-142,-62,21,32).has_point(p):
 		return false
 	for b in plan.buildings:
-		if b.grow(2.).has_point(p):
+		if b.grow(CANOPY_CLEARANCE).has_point(p):
 			return false
 	for centre: Vector2 in Layout.PLAZAS:
 		if p.distance_to(centre) < Layout.PLAZAS[centre]+ROAD_MARGIN:
@@ -134,6 +135,12 @@ func _clear(plan: Layout, p: Vector2) -> bool:
 			if p.distance_to(nearest)<Layout.ROAD_WIDTH*.5+ROAD_MARGIN:
 				return false
 	return true
+
+func _reserved(plots: Array[Rect2], point: Vector2) -> bool:
+	for plot in plots:
+		if plot.has_point(point):
+			return true
+	return false
 
 func _groves(town) -> void:
 	var plan: Layout = town.layout
@@ -158,6 +165,10 @@ func _groves(town) -> void:
 			var size := rng.randf_range(.85,1.33)
 			var at := Vector3(x,0,z)
 			var pose := Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),at)
+			# Consume the same random draws even when a planted garden replaces
+			# this tree. Moving a bench should not reshuffle the rest of town.
+			if _reserved(town.reserved_plots,p):
+				continue
 			poses[type].append(pose)
 			var diameter := TREE_RADIUS*size*2
 			var trunk: StaticBody3D = town._block(town,Vector3(diameter,3,diameter),true)
