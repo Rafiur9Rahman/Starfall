@@ -21,7 +21,7 @@ Credits and rebuild details are in room_3d/audio/SOURCES.md.
 
 Start in D:\Programs\Starfall. Read AGENTS.md and check git status.
 Use the current branch and upstream shown by git status -sb. The remote
-repository still has its historical name, Rafiur9Rahman/oracle-inc.
+repository is https://github.com/Rafiur9Rahman/Starfall.
 The last checkpoint with the retired games is 4cf2cc2. Keep drafts in
 docs/STARFALL_DUNGEONS/ and docs/STARFALL_TOWN_SECRETS.txt. Do not put
 private saves, keys, Godot caches or packaged builds into Git.

@@ -9,8 +9,8 @@ measured runs and Git checkpoints.
 
 ## From Oracle Inc. to Starfall
 
-The [2D campaign](https://github.com/Rafiur9Rahman/oracle-inc/blob/4cf2cc29463e2574bcc00a795a0129b2297d2197/CHANGE_LOG.txt) established the shop, market and
-grid-based movement. The [retired 2.5D shop](https://github.com/Rafiur9Rahman/oracle-inc/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197/prototype_3d) put the
+The [2D campaign](https://github.com/Rafiur9Rahman/Starfall/blob/4cf2cc29463e2574bcc00a795a0129b2297d2197/CHANGE_LOG.txt) established the shop, market and
+grid-based movement. The [retired 2.5D shop](https://github.com/Rafiur9Rahman/Starfall/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197/prototype_3d) put the
 illustration on solid furniture with a limited camera angle. Moving to a
 fully modelled 3D room let players look around freely, walk up to furniture,
 sit and stand beside the seat. The street added Mara, Toma, Coin and a
@@ -312,7 +312,7 @@ tests and tools. Kept the input actions, settings, event bus, two themes
 and audio bus layout used by Starfall. The project name changed, so the
 explicit user directory keeps existing solo saves, hosted worlds and
 guest identities in their original Windows location. Original art,
-design notes and archives remain available. The [previous GitHub checkpoint](https://github.com/Rafiur9Rahman/oracle-inc/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
+design notes and archives remain available. The [previous GitHub checkpoint](https://github.com/Rafiur9Rahman/Starfall/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
 contains both retired games.
 
 **Builds.** The [desktop builder](../tools/starfall/build_desktop.py)
@@ -708,9 +708,9 @@ a private sign, a studio save, restart and rejoin. No separate-PC test.
 
 ## 2026-12-17 · Project cleanup and Windows launcher
 
-The active checkout is Starfall. The repository remote and legacy Godot
-profile directory keep their original names so Git history, saved worlds
-and guest keys stay connected. Retired prototypes and documentation can
+The local checkout and GitHub repository are both named Starfall.
+The remote points to https://github.com/Rafiur9Rahman/Starfall.git.
+The Godot profile keeps its original name for saved worlds and guest keys. Retired prototypes and documentation can
 be read in the earlier Git history. Local source artwork stays untracked.
 
 The Windows development launcher runs Godot against the project beside

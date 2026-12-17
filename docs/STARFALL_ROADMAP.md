@@ -6,7 +6,7 @@ Starfall is a cooperative roleplaying game. Today you can explore Town 1
 alone or with up to three friends. Wake at The Sleeping Stag, register
 at the guild, help Mara, share tea at the harbour or craft goods on
 Artisan Row. The
-[earlier checkpoint](https://github.com/Rafiur9Rahman/oracle-inc/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
+[earlier checkpoint](https://github.com/Rafiur9Rahman/Starfall/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
 preserves the retired 2D campaign and 2.5D shop.
 
 Longer term, a player could run a café, explore a ruin with friends or

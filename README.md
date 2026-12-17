@@ -63,5 +63,5 @@ The existing Windows save directory remains
 `%APPDATA%\Godot\app_userdata\Oracle Inc` so returning players keep their
 characters, saves and guest identities.
 
-The [historical checkpoint](https://github.com/Rafiur9Rahman/oracle-inc/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
+The [historical checkpoint](https://github.com/Rafiur9Rahman/Starfall/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
 preserves the retired 2D campaign and 2.5D prototype.
