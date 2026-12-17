@@ -1,0 +1,47 @@
+shader_type spatial;
+render_mode world_vertex_coords, cull_disabled, specular_disabled;
+#include "res://room_3d/breeze.gdshaderinc"
+#include "res://room_3d/meadow.gdshaderinc"
+
+uniform sampler2D clearings : filter_linear, repeat_disable;
+uniform sampler2D relief : filter_linear, repeat_disable;
+uniform vec2 relief_origin;
+uniform float relief_step;
+uniform float reach;
+uniform vec2 field_center;
+uniform float blade_bend = .14;
+varying vec3 shade;
+
+void vertex() {
+	// UV is the per-vertex offset from a tuft's root. Every vertex of a
+	// flower samples the same ground, even where paths cross a tile.
+	vec2 p = VERTEX.xz - UV;
+	vec2 uv = (p-bounds.xy)/bounds.zw;
+	float path = textureLod(roads,uv,0.).r;
+	float soil = textureLod(clearings,uv,0.).r * (1.-smoothstep(.16,.44,path));
+	float height = 0.;
+	if (any(lessThan(uv,vec2(0.))) || any(greaterThan(uv,vec2(1.)))) {
+		vec2 grid = (p-relief_origin)/relief_step;
+		height = textureLod(relief,(grid+.5)/vec2(textureSize(relief,0)),0.).r;
+		soil = smoothstep(.01,.21,height);
+	}
+	float distance_fade = 1.-smoothstep(reach*.54,reach,distance(p,field_center));
+	float patch = field(p);
+	float growth = smoothstep(.07,.63,patch*.65 + UV2.x*.35);
+	float size = distance_fade*soil*growth;
+	float wave = gust(p);
+	float swish = .3*breeze*sin(dot(p,vec2(2.1,1.4))-wind_clock*3.6);
+	float bend = blade_bend*(wave+swish)*UV2.y;
+	VERTEX.xz = p+size*(UV+DOWNWIND*bend);
+	VERTEX.y = VERTEX.y*size+height;
+	NORMAL = vec3(0.,1.,0.);
+	vec3 base = meadow_tint(p,patch);
+	vec3 blade = base*mix(.81,1.24,UV2.y) + vec3(.11,.09,.015)*UV2.y;
+	shade = mix(blade*(1.+wave*.09),COLOR.rgb,COLOR.a);
+}
+void fragment() {
+	// Light both sides from above as a continuous carpet of grass.
+	NORMAL = VIEW_MATRIX[1].xyz;
+	ALBEDO = shade;
+	ROUGHNESS = 1.;
+}

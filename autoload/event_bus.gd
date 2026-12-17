@@ -1,16 +1,6 @@
 extends Node
-## EventBus — the one place cross-system signals are declared.
-##
-## RULES
-##   - EventBus holds NO state and NO logic. It only declares signals.
-##   - Systems (scripts/systems/*) emit. Screens (scripts/ui/*) and other
-##     systems listen. A screen never reaches into a system's internals.
-##   - Signal names are past-tense facts ("phase_advanced"), never commands.
-##   - Every signal here is documented in docs/SIGNALS.md with emitter/listener.
-##
-## Signals are added per milestone as systems that emit them arrive. The set
-## below covers M0 (flow) plus the imminent M1/M2 contract so listeners can be
-## written against a stable surface.
+## Autoload used by Settings for reduced-motion notifications.
+## Earlier campaign signals remain for compatibility.
 
 # --- Application flow -------------------------------------------------------
 ## A brand-new campaign has been created. seed_value is the master RNG seed.

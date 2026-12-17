@@ -6,7 +6,7 @@ const Goods := preload("res://room_3d/goods.gd")
 const Forage := preload("res://room_3d/forage.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SAVE := "user://starfall_coop.json"
-const VERSION := 1
+const VERSION := 7
 const HOST := "host"
 const SHA256_LENGTH := 64
 const RECORD_KEYS := ["story","position","yaw","cooldowns"]
@@ -89,6 +89,9 @@ func _check(data: Dictionary) -> Error:
 func _decode_story(data: Dictionary) -> Dictionary:
 	_market.apply_personal(data)
 	_market.outside = data.outside
+	_market.in_guild = data.in_guild
+	_market.in_tavern = data.in_tavern
+	_market.shop_id = data.shop_id
 	return _market.snapshot()
 
 func load_game() -> Error:
@@ -116,6 +119,14 @@ func load_game() -> Error:
 		if parser.parse(source) != OK or not parser.data is Dictionary:
 			continue
 		var data: Dictionary = parser.data
+		if Goods.valid_count(data.get("version"),VERSION-1) and data.version >= 1 and (
+				data.get("players") is Dictionary and data.get("shared") is Dictionary):
+			# Upgrade in memory. Preserve the original backup until a verified save.
+			Market.upgrade(data.shared)
+			for record in data.players.values():
+				if record is Dictionary and record.get("story") is Dictionary:
+					Market.upgrade(record.story)
+			data.version = VERSION
 		var status := _check(data)
 		if status == ERR_FILE_UNRECOGNIZED:
 			warning = "This co-op world needs a newer version of Starfall."

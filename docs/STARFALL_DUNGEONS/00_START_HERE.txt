@@ -1,0 +1,195 @@
+STARFALL   /   THE WAY HOME
+Three dungeons for one shared world
+00   Expedition guide  •  Design proposal for Starfall 3D
+
+    Someone has left muddy footprints across the new map in the guild hall.
+    They start at Windmill Farm, go straight through a wall and stop in
+    the middle of the river. Below them, in three different hands,
+
+        “There really is a door here.”                         Isha
+        “There really WAS a door here.”                       Senna
+        “High tide. Try the other side after lunch.”          Finch
+
+    At the foot of the map there's a blank strip for the next traveller.
+
+
+WHAT'S IN THIS FOLDER
+
+    01_ORCHARD_MINE.txt     Sort a runaway railway, conduct a moth choir
+                            and cross a flooded town on a giant's hands.
+    02_ROOT_LIBRARY.txt     Follow a road growing through a forest archive.
+                            Choose which forgotten route the town restores.
+    03_RAIN_THEATRE.txt     Raise a drowned stage, save the travelling show
+                            and put on a finale for the capital.
+    04_LEVELS_AND_SKILLS.txt
+                            XP to level 15, abilities, practice, professions,
+                            party scaling, rewards and example characters.
+
+Start with the Mine's first floor. It makes a complete short trip from
+the market and back. The other floors answer the design question of
+where the adventure could lead. This leaves the project's work on the
+town, shared sky and weather free to proceed in its own order.
+
+All layouts, creatures, fights, jobs, timings, loot and levels here are
+proposals. None of these dungeons is playable yet. The times are design
+targets for familiar routes, with no countdown. A first visit with stops
+to talk, inspect things or retry a boss will take longer.
+
+
+THE WHOLE JOURNEY ON ONE PAGE
+
+    Floor  Suggested   Boss                         Trip     Gross Coin
+           hero level  name                  level  minutes  low/mean/high
+
+    M1          1      Cradleback                2      6       5 /  6 /  9
+    M2          2      The Velvet Conductor      3     12      11 / 12 / 15
+    M3          3      The Ferryman              4     18      17 / 18 / 21
+
+    R1          4      The Bookbinder            5      8       7 /  8 / 11
+    R2          5      The Borrower              6     16      15 / 16 / 19
+    R3          6      Grandmother Elm           7     24      23 / 24 / 27
+
+    T1          7      The Ticket King           8     10       9 / 10 / 13
+    T2          8      The Understudy            9     20      19 / 20 / 23
+    T3          9      The Last Company         10     30      29 / 30 / 33
+
+Times and Coin are cumulative from that dungeon's entrance to the
+listed exit, including the quick return to its gate. Take one row per
+trip. A full Mine pays 18 Coin on average, not the sum of its three
+rows. Travel between towns, detours, shopping and orders are extra.
+
+The first full visits together target 72 minutes of dungeon play and
+72 Coin per person before costs, assuming all priced materials sold.
+They take a beginner to level 10. The next five levels reward repeat
+visits, advanced challenges, town life or a mix of all three.
+
+
+WHY THESE THREE PLACES CONNECT
+
+The orchard miners built a moving model of the capital to teach new
+ferry crews. A missing road on its northern edge leads to a pressed leaf
+in the old dining room. That leaf carries a tiny street plan from the
+Root Library. The last page of the Library is an old theatre programme.
+The road on the cover ends out at sea.
+
+An explorer can follow this trail. A merchant can learn about the same
+places through a map order, a nursery delivery and a touring contract.
+A friend who missed an outing can get directions at the guild board.
+No specific class, personal purchase or previous boss trophy is needed
+to visit with friends. The next destination must exist in that world.
+
+The Library and Theatre each have a local entrance independent of the
+previous dungeon. The leaf and programme give extra dialogue and point
+to hidden rooms. Losing one never bars the way.
+
+
+HOW TO READ A FLOOR PLAN
+
+    [Place]    A room or landmark          >   Main route
+    (Place)    Optional stop               +   Junction
+    *          Rest and retry point        =   Shortcut opened from inside
+
+Maps show connections and intended travel, not scaled geometry. Each
+room sequence runs left to right unless a line bends down. Optional
+rooms return to their junction. Each boss opens a return to the gate
+and, on floors 1 and 2, a way onward. A guest may leave independently.
+
+Suggested space for the first walk-through
+    Main paths 4 m clear, passing spaces 6 m, doors 3 m. Keep each busy
+    interaction off the centre line. Try teaching rooms around 12 x 12 m
+    and boss spaces 22–32 m across. Test the map at the ordinary play
+    camera, particularly with four people round a single lever.
+
+    Use ramps, stops, reversing platforms and walkable crossings. No
+    required jump, swimming control or precision camera trick. The first
+    example of a moving floor is beside a safe bank. Put a bench or a
+    rail with a view before the boss, so the player can watch one cycle.
+
+    Give each turn a shape as well as a colour. A deaf player can follow
+    chalk marks and light patterns. A low-vision player can use named
+    prompts and repeatable spoken directions. Reduced motion holds the
+    camera steady and replaces moving scenery clues with fixed indicators.
+
+
+ONE GROUP, DIFFERENT KINDS OF WORK
+
+One to four players can enter. Each dungeon has a register at the gate.
+Choose a short trip, the whole route or a previously reached landing.
+At an open landing, wait, go home or continue with whoever is ready.
+Quick starts are single-floor practice trips. They pay XP, samples and
+personal rewards. Start at the main entrance to earn saleable loot.
+There is no fee. Borrow a lamp, a plant press or a backstage pass there.
+
+One person can solve every room. Add friends to share different jobs.
+A solo latch stays where you leave it. If a partner disconnects while
+holding a control, it latches automatically. A dropped story object
+returns to its last stand. A floor never asks for two active bodies.
+
+Each boss has three parts. An ordinary floor teaches its central trick
+before the boss changes it. You can earn an opening through action
+combat, the room's puzzle or both. File 04 gives the exact rules.
+A small party can finish while someone is still learning the controls.
+
+When you meet another crew, ask what they're doing. If they have their
+own contract, walking alongside them doesn't absorb them into yours.
+A visiting NPC can demonstrate one clue, carry a prop or take a turn at
+a station. They never use a player's slot, take a player's loot or finish
+a personal boss for somebody who hasn't arrived yet.
+
+
+WHO KEEPS WHAT?
+
+    Person   XP, outfits, mastery, first-clear gifts, personal finds and
+             who actually shared the experience with you.
+    Party    Current puzzle, which stage the boss has reached and whether
+             friends want to continue. A different group gets its own run.
+    World    Open public routes, the nursery, visiting performers, signs
+             and communal furniture. A world event can have many helpers.
+
+The current multiplayer visit is temporary. These proposals assume the
+same boundary until durable characters exist. Never copy a guest's bag
+into solo play. A returning display name alone proves no ownership.
+A permanent economy would need a one-time starting grant per character.
+
+Weather changes the journey. Sunrise warms the orchard windows, rain
+fills the Library gutters and the harbour ropes hum before a storm.
+Offer a local way to start every event in dry weather or daylight too.
+The group's evening shouldn't depend on waiting for the right sky.
+
+
+A FRIDAY EVENING FOR FOUR FRIENDS
+
+    00–20 min    Shop at the market. One friend tries the post round.
+                 Bo offers to taste a picnic. Someone borrows a lamp.
+    20–50        First Mine outing, with time for the old dining room.
+                 A friend running the café can fill the party's order
+                 and meet them for lunch rather than enter the mine.
+    50–75        Eat, compare the maps and spend the first earnings.
+    75–115       Head for the Library. Invite someone who skipped the
+                 Mine. Rest or change skills at the first lectern.
+    115–145      Return with a sapling. Choose its home, visit the market
+                 and hang a keepsake in a shared room.
+    145–180      Try the Theatre's first act or hold a small performance
+                 on Festival Green for friends who stayed behind.
+
+This is one possible evening in a future connected world. Try the first
+six minutes in the Mine before committing to the rest. If a newcomer can
+describe what the slatebacks wanted, show a friend the way back and
+choose what to do with their first glowcap, that first trip has a story.
+
+
+WHAT THESE NOTES CARRY FORWARD
+
+    ideas.txt at the project root
+        Friends can follow different careers. Physical travel, a shared
+        clock, guides, guild houses and visible changes bring them together.
+    docs/STARFALL_ADVENTURING_PARTIES_AND_LOOT.txt
+        The three parties, mine stops, base prices, one chest per outing,
+        stamps, kitchen, extra regions and approximate earning rate.
+    docs/STARFALL_NPC_LIVES_AND_FRIENDSHIPS.txt
+        Contacts belong to individuals. Joining a friend introduces you.
+    docs/STARFALL_EVERYDAY_TOWN_STORIES.txt
+        Meals, tired workers and ways to hear about a trip you missed.
+    docs/STARFALL_ROADMAP.md and room_3d/README.md
+        Existing town, cooperative scope and the difference between a
+        temporary visit and a future persistent world.

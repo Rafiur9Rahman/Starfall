@@ -10,10 +10,12 @@ var nearest_walker := INF
 var idle := 0.0
 
 func _ready() -> void:
-	if OS.get_environment("ORACLE_MCP_START") == "street":
-		var story := Story.new()
-		story.outside = true
-		story.save(Story.SAVE)
+	var story := Story.new()
+	story.outside = OS.get_environment("ORACLE_MCP_START") == "street"
+	# Door routes begin on the reception rug, one floor below the new start.
+	var rug := preload("res://room_3d/traveller.gd").SPAWN
+	story.indoor_point = [rug.x,rug.y,rug.z]
+	story.save(Story.SAVE)
 
 func _process(delta: float) -> void:
 	idle += delta

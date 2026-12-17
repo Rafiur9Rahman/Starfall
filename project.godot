@@ -14,20 +14,20 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Oracle Inc."
-config/description="2D narrative management sim. Sell prophecies; secretly engineer the outcomes. Vertical slice."
-config/version="0.1.0"
-run/main_scene="res://scenes/boot/boot.tscn"
+config/name="Starfall"
+config/description="Explore Lantern Market with up to three friends."
+config/version="0.9.0"
+config/icon="res://room_3d/starfall.svg"
+; Keep the pre-release save and guest key location across the rename.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Oracle Inc"
+run/main_scene="res://room_3d/room.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
 EventBus="*res://autoload/event_bus.gd"
-GameState="*res://autoload/game_state.gd"
-SaveManager="*res://autoload/save_manager.gd"
 Settings="*res://autoload/settings.gd"
-Fx="*res://autoload/fx.gd"
-AudioManager="*res://autoload/audio_manager.gd"
 
 [display]
 
@@ -41,18 +41,10 @@ window/stretch/mode="canvas_items"
 
 theme/custom="res://data/theme/oracle_theme.tres"
 
-[layer_names]
-
-2d_physics/layer_1="world"
-2d_physics/layer_2="player"
-2d_physics/layer_3="interactables"
-2d_physics/layer_4="doors"
-2d_physics/layer_5="npcs"
-2d_physics/layer_6="chairs"
-
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.043137, 0.039216, 0.070588, 1)

@@ -178,7 +178,7 @@ void fragment() {
 	orb.set_meta(&"animated", true)
 
 
-func _candle(k, parent: Node3D, base: Vector3, height: float, gold: Material) -> void:
+func _candle(k, parent: Node3D, base: Vector3, height: float, gold: Material) -> Node3D:
 	var p: Node3D = k.group(parent, "Taper", base)
 	var stem := height * 0.48
 	k.cyl(p, Vector3(0, 0.021, 0), 0.098, 0.072, 0.042, gold)
@@ -189,8 +189,10 @@ func _candle(k, parent: Node3D, base: Vector3, height: float, gold: Material) ->
 	k.ball(p, Vector3(0.013, height - 0.046, 0.049), Vector3(0.012, 0.046, 0.01), k.CREAM, 8)
 	k.cyl(p, Vector3(0, height + 0.012, 0), 0.008, 0.008, 0.03, INK, 6)
 	var flame: Material = k.mat(Color("ffb33f"), 0.0, 2.0)
-	k.ball(p, Vector3(0, height + 0.05, 0), Vector3(0.027, 0.037, 0.027), flame, 8)
-	k.cyl(p, Vector3(0, height + 0.093, 0), 0.026, 0.0, 0.09, flame, 8).rotation.z = -0.09
+	var glow: Node3D = k.group(p,"Flame",Vector3.ZERO)
+	k.ball(glow, Vector3(0, height + 0.05, 0), Vector3(0.027, 0.037, 0.027), flame, 8)
+	k.cyl(glow, Vector3(0, height + 0.093, 0), 0.026, 0.0, 0.09, flame, 8).rotation.z = -0.09
+	return glow
 
 
 func _coffer(k, p: Node3D, gold: Material) -> void:

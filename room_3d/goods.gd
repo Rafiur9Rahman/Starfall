@@ -1,5 +1,5 @@
 extends RefCounted
-## Stable IDs are shared by saves and party offers. A zero price means gather only.
+## Stable IDs are shared by saves and party offers. A zero buy price excludes an item from market stock.
 const STACK_LIMIT := 99
 const MAX_COIN := 2147483647
 const GATHERABLE := ["apple","lavender","shell"]
@@ -16,8 +16,14 @@ const ITEMS := {
 		vendor="toma",wearable=false,colour=Color("74bfc0")},
 	"pin": {name="Sunflower pin",detail="Wear a bright sunflower from Mara’s stall.",buy=5,sell=3,
 		vendor="mara",wearable=true,colour=Color("ffcb51")},
-	"satchel": {name="Courier bag",detail="Wear Toma’s stitched leather satchel.",buy=8,sell=5,
+	"satchel": {name="Courier bag",detail="A stitched satchel. Wear it on your delivery rounds.",buy=8,sell=5,
 		vendor="toma",wearable=true,colour=Color("bd8159")},
+	"posy": {name="Orchard posy",detail="Tied at Briar & Bloom. Press it onto paper at Skyglass Studio.",buy=0,sell=3,
+		vendor="",wearable=false,colour=Color("ff8da6")},
+	"clasp": {name="Shell clasp",detail="Made at Cinderbell Forge. Take it to the loom at Silk & Thimble.",buy=0,sell=3,
+		vendor="",wearable=false,colour=Color("ffbc55")},
+	"print": {name="Flower print",detail="A pressed garden on thick paper. Each petal left its own little mark.",buy=0,sell=6,
+		vendor="",wearable=false,colour=Color("87dabb")},
 }
 
 

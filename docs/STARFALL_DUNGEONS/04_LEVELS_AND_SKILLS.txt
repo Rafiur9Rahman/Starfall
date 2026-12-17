@@ -1,0 +1,408 @@
+STARFALL   /   THE WAY HOME                                 04
+LEVELS, SKILLS AND REWARDS
+A proposed rulebook for the first fifteen levels
+
+Rafi takes the ferry out to explore. Sam stays behind to serve dinner.
+When they meet at the harbour, both have levelled up. Rafi can turn a
+near miss into a quick recovery. Sam has learnt to pack a second course
+that a friend can open underground. Next time they swap jobs, neither
+needs a new character.
+
+    A   XP and the exact level table
+    B   Actions, health, monsters and bosses
+    C   Skill choices, training and three example builds
+    D   Jobs, expedition orders and the reward rules
+    E   Losing, leaving, returning and checking the numbers
+
+
+A   HOW TO LEVEL UP
+────────────────────────────────────────────────────────────────────────
+
+One character level measures experience across the world. A separate
+record for each activity shows what you've practised. Levels open new
+choices. Practice teaches you things related to what you actually did.
+Your clothing, starting appearance and friends impose no class.
+
+Start at level 1 with 0 XP. Keep any excess when you level. The first
+clear of each floor earns its regular XP and a one-time bonus. Clearing
+the nine floors in order without doing anything extra earns one level
+per floor. Players are welcome to outgrow a recommendation or visit a
+harder place early with a friend.
+
+    Hero     Total XP     To next    Max HP    Pulse    What opens
+      1           0          100       100       10     Base moves, 1 slot
+      2         100          120       105       11     First technique
+      3         220          140       110       12     2 active slots
+      4         360          160       115       13     Field techniques
+      5         520          180       120       14     1 passive slot
+      6         700          200       125       15     Recovery techniques
+      7         900          220       130       16     3 active slots
+      8        1120          240       135       17     Team techniques
+      9        1360          260       140       18     2 passive slots
+     10        1620          300       145       19     Encore challenges
+     11        1920          340       150       20     First specialisation
+     12        2260          380       155       21     Save a second outfit
+     13        2640          420       160       22     Second specialisation
+     14        3060          460       165       23     Guild banner border
+     15        3520            —       170       24     Mentor title and trial
+
+Base health grows by 5 and Pulse strength by 1 per level. Those are
+unadjusted values. A veteran returning to a floor can play at most two
+levels above its recommendation there. All learned actions stay available.
+This keeps a latecomer involved. An under-level visitor gets a borrowed
+field kit raising health and Pulse to one level below the recommendation
+at minimum. The kit leaves with the trip. It never grants skills.
+
+EXACT FLOOR XP PER PERSON
+
+    Floor    Pack A  Pack B   Main puzzle   Boss   Regular   First extra
+    M1          10      10         20        20       60         40
+    M2          10      10         20        20       60         60
+    M3          10      10         20        20       60         80
+    R1          15      15         20        30       80         80
+    R2          15      15         20        30       80        100
+    R3          15      15         20        30       80        120
+    T1          20      20         25        35      100        120
+    T2          20      20         25        35      100        140
+    T3          20      20         25        35      100        160
+
+A pack is the whole named encounter, regardless of creature count.
+Moving creatures out of the way using the room's trick earns full credit.
+Completing a pack by either method ends it. Extra creatures the boss
+summons don't give additional XP or loot. A puzzle credits once when
+the gate opens. A first bonus needs that floor's two packs, puzzle and
+boss on the same outing. A boss retry preserves completed rooms.
+
+For a normal run, award each part once when completed. A person arriving
+mid-floor earns the parts they join. For a lasting game, remember their
+unfinished floor until they defeat its boss or abandon it. A restart
+before finishing doesn't refresh already-paid rooms. A new completed
+circuit can pay regular XP again. A first bonus stays spent.
+
+An ordinary Mine run after first clear gives 180 XP. Library gives 240,
+Theatre 300. From level 10, the last five levels take 1,900 XP. Six
+repeat Theatre trips plus one 10-minute town job earn exactly 1,900.
+That is about 190 active minutes at the target pace. No one should
+need to do it that way. A player can earn all 3,520 XP from town jobs.
+
+At level 15 keep earning job experience, stories, stamps, decorations
+and public achievements. Bank no surplus character XP for a later cap.
+
+
+B   WHAT THE NUMBERS IN A DUNGEON MEAN
+────────────────────────────────────────────────────────────────────────
+
+Every character starts with these actions, including people who arrive
+straight from a trade. No equipped skill is needed for a required door.
+
+    Pulse     A bright ring travels to the chosen creature up to 9 m
+              away. Hold to repeat once per second. Each hit removes
+              the Pulse value in the table from its resolve.
+    Step      A short 3 m sidestep. Ready again after 3 seconds. It
+              stops at solid edges and won't send you off a platform.
+    Brace     Hold still to halve the next marked hit, rounding damage
+              down. Release before bracing again. Always available.
+    Help      Use a room object, steady a companion or return a dropped
+              prop. The prompt names the action. No skill slot needed.
+
+Monsters list their level, number present, HP per creature and the
+damage of a marked hit. At zero resolve they retreat, burrow or settle.
+Each ordinary pattern starts with a 2-second warning, then a hit and
+3 seconds to recover. Only one ordinary foe begins a warning at a time
+in the introductory rooms. Movement effects with no listed damage cost
+no health. Contact alone never drains it. Give warnings a floor shape,
+an animation and a sound. An untimed assist setting lets a solo player
+hold the warning while choosing a safe lane.
+
+BOSS RULES
+
+Each boss has three equal sections of resolve. The total HP printed in
+the dungeon guide is for solo play. A boss uses a 3-second warning and
+leaves a 4-second recovery between marked attacks. A correct room action
+resolves the current section outright. Alternatively, Pulse through that
+section during open moments. Mixing the two is fine. A completed section
+always performs the visible story action, even on a Pulse finish.
+
+For example, calm Cradleback with eight level-1 Pulses or return its first
+cart. Both move it off the first rail. A ninth Pulse can't skip the next
+demonstration. Start the next pattern after everyone can see the change.
+The safe solution is always available again after a missed opportunity.
+
+    Players at start        1        2        3        4
+    Boss section HP       100%     150%     190%     220%
+    Ordinary pack          Base     Base     Base     Base
+
+Multiply each section separately and round up to whole HP. Ignore guest
+NPCs. Keep damage, puzzle steps and number of drops per person fixed.
+Example for a boss with 240 total solo HP, each section has 80, 120,
+152 or 176 HP. If someone leaves, use the smaller group for the next
+section and cap current remaining HP at the new maximum. Never heal the
+boss on a change of party. A late arrival joins at the next section.
+Ordinary rooms are a breather for a group. Avoid multiplying every
+health bar and making the evening four times as long.
+
+Down at zero health? A friend can Help for 3 seconds to restore you to
+half maximum, rounded up. Alone or if everyone falls, return together
+to the rest point at full health and restart the boss. No fees, lost
+gear or lost completed rooms. A wipe in an ordinary pack resets that
+pack only. The rest point before a boss restores the whole party.
+Returning to an already-resolved room can't generate extra drops.
+
+
+C   WHAT SKILLS DO I ACTUALLY GET?
+────────────────────────────────────────────────────────────────────────
+
+At levels 2, 4, 6 and 8, pick one technique in the new row immediately.
+Learn the other two by doing their practice tasks once you reach that
+level. Everyone can learn everything. Completed earlier examples count
+when the relevant tier opens. A guild practice room can supply a dummy,
+a timed gate and an injured training puppet for solo players. A familiar
+NPC can teach the same lesson with a little extra dialogue.
+
+Only fitted techniques take up active slots. Change them free in town or
+at rest points. The basic moves are always present. At level 1 the open
+slot can hold a borrowed practice technique in the guild room.
+
+LEVEL 2   FIRST CHOICE
+
+    Afterstep     Step a second time within 3 seconds. Cooldown 12 s.
+                  Practise by leaving three different marked lanes before
+                  they flash. Pia demonstrates between gallery arches.
+
+    Second Wind   Heal yourself or a nearby friend for 25 HP. Cooldown
+                  20 s. Practise by helping a downed friend or restoring
+                  the puppet, then finishing the room.
+
+    Chalk Trail   Reveal the nearest unfinished room's entrance for 15 s.
+                  Cooldown 25 s. Practise by reaching an optional room
+                  and finding your way back to the main fork.
+
+LEVEL 4   FIELD CHOICE
+
+    Ring Out      Send one Pulse to each of up to three nearby foes.
+                  A single foe takes one hit. Cooldown 12 s.
+                  Practise by resolving two different packs of creatures.
+
+    Hold Fast     Hold a moving platform at its next dock for 6 extra
+                  seconds. Cooldown 25 s. Practise by delivering a prop
+                  to a marked stand without losing it.
+
+    Pocket Camp   Make a rest patch for 6 seconds. Each player who stands
+                  in it once heals 15 HP. Cooldown 30 s. Practise by
+                  preparing and serving a shared snack, including to an NPC.
+
+LEVEL 6   RECOVERY CHOICE
+
+    Backtrack     Return to your last safe footprint in this room,
+                  leaving anything carried at its stand. Cooldown 30 s.
+                  Practise by recovering a dropped prop and finishing.
+
+    Soft Landing  The next marked hit on you or a chosen friend within
+                  8 seconds does half damage. Cooldown 20 s. Practise by
+                  bracing through three different patterns. With Brace,
+                  use only the larger reduction.
+
+    Refrain       Repeat the last puzzle clue slowly as symbols and sound.
+                  Cooldown 10 s. Practise by copying two different room
+                  patterns. The ordinary replay control remains free.
+
+LEVEL 8   TEAM CHOICE
+
+    Rally         For 8 seconds nearby friends and you recover Step in
+                  2 seconds. Cooldown 35 s. Practise by leading a group
+                  to a checkpoint or guiding a guild pupil there alone.
+
+    Clear Voice   Your next Pulse within 6 seconds counts twice. Cooldown
+                  18 s. Practise by resolving three boss sections in one
+                  outing. Solving the room also counts.
+
+    Shared Shade  Place a shelter for one marked attack within 8 seconds.
+                  Those standing inside ignore that hit. Cooldown 40 s.
+                  Practise by clearing a full floor without anyone going
+                  down. A solo clear qualifies.
+
+PASSIVES AND SPECIALISATION
+
+Choose one passive at level 5 and a second at level 9. All four are
+available to swap at rest points. A passive can't occupy both slots.
+
+    Packed Lunch    First rest on a floor gives 10 temporary HP for it.
+    Old Roads       Completed return paths appear on the local map.
+    Quiet Footing   Ordinary creatures wait 2 more seconds before the
+                    first warning. Boss timing stays unchanged.
+    Steady Hands    Helping a downed friend takes 2 seconds instead of 3.
+
+At level 11 specialise one learned technique. At 13 specialise another.
+For any active technique choose a cooldown 20% shorter, rounded up, or
+let an ally within 5 m see a ready signal when you can use it and gain
+5 temporary HP when you do. In solo the signal benefits you. Temporary
+HP never stacks. Keep the higher amount up to 10. Change specialisations
+freely at the guild. Changing a slot never refreshes a running cooldown.
+
+At level 12 the second saved outfit remembers clothing, active techniques
+and passives. Level 14 adds a guild banner border for your chosen trade.
+At 15 the mentor trial asks you to guide a first-timer or a practice
+pupil through one floor and explain a clue. Earn a guide's sash. A human
+guest decides whether they want hints. The title alone grants no control.
+
+THREE CHARACTERS WALK INTO THE SAME ROOM
+
+    Explorer   Afterstep, Hold Fast, Backtrack. Old Roads, Quiet Footing.
+               Can carry the lighthouse and get friends home.
+    Support    Second Wind, Pocket Camp, Shared Shade. Steady Hands,
+               Packed Lunch. Can host supper as well as protect the group.
+    Performer  Ring Out, Refrain, Clear Voice. Old Roads, Packed Lunch.
+               Can calm groups and help a friend catch a missed cue.
+
+A cook can switch to any of these after learning the techniques. Nobody
+has to abandon their kitchen or start the game again.
+
+
+LEVEL 10   ENCORE CHALLENGES
+
+After reaching level 10 and clearing a dungeon once, opt into its
+Encore at the register. Everyone entering agrees. This is a full trip
+from the main entrance. All three floors use level 10 hero stats and
+retain their regular room solutions. Use 19 damage per basic Pulse,
+145 HP for each hero and three sections of 190 HP per boss before party
+scaling. Keep ordinary creatures as printed. Boss hits cost 30 HP.
+The point is a new decision each floor, not an endurance test.
+
+    Mine       The props on each floor are labelled for delivery. Keep
+               the tin, bell and lighthouse upright by parking them
+               before the warning lands. A tipped prop goes back one
+               stand. Friends can call the safe beat. Alone, the stand
+               holds until you return.
+    Library    Find an extra reader on each floor and show them the
+               route back. They follow your footprints. Place a paper
+               marker and they'll wait on the last flat tile while
+               you change a fold or borrow a different path.
+    Theatre    Choose who's directing before each boss. That player can
+               freeze the scene to inspect the next movement. In return
+               the pattern plays in reverse order, shown on the prompt
+               board. A solo performer can direct from every station.
+
+Finish all three tasks and bosses on one trip for a venue banner on
+first success. Mine earns a stitched cart, Library an open leaf, Theatre
+a silver curtain. Keep ordinary repeat XP, loot and one finishing chest.
+If you miss a task, you can still finish normally. A guild display may
+list willing crews by fewest retries, with ties sharing the place.
+Compare like party sizes and the same settings. Offer an unranked trip
+by default. No skill, paid item or story depends on a leaderboard.
+
+
+D   JOBS, LOOT AND MONEY
+────────────────────────────────────────────────────────────────────────
+
+Do the work to discover the profession. One completed job earns one
+practice mark for its trade. A market sale by itself isn't a job. Use
+an accepted work order with a named recipient and a delivered result.
+Finish a job once, get the listed payment and XP once. No double reward
+for claiming its ingredients again as a separate paid task.
+
+    Work order        Minutes    Net Coin    XP     Proof of completion
+    Post round            6          6       60     Deliver the named bag
+    Packing shift         6          6       60     Pack the guild order
+    Café service         12         12      120     Serve the booked table
+    Map commission       18         18      180     Hand over the drawing
+
+The employer supplies the materials on these shifts and keeps the result.
+An NPC-run packing job for its own crew has a separate wholesale rate in
+the earlier economy notebook. These are player job terms. Split a joint
+job by agreed work shares, or take separate orders. No XP for letting a
+friend buy and resell the same apple. A completed solo café shift takes a
+brand new cook to level 2 with 20 XP left over.
+
+    Profession        1 job             3 jobs             6 jobs
+    Courier           Mark doorways     Plan two stops     Lead a post walk
+    Supplier          Label a crate     Pack a dry pouch   Arrange a depot
+    Cook              Write a menu      Pack two courses   Host a guild meal
+    Cartographer      Name a map pin    Trace a route      Publish a guide
+
+A dry pouch keeps a paper clue readable in the Theatre. A wringing
+station there does the same for free. A second course lets someone carry
+a snack for later. It still costs the ingredients. A published guide
+can give friends a route hint if they choose to open it. These skills
+add options. Nobody needs a hired expert to finish a floor.
+
+PERSONAL LOOT
+
+Each floor lists two ordinary packs with named drops. Each participating
+player gets the stated drop once for resolving that pack, even when the
+creatures leave peacefully. These are personal, unsellable field samples.
+At the guild one sample can become a labelled display or go to the named
+resident. Keep at most one unspent copy per kind. A repeat sample at the
+limit fills in a journal observation instead. Gifts still follow each
+resident's preferences. They never add an extra contact day on the spot.
+
+Each floor boss releases a fixed trade parcel for every participant.
+The listed locations are places to collect that same parcel in pieces.
+A missing piece waits at the return basket. Boss trophies and town
+recipes are additional first-clear rewards with no resale value.
+Only priced materials and the ordinary chest count towards the Coin
+estimates. No second bag of coins drops out of a creature.
+
+Use the desk at the entrance to choose the outing.
+    Standard   Start on floor 1. Every completed floor releases its own
+               parcel. A late friend joining an active party gets only
+               the rooms they help finish, with a share of the new boss
+               parcel if they take part in that encounter.
+    Practice   Start at a previously completed floor. Play that floor
+               once, then return to the desk. This is a direct replay.
+               No trade parcel or ordinary chest. Regular XP, samples,
+               a stamp and the keepsake draw still apply.
+    Encore     Standard rewards plus the one-time banner if successful.
+    Travel     Pass through an open exit or use a public shortcut to
+               see a friend. Travel alone earns nothing.
+
+A Standard or Encore exit with a completed boss pays ONE ordinary chest.
+    60%     1 smooth slate, sells for 1 Coin
+    30%     1 copper ore, sells for 3 Coin
+    10%     1 honey amber, sells for 5 Coin
+The mean is 2. Taking an exit ends your outing. Going deeper adds new
+trade parcels without multiplying finishing chests. A direct landing
+start pays only for rooms actually completed. Side doors are for travel.
+Use the full entrance for a fresh economic run. A direct challenge
+replay awards XP and personal trophies, no trade parcel or trade chest.
+
+At exit also earn one stamp for the deepest boss completed and one
+separate keepsake draw. Each floor names two designs. The chance is
+10% for each, 80% neither. A duplicate becomes one extra stamp for
+that floor. Spend five matching stamps to select either design. A
+direct challenge replay still gives the stamp and keepsake draw.
+The nine stamp sets are separate. Nothing required for progress is rare.
+
+Unclaimed goods stay in a labelled basket for the return visit. At the
+99-unit stack limit, show how many fit and offer a direct sale of any
+remainder before the next outing. A friend must agree to a trade. No
+silent handover or disposal. A guest NPC travelling with you doesn't
+take a share. A separate commercial NPC party has its own single load.
+
+
+E   CHECKS BEFORE EXPANDING
+
+    One clean first visit to each dungeon
+        Mine      180 regular + 180 bonus = 360 XP, reach level 4.
+        Library   240 regular + 300 bonus = 540 XP, reach level 7.
+        Theatre   300 regular + 420 bonus = 720 XP, reach level 10.
+
+    Rafi leaves after the gallery
+        Has 220 XP after two fresh Mine floors. Level 3. Two active slots.
+        With all finds and a slate chest, sells for 11 Coin. A friend
+        carrying on to the Sump keeps their own outing open.
+
+    Sam stays in town
+        Three café shifts give 360 XP and 36 Coin. Level 4, plus the
+        second course skill. Joining at the Library is a sensible first
+        adventure. Sam still has the Mine's first bonuses to look forward to.
+
+    A disconnect at the final stand
+        Put the prop back, release the missing player's control and keep
+        the stage. Rejoining the same outing recovers participation.
+        No second parcel, stamp or first-clear award. A later persistent
+        world would need a stable player identity to recognise that claim.
+
+All values are paper targets. On a first playtest record elapsed time
+from gate to sale, which clue got missed, who felt left out and what
+someone chose to spend. A long walk to a vendor can change the balance
+more than a small difference in drop rates.

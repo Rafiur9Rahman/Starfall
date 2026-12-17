@@ -1,0 +1,200 @@
+extends RefCounted
+## Public street furniture and a personal route. Geometry may stream out,
+## but the arch posts and the barricade stay solid for every player.
+const Layout := preload("res://room_3d/town_layout.gd")
+const Kit := preload("res://room_3d/kit.gd")
+const TEAL := preload("res://room_3d/frontage.gd").GUILD_TEAL
+const TILE := Color("37315e")
+const FRAME := Color("713738")
+const WARNING := Color("b43c31")
+const PIER := Color("756175")
+const GATE_HALF := Layout.ROAD_WIDTH*.5+.55
+const ARCH_HEIGHT := 5.2
+const POST_WIDTH := .54
+const BRIDGE_WIDTH := Layout.NORTH_BANK_GAP*2
+const BRIDGE := Vector3(Layout.NORTH_END.x,0,Layout.NORTH+.65)
+const GUILD := Vector3(Layout.GUILD_X,0,-5.6)
+const REACHED := 1.0
+const LANE := Layout.ROAD_WIDTH*.45
+const Foliage := preload("res://room_3d/tree_foliage.gd")
+# Lateral offsets from the arch, kept outside the walking lane.
+const VERGE := [Vector2(-7.4,2.85),Vector2(-5.2,3.49),Vector2(-9.7,.6),Vector2(-4.9,-1.5),
+	Vector2(-6.5,-4.8),Vector2(-8.4,-5.25),Vector2(-5.7,-9.68),Vector2(-5.25,-11.1),
+	Vector2(6.25,4.74),Vector2(8.45,4.13),Vector2(5.55,1.64),Vector2(6.95,-.11),
+	Vector2(8.22,-1.68),Vector2(5.15,-4.49),Vector2(6.78,-5.16),Vector2(5.15,-10.35)]
+const AT_DOOR := 1.85
+# This pin is on the paving in front of the produce, not on the basket.
+const AT_BASKET := .38
+const GUILD_ROUTE := [Vector2(16,-2),Vector2(Layout.GUILD_X,-2),Vector2(GUILD.x,GUILD.z)]
+const AROUND_BLOCK := [Vector2(Layout.GUILD_X,-2),Vector2(40,-1),Vector2(40,-14),Vector2(34,-18)]
+const BAY_COUNT := 6
+const BAY_LENGTH := 3.0
+const BOARDS := 6
+const FAR_BANK_DEPTH := 23.0
+const FAR_BANK_WIDTH := 66.0
+var k: Kit
+var route := ""
+var stops: Array = []
+var index := 0
+
+func directions(action: String) -> String:
+	index = 0
+	if action=="find_guild":
+		route = "guild"
+		stops = GUILD_ROUTE
+		return "Turn left out of the lodge. Pass the bakery and look for teal banners beside Toma’s shop."
+	route = "bridge"
+	stops = AROUND_BLOCK + Layout.NORTH_ROUTE
+	stops.append(Vector2(BRIDGE.x,BRIDGE.z))
+	return "Go round the east end of the guild. Follow the teal banners to the bridge."
+
+var pending_pin := ""
+const MISSIONS := {"guild":"Find the guild by Toma’s shop","bridge":"Follow the banners to the bridge","apple":"Find the apple basket","mara":"Visit Mara at the Honey Loaf"}
+
+func pin(action: String) -> void:
+	pending_pin = action
+
+func depart(town, forage) -> void:
+	if pending_pin=="road":
+		directions("find_bridge")
+	elif pending_pin in ["bakery","orchard"]:
+		index = 0
+		route = "mara" if pending_pin=="bakery" else "apple"
+		var end: Vector3 = town.MARA if route=="mara" else forage.spots[0].stand
+		stops = [Vector2(GUILD.x,-2),Vector2(end.x,-2),Vector2(end.x,end.z)]
+	pending_pin = ""
+
+func mission() -> String:
+	return MISSIONS[route]
+
+func waypoint(at: Vector3) -> Vector2:
+	var here := Vector2(at.x,at.z)
+	# Walking across a junction or taking a shortcut can skip a turn.
+	for i in range(stops.size()-1,index-1,-1):
+		var end := i==stops.size()-1
+		var arrival := AT_BASKET if route=="apple" else AT_DOOR
+		if here.distance_to(stops[i]) <= (arrival if end else REACHED):
+			index = i+1
+			break
+	if index>=stops.size():
+		route = ""
+		return Vector2.INF
+	# Accept either side of the road if the player has already rounded a
+	# turn. A small arrival radius alone would send them back for a missed pin.
+	for i in range(stops.size()-1,index,-1):
+		var near := Geometry2D.get_closest_point_to_segment(here,stops[i-1],stops[i])
+		if here.distance_to(near)<LANE and near.distance_to(stops[i-1])>REACHED:
+			index = i
+			break
+	return stops[index]
+
+func _at(point: Vector2) -> Vector3:
+	return Vector3(point.x,0,point.y)
+
+func build(town) -> void:
+	k = town.kit
+	var gate := _at(Layout.NORTH_GATE)
+	for side: int in [-1,1]:
+		var post := gate+Vector3.RIGHT*GATE_HALF*side
+		town._block(town,Vector3(.9,ARCH_HEIGHT,.9)).position = post
+		town._pool(post+Vector3(0,2.4,.65),Color("ffb466"),1.8,5.0)
+	town.reserve_plot(Rect2(Layout.NORTH_GATE-Vector2(5,3),Vector2(10,6)))
+	town.reserve_plot(Rect2(Layout.NORTH_END-Vector2(6,4),Vector2(12,8)))
+	# Overlap both parapet end posts so players cannot slip around the boards.
+	town._block(town,Vector3(BRIDGE_WIDTH+.24,2,.5)).position = BRIDGE
+	town.stream.detail(Layout.NORTH_GATE,"Northern gate",_arch)
+	town.stream.detail(Layout.NORTH_END,"Bridge repairs",_crossing.bind(town))
+	for point: Vector2 in [Vector2(28.35,-22),Vector2(27.8,-42.5),Vector2(44.7,-54),Vector2(32.3,-70.5)]:
+		town.reserve_plot(Rect2(point,Vector2.ONE))
+		town._block(town,Vector3(.45,3,.45)).position = _at(point)
+		town.stream.detail(point,"Road pennant",_pennant.bind(point))
+
+func _banner(root: Node3D, at: Vector3, scale: float) -> void:
+	var banner := k.group(root,"North star",at)
+	banner.scale = Vector3.ONE*scale
+	k.rod(banner,Vector3(-.98,0,0),Vector3(.98,0,0),.06,k.BRASS)
+	k.box(banner,Vector3.DOWN*.89,Vector3(1.48,1.78,.06),TEAL)
+	for side: int in [-1,1]:
+		k.box(banner,Vector3(.68*side,-.89,0),Vector3(.05,1.78,.08),k.GOLD)
+		k.box(banner,Vector3(.37*side,-1.78,0),Vector3(.52,.52,.06),TEAL).rotation.z=PI*.25
+		k.star(banner,Vector3(0,-.93,.06*side),.56,k.GOLD).scale.y=1.23
+
+func _pennant(root: Node3D, point: Vector2) -> void:
+	var pole := _at(point)
+	k.cyl(root,pole+Vector3.UP*1.82,.13,.1,3.64,FRAME,8)
+	k.cyl(root,pole+Vector3.UP*.23,.22,.18,.46,PIER,8)
+	k.ball(root,pole+Vector3.UP*3.68,Vector3.ONE*.16,k.BRASS)
+	_banner(root,pole+Vector3(0,3.44,.13),.77)
+	k.batch_town(root)
+
+func _arch(root: Node3D) -> void:
+	var gate := _at(Layout.NORTH_GATE)
+	var patch := Foliage.new()
+	patch.undergrowth()
+	for i in VERGE.size():
+		patch.plant(k,root,gate+_at(VERGE[i]),.86+.23*sin(i*4.8),i*Foliage.GOLDEN_ANGLE)
+	var glow := k.lantern(Color("ffbc50"),1.75)
+	for side: int in [-1,1]:
+		var foot := gate+Vector3.RIGHT*side*GATE_HALF
+		k.box(root,foot+Vector3.UP*ARCH_HEIGHT*.5,Vector3(POST_WIDTH,ARCH_HEIGHT,POST_WIDTH),FRAME)
+		for y in [.3,.86]:
+			k.box(root,foot+Vector3.UP*y,Vector3(.9,.54,.9),PIER,.06)
+		k.box(root,foot+Vector3.UP*1.18,Vector3(.71,.13,.71),k.BRASS)
+		var lamp := foot+Vector3(0,2.9,.56)
+		k.box(root,lamp,Vector3(.38,.62,.38),glow,.04)
+		for y in [-.35,.35]:
+			k.box(root,lamp+Vector3.UP*y,Vector3(.48,.11,.48),FRAME)
+		k.box(root,foot+Vector3(0,3.48,.3),Vector3(.14,.14,.76),k.BRASS)
+		k.rod(root,foot+Vector3.UP*3.61,foot+Vector3(-side*1.66,ARCH_HEIGHT,0),.18,FRAME,8)
+		var roof := gate+Vector3(0,ARCH_HEIGHT+.46,.56*side)
+		k.box(root,roof,Vector3(2*GATE_HALF+1,.23,1.29),TILE).rotation.x=side*.45
+		k.box(root,foot+Vector3.UP*(ARCH_HEIGHT+.77),Vector3.ONE*.43,k.GOLD,.055)
+	k.box(root,gate+Vector3.UP*ARCH_HEIGHT,Vector3(2*GATE_HALF+.83,.4,1.95),FRAME)
+	k.box(root,gate+Vector3.UP*(ARCH_HEIGHT+.77),Vector3(2*GATE_HALF+1,.15,.25),k.BRASS)
+	_banner(root,gate+Vector3(0,ARCH_HEIGHT+.12,1.03),.88)
+	k.batch_town(root)
+
+func _crossing(root: Node3D, town) -> void:
+	# The unfinished span and distant bank are scenery beyond the boundary.
+	var shore := Vector3(BRIDGE.x,0,Layout.NORTH)
+	for bay in BAY_COUNT:
+		var start := shore+Vector3.FORWARD*bay*BAY_LENGTH
+		for side: int in [-1,1]:
+			var pier := start+Vector3.RIGHT*side*BRIDGE_WIDTH*.5
+			k.box(root,pier,Vector3(.43,3.3,.43),FRAME)
+			k.box(root,pier+Vector3.UP*1.65,Vector3(.56,.21,.56),k.BRASS)
+			if bay!=3:
+				for height in [.6,1.26]:
+					k.box(root,pier+Vector3(0,height,-BAY_LENGTH*.5),Vector3(.21,.19,BAY_LENGTH),k.WOOD)
+		var step := BAY_LENGTH/BOARDS
+		for plank in BOARDS:
+			if bay==3 and plank in [1,2,3,4]:
+				continue
+			k.box(root,start+Vector3(0,-.1,-(plank+.5)*step),Vector3(BRIDGE_WIDTH,.21,step-.025),k.WOOD if plank%2 else FRAME)
+	for side: int in [-1,1]:
+		var post := BRIDGE+Vector3.RIGHT*side*(BRIDGE_WIDTH*.5-.22)
+		k.box(root,post+Vector3.UP*1.14,Vector3(.34,2.28,.34),FRAME)
+		k.ball(root,post+Vector3.UP*2.32,Vector3.ONE*.21,k.lantern(Color("ff8945"),2))
+		k.box(root,BRIDGE+Vector3(0,1.08,side*.08),Vector3(BRIDGE_WIDTH,.33,.12),WARNING).rotation.z=side*.28
+	k.box(root,BRIDGE+Vector3(0,1.62,.16),Vector3(4.41,.91,.15),k.BRASS,.05)
+	k.box(root,BRIDGE+Vector3(0,1.62,.23),Vector3(4.28,.78,.07),TILE)
+	town._text(root,"BRIDGE CLOSED",BRIDGE+Vector3(0,1.62,.28),.007,false)
+	_far_bank(root,shore+Vector3.FORWARD*BAY_LENGTH*BAY_COUNT)
+	k.batch_town(root)
+
+func _far_bank(root: Node3D, edge: Vector3) -> void:
+	var middle := edge+Vector3.FORWARD*FAR_BANK_DEPTH*.5
+	k.box(root,middle+Vector3.DOWN*.7,Vector3(FAR_BANK_WIDTH,1.36,FAR_BANK_DEPTH),Color("795348"))
+	k.box(root,middle,Vector3(FAR_BANK_WIDTH,.18,FAR_BANK_DEPTH),Color("769546"))
+	k.box(root,middle+Vector3.UP*.1,Vector3(BRIDGE_WIDTH,.03,FAR_BANK_DEPTH),Color("c08d65"))
+	var fir := Foliage.new()
+	fir.pine(false)
+	for i in range(-8,9):
+		if i==0:
+			continue
+		var x := i*3.9
+		var size := 1.0+.25*cos(i*4.2)
+		var rock := edge+Vector3(x,0,.2+cos(i*2.0))
+		k.ball(root,rock,Vector3(2.55,1.3,1.68)*size,PIER,7)
+		var pine := edge+Vector3(x,.09,-4.0-absf(sin(i))*4)
+		fir.plant(k,root,pine,size*.87,i*Foliage.GOLDEN_ANGLE)

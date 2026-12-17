@@ -14,25 +14,26 @@ export const upstream = join(homedir(), 'AppData/Local/OracleIncTools/godot-mcp'
 const root = join(import.meta.dirname, '../..');
 const engine = join(homedir(), 'Desktop/Godot_v4.7.2-stable_win64.exe');
 const scratch = realpathSync(tmpdir());
-const prefix = 'Oracle-MCP-';
+const prefix = 'Starfall-MCP-';
 const port = 9876; // Pinned upstream receiver
 const timeout = 12500;
 const scene = 'res://room_3d/room.tscn';
 
 function prepare(stage) {
-  // Only game resources and imported assets. Exclude editor state, VCS and tools.
-  for (const name of ['room_3d','autoload','audio','data','scripts','scenes','art','.godot/imported',
-      '.godot/global_script_class_cache.cfg','.godot/uid_cache.bin','default_bus_layout.tres']) {
+  // Starfall's runtime uses procedural geometry, system fonts and a baked road mask.
+  for (const name of ['room_3d','autoload','data/theme']) {
     const src = join(root,name);
-    if (!existsSync(src)) continue;
-    cpSync(src,join(stage,name),{recursive:true,filter: file =>
-      file !== join(root,'art','source') && !lstatSync(file).isSymbolicLink()});
+    cpSync(src,join(stage,name),{recursive:true,filter: file => !lstatSync(file).isSymbolicLink()});
   }
   cpSync(join(import.meta.dirname,'probe.gd'), join(stage,'probe.gd'));
   const original = readFileSync(join(root,'project.godot'),'utf8');
+  // Use the temporary project name under its own APPDATA. Skip the window
+  // icon so a playtest doesn't depend on the editor's imported texture cache.
   const config = original.replace('[autoload]','[autoload]\nOracleProbe="*res://probe.gd"')
-    .replace('config/name="Oracle Inc."', 'config/name="'+basename(stage)+'"');
-  if (!config.includes('OracleProbe=') || !config.includes('config/name="'+basename(stage)+'"'))
+    .replace('config/name="Starfall"', 'config/name="'+basename(stage)+'"')
+    .replace(/^config\/(?:icon|use_custom_user_dir|custom_user_dir_name)=.*\r?\n/gm,'');
+  if (!config.includes('OracleProbe=') || !config.includes('config/name="'+basename(stage)+'"')
+      || config.includes('config/use_custom_user_dir') || config.includes('config/custom_user_dir_name'))
     throw Error('Review the new project layout before playtesting.');
   writeFileSync(join(stage,'project.godot'),config);
 }

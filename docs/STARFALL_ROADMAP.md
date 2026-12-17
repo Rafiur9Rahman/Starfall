@@ -2,16 +2,20 @@
 
 ## A town to share with friends
 
-Starfall is a cooperative roleplaying game. A player can run a café, meet
-the neighbours, explore a ruin with friends or spend an evening fishing.
-Players develop skills through what they do and can change direction
-without starting a new character. Fortune-telling is retired from the new
-game direction. The existing solo prototype and the separate 2D campaign
-remain available while we build the new game.
+Starfall is a cooperative roleplaying game. Today you can explore Town 1
+alone or with up to three friends. Wake at The Sleeping Stag, register
+at the guild, help Mara, share tea at the harbour or craft goods on
+Artisan Row. The
+[earlier checkpoint](https://github.com/Rafiur9Rahman/oracle-inc/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
+preserves the retired 2D campaign and 2.5D shop.
 
-Town 1 is the capital and the place to come home to. The current shop
-can become the first property players furnish and turn into a business.
-Build around the twelve moving residents, Mara and Toma. Give them their
+Longer term, a player could run a café, explore a ruin with friends or
+spend an evening fishing. Let players develop skills through what they do
+and change direction without starting a new character. Fortune-telling
+is retired from the new game direction.
+
+Town 1 is the capital and the place to come home to. Player-owned
+businesses are a future goal. Build around the people in town. Give them their
 own work, wants, friendships and reasons to seek players out. Remember
 who helped, who saw it and who was told privately. A conversation can
 change a future visit, a relationship or a physical detail in town.
@@ -45,12 +49,19 @@ game supports four people in one saved town while its owner is hosting.
 | 7 | Character creation | Pick a look, clothing and a name friends recognise. |
 | 8 | Inventory and trading | Collect items, equip them and trade with residents or a consenting friend. Keep a way to earn Coin with an empty wallet. |
 | After 8 | Living world and saved co-op | Share a sunset and rain in Town 1. Reopen the same world and rejoin with personal progress intact. |
-| On hold | Neighbours | Meet all fourteen residents, build individual relationships and see them make plans with one another. Start with Toma's lunch and the florist's bench. |
-| 10 | Property and businesses | Furnish the shop, choose a trade and serve real customers. |
-| 11 | Beyond the capital | Add one connected region with a reason to go there and a reason to return. |
-| 12 | First dungeon | Explore an abandoned mine, uncover hidden passages, solve cooperative environmental puzzles and bring discoveries home. Include solo solutions. |
-| 13 | Professions | Grow produce, fish, cook, mine, craft, trade and care for animals. Let professions supply one another. |
-| 14 | Persistent worlds | Test dedicated hosting, persistent characters, shared neighbourhoods and multiple groups. Aim for up to twenty players per world after measuring performance and save reliability. |
+| 9 | Desktop playtest | Package standalone Windows and Mac ZIPs. Test the same release on separate computers over a trusted network. Tailscale setup is deferred. |
+| 10 | Lodge and capital | Start upstairs at The Sleeping Stag, cross the market and follow the Northern Road to the closed bridge. |
+| 11 | Origins | Planned. Let friends choose different starting circumstances without locking them into a class. |
+| 12A–C | Guild | Join for 1 Coin and help deliver five apples together. Each participant can claim 5 Coin. |
+| NPCs and shops | Town life | Toma remembers lunch. Residents follow weather and work routines. The tavern, market shops, tearoom and four Artisan Row workshops are open. |
+
+### Beyond the current build
+
+See [the design notebook](../ideas.txt) for the agreed atlas and phase details.
+Future goals include player-run businesses, travel beyond the capital,
+a first dungeon with solo solutions, deeper professions and persistent
+hosting. Test the existing four-player game on separate computers before
+raising the player limit.
 
 Candidate destinations include Whispering Woods, Ironpeak Mountains,
 Suncrest Village, Azure Coast, the Old Kingdom, Northern Highlands and
@@ -66,7 +77,7 @@ place gains activities and connections to the people in town.
   their own Coin and deliveries. Opening the stall benefits everyone.
 - Phase 6 parties were temporary. The living world update saves the
   host's town, clock and personal progress together. The owner must
-  reopen the world for guests. Keep solo and 2D saves separate.
+  reopen the world for guests. Keep solo and co-op saves separate.
 - Verify late joins, a full town, leaving, joining again, independent
   shop crossings, seats, resident movement and the shared market. Keep
   solo controller and movement checks passing.

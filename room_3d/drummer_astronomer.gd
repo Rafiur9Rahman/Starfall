@@ -1,5 +1,8 @@
 extends "res://room_3d/district_resident.gd"
 ## The festival drummer and the observatory's stargazer.
+signal drum_hit(accent: bool)
+const HITS_PER_BAR := 4
+var _last_beat := -1
 const HONEY := Color("ffae29")
 const PLUM := Color("503058")
 const MIDNIGHT := Color("322445")
@@ -193,6 +196,10 @@ func _palm(i: int) -> Vector3:
 
 func _drum(amount: float, time: float) -> void:
 	var beat := TAU*time/BAR_SECONDS
+	var hit := floori(time*HITS_PER_BAR/BAR_SECONDS)
+	if hit!=_last_beat and is_equal_approx(amount,1.0):
+		drum_hit.emit(hit%HITS_PER_BAR==0)
+	_last_beat = hit
 	_head.rotation.x += amount*HEAD_NOD*cos(beat*4)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0

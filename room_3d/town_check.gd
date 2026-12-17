@@ -16,8 +16,23 @@ func _ready() -> void:
 	room.save_path = temp_path
 	add_child(room)
 	await frames(8)
+	room.lodge.place(room,room.story,room.SPAWN)
 	await story_checks()
-	if "--visibility" in OS.get_cmdline_user_args():
+	if "--artisan" in OS.get_cmdline_user_args():
+		await artisan_visit("--capture" in OS.get_cmdline_user_args())
+	elif "--tea" in OS.get_cmdline_user_args():
+		await tea_visit("--capture" in OS.get_cmdline_user_args())
+	elif "--shops" in OS.get_cmdline_user_args():
+		await shop_visit("--capture" in OS.get_cmdline_user_args())
+	elif "--starling" in OS.get_cmdline_user_args():
+		await starling_visit("--capture" in OS.get_cmdline_user_args())
+	elif "--toma" in OS.get_cmdline_user_args():
+		await toma_visit("--capture" in OS.get_cmdline_user_args())
+	elif "--guild" in OS.get_cmdline_user_args():
+		await guild_visit("--capture" in OS.get_cmdline_user_args())
+	elif "--north" in OS.get_cmdline_user_args():
+		await northern_visit("--capture" in OS.get_cmdline_user_args())
+	elif "--visibility" in OS.get_cmdline_user_args():
 		await rendered_visibility()
 	elif "--capture" in OS.get_cmdline_user_args():
 		await town_visuals()
@@ -28,6 +43,8 @@ func _ready() -> void:
 	else:
 		await traverse()
 		await pedestrian_checks()
+		await northern_visit(false)
+		await guild_visit(false)
 	for path in [temp_path,temp_path+".bak"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
@@ -35,6 +52,7 @@ func _ready() -> void:
 	get_tree().quit(int(errors>0))
 
 func story_checks() -> void:
+	toma_checks()
 	var s := Story.new()
 	verify(s.act("toma","copy")=="" and s.coins==s.START_COIN,"no unearned permit")
 	s.act("mara","charge")
@@ -91,6 +109,81 @@ func travel_x(x: float) -> void:
 	key_event(KEY_SHIFT,false)
 	await frames(3)
 	verify(absf(room.actor.position.x-x)<.06,"walk to x %.1f, got %s"%[x,room.actor.position])
+
+func toma_checks() -> void:
+	var s := Story.new()
+	var t = s.toma
+	t.begin(1)
+	verify(s.act("toma","lunch_boots")=="" and s.act("toma","lunch_ask")=="","no skipping to lunch")
+	s.act("toma","lunch_book")
+	t.begin(1)
+	s.act("toma","lunch_book")
+	verify(t.days==1 and t.asked_book and s.permit==Story.FIRST,"one day for two chats, permit untouched")
+	s.act("mara","charge")
+	t.begin(1)
+	s.act("toma","copy")
+	s.act("mara","open")
+	s.act("stall","buy")
+	t.begin(2)
+	verify(s.page("toma").options[0][0]=="deliver","roll comes before social options")
+	s.act("toma","deliver")
+	verify(s.target()=="toma" and "Optional" in s.objective(),"offer optional lunch after payment")
+	var balance := s.coins
+	var old := s.snapshot()
+	old.version = 4
+	for key in ["late_table","bee_bags","toma"]:
+		old.erase(key)
+	Story.upgrade(old)
+	verify(s._valid(old) and old.deliveries==1 and old.toma.days==0,"upgrade preserves deliveries without inventing history")
+	verify("book’s coming" in s.page("toma").line,"book changes Toma’s invitation")
+	s.act("toma","lunch_later")
+	verify(s.target()=="door" and t.days==1,"postponing restores way home without extra credit")
+	t.begin(4)
+	verify("Still got" in s.page("toma").line and t.days==1,"invitation kept across days away")
+	s.act("toma","lunch_ask")
+	s.act("toma","lunch_stay")
+	s.act("toma","lunch_post")
+	verify(t.habit=="post" and t.days==2 and s.act("toma","lunch_boots")=="","personal answer once")
+	t.begin(4)
+	verify("post" in s.page("toma").line,"remembers the post")
+	s.act("toma","lunch_ask")
+	s.act("toma","lunch_table")
+	t.begin(4)
+	s.act("toma","lunch_ask")
+	s.act("toma","lunch_sketch")
+	verify(t.days==2 and "LATE LUNCH" in s.page("board").line and "bees" in s.page("mara").line,
+			"same day can change both public stories")
+	for day in range(5,8):
+		t.begin(day)
+		s.act("toma","lunch_pause")
+		if day==5:
+			verify(t.bond()==t.Stage.REGULAR,"familiar on third contact day")
+	t.begin(7)
+	verify(t.bond()==t.Stage.FRIENDS,"friend after five days with a shared experience")
+	s.act("toma","lunch_plan")
+	t.begin(7)
+	verify(s.act("toma","lunch_keep")=="","cannot keep the future appointment immediately")
+	t.begin(9)
+	s.act("toma","lunch_keep")
+	for day in range(10,12):
+		t.begin(day)
+		s.act("toma","lunch_pause")
+	verify(t.kept_plan and t.bond()==t.Stage.TRUSTED,"kept break leads to trust")
+	t.begin(11)
+	s.act("toma","lunch_confide")
+	s.act("toma","lunch_listen")
+	for day in range(12,16):
+		t.begin(day)
+		s.act("toma","lunch_pause")
+	verify(t.days==12 and t.bond()==t.Stage.CLOSE_FRIENDS and s.coins==balance,"close with no extra payouts")
+	verify(s.save(temp_path)==OK,"save friendship")
+	var restored := Story.new()
+	restored.restore(temp_path)
+	restored.toma.begin(16)
+	verify(restored.snapshot()==s.snapshot() and "usual place" in restored.page("toma").line,"close friend after reload")
+	var bad := s.snapshot()
+	bad.toma.days = 1.5
+	verify(not s._valid(bad),"reject fractional contact days")
 
 func talk(who: String, key: Key) -> void:
 	await press(KEY_E)
@@ -252,6 +345,19 @@ func traverse() -> void:
 	await travel_x(Town.TOMA.x)
 	await talk("toma",KEY_1)
 	verify(room.story.deliveries==1 and not room.story.carrying_roll,"deliver roll to Toma")
+	await press(KEY_E)
+	await press(KEY_2)
+	verify(room.hud.panel.visible and room.story.toma.postponed,"can postpone Toma's lunch")
+	await press(KEY_ESCAPE)
+	await press(KEY_E)
+	await pad_button(JOY_BUTTON_A,true)
+	await pad_button(JOY_BUTTON_A,false)
+	verify(room.hud.panel.visible and room.story.toma.step=="lunch_ask","controller opens lunch choices")
+	await press(KEY_1)
+	await press(KEY_1)
+	verify(room.story.toma.habit=="boots" and "Civilised" in room.hud.speech.text,"multi-page personal lunch")
+	await press(KEY_E)
+	verify(not room.hud.panel.visible and room.town.chatting=="","return to street from personal reply")
 	await travel_x(0)
 	await hold(&"move_up",70)
 	verify(room.passage.in_reach(room),"reached exterior shop door")
@@ -451,6 +557,177 @@ func steer(axis: Vector2) -> void:
 		event.axis_value = axis.x if channel==JOY_AXIS_LEFT_X else axis.y
 		Input.parse_input_event(event)
 
+func guild_spot(p: Vector3) -> void:
+	room.actor.position = room.Guild.ORIGIN+p
+	room.actor.velocity = Vector3.ZERO
+	room.orbit.yaw = 0
+	room.orbit._frame(1.0)
+	await frames(6)
+	verify(room._free(room.actor.position),"standing room at "+str(p))
+
+func guild_visit(capture: bool) -> void:
+	var hall = room.guild
+	var order = room.story.order
+	var before: int = room.story.coins
+	var permit: String = room.story.permit
+	var old: Dictionary = room.story.snapshot()
+	old.version = 3
+	old.erase("in_guild")
+	old.erase("guild")
+	Story.upgrade(old)
+	verify(room.story._valid(old) and not old.guild.member,"pre-guild migration")
+	room._travel(true,false)
+	room.actor.position = hall.STREET
+	room.actor.velocity = Vector3.ZERO
+	await frames(6)
+	await press(KEY_E)
+	await press(KEY_1)
+	await frames(26)
+	verify(room.in_guild and hall.root.visible and not room.town.visible,"enter guild from square")
+	if not room.in_guild:
+		return
+	if capture:
+		await shot("hall")
+	await hold(&"move_up",185)
+	verify(hall.target(room)=="registrar","clear path from entrance to reception")
+	await guild_spot(hall.BOARD+Vector3.BACK*1.56)
+	await press(KEY_E)
+	verify(hall.focus=="requests" and room.hud.choices.is_empty(),"visitors can browse only")
+	await press(KEY_ESCAPE)
+	await guild_spot(hall.DESK+Vector3.BACK*1.41)
+	await press(KEY_E)
+	verify(hall.focus=="registrar","reception")
+	if capture:
+		await shot("nell")
+	await pad_button(JOY_BUTTON_A,true)
+	await pad_button(JOY_BUTTON_A,false)
+	verify(order.member and room.story.coins==before-order.FEE,"register for exact fee")
+	verify(room.story.act("registrar","register")=="" and room.story.coins==before-order.FEE,"registration cannot repeat")
+	await guild_spot(hall.BOARD+Vector3.BACK*1.56)
+	await press(KEY_E)
+	if capture:
+		await view(0,19,7,"request")
+	await press(KEY_1)
+	verify(order.active() and order.signers==1,"accept order")
+	var checkpoint := Story.new()
+	checkpoint.restore(temp_path)
+	verify(checkpoint.order.active() and checkpoint.in_guild and checkpoint.order.member,"save active order and hall")
+	await press(KEY_I)
+	await pad_button(JOY_BUTTON_LEFT_SHOULDER,true)
+	await pad_button(JOY_BUTTON_LEFT_SHOULDER,false)
+	await frames(3)
+	verify(room.bag.is_open() and room.bag.tab==room.bag.Tab.GUILD,"open guild card")
+	if capture:
+		await shot("guild_card")
+	await press(KEY_I)
+	for chair in hall.seats:
+		var p: Vector3 = chair.position+Vector3.BACK*signf(chair.position.z-hall.TABLE.z)*1.15
+		await guild_spot(p)
+		await press(KEY_E)
+		await frames(95)
+		verify(room.occupied==chair and room.sit_amount==1,"sit in "+chair.name)
+		await press(KEY_E)
+		await frames(40)
+		verify(not room.occupied and room._free(room.actor.position),"leave "+chair.name)
+	await guild_spot(hall.TABLE+Vector3.BACK*2.58)
+	await press(KEY_E)
+	verify(hall.focus=="table","party ledger")
+	await press(KEY_ESCAPE)
+	await guild_spot(hall.SHELVES+Vector3.RIGHT*1.32)
+	await press(KEY_E)
+	verify(hall.focus=="archives","field notes")
+	await press(KEY_ESCAPE)
+	await guild_spot(hall.MAP+Vector3.BACK*1.92)
+	await press(KEY_E)
+	verify(hall.focus=="atlas","map opens")
+	if capture:
+		await shot("atlas")
+	await press(KEY_2)
+	await guild_spot(hall.DOOR+Vector3.FORWARD*1.4)
+	await press(KEY_E)
+	await frames(23)
+	verify(room.outside and not room.in_guild and room.town.north.route=="apple","exit with apple route")
+	if not room.outside:
+		return
+	if not await follow_markers("apple",false):
+		return
+	for i in order.REQUIRED:
+		room.gather_until_ms.clear()
+		await press(KEY_E)
+	verify(room.story.bag.get("apple",0)==order.REQUIRED,"gather the five apples")
+	room.actor.position = Town.MARA+Vector3.BACK*1.22
+	await frames(3)
+	await press(KEY_E)
+	if capture:
+		await shot("handin")
+	await press(KEY_1)
+	verify(order.signed_sheet==order.PAID and room.story.coins==before-order.FEE+order.REWARD,"Mara pays once")
+	verify(not room.story.bag.has("apple") and room.town.tarts.visible and room.story.permit==permit,"fresh tarts without changing permit")
+	verify(room.story.act("mara","apples")=="" and not order.pay(room.story),"no replay")
+	checkpoint.restore(temp_path)
+	verify(checkpoint.order.signed_sheet==order.PAID and checkpoint.coins==room.story.coins,"completed job persists")
+	if capture:
+		await frames(28)
+		await view(-17,20,8,"tarts")
+
+func northern_visit(capture: bool) -> void:
+	# Ask at the desk without checking out, then follow only the directions
+	# that the player sees. The regular errand should survive both detours.
+	room._travel(false,false)
+	room.actor.velocity = Vector3.ZERO
+	room.actor.position = room.Lodging.Inn.DESK+Vector3.BACK*1.42
+	var before_key: int = room.story.room_key
+	await press(KEY_E)
+	verify(room.lodge.focus=="desk","innkeeper offers directions")
+	if capture:
+		await shot("directions")
+	await press(KEY_3)
+	verify(room.town.north.route=="guild" and room.story.room_key==before_key,"asking keeps the key")
+	room.actor.position = room.SPAWN
+	await enter_street()
+	var previous: Dictionary = room.story.snapshot()
+	if not await follow_markers("guild",capture):
+		return
+	if capture:
+		await view(0,16,16,"guild")
+	await press(KEY_E)
+	verify(room.town.chatting=="guild","guild door notice")
+	await press(KEY_2)
+	if not await follow_markers("bridge",capture):
+		return
+	verify(room.town.district()=="Northern Road","road has a district")
+	if capture:
+		await view(0,31,12,"bridge")
+	await talk("bridge",KEY_E)
+	await hold(&"move_up",48)
+	verify(room.actor.position.z>Town.North.BRIDGE.z and room.town.nearest()=="bridge","repairs block the crossing")
+	verify(room.story.snapshot()==previous and room.town.north.route.is_empty(),"directions preserve existing errand")
+
+func follow_markers(goal: String, capture: bool) -> bool:
+	const WALK_LIMIT := 24
+	var north = room.town.north
+	var map = room.hud.minimap
+	verify(map.objective==goal,"tracked "+goal)
+	var saw_gate := false
+	room.orbit.yaw = 0
+	await pad_button(JOY_BUTTON_B,true)
+	for tick in WALK_LIMIT*Engine.physics_ticks_per_second:
+		if north.route!=goal:
+			break
+		if capture and goal=="bridge" and not saw_gate and room.actor.position.z<Town.Layout.NORTH_GATE.y+9:
+			saw_gate = true
+			steer(Vector2.ZERO)
+			await frames(SETTLE_TICKS)
+			await view(0,18,11,"north_gate")
+		steer(map.centre_world.direction_to(map._target))
+		await frames(1)
+	steer(Vector2.ZERO)
+	await pad_button(JOY_BUTTON_B,false)
+	await frames(SETTLE_TICKS)
+	var arrived: bool = room.forage.nearest(room)==goal if goal=="apple" else room.town.nearest()==goal
+	verify(arrived,"controller reaches %s at %s, target %s"%[goal,room.actor.position,map._target])
+	return arrived
+
 # Optional full-length controller run. No repositioning between the shop,
 # Market Bridge, Festival Green, Willow Bridge and the door home.
 func expedition() -> void:
@@ -525,6 +802,8 @@ func routines() -> void:
 	var initial := artist.pause
 	await frames(SETTLE_TICKS)
 	verify(artist.pause==initial,"indoor time leaves outdoor routines untouched")
+	# All six district shifts overlap here, including Lyra's night watch.
+	set_shift(17.5)
 	room._travel(true,false)
 	room.orbit.yaw = 0.0
 	var stop: Vector3 = artist.path.front()
@@ -591,6 +870,33 @@ func routines() -> void:
 			if w.visits[i].seconds>0.0:
 				complete = complete and seen[who].has(i)
 		verify(complete,"%s completes circuit with %d/%d activities"%[who,seen[who].size(),expected[who]])
+	await neighbour_checks()
+
+func neighbour_checks() -> void:
+	var town: Town = room.town
+	for who in town.locals:
+		var plan: Array = Town.Neighbours.PLANS[who]
+		var start := float(plan[1])
+		var end := float(plan[2])
+		verify(Town.Neighbours.greeting(who,start,false).line==plan[4] and
+				Town.Neighbours.greeting(who,end,false).line==plan[5] and
+				Town.Neighbours.greeting(who,start,true).line==plan[6],who+" shift change and weather")
+		var walker: Town.Pedestrian = town.locals[who]
+		for side in [Vector3.BACK,Vector3.FORWARD,Vector3.RIGHT,Vector3.LEFT]:
+			room.actor.position = walker.npc.position+side*1.25
+			if room._free(room.actor.position) and town.nearest().is_empty() and not room.nearest_chair() and room.forage.nearest(room).is_empty() and town.neighbour_at(room.actor.position)==who:
+				break
+		room.interact()
+		verify(town.chatting==who and room.hud.nameplate.text==who.capitalize(),"talk to "+who)
+		var start_pos := walker.npc.position
+		await frames(8)
+		verify(walker.npc.position.is_equal_approx(start_pos),who+" waits for you")
+		room._respond("")
+	set_shift(17.5,true)
+	await frames(3)
+	for walker in town.walkers:
+		if walker is Town.DistrictWalk:
+			verify(not walker.on_duty and not walker.actor.performing,walker.actor.identity+" pauses work in rain")
 
 # These cases run after the timed story route so its normal walker timings
 # and input distances remain a separate regression check.
@@ -762,6 +1068,439 @@ func rendered_visibility() -> void:
 			var expected := fraction <= MAX_BLOCKED_FRACTION if blocked else fraction >= MIN_CLEAR_FRACTION
 			verify(samples > 0 and expected,"%s %s, %.1f%% visible" %
 					[pose[0],"obstructed" if blocked else "clear",fraction*100])
+
+func set_shift(hour: float, rain := false) -> void:
+	# Hold a deterministic forecast during this visit, leaving movement live.
+	room.world_time.seconds = hour*room.WorldTime.HOUR_SECONDS
+	room._next_sky = room.WorldTime.DAY_SECONDS
+	room.town.apply_weather(hour,1.0 if rain else .18,1.0 if rain else 0.0)
+	room.hud.set_world_time(room.world_time.day,hour,"Rain" if rain else "Clear")
+
+func wait_stop(stop: int) -> void:
+	var day = room.town.schedule
+	const LIMIT := 32*60
+	for i in LIMIT:
+		if day.at(stop):
+			break
+		await get_tree().physics_frame
+	verify(day.at(stop),"scheduled stop %d from %d at %s"%[stop,day.stop,day.walker.npc.position])
+
+func artisan_visit(capture: bool) -> void:
+	var s: Story = room.story
+	var plan = Story.Shops
+	room._travel(true,false)
+	set_shift(10)
+	s.coins = 20
+	for id in plan.ROW:
+		var origin: Vector3 = plan.ORIGINS[id]
+		var master: String = plan.MASTERS[id]
+		var station: String = plan.STATIONS[id]
+		var sample: String = plan.SAMPLES[id]
+		var north: bool = id in plan.NORTH_FACING
+		# Approach Briar & Bloom beside the bench at the music circle.
+		var offset := Vector3.LEFT*1.27 if id=="florist" else Vector3.ZERO
+		room.actor.position = plan.DOORS[id]+plan.landing(id)*1.95+offset
+		verify(room._free(room.actor.position),"clear approach to "+id)
+		room.orbit.yaw = PI if north else 0
+		await frames(12)
+		if capture:
+			await view(180 if north else 0,18,7.8,id+"_door")
+		await hold(&"move_up",37)
+		await frames(6)
+		verify(room.town.nearest()==id,"reach "+id+" at "+str(room.actor.position))
+		await press(KEY_E)
+		await frames(24)
+		verify(room.shop_id==id and room.shops.roots[id].visible,"enter "+id)
+		if room.shop_id!=id:
+			return
+		if capture:
+			await view(0,24,13,id)
+		await hold(&"move_up",203)
+		await frames(8)
+		await press(KEY_E)
+		verify(room.town.chatting==master,"meet "+master+" at "+str(room.actor.position))
+		if capture:
+			await frames(8)
+			await shot(master)
+		var before := s.coins
+		var item: String = plan.SUPPLIES[master].keys().front()
+		await press(KEY_1)
+		verify(s.bag.get(item)==1 and s.coins==before-plan.SUPPLIES[master][item],"buy "+item)
+		if room.town.chatting:
+			await press(KEY_ESCAPE)
+		for spot in [sample,station]:
+			room.actor.position = origin+plan.POINTS[id][spot]+Vector3.BACK*1.78
+			await frames(9)
+			await press(KEY_E)
+			verify(room.town.chatting==spot and not room.hud.speech.text.is_empty(),"inspect "+spot)
+			if capture:
+				await frames(9)
+				await shot(spot)
+			if spot=="signboard":
+				await press(KEY_2)
+				verify(s.bread_sign=="still","choose a bakery sign")
+			if room.town.chatting:
+				await press(KEY_ESCAPE)
+		if station=="bouquet":
+			verify(s.act(station,"make").is_empty(),"no apple")
+			s.inventory_action("gather","apple")
+		var balance := s.coins
+		if station=="anvil":
+			verify(room.town.sound.surface(room.actor.position,false)=="stone","forge stone footsteps")
+			s.coins = 0
+			verify(s.act(station,"make").is_empty() and s.bag.has("shell"),"no money for blank")
+			s.coins = balance
+		var recipe: Dictionary = plan.RECIPES[station]
+		s.bag[recipe.product] = Story.Goods.STACK_LIMIT
+		verify(s.act(station,"make").is_empty() and s.bag.has(recipe.cost[0]) and s.coins==balance,"full "+station)
+		s.bag.erase(recipe.product)
+		await press(KEY_E)
+		await press(KEY_1)
+		verify(s.bag.get(recipe.product)==1 and s.act(station,"make").is_empty() and s.coins==balance-recipe.get("fee",0),"make exactly one "+recipe.product)
+		verify(s.page(master).line==plan.CALLBACKS[master],"recognises "+recipe.product)
+		if room.town.chatting:
+			await press(KEY_ESCAPE)
+		if id=="tailor":
+			room.inventory_action("equip","satchel","")
+			verify(s.equipped=="satchel","wear the courier bag")
+		var saved := Story.new()
+		saved.restore(temp_path)
+		verify(saved.shop_id==id and saved.bag==s.bag and saved.bread_sign==s.bread_sign,"saved "+id)
+		room.begin_solo()
+		verify(room.shop_id==id and room.shops.target(room)==station,"restore "+station)
+		for seat in room.shops.chairs[id]:
+			room.actor.position = seat.global_position+Vector3.BACK*1.15
+			await frames(6)
+			await press(KEY_E)
+			await frames(95)
+			verify(room.occupied==seat and room.sit_amount==1,"sit at "+id)
+			await press(KEY_E)
+			await frames(40)
+			verify(not room.occupied and room._free(room.actor.position),"stand at "+id)
+		room.actor.position = origin+plan.EXIT+Vector3.FORWARD*1.45
+		await frames(9)
+		await press(KEY_E)
+		verify(room.outside and room.town.nearest()==id and room._free(room.actor.position),"exit "+id)
+	room.guild.place(room,s,true,Vector3.INF,false,"loaf")
+	await frames(8)
+	verify(room.shops.bread_label.text=="STILL WARM","bakery hangs the studio sign")
+	if capture:
+		room.actor.position = plan.ORIGINS.loaf+plan.DESK+Vector3.BACK*1.7
+		await frames(12)
+		await view(0,13,5.2,"bread_sign")
+
+func tea_visit(capture: bool) -> void:
+	var tea = room.shops.tearoom
+	var plan := Story.Shops
+	var origin: Vector3 = plan.ORIGINS.tea
+	room._travel(true,false)
+	set_shift(9)
+	await frames(20)
+	room.actor.position = plan.TEA_DOOR+Vector3.FORWARD*3.34
+	room.orbit.yaw = PI
+	await frames(10)
+	if capture:
+		await view(180,18,7,"tea_door")
+	await hold(&"move_up",39)
+	await frames(7)
+	verify(room.town.nearest()=="tea","reach harbour door at "+str(room.actor.position))
+	await press(KEY_E)
+	await frames(34)
+	verify(room.shop_id=="tea" and tea.keeper.visible and not room.town.locals.juno.npc.visible,"one Juno for breakfast")
+	if room.shop_id!="tea":
+		return
+	if capture:
+		await view(0,22,12.5,"tea")
+	await hold(&"move_up",177)
+	await frames(9)
+	verify(room.shops.target(room)=="service","reach Juno at "+str(room.actor.position))
+	await press(KEY_E)
+	verify(room.town.chatting=="service","tea menu")
+	if capture:
+		await frames(24)
+		await shot("juno")
+	var balance: int = room.story.coins
+	set_shift(11)
+	await frames(4)
+	verify(tea.keeper.visible,"finish the order before leaving")
+	await press(KEY_2)
+	await frames(15)
+	verify(room.story.tea_order=="mint" and room.story.coins==balance and tea.cups.mint.visible,"served mint tea")
+	verify(not tea.keeper.visible and not room.town.juno_inside,"terrace service")
+	await press(KEY_E)
+	verify(room.hud.nameplate.text=="House pot","self-service keeps the tearoom open")
+	await press(KEY_ESCAPE)
+	set_shift(11,true)
+	await frames(8)
+	await press(KEY_E)
+	verify(tea.keeper.visible and "Garden mint" in room.hud.speech.text,"rain brings Juno in and she remembers")
+	await press(KEY_ESCAPE)
+	room.begin_solo()
+	verify(room.shop_id=="tea" and room.story.tea_order=="mint","saved tea order and location")
+	set_shift(12.5,true)
+	for spot in ["spyglass","logbook"]:
+		room.actor.position = origin+plan.POINTS.tea[spot]+Vector3.BACK*1.52
+		await frames(9)
+		await press(KEY_E)
+		verify(room.town.chatting==spot,"inspect "+spot)
+		if capture:
+			await frames(6)
+			await shot(spot)
+		await press(KEY_ESCAPE)
+	set_shift(19.25)
+	if capture:
+		room.actor.position = origin+Vector3.BACK*4.36
+		await frames(13)
+		await view(-16,19,10,"tea_evening")
+	for seat in room.shops.chairs.tea:
+		room.actor.position = seat.global_position+seat.global_basis.x*1.15
+		await frames(6)
+		await press(KEY_E)
+		await frames(95)
+		verify(room.occupied==seat and room.sit_amount==1,"take tea at "+str(seat.position))
+		await press(KEY_E)
+		await frames(40)
+		verify(not room.occupied and room._free(room.actor.position),"leave tea seat")
+	set_shift(22)
+	room.actor.position = origin+plan.EXIT+Vector3.FORWARD*1.38
+	await frames(12)
+	if capture:
+		await view(0,22,12,"tea_night")
+	await press(KEY_E)
+	verify(room.outside and room.town.nearest()=="tea" and room._free(room.actor.position),"back on terrace")
+
+func shop_visit(capture: bool) -> void:
+	var s: Story = room.story
+	room._travel(true,false)
+	set_shift(10)
+	for id in ["loaf","quill"]:
+		var origin: Vector3 = Story.Shops.ORIGINS[id]
+		var plan: Dictionary = Story.Shops.POINTS[id]
+		var counter := "nia" if id=="loaf" else "scribe"
+		var station := "oven" if id=="loaf" else "press"
+		var display := "recipe" if id=="loaf" else "orrery"
+		room.actor.position = Story.Shops.DOORS[id]+Vector3(1.14,0,3.35)
+		room.orbit.yaw = 0
+		if capture:
+			await view(10,22,7.2,id+"_door")
+			room.orbit.yaw = 0
+		await hold(&"move_up",37)
+		await frames(6)
+		verify(room.town.nearest()==id,"walk to "+id+" at "+str(room.actor.position))
+		await press(KEY_E)
+		verify(room.shop_id==id and room.shops.roots[id].visible and not room.outside,"enter "+id)
+		if room.shop_id!=id:
+			return
+		await frames(24)
+		if capture:
+			await view(0,26,13,id)
+			await view(29,27,10.5,id+"_side")
+			room.orbit.yaw = 0
+		await hold(&"move_up",203)
+		await frames(8)
+		verify(room.shops.target(room)==counter and room.vendor_here()==Story.Shops.VENDORS[counter],"walk to counter at "+str(room.actor.position))
+		await press(KEY_E)
+		verify(room.town.chatting==counter and room.hud.shop.visible,"counter at "+id)
+		if capture:
+			await frames(8)
+			await shot(id+"_counter")
+		await press(KEY_ESCAPE)
+		room.inventory_action("buy","biscuit" if id=="loaf" else "journal",room.vendor_here())
+		if id=="loaf":
+			verify(s.bag.get("biscuit")==1,"buy a biscuit")
+			s.act("mara","charge")
+		else:
+			verify(s.bag.get("journal")==1,"buy a journal")
+		for which in [display,station]:
+			room.actor.position = origin+plan[which]+Vector3.BACK*1.84
+			await frames(8)
+			await press(KEY_E)
+			verify(room.town.chatting==which and not room.hud.speech.text.is_empty(),"inspect "+which)
+			if capture:
+				await frames(9)
+				await shot(which)
+			await press(KEY_ESCAPE)
+		var recipe: Dictionary = Story.Shops.RECIPES[station]
+		verify(s.act(station,"make").is_empty(),"missing ingredients at "+station)
+		for item in recipe.cost:
+			s.inventory_action("gather",item)
+		var count: int = s.bag.get(recipe.product,0)
+		s.bag[recipe.product] = Story.Goods.STACK_LIMIT
+		verify(s.act(station,"make").is_empty() and s.bag.has(recipe.cost[0]),"full stack keeps ingredients")
+		s.bag[recipe.product] = count
+		await press(KEY_E)
+		await press(KEY_1)
+		verify(s.bag.get(recipe.product)==count+1 and s.act(station,"make").is_empty(),"craft exactly once at "+station)
+		var saved := Story.new()
+		saved.restore(temp_path)
+		verify(saved.shop_id==id and saved.bag==s.bag,"saved shop and crafting at "+id)
+		room.begin_solo()
+		verify(room.shop_id==id and room.shops.target(room)==station,"restore to "+station)
+		for chair in room.shops.chairs[id]:
+			room.actor.position = chair.global_position+Vector3.BACK*signf(chair.position.z-room.shops.TABLE_Z)*1.15
+			await frames(6)
+			await press(KEY_E)
+			await frames(95)
+			verify(room.occupied==chair and room.sit_amount==1,"sit at "+id)
+			await press(KEY_E)
+			await frames(40)
+			verify(not room.occupied and room._free(room.actor.position),"stand at "+id)
+		room.actor.position = origin+Story.Shops.EXIT+Vector3.FORWARD*1.45
+		await frames(9)
+		await press(KEY_E)
+		verify(room.outside and not room.shop_id and room.town.nearest()==id and room._free(room.actor.position),"exit "+id)
+		s.coins = 8
+
+func starling_visit(capture: bool) -> void:
+	var pub = room.tavern
+	var day = room.town.schedule
+	var s: Story = room.story
+	room._travel(true,false)
+	room.actor.position = Vector3(12,0,0)
+	set_shift(7)
+	await wait_stop(day.Stop.BAKER)
+	verify(room.town.marker("toma").distance_to(Town.MARA)<2,"visiting Mara")
+	room.actor.position = Vector3(5.17,0,-1.06)
+	set_shift(7.01)
+	await frames(6)
+	if capture:
+		await view(-24,21,6.5,"breakfast")
+	room.actor.position = Vector3(6.45,0,-2.43)
+	await frames(4)
+	await press(KEY_E)
+	verify(room.town.chatting=="toma","talk to Toma by the bakery")
+	set_shift(12)
+	await frames(15)
+	verify(day.at(day.Stop.BAKER),"conversation holds the scheduled departure")
+	await press(KEY_ESCAPE)
+	room.actor.position = Vector3(24,0,-2.75)
+	await wait_stop(day.Stop.FOUNTAIN)
+	await frames(3)
+	verify(day.walker.model.bread.visible and not day.walker.model.ledger.visible,"Toma sets aside his book for lunch")
+	s.act("mara","charge")
+	await talk("scribe",KEY_1)
+	verify(s.permit==Story.FILED and room.vendor_here()=="toma","clerk files a permit and keeps the shop open")
+	s.act("mara","open")
+	s.act("stall","buy")
+	var florist: Town.Pedestrian = room.town.locals.pella
+	room._refresh()
+	const MEETING_TICKS := 60*60
+	for tick in MEETING_TICKS:
+		if florist.index==1 and florist.pause>Town.Pedestrian.STOP_SECONDS:
+			break
+		await get_tree().physics_frame
+	room.actor.position = Vector3(19,0,2.5)
+	await frames(50)
+	# 12:15 starts a new two-line exchange on the town clock.
+	set_shift(12.25)
+	await frames(5)
+	verify(day.caption.visible and day.caption.text.begins_with("Pella"),"Pella stops to talk by the fountain")
+	if capture:
+		room.hud.toast.hide()
+		await view(-14,21,7,"fountain_break")
+	room.town.bee_bags.show()
+	set_shift(12.25+day.LINE_SECONDS*room.WorldTime.SPEED/room.WorldTime.HOUR_SECONDS)
+	await frames(4)
+	verify(day.caption.visible and "preliminary bee" in day.caption.text,"Toma remembers the bee bags")
+	room.town.bee_bags.visible = s.bee_bags
+	room.actor.position = Vector3(24,0,-2.75)
+	set_shift(12.5,true)
+	await wait_stop(day.Stop.PUB)
+	verify(day.indoors and pub.visitor.visible and not day.walker.npc.visible,"rain moves lunch under cover")
+	room.actor.position = Town.PUB_DOOR+Vector3.FORWARD*1.44
+	await frames(12)
+	await press(KEY_E)
+	verify(room.in_tavern and pub.root.visible and not room.outside and not room.in_guild,"enter The Starling")
+	if not room.in_tavern:
+		return
+	await frames(30)
+	if capture:
+		await view(0,27,11.5,"starling")
+	await hold(&"move_up",176)
+	verify(pub.target(room)=="bar","walk straight to bar")
+	var balance := s.coins
+	await press(KEY_E)
+	if capture:
+		await frames(6)
+		await shot("starling_bar")
+	await press(KEY_1)
+	verify(s.bag.get("biscuit")==1 and s.coins==balance-Story.BISCUIT_PRICE,"buy biscuit from Pip")
+	var saved := Story.new()
+	saved.restore(temp_path)
+	verify(saved.in_tavern and saved.bag==s.bag and not saved.outside,"tavern checkpoint")
+	room.actor.position = pub.ORIGIN+pub.GUEST+Vector3.BACK*1.35
+	await frames(10)
+	await press(KEY_E)
+	verify(room.town.chatting=="toma" and not room.hud.minimap.visible,"speak at bar")
+	await press(KEY_1)
+	verify(s.deliveries==1,"deliver to Toma indoors")
+	await press(KEY_E)
+	await press(KEY_1)
+	if capture:
+		await frames(8)
+		await shot("starling_lunch")
+	await press(KEY_1)
+	await press(KEY_1)
+	await press(KEY_E)
+	verify(s.toma.habit=="boots","friendship continues at the bar")
+	for chair in pub.seats:
+		room.actor.position = chair.global_position+Vector3.BACK*signf(chair.position.z-pub.TABLE_Z)*1.15
+		await frames(6)
+		await press(KEY_E)
+		await frames(95)
+		verify(room.occupied==chair and room.sit_amount==1,"sit in "+chair.name)
+		await press(KEY_E)
+		await frames(40)
+		verify(not room.occupied and room._free(room.actor.position),"leave "+chair.name)
+	for place in ["fire","songs","street"]:
+		room.actor.position = pub.ORIGIN+pub.POINTS[place]+Vector3.BACK*(-1.4 if place=="street" else 1.55)
+		await frames(8)
+		await press(KEY_E)
+		if place!="street":
+			verify(room.town.chatting==place,"inspect "+place)
+			await press(KEY_ESCAPE)
+	verify(room.outside and not room.in_tavern and room.town.nearest()=="starling","exit onto the market")
+	room.actor.position = Vector3(11,0,0)
+	set_shift(15)
+	await wait_stop(day.Stop.DESK)
+	set_shift(18.5)
+	await wait_stop(day.Stop.PUB)
+	set_shift(21)
+	await wait_stop(day.Stop.DESK)
+	verify(not pub.visitor.visible and day.walker.npc.visible,"evening return to Ink & Quill")
+
+func toma_visit(capture: bool) -> void:
+	var s: Story = room.story
+	s.act("mara","charge")
+	s.act("toma","copy")
+	s.act("mara","open")
+	s.act("stall","buy")
+	room._travel(true,false)
+	room.actor.position = Vector3(23.35,0,-2.83)
+	await frames(20)
+	await talk("toma",KEY_1)
+	verify(not room.town.lunch_notice.visible and not room.town.bee_bags.visible,"no lunch props before choices")
+	await press(KEY_E)
+	await press(KEY_1)
+	await frames(10)
+	if capture:
+		await shot("toma_lunch")
+	await press(KEY_3)
+	verify(s.toma.sketch and room.town.bee_bags.visible,"closed book puts bees on Mara’s counter")
+	await press(KEY_ESCAPE)
+	await press(KEY_E)
+	await press(KEY_1)
+	await press(KEY_2)
+	verify(s.toma.club and room.town.lunch_notice.visible,"open lunch posts a notice")
+	await press(KEY_ESCAPE)
+	for stop in [[Vector3(14,0,-2.85),"toma_notice"],[Vector3(11.4,0,2.52),"toma_bees"]]:
+		room.actor.position = stop[0]
+		await frames(16)
+		await press(KEY_E)
+		await frames(10)
+		if capture:
+			await shot(stop[1])
+		await press(KEY_ESCAPE)
 
 func town_visuals() -> void:
 	await shot("inside")

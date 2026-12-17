@@ -1,0 +1,294 @@
+STARFALL   /   THE WAY HOME                                  03
+THE RAIN THEATRE
+Azure Coast  •  Levels 7–9 recommended  •  Three floors
+
+    Where the old pier ends, there's a ticket window sticking out of
+    the sea. Somebody behind the glass taps a little sign.
+
+    NO ADMISSION DURING THE PERFORMANCE.
+
+    FINCH    “It's been twenty-three years.”
+    ZELLA    “Must be quite a performance.”
+
+The theatre was built to travel on the tide. Its mechanical company
+has been trying to finish opening night ever since the audience left.
+The stage still has one scene from every town it visited. Bring the
+lost company home for an evening on Festival Green.
+
+Reach the ticket window by a free pier walk or ride with Finch from
+the harbour. A cracked programme from the Library identifies Zella's
+favourite act. A fresh copy hangs beside the ticket window. Collect a
+free backstage pass. A demonstration wheel sets local water height.
+Nobody has to wait for a particular hour or weather.
+
+MAP KEY   * rest and retry   ( ) optional   = return shortcut
+Monster numbers are level, group size, HP each and damage per marked hit.
+Pack samples are personal. Only the listed trade materials have a price.
+Use the shared rules in 04 for attacks, boss sections and finishing loot.
+
+
+T1   THE HOUSE IS OPEN   /   Moving between the same two rooms
+────────────────────────────────────────────────────────────────────────
+
+Hero 7  •  About 10 minutes from pier and back  •  First clear 220 XP
+
+    [Window] > [Dry lobby] > [Coat check] > [Stalls *] > [Royal box]
+                    |             |            |               |
+               [Tide wheel] > [Float hall] > [Ramp]        [Stage door]
+                                  |                            |
+                            (Seat 17)             [Window] ====+
+
+The stalls and ramp connect. The first view of the lobby is dry. Raise
+the water and a row of seats floats up to meet the ramp. Lowering it
+leaves a permanent walkway along the wall. Wheels on both sides work.
+
+Scale target  •  18 m lobby, 5 m floating aisle, 26 m royal box. Big
+numbers are painted on seat backs and repeated at each aisle entrance.
+
+1   THE COAT CHECK
+
+    Pack A   Ticket shrimp   Lv 7   3 creatures   48 HP   22 damage
+    Punches a dotted row of holes across the floor. The seat numbers
+    above the clear lane flip over first. Feed three old ticket stubs
+    into the punch at the check desk to divert the whole queue.
+    Drop 1 perforated stub. Rue knows who printed it.
+
+The attendant's model has two rows of chairs. Raise the water to make
+one row reach the desk, then lower it to see the aisle markings. The
+model resets freely. The main wheel has the same two positions.
+
+2   FLOAT HALL
+
+    Pack B   Cloak ray       Lv 7   2 creatures   64 HP   24 damage
+    Folds over a rectangle of seats before sweeping the aisle. Wait
+    beside the empty coat stand. Hang the two velvet capes on matching
+    hangers to give the rays a place to rest.
+    Drop 1 velvet offcut. Edie can match it to a costume at the Green.
+
+At low water, read the seat numbers on the floor. At high water, move
+the floating rows to line up 4, 8 and 12. An indicator on the balcony
+repeats the numbers in order. Each row stays set when the next moves.
+One player has all three handles at the desk. Others can take row ends.
+The joined aisle opens a rest stop with a view of a crab trying on hats.
+
+Detour  •  At low water Seat 17 has an envelope underneath. It contains
+a child's drawing of a drummer with six arms. Zella insists the artist
+has taken some liberties. She takes the picture anyway.
+
+3   BOSS   THE TICKET KING   Lv 8   384 HP in 3 x 128   28 damage
+
+An enormous hermit crab has moved into the original royal box. It refuses
+to admit a party without tickets for all the empty seats behind them.
+
+    Inspect    A huge stamp shadows one of three aisles. Stand outside
+               its border. Use the punch on the ticket marked ADULT.
+    Upgrade    The box floats up with the tide. Two aisles are striped.
+               Wait at the wall wheel, raise the seats and feed the
+               ticket marked BALCONY into the upper slot.
+    Admit all  Every empty chair rattles. Pull the folded strip from
+               the programme rack. One continuous ticket runs through
+               the whole house. Stand off the dotted line as it punches.
+
+Pulse through a section and the King clips that ticket himself. Between
+sections he changes hats. If a friend is on the upper level when the
+tide falls, a permanent ramp still connects them to the wheel.
+
+    Guaranteed    2 pearl buttons at the coat check, worth 2 each.
+                  1 saltcloth roll at the window, worth 4. Added 8.
+    First clear   A stamped pass with the King's lopsided signature.
+    Exit draw     Red usher's jacket or a miniature travelling ticket booth.
+    Return        Stage-door passage to the window or take the stairs to T2.
+    Home          Rue starts punching little shapes into the free tickets
+                  for a future show. One is unmistakeably a crab.
+
+
+T2   BEHIND THE RAIN   /   A partner who copies everything
+────────────────────────────────────────────────────────────────────────
+
+Hero 8  •  About 20 minutes through T2  •  First clear 240 XP
+
+    [Stairs] > [Mirror school] > [Paint bridge] > [Prompt desk *]
+                     |                  |                 |
+               (Dressing room)    [Understage]       [Twin stage]
+                                        |                 |
+    [Pier] <======= [Freight ramp] <=====+========== [Fly tower]
+
+The freight exit opens from the fly tower after the boss. Understage
+returns to the paint bridge by a short ramp. There is a full-height
+mirror just before each ramp so the lower route is visible from above.
+
+Scale target  •  Mirror school 16 m square, 6 m paint bridge, twin
+stages 12 m wide each with an aisle between them. Use fixed overhead
+arrows to repeat the mirror cues without requiring a view of reflections.
+
+1   MIRROR SCHOOL
+
+Stand on the rehearsal marks and choose two actions, such as step left
+and wave. A mechanical actor performs both at the opposite marks. The
+two actions are recorded one by one without a timing requirement. A big
+STOP tile clears the rehearsal and leaves both exits accessible.
+
+    Pack A   Chalk imp       Lv 8   2 creatures   68 HP   24 damage
+    Sketches a circle under your last position. The chalk rises when
+    the circle closes. Walk out or let the actor trace the eraser tile
+    on both sides of the school to clear the pack.
+    Drop 1 chalk thumbnail. Kit recognises an early version of the set.
+
+2   PAINT BRIDGE
+
+    Pack B   Curtain eel     Lv 8   3 creatures   51 HP   26 damage
+    Sweeps the length of a striped curtain. Step behind the plain
+    canvas. Give the actor a wave at each rope mark to gather the
+    curtains in the wings. The last eel pokes its head out to watch.
+    Drop 1 striped ribbon. Isha asks to tie it to the Ducks' picnic stall.
+
+Set the actor to stand on the left mark and lift its arms. Do the same
+on the right mark yourself. The painted moon rises. Release both, turn
+the scene dial to morning and repeat at the two sun marks. An actual
+partner can volunteer for the actor's part. A switch always calls the
+mechanical actor back. Both scenes stay complete when people step off.
+
+Detour  •  A damp cast list hangs behind a mirror. Put it through the
+wringer or use a supplier's dry pouch. The last name is a nickname for
+Davin's old singing teacher. Copy the teacher's absurd warm-up exercise.
+Davin may teach it to you privately. It stays off the public notice board.
+
+3   BOSS   THE UNDERSTUDY   Lv 9   510 HP in 3 x 170   30 damage
+
+A wooden performer hiding behind a painted smile. It copies your last
+two marks exactly, including the mistakes. Its favourite trick is to
+leave you standing in your own spotlight.
+
+    Mirror     Record a wave and a bow at the left pedestal. As the
+               spotlight closes on your old marks, walk right and bow.
+               The two performers bow towards each other.
+    Reverse    Floor arrows turn round. Record bow then wave. The actor
+               plays them backwards. Stand beside the empty hat instead
+               of on the spotlight. It catches the hat as the wave lands.
+    Improvise  Three marks break. Find the unpainted fourth one, ask
+               the actor to sit and take the next chair yourself. On the
+               first quiet beat the Understudy takes off its smile.
+
+If a cue is mistimed, replay only that cue. The last safe seat stays
+outside the spotlight. A Pulse finish performs the matching scene.
+With friends, choose a lead at the desk. Other players can work the
+lights, call directions or calm the boss without overwriting the lead.
+
+    Guaranteed    2 echo glass panes in the mirror case, worth 3 each.
+                  1 saltcloth roll beneath the moon, worth 4. Added 10.
+    First clear   The sit-and-bow emote for both stage and street.
+    Exit draw     Half-painted festival mask or a poseable actor for home.
+    Return        Freight ramp to the pier or fly tower lift to T3.
+    Home          Edie holds an open rehearsal. If you invite a shy
+                  friend, the actor offers to stand beside them.
+
+
+T3   THE LAST PERFORMANCE   /   Getting everybody home
+────────────────────────────────────────────────────────────────────────
+
+Hero 9  •  About 30 minutes through T3  •  First clear 260 XP
+
+                         (Costume loft)
+                                |
+    [Fly lift] > [Rain organ] > + > [Street set] > [Quiet wings *]
+                      |                  |                 |
+               (Balcony seats)     (Old tram)        [Turntable]
+                                                           |
+    [Festival pier] <========== [Company ferry] <==== [Curtain call]
+
+Scale target  •  16 m organ walk, 24 m street, 32 m turntable with
+a fixed 4 m rim. Windows open on a real horizon after two enclosed
+floors. A row of empty chairs faces the sea.
+
+1   RAIN ORGAN
+
+Walk under the three gutter shapes. Each plays a different sound and
+lights a matching outline. Close a valve to hear that part drop out.
+Use a hand pump if it isn't raining. All parts appear on a score above
+the organ. A friend can conduct with gestures or stand back and listen.
+
+    Pack A   Gutter gull     Lv 9   3 creatures   54 HP   26 damage
+    Dives along a white wake from window to window. Stand between
+    wakes. Route water to the three roof baths to draw the gulls away.
+    Drop 1 polished roof bead. Finch turns it into a ferry counter.
+
+2   STREET SET
+
+    Pack B   Scenery giant   Lv 9   1 creature   108 HP   28 damage
+    Slides a whole building sideways. A grid marks its footprint.
+    Stand in an archway or place the tram stop at the dotted corner
+    and ring the bell. The giant parks the building and boards the tram.
+    Drop 1 tiny house number. Mara recognises the number of her stall.
+
+Put the fountain, a willow and a bakery in the order shown on the old
+tram ticket. From the wings they form the town's skyline. The giant's
+vacant seat has the ticket if you missed the programme. One player can
+operate all three scenery wheels. Each friend can take a wheel instead.
+
+Detour  •  The costume loft holds the company banner in pieces. Fit its
+three large shapes together. Carry the pattern to Edie for a guild-house
+wall hanging. From the balcony you can see Low Tide pulling alongside.
+They can't reach the seats until you've opened the last bridge.
+
+3   BOSS   THE LAST COMPANY   Lv 10   648 HP in 3 x 216   32 damage
+
+Three enormous performers share a rotating platform. The weather vane
+in the centre is stuck on the opening scene. Nobody can take a final bow
+until the show reaches home. One shared bar, one section per performer.
+The fixed rim and the prompt station are reachable throughout.
+
+    THE RAINMAKER
+    A curtain of water crosses two painted lanes. A gap shaped like a
+    house always stays dry. Step through and feed the three gutter notes
+    into the organ in the order shown on the roof. Notes persist.
+    A friend can pump while you play. The pump catches for solo use.
+
+    THE STAGEHAND
+    The model street starts turning. Two buildings slide together after
+    the floor grid appears. Wait in the open door, then line the bakery
+    up with the windmill on the horizon. The rim has repeated controls
+    so the player never needs to follow a moving switch round the arena.
+
+    THE EMPTY COAT
+    A huge empty coat bows to rows of vacant seats. The spotlight
+    sweeps towards the last person to move. Each time it settles, a
+    floor star outlines the next mark. Set the mechanical actor to bow,
+    take the open mark and answer with a bow at the prompt. No emote
+    unlock required. Friends may fill the other marks. Empty places
+    fill with silhouettes of townspeople as the last note sounds.
+
+Pulse through any section and that performer completes its part. The
+final bow remains available to every player after the curtain falls.
+The giant coat folds over a chair. For the first time the house lights
+come on and the audience can see the sea.
+
+    Guaranteed    1 storm silk in the costume case, worth 6.
+                  1 saltcloth roll on the ferry, worth 4. Added 10.
+    First clear   A brass playbill for your home and a name in the cast.
+    Exit draw     Rainmaker's long coat or a working model theatre.
+    Return        Ferry to the original pier or back to Starfall Harbour.
+    Home          Travelling show at Festival Green. Anybody can attend.
+
+A complete run gives 2 buttons, 3 saltcloth, 2 echo glass and 1 storm
+silk. Base sale 4 + 12 + 6 + 6 = 28 Coin before the chest. First clears
+award 720 XP. Edie buys costume materials, Nell uses echo glass for
+display cases and Sol makes the pearl buttons into eyes for his signs.
+
+
+THE ENCORE BELONGS TO THE TOWN
+
+    Second Bell   Senna and Pia adapt the route into a backstage tour.
+                  Davin can sing behind the curtain if he prefers.
+    Brass Ducks   Bo runs a picnic stall. Sol paints a full-sized duck
+                  in the very back row. Nobody warns him about Madam.
+    Low Tide      Yara settles the accounts. Finch brings the audience
+                  across. Oren turns up with a fifth spoon just in case.
+
+Choose a part for this evening. A cook can host the interval. A courier
+can find the last guest. A party returning late can take the back row.
+A solo host can ask all three crews to cover the rest. The performance
+can happen again. Give a different person the last bow each time.
+
+Next morning one painted house stays on Festival Green. If you open
+the little door the cast have written everyone's names inside, including
+the friend who spent all evening in town making sandwiches.

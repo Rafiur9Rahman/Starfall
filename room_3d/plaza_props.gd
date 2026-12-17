@@ -23,7 +23,9 @@ const POOL_RADIUS := 2.15
 const RIM_BLOCKS := 24
 const ORRERY_CENTER := Vector3(0, 2.6, 0)
 const ORRERY_SEGMENTS := 28
-const CROWN_CLUMPS := 7
+const Foliage := preload("res://room_3d/tree_foliage.gd")
+const STREET_SPREAD := 1.86
+const STREET_HEIGHT := 2.59
 const CROWN_LIFT := .7
 const PLANTER_RADIUS := 0.68
 const CANOPY_STRIPES := 11
@@ -33,7 +35,7 @@ const STALL_DEPTH := 1.8
 const RIDGE_Y := 3.0
 const EAVE_Y := 2.24
 const BENCH_SEAT_Y := 0.52
-var _crown_mesh: ArrayMesh
+var _street_trees := {}
 
 
 class FountainSpray extends MultiMeshInstance3D:
@@ -134,36 +136,6 @@ func fountain(k, parent: Node3D) -> FountainSpray:
 	return streams
 
 
-func _foliage() -> ArrayMesh:
-	if _crown_mesh == null:
-		# Perturb a single low-poly shell and split its normals at the faces.
-		# Reusing this shape at several angles gives the crowns uneven edges.
-		var shell := SphereMesh.new()
-		shell.radius = 1.0
-		shell.height = 2.0
-		shell.radial_segments = 8
-		shell.rings = 4
-		var surface := SurfaceTool.new()
-		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		surface.set_smooth_group(-1)
-		for p: Vector3 in shell.get_faces():
-			var bulge := 1.0 + 0.09 * sin(p.dot(Vector3(7, 9, 11)))
-			surface.add_vertex(p * bulge)
-		surface.generate_normals()
-		_crown_mesh = surface.commit()
-	return _crown_mesh
-
-
-func _clump(k, parent: Node3D, pos: Vector3, size: Vector3, tint: Color, yaw: float) -> void:
-	var leaves := MeshInstance3D.new()
-	leaves.mesh = _foliage()
-	leaves.material_override = k.mat(tint)
-	leaves.scale = size
-	leaves.rotation.y = yaw
-	leaves.position = pos
-	parent.add_child(leaves)
-
-
 func tree(k, parent: Node3D, variant: int) -> void:
 	var colours := JADE if variant % 2 == 0 else MAPLE
 	k.cyl(parent, Vector3.UP * 0.063, PLANTER_RADIUS, 0.62, 0.126, SLATE)
@@ -175,23 +147,18 @@ func tree(k, parent: Node3D, variant: int) -> void:
 		var angle := TAU * i / 6
 		var radial := Vector3.BACK.rotated(Vector3.UP, angle)
 		k.star(parent, radial * 0.585 + Vector3.UP * 0.295, 0.113, k.GOLD).rotation = Vector3(-0.25, angle, 0)
-		_clump(k, parent, radial * 0.394 + Vector3.UP * 0.574,
-			Vector3(0.27, 0.156, 0.23), JADE[1 + i % 2], angle)
-	var bark: Color = k.WOOD
-	k.cyl(parent, Vector3.UP * (1.56 + CROWN_LIFT * .5), 0.257, 0.133, 2.08 + CROWN_LIFT, bark, 8)
-	parent = k.group(parent, "Crown", Vector3.UP * CROWN_LIFT)
-	for i in CROWN_CLUMPS:
-		var angle := TAU * i / CROWN_CLUMPS + variant * 1.43
-		var radial := Vector3.BACK.rotated(Vector3.UP, angle)
-		var joint := radial * 0.597 + Vector3.UP * (2.333 + i * 0.096)
-		var end := radial * 0.94 + Vector3.UP * (3.3 + 0.17 * (i % 3))
-		k.rod(parent, Vector3.UP * (1.73 + i * 0.12), joint, 0.113, bark, 7)
-		k.rod(parent, joint, end, 0.084, bark, 7)
-		_clump(k, parent, end, Vector3(0.95, 0.712, 0.863), colours[i % 3], angle)
-		if i % 2 == 0:
-			_clump(k, parent, radial * 0.65 + Vector3.UP * 4.088,
-				Vector3(0.913, 0.764, 0.938), colours[1 + i % 3], -angle)
-	_clump(k, parent, Vector3(0, 4.49, 0), Vector3(1.026, 0.831, 1.148), colours[3], float(variant))
+	if not _street_trees.has(colours[0]):
+		var tree := Foliage.new()
+		tree.trunk(.263,2.99,Vector3(.08,0,.06),false,Vector3.UP*.53)
+		tree.broadleaf(colours,1.73+CROWN_LIFT,STREET_SPREAD,STREET_HEIGHT,0.37)
+		for i in 7:
+			var angle := TAU*i/7
+			var at := Vector3.UP*.544+Foliage.direction(angle)*.34
+			tree.spray(at,angle,.38,JADE[1+i%2],.64)
+			tree.spray(at,angle+.41,.25,JADE[3],1.49)
+			tree.tuft(at+Foliage.direction(angle)*.117+Vector3.UP*.29,Vector3(.127,.11,.118),angle,FLOWERS[i%3])
+		_street_trees[colours[0]] = tree
+	_street_trees[colours[0]].plant(k,parent,Vector3.ZERO,1.0,variant*Foliage.GOLDEN_ANGLE)
 
 
 func lamp(k, parent: Node3D) -> void:

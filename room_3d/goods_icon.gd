@@ -98,6 +98,31 @@ func _draw() -> void:
 			_disc(Vector2(50,50),20,BRASS)
 			_disc(Vector2(50,50),16,INK)
 			_star(Vector2(50,50),10,PAPER)
+		"posy":
+			for i in [-1,0,1]:
+				var bud := Vector2(50+i*23,22+abs(i)*15)
+				_line(Vector2(50,85),bud,GREEN,5)
+				for j in 6:
+					_disc(bud+Vector2.UP.rotated(TAU*j/6)*9,7,Color("ff7eaf") if i else Color("a993ff"))
+				_disc(bud,6,GOLD)
+			draw_colored_polygon(PackedVector2Array([Vector2(18,48),Vector2(82,48),Vector2(50,89)]),Color("258b79"))
+			_line(Vector2(31,66),Vector2(69,66),GOLD,6)
+		"clasp":
+			for side in [-1,1]:
+				draw_arc(Vector2(50+side*19,50),21,0,TAU,28,BRASS,12,true)
+				draw_arc(Vector2(50+side*19,48),21,0,TAU,28,GOLD,6,true)
+			_disc(Vector2(50,49),19,BRASS)
+			_disc(Vector2(50,49),14,Color("91e6e2"))
+			_star(Vector2(50,46),10,PAPER)
+		"print":
+			_rect(Rect2(15,8,70,80),BRASS)
+			_rect(Rect2(19,12,62,72),PAPER)
+			_rect(Rect2(24,17,52,62),Color("185663"))
+			_line(Vector2(49,71),Vector2(49,38),GREEN,4)
+			_oval(Vector2(56,59),Vector2(13,5),GREEN,-.6)
+			for i in 6:
+				_disc(Vector2(49,38)+Vector2.UP.rotated(i*TAU/6)*11,7,Color("ffa0a5"))
+			_disc(Vector2(49,38),6,GOLD)
 		"satchel":
 			draw_arc(Vector2(50,37),22,PI,TAU,32,Color("a55c44"),8,true)
 			_rect(Rect2(15,30,70,56),Color("854639"),10)

@@ -33,6 +33,7 @@ var heading := Vector2.DOWN
 var view_direction := Vector2.UP
 var objective := ""
 var _home: Vector2
+var _guild: Vector2
 var _target: Vector2
 var _chart := Node2D.new()
 var _pins := Node2D.new()
@@ -55,21 +56,25 @@ func build(edge: int) -> void:
 	add_child(_pins)
 	_pins.draw.connect(_draw_pins)
 
-func follow(town, actor: CharacterBody3D, yaw: float, destination: String) -> void:
+func follow(town, actor: CharacterBody3D, yaw: float, destination: String, waypoint := Vector2.INF) -> void:
 	if not _chart.draw.has_connections():
 		_home = _xz(town.DOOR)
+		_guild = _xz(town.North.GUILD)
 		_chart.draw.connect(_draw_chart.bind(town.layout,_xz(town.SQUARE)))
 		_chart.queue_redraw()
 	var here := _xz(actor.position)
 	var facing := Vector2.DOWN.rotated(-actor.rotation.y)
 	var camera := Vector2.UP.rotated(-yaw)
-	if here == centre_world and heading == facing and view_direction == camera and objective == destination:
+	var point: Vector2 = waypoint
+	if not point.is_finite():
+		point = _xz(town.marker(destination)) if not destination.is_empty() else _home
+	if point == _target and here == centre_world and heading == facing and view_direction == camera and objective == destination:
 		return
 	centre_world = here
 	heading = facing
 	view_direction = camera
 	objective = destination
-	_target = _xz(town.MARKERS[destination]) if not destination.is_empty() else _home
+	_target = point
 	_chart.position = CENTRE - centre_world * SCALE
 	_pins.queue_redraw()
 
@@ -151,7 +156,8 @@ func _draw_pins() -> void:
 	_pins.draw_polygon(beam,colors)
 	var shop := _marker(_home)
 	var goal := _marker(_target)
-	var show_goal := not objective.is_empty() and objective!="door"
+	var guild_goal := objective=="guild"
+	var show_goal := not objective.is_empty() and objective!="door" and not guild_goal
 	# If both share a bearing, keep the nearest one inside the other.
 	if show_goal and shop.distance_to(goal)<MARKER_GAP:
 		var outer := maxf(MARKER_NEAR+MARKER_GAP,maxf(shop.length(),goal.length()))
@@ -159,11 +165,24 @@ func _draw_pins() -> void:
 		shop = shop.normalized()*(outer-MARKER_GAP if home_nearer else outer)
 		goal = goal.normalized()*(outer if home_nearer else outer-MARKER_GAP)
 	var home_color := GOLD if objective=="door" else LILAC
+	var used := PackedVector2Array([shop])
+	if show_goal:
+		used.append(goal)
+	var bearing := _marker(_target if guild_goal else _guild).limit_length(BADGE_EDGE)
+	var pin := _free_badge(bearing,used)
+	used.append(pin)
 	if not _party.is_empty():
-		var used := PackedVector2Array([shop])
-		if show_goal:
-			used.append(goal)
 		_draw_party(used)
+	var star := CENTRE+pin
+	if pin.distance_to(bearing)>BADGE_RADIUS:
+		_pins.draw_line(star,CENTRE+bearing,INK,3.0,true)
+		_pins.draw_line(star,CENTRE+bearing,GOLD,1.3,true)
+	_pins.draw_circle(star,BADGE_RADIUS+BADGE_BORDER,GOLD if guild_goal else INK)
+	_pins.draw_circle(star,BADGE_RADIUS,Color("167476"))
+	var points := PackedVector2Array()
+	for i in 8:
+		points.append(star+Vector2.UP.rotated(i*PI/4)*(9 if i%2==0 else 3))
+	_pins.draw_colored_polygon(points,GOLD)
 	var h := CENTRE+shop
 	_pins.draw_circle(h,10,INK,true,-1,true)
 	_pins.draw_arc(h,10,0,TAU,32,home_color,1.5,true)

@@ -1,0 +1,137 @@
+extends RefCounted
+## Venue levels use the traveller's position. Only clock crossings trigger
+## the distant belfry, so a late join never replays the day's strikes.
+const Layout := preload("res://room_3d/town_layout.gd")
+const Inn := preload("res://room_3d/lodge_set.gd")
+const MARKET_HOURS := Vector4(5.5,9,16.5,20)
+const LUNCH := Vector4(10,12,13.5,16)
+const SUPPER := Vector4(15.5,19,22,24.5)
+const WORK_HOURS := Vector4(7,8.5,16,18)
+const MARKET_RANGE := Vector2(4,16)
+const DOOR_RANGE := Vector2(2,10)
+const TABLE_RANGE := Vector2(3,13)
+const FORGE_RANGE := Vector2(4,22)
+const HAMMER_GAP := Vector2(5.5,11.0)
+const MARKET_RAIN_LOSS := .78
+const DOOR_GAIN := .64
+const CHIMES := {6:1,12:3,18:2,21:1}
+const MAX_CLOCK_STEP := .05
+const STRIKE_INTERVAL := 1.62
+const BELL_DB := -13.0
+const INDOOR_LOSS := -13.0
+const DRUM := preload("res://room_3d/audio/drum.res")
+const DRUM_DB := -14.0
+const DRUM_RANGE := Vector2(3,18)
+const PERFORMANCE := Vector4(8,10,20,22)
+const HAMMER_DB := -15.0
+const HAMMER := preload("res://room_3d/audio/anvil.res")
+const BELL := preload("res://room_3d/audio/belfry.res")
+const LUNCH_GAIN := .56
+const TABLE_GAIN := .33
+const OFFBEAT_LOSS := 5.0
+const HAMMER_PITCH := Vector2(.93,1.07)
+const DRUM_PITCH := Vector2(1.0,1.07)
+const ACCENT_PITCH := .93
+var drum: AudioStreamPlayer3D
+var hour := 0.0
+var bell: AudioStreamPlayer
+var hammer: AudioStreamPlayer
+var _room
+var _previous := -1.0
+var _last_ring := Vector2i(-1,-1)
+var _remaining := 0
+var _next_strike := 0.0
+var _next_hammer := 0.0
+var _rng := RandomNumberGenerator.new()
+
+func build(room) -> void:
+	_room = room
+	bell = AudioStreamPlayer.new()
+	hammer = AudioStreamPlayer.new()
+	drum = AudioStreamPlayer3D.new()
+	for player in [bell,hammer]:
+		player.bus = &"Ambience"
+		room.town.add_child(player)
+	drum.bus = &"Ambience"
+	drum.stream = DRUM
+	drum.name = "FestivalDrum"
+	drum.unit_size = DRUM_RANGE.y
+	drum.max_db = DRUM_DB
+	room.town.add_child(drum)
+	bell.name = "DistantBelfry"
+	bell.stream = BELL
+	bell.max_polyphony = CHIMES.values().max()
+	hammer.name = "ArtisanHammer"
+	hammer.stream = HAMMER
+
+func drum_hit(accent: bool, npc: Node3D) -> void:
+	if not _room.town.sound.enabled or not _room.outside or not npc.is_visible_in_tree():
+		return
+	var gain := _open(PERFORMANCE)*_near(npc.position.distance_to(_room.actor.position),DRUM_RANGE)
+	if gain<=0:
+		return
+	drum.position = npc.position
+	drum.pitch_scale = ACCENT_PITCH if accent else _rng.randf_range(DRUM_PITCH.x,DRUM_PITCH.y)
+	drum.volume_linear = gain*db_to_linear(DRUM_DB if accent else DRUM_DB-OFFBEAT_LOSS)
+	drum.play()
+
+func _open(hours: Vector4) -> float:
+	# Supper continues past midnight. Use the falling edge of yesterday.
+	var h := hour+24.0 if hour<hours.x and hours.w>24.0 else hour
+	return smoothstep(hours.x,hours.y,h)*(1.0-smoothstep(hours.z,hours.w,h))
+
+func _near(distance: float, limits: Vector2) -> float:
+	return 1.0-smoothstep(limits.x,limits.y,distance)
+
+func _chime(outdoors: bool, now: float) -> void:
+	var slot := floori(hour)
+	var stamp := Vector2i(_room.world_time.day,slot)
+	if absf(hour-_previous)>MAX_CLOCK_STEP:
+		_remaining = 0
+	elif _previous<slot and CHIMES.has(slot) and stamp!=_last_ring:
+		_last_ring = stamp
+		_remaining = CHIMES[slot]
+		_next_strike = now
+	_previous = hour
+	bell.volume_db = BELL_DB if outdoors else BELL_DB+INDOOR_LOSS
+	if _remaining>0 and now>=_next_strike:
+		bell.play()
+		_remaining -= 1
+		_next_strike = now+STRIKE_INTERVAL
+
+func listen(targets: Dictionary, here: Vector2, outdoors: bool, playing: bool, rain: float, now: float) -> void:
+	targets.market = 0.0
+	targets.tavern = 0.0
+	if not outdoors or not playing:
+		drum.stop()
+	if not playing:
+		_previous = -1.0
+		_remaining = 0
+		bell.stop()
+		hammer.stop()
+		return
+	_chime(outdoors,now)
+	var meal := maxf(LUNCH_GAIN*_open(LUNCH),_open(SUPPER))
+	if outdoors:
+		var town = _room.town
+		var line := Geometry2D.get_closest_point_to_segment(here,
+				Vector2(town.MARA.x,0),Vector2(town.SQUARE.x,town.SQUARE.z))
+		targets.market = _open(MARKET_HOURS)*_near(here.distance_to(line),MARKET_RANGE)*(1.0-MARKET_RAIN_LOSS*rain)
+		var door := Vector2(town.STARLING.x,town.STARLING.z-town.WALL.z*.5)
+		targets.tavern = meal*DOOR_GAIN*_near(here.distance_to(door),DOOR_RANGE)
+		var craft := _open(WORK_HOURS)*_near(here.distance_to(Layout.DESTINATIONS["Artisan Row"]),FORGE_RANGE)
+		if craft>0 and now>=_next_hammer:
+			hammer.pitch_scale = _rng.randf_range(HAMMER_PITCH.x,HAMMER_PITCH.y)
+			hammer.play()
+			_next_hammer = now+_rng.randf_range(HAMMER_GAP.x,HAMMER_GAP.y)
+		hammer.volume_linear = db_to_linear(HAMMER_DB)*craft
+	else:
+		hammer.stop()
+		if _room.shop_id in ["tea","loaf"]:
+			targets.tavern = TABLE_GAIN*maxf(meal,_open(MARKET_HOURS))
+		elif _room.in_tavern:
+			targets.tavern = maxf(.36,meal)
+		elif not _room.in_guild:
+			var pos: Vector3 = _room.actor.position
+			var floor_gain := 1.0-smoothstep(0,Inn.RISE,pos.y)
+			targets.tavern = meal*floor_gain*_near(pos.distance_to(Inn.DINING),TABLE_RANGE)

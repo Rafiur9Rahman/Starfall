@@ -1,0 +1,260 @@
+STARFALL   /   THE WAY HOME                                  01
+THE ORCHARD MINE
+Windmill Farm  •  Levels 1–3 recommended  •  Three floors
+
+    At the bottom of the orchard a goods lift rings twice.
+    Bram has been standing on the platform all morning.
+    Nobody has pressed the button.
+
+    BRAM    “Either my apples are coming back up or somebody down
+             there's learnt how to ask for lunch.”
+
+Bring a free lamp from the weighing office. The old crew register shows
+who went down. Take a note from the Ducks about a lost lunch tin or
+walk straight in. A first clear to the pump house should be possible
+with a fresh character and no Coin.
+
+MAP KEY   * rest and retry   ( ) optional   = return shortcut
+The numbers beside each creature are level, group size, HP each and
+damage per marked hit. Named samples are personal. Prices are per unit.
+The three sections of each boss can be fought or solved in the room.
+See 04 for the shared rules.
+
+
+M1   FIRST LANDING   /   Lesson in getting out of the way
+────────────────────────────────────────────────────────────────────────
+
+Hero 1  •  About 6 minutes from gate and back  •  First clear 100 XP
+
+                         (Lost-property cage)
+                                  |
+    [Weighing office] > [Scales] > + > [Three sidings] > [Tea step *]
+             |                                                 |
+             =========== [Return cart] ========== [Cradleback pen]
+                                                            |
+                                                     [Down to M2]
+
+The return cart opens after the pen. The sidings have a viewing window
+over the pen, with no drop or exit through the glass. The cage rejoins
+the scales path. Leave room at the scales for friends to watch the carts.
+
+Scale target  •  12 m teaching bay, 24 m rail yard, 22 m round pen.
+A painted apple, spoon and boot mark the three lanes on both floor and
+ceiling. From the office you can see the boot suspended over the exit.
+
+1   THE SCALES
+
+A single empty cart rolls across a lane. Its stripe flashes twice before
+it moves. Stand in the stone recess or use Step. On this demonstration
+it stops short. The same stripe appears on the first creature's back.
+
+    Pack A   Slateback pup   Lv 1   2 creatures   30 HP   10 damage
+    Rolls in a straight line and sleeps briefly against the wall.
+    Open the empty cart and wait beside it. Both climb in for a nap.
+    Drop 1 slate scale per pack. Remi will sketch its growth rings.
+
+2   THE SIDINGS
+
+    Pack B   Lunch gremlin   Lv 1   1 creature    40 HP   12 damage
+    Rattles a lid, then splashes a fan of hot soup. Stand behind the
+    long counter. Put a spare clean bowl on the marked stool to end it.
+    Drop 1 bent spoon. Oren recognises the initials of his first crew.
+
+Read the shapes on three handles. Send the apple to the fruit scale,
+the boot to the drying rack and the spoon to the kitchen hatch. A wrong
+cart comes round the loop. Each right cart locks. Alone, set each point
+from the central wheel. Together, signal or work the points separately.
+The kitchen hatch opens the way to the tea step. Watch the adult below
+push a loose cart out of its nest.
+
+Detour  •  The back of the boot tag has the cage number. Turn the cage
+dial until its matching boot is at the top. The lost lunch tin contains
+a tiny portrait of the Ducks made by Sol. Return the labelled tin to
+Isha. The whole party can see her reaction. There is one tin.
+
+3   BOSS   CRADLEBACK   Lv 2   240 HP in 3 x 80   16 damage
+
+A great round-backed animal has adopted three carts. Its shell resembles
+the roof of a station. It won't leave the track while they're loose.
+
+    First cart   A straight stripe crosses the pen. Wait in a recess,
+                 then open the apple siding. The first cart docks.
+    Second       Two parallel stripes leave the middle clear. Move there
+                 before the roll. The boot catch is on the centre island.
+    Third        The stripe bends towards the marked spoon. Move behind
+                 the stone trough, then release the last catch beside it.
+
+Each docked cart settles one section. Pulse through a section instead
+and the creature nudges its own cart into place. A failed timing loops
+the current cart only. Friends can call the safe lane, but one player
+can reach each catch after the roll. The pen doors open when three small
+heads pop out of the carts and the adult curls up around them.
+
+    Guaranteed    2 iron sand at the tray, 1 each. 1 glowcap on the
+                  lunch shelf, worth 2. Added value 4 Coin.
+    First clear   Cradleback luggage label. Sew it to a bag at Edie's.
+    Exit draw     Dusty yellow neckerchief or slateback plush.
+    Return        Ride the cart to the office or descend to M2.
+    Home          Isha asks to borrow your label design for the picnic
+                  stall. If you missed the tin, she has a spare drawing.
+
+FIRST THING TO TRY
+
+Play just this floor on paper with one person who doesn't know the
+answer. Show them the three ceiling pictures, then the handle shapes.
+Ask what they expect Cradleback to do when the last cart stops. If
+the answer is “roll at me again”, show the sleeping pups sooner.
+
+
+M2   ECHO GALLERY   /   Remembering a pattern under pressure
+────────────────────────────────────────────────────────────────────────
+
+Hero 2  •  6 more minutes  •  First clear 120 XP
+
+    [Lift] > [Sound booth] > [West arch] > [Bell desk] > [Balcony *]
+                                  |             |             |
+                              (Pie tiles)   [East arch]    [Stage]
+                                  |             |             |
+                             (14 ovens)         ==============+
+                                  |                           |
+                         (Orchard exit)               [Down to M3]
+
+The desk reaches both arches. The stage-to-east-arch gate opens from
+the stage after the boss. The optional kitchen has a ladder back to
+the pie tiles as well as an exit outside. No player is pulled through.
+
+Scale target  •  14 m booth, 6 m arch paths, 26 m wide stage.
+A moth wing the size of a carpet hangs above the desk. Its left and
+right halves light separately. Dots on each wing give the same clue.
+
+1   THE SOUND BOOTH
+
+Pull the test cord. A single dot lights, the left bell sounds and a
+shutter moves. Try again with two dots on the right. A plaque gives
+the full sequence in large raised dots.
+
+    Pack A   Glasswing moth   Lv 2   3 creatures   33 HP   12 damage
+    Fan out and leave two striped lanes across the booth. Move into
+    the blank lane or pull the test cord to draw them to the blank wall.
+    Drop 1 wing tracing. Zella uses the pattern for a stage sleeve.
+
+2   WEST ARCH AND THE DESK
+
+    Pack B   Tin canary       Lv 2   2 creatures   44 HP   14 damage
+    Repeats the last lit lane after a pause. Face the two little mirrors
+    towards the roost and the birds follow their own reflected signal.
+    Drop 1 clockwork feather. Nell makes a bookmark that chirps.
+
+Ring left, right, right, left. The desk can play the example again.
+A wrong bell keeps the correct prefix and highlights the next shape.
+Alone, pull both handles at the desk. Friends can ring the arch bells
+directly. One accepted input per cue keeps two simultaneous presses
+from skipping a note. A bridge unfolds to the balcony.
+
+Detour  •  Align the two halves of the painted pie by sliding the wall
+panel beneath the arch. Fourteen tiny ovens are still labelled with
+family names. Copy the apple recipe for Mara and inspect a pressed leaf
+in the last drawer. It points to the Root Library. Open the ladder back
+to the orchard. You can return to the arch and continue immediately.
+
+3   BOSS   THE VELVET CONDUCTOR   Lv 3   330 HP in 3 x 110   18 damage
+
+A moth with an enormous collar directs a flock with its antennae.
+The floor is a score. Lit strips turn into gusts after the warning.
+Each completed phrase draws part of the flock into an empty arch.
+
+    Verse       Copy left, right. Cross the unlit strip. Ring the last
+                bell from the desk or the rail beside it.
+    Answer      Copy right, right, left. A canary echoes the first lane.
+                A hollow dot marks the echo. It is a hazard, not a note.
+    Reprise     The old four-note pattern returns. The last left bell
+                is muffled. Its solid dot stays visible and the desk
+                still has its handle. The flock settles like a curtain.
+
+Pulse can calm each movement instead. Mistakes reset that phrase only.
+A side aisle joins both desk ends. Solo players can wait out a gust.
+On a repeat run the plaque can show a mirrored sequence. Show it in
+full before anyone picks up a bell.
+
+    Guaranteed    2 copper ore from the tiles, 3 each. Added value 6.
+    First clear   Conductor's collar pattern for a cosmetic coat trim.
+    Exit draw     Glasswing shoulder cape or little brass station bell.
+    Optional      One shed shell from the empty arch for Remi per visit.
+    Return        Take the east-arch shortcut to the lift or descend.
+    Home          If Pia and Zella attended, their next show starts with
+                  your four notes. If not, take the tracing to rehearsal.
+
+
+M3   BLUE SUMP   /   A moving town in a room full of water
+────────────────────────────────────────────────────────────────────────
+
+Hero 3  •  6 more minutes  •  First clear 140 XP
+
+    [Dry stair] > [Tide gauge] > [Mooring A] > [B] > [C] > [Boathouse *]
+                        |                       |                |
+                   (Old locker)            (Glass wall)   [Model harbour]
+                                                                |
+    [Farm gate] <============ [Canal boat] <============= [Pump house]
+
+Scale target  •  Three 6 m square rafts with solid docking edges and a
+32 m basin. Each mooring has a lever on both sides. No swimming or jump
+is required. The giant is visible through the glass wall before the fight.
+
+1   THE TIDE GAUGE
+
+Watch a painted arrow rise with the water. Move the practice raft to the
+notched line. It locks into a walkable bridge before the gate opens.
+
+    Pack A   Bucket crab     Lv 3   2 creatures   48 HP   14 damage
+    Raises one bucket and sweeps that half of the dock. Feed an empty
+    bucket onto each of the two painted hooks to lure them off the path.
+    Drop 1 faded dock token. Finch knows which landing issued it.
+
+2   THE MOORINGS
+
+    Pack B   Wake skate      Lv 3   2 creatures   36 HP   16 damage
+    A V-shaped wake shows where the surge will spread. Stay on a raised
+    step or ring the mooring chime to send both skates under the raft.
+    Drop 1 shed silver fin. Kit makes a rubbing for the harbour sign.
+
+Move a practice lantern across A, B and C. Each stand keeps its load.
+Call the raft, wait for the rope to slacken and walk on. One player
+can steer from aboard. Friends can call from shore. A missed dock
+returns the raft and lantern to the last mooring.
+
+Detour  •  A number on the far side of the tide gauge matches a locker.
+Inside is Nell's old workshop mark beside the mark of her apprentice.
+Offer Yara a rubbing. The glass wall has a dry path back to the gauge.
+
+3   BOSS   THE FERRYMAN   Lv 4   432 HP in 3 x 144   20 damage
+
+A brass giant lifts a miniature capital from the water. Every district
+is lit except the harbour. The giant has been repeating the last crossing
+for years, waiting for a lighthouse that fell out of its socket.
+
+    Search     Follow the giant's shadow to the dry bed as the pool
+               drains. Its hand marks a broad circle on the ground.
+               Avoid the circle, collect the model light and dock it.
+    Crossing   Waves mark two of three moorings. Carry the light along
+               the calm one. Set it down and let the rafts turn. The
+               stands keep progress. A surge returns you to the last one.
+    Home       Step onto the model's rim when it meets the quay. Match
+               the lighthouse base to the harbour silhouette. The giant
+               tilts the model, then steadies it as the light comes on.
+
+Resolve a section with Pulse and the giant performs that part itself.
+It kneels beside the pump house. If Finch is here, ask where the boat
+goes. If not, the outline of the windmill is painted across its bow.
+
+    Guaranteed    1 blue glass from the window display, worth 4.
+                  1 silk cord from the spool, worth 2. Added value 6.
+    First clear   Wearable brass ferry badge. Canal exit opens publicly.
+    Exit draw     Ferryman's blue raincoat or moving model of the harbour.
+    Return        Free canal exit to the orchard. Finch's optional paid
+                  passenger service to other stops is a separate journey.
+    Home          A tiny light appears on the model in the guild hall.
+                  A latecomer can still earn the badge personally.
+
+A full haul is worth 16 before the one finishing chest. First clears
+give 360 XP across the three floors. A dry run with no side rooms still
+gets the full priced haul. The oven recipe belongs to the detour.

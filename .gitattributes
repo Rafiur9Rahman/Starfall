@@ -5,3 +5,5 @@
 *.wav binary
 *.ttf binary
 *.otf binary
+*.res binary
+*.ico binary

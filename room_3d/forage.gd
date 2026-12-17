@@ -5,7 +5,7 @@ const Kit := preload("res://room_3d/kit.gd")
 const Traveller := preload("res://room_3d/traveller.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const DIRECTIONS := {
-	"apple": "East of the shop door or at Windmill Farm’s orchard",
+	"apple": "East of the lodge door or at Windmill Farm’s orchard",
 	"lavender": "By the west flower stall or at Festival Green",
 	"shell": "South on Riverside Walk or at Starfall Harbour",
 }

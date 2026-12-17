@@ -19,6 +19,7 @@ const QUEUE_MARGIN := .15
 
 var visits: Array
 var actor: DistrictResident
+var on_duty := true
 var _aside := Vector3.ZERO
 var _wait := 0.0
 var _blocked_time := 0.0
@@ -119,8 +120,9 @@ func _visit(delta: float, player: CharacterBody3D) -> void:
 	_blocked_time = 0.0
 	npc.velocity = Vector3.ZERO
 	actor.rotation.y = lerp_angle(actor.rotation.y,stop.facing,1.-exp(-TURN_RESPONSE*delta))
-	actor.performing = absf(angle_difference(actor.rotation.y,stop.facing)) < FACE_TOLERANCE
-	if actor.performing:
+	var facing := absf(angle_difference(actor.rotation.y,stop.facing)) < FACE_TOLERANCE
+	actor.performing = on_duty and facing
+	if facing:
 		pause = maxf(0.0,pause-delta)
 	actor.pose(delta,0.0,false)
 

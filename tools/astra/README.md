@@ -7,12 +7,18 @@ A fresh Codex thread in this checkout loads them. The commands below also work i
 | --- | --- | --- |
 | Check the engine API | `godot_reference {"query":"Input.get_vector"}` | `node tools/astra/docs.mjs Input get_vector` |
 | Room and town | `godot_checks {}` | `node tools/astra/check.mjs` |
+| Clock and weather | `godot_checks {"scope":"clock"}` | `node tools/astra/check.mjs clock` |
+| Co-op save recovery | `godot_checks {"scope":"saves"}` | `node tools/astra/check.mjs saves` |
+| Character creation | `godot_checks {"scope":"character"}` | `node tools/astra/check.mjs character` |
+| Bag, trading and restart | `godot_checks {"scope":"bag"}` | `node tools/astra/check.mjs bag` |
 | Full regression | `godot_checks {"scope":"all"}` | `node tools/astra/check.mjs all` |
 | Walk, run, turn | `godot_playtest {"route":"controller"}` | `node tools/astra/play.mjs controller` |
 | Open the shop and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
 | Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
 
-`room` and `town` are individual check scopes. A passing run returns counts. Failures include the first relevant errors. For a particular subsystem, see the [3D file map](../../room_3d/README.md#development-notes). Use `godot_reference` for the installed engine version. It caches the API outside the project and returns up to 1,000 characters.
+`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all six suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the Windows temporary directory. The bag suite starts Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+
+A passing run returns counts. Failures include the first relevant errors. For a particular subsystem, see the [3D file map](../../room_3d/README.md#development-notes). Use `godot_reference` for the installed engine version. It caches the API outside the project and returns up to 1,000 characters.
 
 ## Steering a live test
 
@@ -34,7 +40,7 @@ The optional screenshot is a final frame. MCP returns it inline. The CLI prints 
 
 ## Isolation and installation
 
-- `session.mjs` copies resources into a unique temporary directory, gives the copy a distinct project name and sets its own APPDATA. The test-only `probe.gd` tracks lens distance, input effects and nearby walkers. The original project receives no autoload. The folder is excluded from Godot's import scan.
+- `session.mjs` copies `room_3d`, `autoload` and `data/theme` into a unique temporary directory. It removes the custom save-directory settings from the copy, gives it a distinct project name and sets its own APPDATA. It checks the receiver log in that private profile. The test-only `probe.gd` tracks lens distance, input effects and nearby walkers. The original project receives no autoload.
 - The underlying [Vollkorn Godot MCP](https://github.com/Vollkorn-Games/godot-mcp/tree/632530638448ea3e79394fbf74e9a5c92c4b67e5) launches real Godot on loopback port 9876. Keep one live session at a time. If the port is busy, stop the existing playtest or wait for it to close. Do not point upstream `run_interactive` directly at the working checkout. It modifies the target project's autoload list.
 - This machine uses Node 22, pnpm and Godot 4.7.2 on the Desktop. The server's source lives in `%LOCALAPPDATA%\OracleIncTools\godot-mcp`. Its generated receiver requires a per-run session key and permits only the limited test commands. The Codex interface accepts no code, scene paths or arbitrary output paths.
 - If rebuilding that exact revision, run `pnpm.cmd install --ignore-scripts --frozen-lockfile` and `npm.cmd run build` in the MCP directory. Then run `node tools/astra/secure-mcp.mjs` from the game root to reapply the local guard to generated files. Review the receiver and guard before upgrading.

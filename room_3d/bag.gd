@@ -2,17 +2,17 @@ extends "res://room_3d/bag_panel.gd"
 ## The UI requests a single change. Only the solo story or the host can
 ## commit it. A visitor never sends a balance, a price or a new inventory.
 const Receipt := preload("res://room_3d/trade_view.gd")
-const TABS := ["My bag","Buy","Sell","Friends"]
+const TABS := ["My bag","Buy","Sell","Friends","Guild card"]
 const VENDORS := {"mara":"Mara’s counter","toma":"Toma’s counter"}
 const GRID_ORIGIN := Vector2(146,260)
-const CARD := Vector2(139,146)
+const CARD := Vector2(139,99)
 const SHOP_CARD := Vector2(290,224)
 const GAP := 12
 const COLUMNS := 4
 const EMPTY := "Look for sparkling baskets in town. Sell your finds to Mara or Toma."
-const VISIT := "Co-op items and Coin last until you leave this visit."
+const VISIT := "The host saves your bag and Coin with this world."
 const FRIEND_REFRESH := .4
-enum Tab { BAG, BUY, SELL, FRIENDS }
+enum Tab { BAG, BUY, SELL, FRIENDS, GUILD }
 
 var tab := Tab.BAG
 var vendor := ""
@@ -50,7 +50,9 @@ func _build(message := "") -> void:
 	var counter := VENDORS.has(vendor)
 	var caption := "Your backpack" if tab == Tab.BAG else "Trade with friends"
 	if tab in [Tab.BUY,Tab.SELL]:
-		caption = VENDORS[vendor]
+		caption = room.Shops.NAMES[room.shop_id] if room.shop_id else VENDORS[vendor]
+	if tab==Tab.GUILD:
+		caption = "Adventurers’ Guild"
 	var hint := VISIT if online else EMPTY
 	if tab == Tab.BUY:
 		hint = "Purchases go straight into your bag. Equip accessories from My bag."
@@ -58,6 +60,8 @@ func _build(message := "") -> void:
 		hint = "You can sell one at a time. Take off worn items before selling them."
 	elif tab == Tab.FRIENDS:
 		hint = "Both players review and confirm the same offer. You can cancel at any time."
+	elif tab==Tab.GUILD:
+		hint = "Your guild record travels with your character in this world."
 	sheet("S T A R F A L L     /     "+("CO-OP VISIT" if online else "SOLO"),caption,message if message else hint)
 	_tabs.clear()
 	_cards.clear()
@@ -65,18 +69,38 @@ func _build(message := "") -> void:
 	_action = null
 	_friends.clear()
 	for i in TABS.size():
-		var locked: bool = (i in [Tab.BUY,Tab.SELL] and not counter) or (i == Tab.FRIENDS and not online)
+		var locked: bool = (i==Tab.GUILD and not room.story.order.member) or (i in [Tab.BUY,Tab.SELL] and not counter) or (i == Tab.FRIENDS and not online)
 		var name_tag: String = TABS[i]
 		var tone := DISABLED if locked else (SELECTED if i == tab else 0)
-		var b := button(page,Rect2(146+i*157,172,144,47),name_tag,_show_tab.bind(i),tone)
+		var b := button(page,Rect2(146+i*133,172,123,47),name_tag,_show_tab.bind(i),tone)
 		_tabs.append(b)
 	_exit = button(page,Rect2(992,585,140,48),"Close",close)
-	var help := "LB / RB    ·    Change tab" if counter or online else "Visit Mara or Toma to shop"
+	var help := "LB / RB    ·    Change tab" if counter or online or room.story.order.member else "Visit Mara or Toma to shop"
 	label(page,Rect2(828,173,304,45),help,15,MUTED,false,HORIZONTAL_ALIGNMENT_RIGHT)
-	if tab == Tab.FRIENDS:
+	if tab==Tab.GUILD:
+		_guild_card()
+	elif tab == Tab.FRIENDS:
 		_build_friends()
 	else:
 		_grid()
+
+func _guild_card() -> void:
+	var order = room.story.order
+	var card := panel(page,Rect2(146,253,444,286),Color("16474d"),GOLD,18)
+	label(card,Rect2(28,21,391,32),"✦    C E N T R A L   S Q U A R E",16,GOLD)
+	var name_label := label(card,Rect2(28,71,395,64),room.look.name,35,PAPER,true)
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label(card,Rect2(28,142,391,36),"Beginner adventurer",23,MINT)
+	label(card,Rect2(28,213,391,43),"Guild member   ·   Registration paid",18,PAPER)
+	var record := panel(page,Rect2(609,253,519,286))
+	Icon.place(record,"apple",Rect2(24,27,69,69))
+	label(record,Rect2(105,31,392,54),order.TITLE,24,PAPER,true)
+	var detail: String = order.status()
+	if order.active():
+		detail += "\n\nTake apples to Mara outside the Honey Loaf. Find a basket east of the lodge. Reward per signer   ·   %d Coin"%order.REWARD
+	var notes := label(record,Rect2(29,91,467,170),detail,18,MINT)
+	notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tabs[tab].grab_focus()
 
 func _grid() -> void:
 	var stock: Array = []
@@ -102,8 +126,8 @@ func _grid() -> void:
 		if count and first_owned.is_empty():
 			first_owned = id
 		var title := _title(id)
-		var icon_size := 122 if shop else 78
-		var item_icon := Icon.place(b,id,Rect2((dim.x-icon_size)*.5,13,icon_size,icon_size))
+		var icon_size := 122 if shop else 46
+		var item_icon := Icon.place(b,id,Rect2((dim.x-icon_size)*.5,13 if shop else 3,icon_size,icon_size))
 		if not count and not shop:
 			item_icon.modulate = Color(.84,.77,.96,.42)
 		label(b,Rect2(0,dim.y-55,dim.x,25),title,19 if shop else 15,PAPER if count or shop else MUTED,shop,HORIZONTAL_ALIGNMENT_CENTER)
@@ -124,9 +148,10 @@ func _grid() -> void:
 	else:
 		# An extra delivery never takes up an owned stack or becomes tradeable.
 		if not room.story.carrying_roll:
-			var slot := panel(page,Rect2(GRID_ORIGIN+Vector2(3,1)*step,dim),Color("231d35"))
-			Icon.place(slot,"roll",Rect2(39,23,61,61)).modulate = Color(1,1,1,.28)
-			label(slot,Rect2(0,87,dim.x,46),"Delivery slot",15,MUTED,false,HORIZONTAL_ALIGNMENT_CENTER)
+			var next := Vector2(stock.size()%COLUMNS,floori(float(stock.size())/COLUMNS))
+			var slot := panel(page,Rect2(GRID_ORIGIN+next*step,dim),Color("231d35"))
+			Icon.place(slot,"roll",Rect2(46,7,46,46)).modulate = Color(1,1,1,.28)
+			label(slot,Rect2(0,50,dim.x,40),"Delivery slot",15,MUTED,false,HORIZONTAL_ALIGNMENT_CENTER)
 	if not _cards.has(selected):
 		selected = first_owned if first_owned else stock.front()
 	_cards[selected].grab_focus()
@@ -188,6 +213,8 @@ func _select(id: String) -> void:
 		elif id in Goods.GATHERABLE:
 			details = room.forage.DIRECTIONS[id]
 			words = "Sell to Mara or Toma" if count else "Gather in town"
+		elif stock.vendor.is_empty():
+			words = "Sell to Mara or Toma" if count else "Craft on Artisan Row"
 		else:
 			words = "Sold by %s   ·   %d Coin"%[stock.vendor.capitalize(),stock.buy]
 			if vendor == stock.vendor:
@@ -267,8 +294,19 @@ func _update_friends() -> void:
 			return
 		var dist: float = other.actor.position.distance_to(room.actor.position)
 		var words := "Invite to trade"
-		if other.outside != room.outside:
-			words = "Outside" if other.outside else "Inside Market House"
+		if other.shop_id!=room.shop_id or other.in_guild!=room.in_guild or other.in_tavern!=room.in_tavern or other.outside!=room.outside:
+			if other.shop_id:
+				words = room.Shops.NAMES[other.shop_id]
+			elif other.in_guild:
+				words = "Adventurers’ Guild"
+			elif other.in_tavern:
+				words = "The Starling"
+			else:
+				words = "Outside" if other.outside else "Inside the lodge"
+		elif other.rest_left>0:
+			words = "Resting"
+		elif not room.lodge.visible_to_guest(other):
+			words = "Meet in the common room"
 		elif dist > room.party.TRADE_RANGE:
 			words = "%.1f m away   ·   Get within %d m"%[dist,room.party.TRADE_RANGE]
 		elif other.occupied:

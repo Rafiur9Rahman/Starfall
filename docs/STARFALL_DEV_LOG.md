@@ -9,8 +9,8 @@ measured runs and Git checkpoints.
 
 ## From Oracle Inc. to Starfall
 
-The [2D campaign](../CHANGE_LOG.txt) established the shop, market and
-grid-based movement. The [2.5D shop](../prototype_3d/README.md) put the
+The [2D campaign](https://github.com/Rafiur9Rahman/oracle-inc/blob/4cf2cc29463e2574bcc00a795a0129b2297d2197/CHANGE_LOG.txt) established the shop, market and
+grid-based movement. The [retired 2.5D shop](https://github.com/Rafiur9Rahman/oracle-inc/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197/prototype_3d) put the
 illustration on solid furniture with a limited camera angle. Moving to a
 fully modelled 3D room let players look around freely, walk up to furniture,
 sit and stand beside the seat. The street added Mara, Toma, Coin and a
@@ -303,3 +303,419 @@ Anyone with network access can still create a new profile and receive
 starting Coin. Treat this as a friends-only game. Never share private
 keys. The next network test needs two separate PCs and real latency.
 No external connection or physical controller was tested in this pass.
+
+## 16 December 2026 — Phase 9 · Standalone desktop playtest and 3D cleanup
+
+**Starfall 0.9.0** uses protocol 4. Run and F5 now open the 3D game menu.
+Removed the 2D campaign and the 2.5D shop, their launch paths, game assets,
+tests and tools. Kept the input actions, settings, event bus, two themes
+and audio bus layout used by Starfall. The project name changed, so the
+explicit user directory keeps existing solo saves, hosted worlds and
+guest identities in their original Windows location. Original art,
+design notes and archives remain available. The [previous GitHub checkpoint](https://github.com/Rafiur9Rahman/oracle-inc/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
+contains both retired games.
+
+**Builds.** The [desktop builder](../tools/starfall/build_desktop.py)
+verifies the Godot 4.7.2 template archive and stages just the runtime.
+It creates Windows x64 and universal macOS ZIPs in `build/`, with launch
+and hosting instructions, engine notices and a separate SHA-256 manifest.
+Enabled ETC2/ASTC import for Apple Silicon. The Windows build is unsigned.
+The Mac app is ad-hoc signed and has no Apple notarization. See the
+[rebuild commands](../HANDOFF.md#commands).
+
+**Verification on Windows** used disposable profiles.
+
+| Check | Result |
+| --- | --- |
+| Project after cleanup | Godot import and all 551 Starfall checks passed. Four-player loopback checks passed, including restart, rejoin, shared weather and rejection of duplicate identities. |
+| Extracted Windows ZIP | Menu, solo save and relaunch passed. The clock advanced with the same world seed. A 150-frame solo run with the OpenGL renderer also saved and exited cleanly. |
+| Both archives | ZIP integrity, game data, launch guides, checksums and checks for private files passed. The Mac app includes executable Intel and Apple Silicon slices. |
+| Release data over loopback | The Godot console ran the Windows pack as a local host. Three Windows clients joined, one using the Mac data pack beside a copy of the Windows executable. The host saved four players. The release executable did not accept the external test script or pack override, so this check used separate folders. |
+
+**Still to test.** Launch the app on a Mac and try a visit from a second
+computer. Tailscale setup is deferred. No public ports were opened.
+
+## 17 December 2026 — The Sleeping Stag, separate lodge preview
+
+Open `room_3d/lodge_preview.tscn` and press F6. F5 still opens the original
+room and town. The preview uses one temporary stay, with no save or network
+changes. The root's Starting Look property previews any existing preset.
+
+Pick up the Oak key beside the book with E or controller A. Open room 01,
+follow the hall to the right turn past room 02 and walk downstairs. The
+three other doors are locked fronts. Sit at breakfast or approach reception.
+Keep the key to go back upstairs, or return it to check out. The street
+exit marks the end of this preview.
+
+The set reuses Starfall's traveller, camera, lighting materials, furniture,
+window and floor shaders, resident model and dialogue controls. The existing
+traveller locks vertical movement. A continuous height along the guarded
+stair run lets the guest turn back mid-flight without changing movement
+elsewhere. The camera cuts away obstructing upper steps and the landing.
+Before integration, co-op would need floor-aware saves and room access
+controlled by the host. The world clock, rent and bed use are outside this test.
+
+Godot 4.7.2 passed the headless and rendered lodge route, including gamepad
+interaction, three locked doors, sitting, both checkout replies, re-entry
+and the final lock. Run with `--headless --fixed-fps 60 --scene res://room_3d/lodge_check.tscn`.
+The existing room suite passed 84 checks. The separate controller route
+measured 2.65 m/s walking, 7.35 m/s sprinting and a 13 m minimum lens at
+13 m zoom, with no review flag. No cross-computer test in this pass.
+
+## 17 December 2026 — The Sleeping Stag in the main game
+
+Use `Play FULL 3D Room.cmd`, F5 or `room_3d/room.tscn` for continued work.
+The game uses the same character menu and profile in solo and co-op.
+The old preview remains available for design reference. Phase 9 binaries
+and ZIPs have not been rebuilt.
+
+The four bedrooms have independent doors. A guest's collision mask can
+ignore only their own latch, so other players cannot follow them inside
+when the hinge swings. The host validates the target again when a player
+answers a dialogue or moves goods. Room access, the desk candle and chest
+belong to the visitor identity. Returning friends can change slots or
+receive a different room without losing anything. Protocol 5 adds height,
+door, rest and public key rack information. Everyone needs the same build.
+
+Solo save v3 and co-op v2 bring older visitors upstairs once. Their wallet,
+items, permit progress and saved world time carry over. The previous indoor
+layout has gone and leaving the new key upstairs could lock out an outdoor
+visitor. The next visit uses floor-aware checkpoints. A resting or seated
+guest resumes on clear ground. The clock continues during a ten-second
+rest. Lodging is free and the existing Coin economy is unchanged.
+
+Verified on Windows with Godot 4.7.2 in isolated profiles
+
+- The actual CMD launcher opened a responsive game window. Copies of the
+  older solo and host files both migrated into Oak.
+- `godot_checks` with scope all passed room 84, town 201, clock 14,
+  saves 24, character 62 and bag 167, plus the main-scene lodge route.
+  The rendered route also completed with zero failures. It covered all
+  four exits, locked rooms, seats, bed, book, candle, chest transfers,
+  stairs, a mid-flight save, breakfast, reception and another stay.
+- The controller tool reported a stale layout. The project CLI routes
+  passed with walk/run speeds of 2.65 and 7.35 m/s and a 13 m minimum
+  lens distance at 13 m zoom. The door opened, crossed and closed.
+- `node room_3d/party_check.mjs` passed with one host and three guests
+  on loopback. A guest rested, collected a key, stored an apple, returned
+  the key, booked again and recovered key and chest after a host restart
+  with a changed name and slot. Separate computers still need a visit.
+
+## 17 December 2026 · Phase 10C.3 · The guild and Northern Road
+
+The innkeeper can point each player to the guild beside Ink & Quill.
+The sealed door notice offers a walk around the block to the closed
+bridge. The hall, jobs and countryside remain future work. The compass
+tracks the walk locally so one guest can explore while another keeps
+following Mara's errand. No new save fields or shared quest state.
+
+The guild uses an existing lot. One cottage shifted west to make room
+for the road. The arch and barricade keep their collision when distant
+scenery streams out. Rebuilt the road mask and checked the survey and
+streaming with the scenery bench.
+
+- Full checks passed in temporary profiles. Room 84, lodge passed, town
+  229, clock 14, saves 24, character 62 and bag 167.
+- Rendered `town_check.tscn -- --north --capture` passed. Controller
+  input followed the markers to both notices and stopped at the barrier.
+  Reviewed the innkeeper, guild, arch and bridge at dusk.
+- The playtest tool was busy. `node tools/astra/play.mjs market` passed
+  with a 13 m minimum lens distance at 13 m zoom and 1.16 m to the
+  nearest walker. No review flags.
+- `node room_3d/party_check.mjs` passed on loopback with a host and
+  three guests. Checked guest directions, key retention, independent
+  guidance, public notices, trades and restart recovery. A second
+  computer and a native Mac launch still need testing.
+
+## 17 December 2026 · Phases 12A–C · The first guild order
+
+Opened the hall from the main game ahead of origins. Its own indoor
+floor keeps collisions separate from the lodge while players visit both.
+Nell offers optional 1 Coin registration. The card in the bag shows the
+character and their order. The map pins one of three destinations.
+
+The host checks proximity, card, inventory and order state. Each signer
+gets 5 Coin once for the group's five apples. The town advances the
+order number after delivery. A returning signer with an earlier unpaid
+number receives their share without reserving a party slot. The bakery
+window changes independently of Mara's permit. See `guild_order.gd`
+for the values. Further requests and rank progression remain open.
+
+Party protocol 6 carries the hall flag. Story version 4 and party save
+version 3 upgrade older records. A migration test caught a JSON number
+comparison that skipped old party files. Both pre-lodge and pre-guild
+fixtures pass with the corrected version check.
+
+- Full checks passed in disposable profiles. Room 84, lodge passed,
+  town 269, clock 14, saves 28, character 62 and bag 167.
+- Rendered the main scene through `town_check.tscn -- --guild --capture`.
+  Checked reception, four seats, table, notes, board, map and card.
+  The controller reached the basket at (2.62, -3.74). The test clears
+  gather timers between pickups. The game keeps its 20-second wait.
+  Solo balance went from 5 to 4 to 9. Reviewed the bakery display.
+- Market controller route passed with 13 m zoom, 13 m minimum lens
+  distance and 1.16 m nearest walker. No review flags.
+- Four local ENet processes passed restart and rejoin, seat contention,
+  registration, staged contributions of four apples and one apple,
+  two payouts and two nonparticipants. A separate save test covers an
+  absent signer and replay rejection. Separate PCs remain untested.
+
+## 17 December 2026 · Trees across town
+
+Rebuilt the street planters, maple and linden groves, orchard crowns,
+willows and pines with opaque faceted foliage. Roots, low plants and
+flowers fill the gaps around the trunks and along the Northern Road.
+`tree_foliage.gd` builds indexed pieces for the existing colour batching
+and scenery instancing. No new collision bodies or changes to tree poses.
+Reduced the grove canopy height after a Willowbank shot hid the player.
+
+For repeatable views run `scenery_bench.tscn` with `-- --trees --shot`.
+The standard ten stops at Medium, 1280 × 720, averaged 2.55 ms before
+and 2.59 ms after across their median frame times on this PC. Mean
+primitives rose from 433,063 to 517,312. Mean draw calls rose from
+1,120 to 1,122. Recheck performance on less powerful devices.
+
+Town 269 passed. Scenery checks passed at all three distances, including
+the collision and minimap checks. The rendered tree visibility test
+showed the full player after turning. The market controller route passed
+at 13 m zoom and 13 m minimum lens distance, nearest walker 1.16 m.
+
+## 17 December 2026 — Wind and meadows
+
+Original grass, flowers and drifting leaves share the weather with the
+tree crowns. The visual reference was [Luiza Tanaka’s Kilima Village
+foliage](https://luizatanaka.artstation.com/projects/VJ4Agb). Each client
+draws the field around its own player. Whole tiles move outside the fade
+distance to avoid sliding blades and a town-wide field of geometry.
+Roots stay put, and orchard fruit bends with its tree. Reduced Motion
+stops the wind clock and hides loose leaves. Existing save data, terrain
+height, planted tree positions and collision are unchanged.
+
+Tested the full Starfall check suite and the market input route. The
+scenery checks cover wind, Reduced Motion, planting exclusions and all
+three view distances. The player was fully visible after turning away
+from the obstructing trunk. Reviewed two five-second captures and fixed
+black leaf fragments by reading the per-instance colour directly.
+
+On this PC the mean of ten view medians at 1280 × 720 Medium changed
+from 2.59 to 2.62 ms. Mean primitives rose from 517,312 to 607,234 and
+draw calls from 1,122 to 1,132. Check lower-end graphics hardware before
+raising planting density. The animation is local and has no network state.
+
+## 17 December 2026 · Wilderness and first outdoor sound
+
+Added rolling terrain, outcrops, pines and scrub beyond the level rails.
+The new ground follows the existing water openings. A height texture
+lets the meadow tiles grow up the slopes. The bridge remains closed and
+the new scenery does not expand the walkable map. The old ridge generator
+keeps its random sequence so that tree colliders stay in place.
+
+Butterflies and fireflies use instanced wings and glowing sprites near
+surveyed trees. Rain and daylight govern activity. Four original mono
+bird phrases are synthesized once per scene and played through a local
+3D source on the new Ambience bus. Volume and mute live with device
+settings. Birds are quiet indoors, at night and during heavy rain.
+
+The full check suite, market input, scenery and four-player restart tests
+passed. The controller test muted ambience and verified the preference
+after returning to the main menu. Recorded about 12 seconds of orchard
+audio from Master, with a sample peak of 1,844 out of 32,767. A separate
+check entered the lodge during an active call and verified it stopped.
+Tested with Godot's dummy audio driver. Speaker and headphone balance
+still need listening on the intended hardware.
+
+Ten view medians averaged 2.65 ms at 1280 × 720 Medium on this PC,
+up from 2.62 ms. The benchmark reported 797 ms to build the scene,
+up from 679 ms before this pass. Revisit startup cost before adding
+another large region. Future audio candidates include wind in the grass,
+river and rain beds, then footsteps selected by surface and indoor cues.
+
+## 17 December 2026 · Audio phases 2 and 3
+
+Added original stereo loops for wind, leaf rustle, running water and
+rain. Each device fades the layers with local tree cover, bank distance,
+weather and shelter. The river remains audible across the full bridge.
+Only quieter rain carries indoors. The town uses four ambient players
+and one boot player per audible traveller. No new network messages.
+
+Boot contact comes from the animated stride. The road mask, terrace
+boards and interior rugs determine which of four sets of five variants
+plays. The existing Ambience and new Effects controls save independently.
+Run `tools/audio/bake.gd` to regenerate the eight native resources.
+
+The full check suite, four-player loopback and restart test, market
+controller route, audio bus and project checks passed. Accelerated
+headless runs skip the new playback because the dummy driver held
+unmixed clips at shutdown. The separate real-time `audio_check.tscn`
+enables mixing, tests near and distant guests, and exercises all four
+surfaces. Master recordings peaked at 6,167 for the steps and 5,139
+for weather on a signed 16-bit scale. Reviewed both recordings. These
+are sample peaks on the test driver. Speaker balance remains unverified.
+
+## 17 December 2026 · Audio phase 4
+
+Added an original stereo fireplace loop and eleven synthesized interaction
+sounds. The hearth follows distance and stair height on Ambience. Effects
+covers furniture, hinges, latches, chests, the bell, books, keys, watering,
+candles and personal coin changes. The client reads the existing door and
+seat poses. A few one-off actions use the existing reliable cue channel.
+The reception bell is audible to nearby friends in the common room.
+No save format or network packet layout changed.
+
+The full game checks, four-player loopback and restart, market controller
+route, project scan, bus check and both real-time audio routes passed.
+Reviewed the interaction recording from Master. Its sample peak was
+4,656 out of 32,767. The test covered silent loading, one lid opening
+while browsing, sitting and rising, a rejected purchase, a sale, bedroom
+and entrance doors, the guild threshold and hearth attenuation. The
+four-player test checks gameplay with silent drivers. Listen on separate
+devices to confirm the perceived loudness of shared sounds.
+
+## 17 December 2026 · Audio phase 5 and rain gear
+
+Added nine original sounds baked by `tools/audio/town_life.gd`. Two stereo
+crowds use overlapping wordless voices. Market activity fades with rain
+and dusk. Lunch and supper are audible outside The Starling and downstairs
+in the Sleeping Stag. The church is off-map. Local listeners count one,
+three, two and one strikes at 06:00, noon, 18:00 and 21:00. Joining or
+correcting the clock avoids replaying past chimes. Artisan Row has daytime
+hammering. Zella's mallet animation drives her drum on Festival Green.
+Mara, Toma, the innkeeper and Nell have individual wordless greetings.
+
+The shared rain threshold opens umbrellas for standing outdoor players,
+the six market walkers and both vendors. The six district workers keep
+their existing equipment. The mesh follows the free hand after posing.
+No new collision, weather messages, save fields or gameplay items.
+
+Passed full game checks, the market controller route, the four-player
+loopback and restart, project and bus scans and all three audio routes.
+Host and guest checked separate umbrella states while sharing rain.
+Reviewed the rendered market, conversation and clear weather. Reviewed
+the new Master recording from `audio_check.tscn -- --town-life`. Peak
+was 5,606 of 32,767. The co-op test uses silent drivers. Separate devices
+and physical speaker balance remain untested.
+
+## 17 December 2026 · Phase 5 recording replacement
+
+Replaced all nine Phase 5 synthesized clips with recordings marked CC0
+on the individual Freesound pages. See `room_3d/audio/SOURCES.md` for
+credits, links and rebuild instructions. The offline preparation checks
+source hashes. The Godot bake now imports the prepared WAVs. Market and
+tavern loops run for 41 and 39 seconds. Mara, Toma, the innkeeper and
+Nell use short English performances at their recorded pitch. A 12-second
+cooldown per NPC prevents repeats on quick reopen. Weather and clock
+logic, rain gear and the sounds from phases 1–4 are unchanged.
+
+Reviewed both loop joins and the in-game recording. Master peaked at
+5,594 out of 32,767. The town audio route, full game checks, controller
+market route, bus and project scans, and silent four-player loopback
+and restart passed. Hardware listening on separate devices is untested.
+
+## 17 December 2026 · Recorded ambience, movement and objects
+
+Replaced the remaining synthesized game sounds using 22 more recordings
+listed as CC0 by the source pages. See `room_3d/audio/SOURCES.md` for all
+31 credits and rebuild instructions. The two older Godot bake scripts
+now import the output of `tools/audio/prepare_world.py`. Source hashes
+guard against moving the cut points onto a different recording.
+
+The 48 cuts supply five environmental loops, 24 boot contacts across
+four surfaces, eight blackbird and robin phrases, and 11 object sounds.
+Natural calls play at the recorded pitch from existing tree positions.
+The river mixes current and brook recordings. After listening in the
+orchard, reduced the river range from 23 to 16 metres to leave room
+for the birds. A combined orchard recording is available with
+`scenery_bench.tscn -- --song --orchard-mix`.
+
+All five loop joins measured below their 99th percentile sample change.
+Reviewed the game recordings. Final Master peaks were 2,341 for the
+orchard mix, 6,177 for boots, 4,759 for weather and 4,796 for objects
+on a signed 16-bit scale. An intermittent shutdown warning in the
+isolated bird test cleared after allowing the audio thread to release
+the final stopped clip. Both isolated and combined reruns exited cleanly.
+Passed full game checks, controller market route, all audio routes, bus
+and project scans and four-player loopback and restart. The network test
+uses silent drivers. Physical playback across devices remains untested.
+
+## 17 December 2026 · Audio phase 6
+
+Added eight CC0 tracks by RandomMind from OpenGameArt, about 21 minutes
+46 seconds in all. The original compressed MP3s are wrapped in native
+resources. See room_3d/audio/SOURCES.md for links and tools/audio/music.gd
+for the importer and hashes. The new resources add about 42.4 MiB on disk.
+
+The local player’s position, shared hour and weather choose the music.
+The Sleeping Stag and The Starling’s entrance use the tavern selection.
+Music softens upstairs and during conversations. The guild uses town
+music. Background loading and two alternating players keep inactive
+tracks out of memory. The 1.25-second wait at boundaries avoids a song
+change when passing the door. Separate rain thresholds keep the score
+steady as the weather changes. A second piece follows on longer visits.
+
+The first recording exposed masking by rain and chatter. Reduced those
+layers during music and balanced each track individually. Reviewed the
+revised 98-second game capture. Master peaked at 6,898 of 32,767.
+The music route passed all eight tracks, seven crossfades, stream
+release, track rotation, speech and stair attenuation and independent
+mute. The full suite, market input route, four-player loopback and
+restart with saved Music settings, project scan and bus scan passed.
+The multiplayer test uses silent drivers. Separate speakers remain untested.
+
+## 2026-12-17 · Three public shops in the main town
+
+Honey Loaf, Ink & Quill and Tide & Tea use 18 by 15 metre interiors
+with independent furniture and eight shared seats each. The market
+entrances use the sides of the doorstep so the original street dialogue
+remains reachable. Nia and Orin are working names for the indoor staff.
+The oven uses one apple for a biscuit. The press uses one lavender and
+one shell for a journal. The host checks ingredients and stack space
+again when a player confirms.
+
+Juno finishes her terrace round when watched and serves indoors during
+rain and meal shifts. The house pot is free. Each visitor keeps their
+own last order. The bay window combines an animated sky and sea with
+small boat and lighthouse models. It is scenery. Party protocol 9 adds
+room identity. Solo version 7 and hosted version 6 migrate older records.
+
+Checked on Windows with disposable profiles. The full checks passed
+(room 84, lodge, town 292, clock 14, saves 35, character 62, bag 167).
+The market controller route reported 13 m minimum lens and 1.16 m to
+the nearest walker. The shops, tea, Starling, routines and town-life
+audio routes passed. Inspected 1280 by 720 daylight, evening and rain
+captures. The four-player loopback passed separate shops, crafting,
+personal tea orders, saving, restart and rejoin. No separate-PC test.
+
+## 2026-12-17 · Artisan Row
+
+Four enterable workshops use the existing public-room transition and
+shared station coordinates. The shop list is append-only because player
+poses carry a numeric shop index. Party protocol 10 keeps older clients
+from interpreting the new shops. Solo version 8 and hosted version 7
+default the player's bakery sign to blank when upgrading older saves.
+
+Iris, Dain, Sela and Oriel stay at the counters while outdoor routes run.
+Their lines respond to the finished goods in the player's bag. The two
+craft chains share tradable intermediate goods. The host checks stock,
+materials, stack limits and the brass fee at confirmation. The tailor's
+bag reuses the existing wearable so equipment and trades remain compatible.
+
+Disposable Windows profiles passed the full suite (room 84, lodge,
+town 292, clock 14, saves 37, character 62, bag 198), the artisan, shops,
+tea and routines routes, plus the controller route to Central Square
+(13 m minimum lens, nearest walker 1.16 m). Reviewed workshop, exterior,
+dialogue and bag captures. Four-player loopback covered guest crafting,
+a private sign, a studio save, restart and rejoin. No separate-PC test.
+
+## 2026-12-17 · Project cleanup and Windows launcher
+
+The active checkout is Starfall. The repository remote and legacy Godot
+profile directory keep their original names so Git history, saved worlds
+and guest keys stay connected. Retired prototypes and documentation can
+be read in the earlier Git history. Local source artwork stays untracked.
+
+The Windows development launcher runs Godot against the project beside
+the executable. Rebuild it from tools/starfall/build_launcher.ps1. The
+standalone release builder now stages shader includes and 45 audio
+resources and includes the sound credits with the engine notices. A
+fresh staged project imported and started headlessly in Godot 4.7.2.
+Releasing fresh desktop packages remains a separate step.

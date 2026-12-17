@@ -53,9 +53,9 @@ func _near(a: int, b: int) -> bool:
 	var first = members[a]
 	var second = members[b]
 	for member in [first,second]:
-		if member.body.passage.crossing or member.body.occupied or not member.speaker.is_empty():
+		if member.body.passage.crossing or member.body.rest_left>0 or member.body.occupied or not member.speaker.is_empty():
 			return false
-	return first.body.outside == second.body.outside and (
+	return session.room.lodge.same_space(first.body,second.body) and (
 			first.body.actor.position.distance_to(second.body.actor.position) <= session.TRADE_RANGE)
 
 func _publish(deal: Deal) -> void:

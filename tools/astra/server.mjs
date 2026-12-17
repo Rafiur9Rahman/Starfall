@@ -13,6 +13,7 @@ const { serveStdio } = require('@modelcontextprotocol/server/stdio');
 const exec = promisify(execFile);
 const axis = {type:'number',minimum:-1,maximum:1};
 const obj = (properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
+const scopes = ['room','town','clock','saves','character','bag','both','all'];
 const tools = [
   {name:'godot_playtest',description:'Starfall 3D isolated gamepad tests. controller walks, runs and turns, door exits, market runs to square. shop/street start free play. Steps hold sticks (up = ly -1) and buttons for ms then release. Keep open to continue within 75s. Optional final PNG.',
     inputSchema:obj({
@@ -23,8 +24,8 @@ const tools = [
       },['ms'])},
       screenshot:{type:'boolean'},keep_open:{type:'boolean'}
     },['route'])},
-  {name:'godot_checks',description:'Run isolated headless tests. Defaults to both 3D suites. all includes campaign.',
-    inputSchema:obj({scope:{type:'string',enum:['room','town','both','all']}})},
+  {name:'godot_checks',description:'Run isolated Starfall tests. Default both runs room and town. All adds world time, co-op saves, character creation, bag and restart.',
+    inputSchema:obj({scope:{type:'string',enum:scopes}})},
   {name:'godot_reference',description:'Look up one Godot 4.7.2 class or Class.member offline, e.g. Input.get_vector.',
     inputSchema:obj({query:{type:'string',pattern:'^[A-Za-z_][A-Za-z0-9_.]{0,120}$'}},['query']),
     annotations:{readOnlyHint:true,openWorldHint:false}}
@@ -45,8 +46,8 @@ async function call({name,arguments:args={}}) {
     let argv;
     if (name==='godot_reference' && /^[A-Za-z_][A-Za-z0-9_.]{0,120}$/.test(args.query||''))
       argv=['docs.mjs',args.query];
-    else if (name==='godot_checks' && ['room','town','both','all'].includes(args.scope??'both'))
-      argv=['check.mjs',...(!args.scope || args.scope==='both'?[]:[args.scope])];
+    else if (name==='godot_checks' && scopes.includes(args.scope??'both'))
+      argv=['check.mjs',args.scope??'both'];
     else return respond('Unknown tool or invalid parameters.',true);
     const {stdout}=await exec(process.execPath,argv,{cwd:import.meta.dirname,windowsHide:true});
     return respond(stdout.trim());

@@ -23,6 +23,18 @@ static func _inventory(verify: Callable) -> void:
 				buyer.coins = 0
 				verify.call(entry.buy == 0 and buyer.inventory_action("buy",item,entry.vendor) == "" and
 					buyer.inventory_action("gather",item) != "","gather without Coin "+item)
+			elif entry.vendor.is_empty():
+				var station := ""
+				for key in Story.Shops.RECIPES:
+					if Story.Shops.RECIPES[key].product==item:
+						station = key
+				verify.call(station!="" and buyer.inventory_action("buy",item,vendor)=="" and
+					buyer.inventory_action("gather",item)=="","craft only "+item)
+				var recipe: Dictionary = Story.Shops.RECIPES[station]
+				for part in recipe.cost:
+					buyer.bag[part] = 1
+				buyer.coins = recipe.get("fee",0)
+				verify.call(buyer.act(station,"make")!="","craft "+item)
 			else:
 				buyer.coins = entry.buy
 				verify.call(entry.buy > entry.sell and buyer.inventory_action("gather",item) == "" and
@@ -74,6 +86,12 @@ static func _trades(verify: Callable) -> void:
 		verify.call(not Goods.valid_offer(a,bad),"reject malformed or unfunded offer "+str(bad))
 	verify.call(Goods.exchange(a,b,spare,shells) and a.bag == {"pin":1,"apple":3,"shell":2} and b.bag == {"pin":1} and
 		a.coins == Story.START_COIN-1 and b.coins == Story.START_COIN+1,"exchange items and Coin together")
+	var maker := Story.new()
+	maker.bag = {"posy":1}
+	var artist := Story.new()
+	artist.bag = {"journal":1}
+	verify.call(Goods.exchange(maker,artist,{item="posy",qty=1,coins=0},EMPTY) and
+		maker.bag.is_empty() and artist.act("easel","make")!="" and artist.bag=={"print":1},"press a friend's flowers")
 	var after := a.snapshot()
 	verify.call(not Goods.exchange(a,b,spare,EMPTY) and a.snapshot() == after,"recheck worn goods on acceptance")
 	verify.call(Goods.exchange(a,b,EMPTY,gift) and a.coins == Story.START_COIN,"one-sided Coin gift")
@@ -114,9 +132,12 @@ static func _checkpoints(verify: Callable) -> void:
 	legacy.version = 1
 	legacy.erase("bag")
 	legacy.erase("equipped")
+	for field in ["room_id","room_key","chest","candle_lit"]:
+		legacy.erase(field)
 	verify.call(_write(path,legacy),"write old checkpoint")
 	var s := Story.new()
 	s.restore(path)
+	source.outside = false # The old outdoor checkpoint moves beside the room key once.
 	verify.call(s.carrying_roll and s.snapshot() == source.snapshot() and not s.save_locked,
 		"migrate the permit, wallet and quest roll with an empty bag")
 	verify.call(s.inventory_action("sell","roll",Story.TOMA) == "" and s.carrying_roll,

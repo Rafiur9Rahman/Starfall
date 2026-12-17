@@ -20,6 +20,7 @@ func open(room) -> Error:
 	if result == OK and not store.world.is_empty():
 		room.world_time.restore(store.world)
 		room.refresh_weather()
+		room.town.schedule.update(0,null,false)
 		for key in store.players:
 			if not store.players[key].cooldowns.is_empty():
 				_offline_since[key] = Time.get_ticks_msec()
@@ -47,10 +48,19 @@ func arrive(session, number: int, key: String) -> Dictionary:
 	_identities[number] = key
 	var member = session.play.members[number]
 	var body: Traveller = member.body
+	# Guest identities keep their key and chest across party slot changes. If
+	# a former room is occupied, reassign the guest and translate their bed.
+	var free := range(member.story.ROOMS)
+	for other in session.play.members:
+		if other!=number:
+			free.erase(session.play.members[other].story.room_id)
 	if store.players.has(key):
 		var record: Dictionary = store.players[key]
 		_age_cooldowns(key,Time.get_ticks_msec())
 		member.story.apply_personal(record.story)
+		var previous: int = member.story.room_id
+		if previous not in free:
+			member.story.room_id = free.front()
 		if record.story.outside:
 			if body == session.room:
 				session.room._travel(true,false)
@@ -58,14 +68,29 @@ func arrive(session, number: int, key: String) -> Dictionary:
 			else:
 				session.play._change_zone(body,true)
 		member.story.outside = body.outside
-		var point := Vector3(record.position[0],0,record.position[2])
-		if _safe_point(body,point):
-			body.actor.position = point
+		var point := Vector3(record.position[0],record.position[1],record.position[2])
+		if record.story.in_guild or record.story.in_tavern or record.story.shop_id:
+			session.room.guild.place(body,member.story,true,point,record.story.in_tavern,record.story.shop_id)
+		elif body.outside:
+			point.y = 0
+			if _safe_point(body,point):
+				body.actor.position = point
+		else:
+			if member.story.room_key==member.story.KeyState.ON_DESK and session.room.lodge.bedroom(point)!=previous:
+				# Pre-lodge coordinates are unrelated to the new rooms.
+				point = Vector3.INF
+			elif previous != member.story.room_id and session.room.lodge.bedroom(point)==previous:
+				var rooms = session.room.lodge.house.rooms
+				point = rooms[member.story.room_id].to_global(rooms[previous].to_local(point))
+			session.room.lodge.place(body,member.story,point)
 		body.actor.rotation.y = record.yaw
 		body.actor.reset_physics_interpolation()
 		body.wear(member.story.equipped)
 		for item in record.cooldowns:
 			session.room.forage.mark(body,item,record.cooldowns[item])
+	else:
+		member.story.room_id = number if number in free else free.front()
+		session.room.lodge.place(body,member.story)
 	_offline_since.erase(key)
 	# An absent friend's copy of the permit may be several visits old.
 	if key == Store.HOST:
@@ -75,12 +100,15 @@ func arrive(session, number: int, key: String) -> Dictionary:
 		session.room.orbit._frame(1.0)
 	else:
 		member.story.copy_town(session.room.story)
+	# A signer who was away for the hand-in gets exactly one credit.
+	if member.story.order.pay(member.story) and body==session.room:
+		session.room._refresh()
 	request_save()
 	return _cooldowns(body)
 
 func _capture(member) -> Dictionary:
 	var body: Traveller = member.body
-	var point := body.actor.position
+	var point := body.rest_origin if body.rest_left>0 else body.actor.position
 	# Resume beside a seat. Never reserve it across disconnects.
 	if body.occupied and not body.approach.is_empty():
 		point = body.approach[-1] if body.sitting else body.standing_point
@@ -88,7 +116,7 @@ func _capture(member) -> Dictionary:
 		point = body.passage.landing(point.x,body.outside)
 	var data: Dictionary = member.story.snapshot()
 	data.outside = body.outside
-	return {story=data,position=[point.x,0,point.z],yaw=body.actor.rotation.y,cooldowns=_cooldowns(body)}
+	return {story=data,position=[point.x,point.y,point.z],yaw=body.actor.rotation.y,cooldowns=_cooldowns(body)}
 
 func departed(session, number: int) -> void:
 	var key: String = _identities[number]

@@ -2,9 +2,7 @@ shader_type spatial;
 render_mode specular_schlick_ggx;
 uniform vec2 square;
 uniform vec4 centre;
-uniform vec4 bounds;
-uniform sampler2D roads : filter_linear, repeat_disable;
-uniform float rain;
+#include "res://room_3d/meadow.gdshaderinc"
 uniform bool still;
 const float RIPPLE_SPEED = 1.45;
 const float RINGS_PER_METRE = 1.8;
@@ -60,10 +58,18 @@ void fragment(){
 	stone = mix(stone,vec3(.14,.10,.24),.48*(1.-smoothstep(4.58,4.68,r)));
 	stone = mix(stone,vec3(.88,.56,.19),max(max(ring,diamonds),band(r-star,.043)));
 	float wet = sin(p.y*3.+p.x+sin(5.*p.x))+cos(.83*p.x-2.*p.y)+.24*fleck;
-	vec2 tuft = floor(p*6.);
-	float patch = .5 + .17*sin(p.x*.7+p.y*.4)+.15*cos(p.y*1.3)+.22*random_cell(tuft);
-	vec3 lawn = mix(vec3(.06,.19,.15),vec3(.30,.52,.23),patch);
-	lawn += vec3(.34,.24,.09)*step(.989,random_cell(tuft+71.))*detail;
+	// Broad pools of colour, then small brush marks and worn path shoulders.
+	float patch = field(p);
+	float grain = field(p*6.3);
+	float brush = field(p*vec2(17.,29.));
+	float cover = patch + (grain-.5)*.37 + (brush-.5)*.19*detail;
+	vec3 lawn = meadow_tint(p,cover);
+	float worn = smoothstep(.27,.51,path+(grain-.5)*.43);
+	float earth = 1.-smoothstep(.1,.23,cover);
+	vec3 clay = mix(vec3(.29,.208,.161),vec3(.68,.49,.25),grain);
+	lawn = mix(lawn,clay,max(worn,earth)*.89*(1.-rain*.23));
+	float moss = smoothstep(.45,.76,cover)*(1.-market)*(1.-smoothstep(.53,.83,path));
+	stone = mix(stone,lawn,.65*moss*(1.-.81*mortar));
 	// The hollow spots catch rain first. Restrict the little rings to
 	// near, visible puddles, leaving distant paving and lawns calm.
 	float damp = smoothstep(-.9,.33,wet);
@@ -78,7 +84,7 @@ void fragment(){
 		float ring = 1.-smoothstep(.01,.027+min(.04,footprint),abs(radius-.32*phase));
 		stone += vec3(.19,.25,.32)*puddle*ring*detail*(1.-phase);
 	}
-	ALBEDO = mix(lawn*(1.-.13*rain),stone,paved);
+	ALBEDO = mix(lawn,stone,paved);
 	ROUGHNESS = mix(1.,mix(.55,.86,damp)-rain*.27,paved);
 	SPECULAR = (.27+.26*rain)*paved;
 }

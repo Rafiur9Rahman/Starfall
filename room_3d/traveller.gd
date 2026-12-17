@@ -55,6 +55,14 @@ var sitting := false
 var approach := PackedVector3Array()
 var path_index := 0
 var outside := false
+var in_guild := false
+var in_tavern := false
+var shop_id := ""
+var open_room := -1
+var rest_left := 0.0
+var rest_origin := Vector3.ZERO
+var welcomed := false
+var chest_index := 0
 
 func _player(slot := 0, appearance: Dictionary = {}) -> void:
 	look = appearance.duplicate() if Looks.valid(appearance) else Looks.fallback(slot)
@@ -71,9 +79,23 @@ func _player(slot := 0, appearance: Dictionary = {}) -> void:
 	collider.shape = body_shape
 	actor.add_child(collider)
 	actor.add_child(model)
+	model.landed.connect(_footfall)
 	model.build(kit,slot,look)
 	_accessories.mount(kit,model,worn)
 	model.pose(0.0,0.0,0.0)
+
+func rain_gear() -> void:
+	var wet := outside and town.raining and not sitting and sit_amount==0 and not passage.crossing
+	if wet==model.umbrella.open:
+		return
+	model.umbrella.set_open(model,kit,wet,look.dye)
+	var tag := actor.get_node_or_null("PlayerTag")
+	if tag:
+		tag.position.y += Town.UMBRELLA_LABEL_LIFT if wet else -Town.UMBRELLA_LABEL_LIFT
+
+func _footfall(boot: Node3D, speed: float) -> void:
+	if town:
+		town.sound.footfall(self,boot,speed)
 
 func wear(item: String) -> void:
 	if item == worn or item not in Accessories.ITEMS:
@@ -91,6 +113,7 @@ func apply_look(appearance: Dictionary) -> void:
 	model.queue_free()
 	model = Model.new()
 	actor.add_child(model)
+	model.landed.connect(_footfall)
 	model.build(kit,0,look)
 	_accessories.mount(kit,model,worn)
 	model.pose(0.0,0.0,smoothstep(0.0,1.0,sit_amount))
@@ -144,7 +167,7 @@ func nearest_chair() -> Node3D:
 	for chair in (town.benches if outside else chairs):
 		if outside and chair.to_local(actor.position).z < Town.BENCH_APPROACH_Z:
 			continue
-		var d := actor.position.distance_to(chair.position)
+		var d := actor.position.distance_to(chair.global_position)
 		if d < reach:
 			reach = d
 			best = chair
@@ -153,6 +176,8 @@ func nearest_chair() -> Node3D:
 func _seat_size() -> Vector3:
 	if outside:
 		return Town.BENCH
+	if occupied.has_meta(&"lodge_chair"):
+		return Furniture.READING_SIZE
 	if occupied == chairs.back():
 		return BENCH_SIZE
 	return Furniture.READING_SIZE if occupied in [chairs[0],chairs[1]] else Furniture.LOUNGE_SIZE
@@ -233,11 +258,11 @@ func _seat_step(delta: float) -> float:
 	sit_amount = move_toward(sit_amount,1.0 if sitting else 0.0,delta/SIT_TIME)
 	var t := smoothstep(0,1,sit_amount)
 	var floor_point := approach[-1] if sitting else standing_point
-	actor.position = floor_point.lerp(occupied.position,t)
+	actor.position = floor_point.lerp(occupied.global_position,t)
 	model.position.y = sin(t*PI)*LIFT if not Settings.reduced_motion else 0.0
-	var heading := occupied.rotation.y
+	var heading := occupied.global_rotation.y
 	if not sitting:
-		var away := floor_point-occupied.position
+		var away := floor_point-occupied.global_position
 		heading = lerp_angle(atan2(away.x,away.z),heading,t)
 	actor.rotation.y = rotate_toward(actor.rotation.y,heading,TURN_RATE*delta)
 	if not sitting and sit_amount == 0.0:

@@ -287,7 +287,7 @@ func seat_cycle(idx: int, point: Vector3) -> void:
 	await press(KEY_E)
 	await frames(SEAT_TICKS)
 	verify(room.occupied == room.chairs[idx] and room.sit_amount == 1.0 and
-		room.actor.position.distance_to(room.chairs[idx].position)<EPS,"sat down "+str(idx))
+		room.actor.position.distance_to(room.chairs[idx].global_position)<EPS,"sat down "+str(idx))
 	var lowest := INF
 	for cloth in [room.model._tails[0],room.model._tails[1],room.model._cape]:
 		var panel: MeshInstance3D = cloth.get_child(0)
@@ -297,17 +297,18 @@ func seat_cycle(idx: int, point: Vector3) -> void:
 			lowest = minf(lowest,room.chairs[idx].to_local(point_on_cloth).y)
 	verify(lowest >= room.Furniture.SEAT_HEIGHT,"coat and cape clear cushion "+str(idx))
 	await hold(&"move_left",8)
-	verify(room.actor.position.distance_to(room.chairs[idx].position)<EPS,"held seat "+str(idx))
+	verify(room.actor.position.distance_to(room.chairs[idx].global_position)<EPS,"held seat "+str(idx))
 	await press(KEY_E)
 	await frames(SEAT_TICKS)
 	var at: Vector3 = room.actor.position
-	verify(room.occupied == null and room._free(at) and at.distance_to(room.chairs[idx].position)<room.REACH,
+	verify(room.occupied == null and room._free(at) and at.distance_to(room.chairs[idx].global_position)<room.REACH,
 		"feet clear beside seat "+str(idx))
 	verify(at.is_equal_approx(room.standing_point) and at.distance_to(point)>EPS,"no retracing "+str(idx))
 	await frames(12)
 	verify(room.actor.position==at,"no drift after standing "+str(idx))
 
 func exercise() -> void:
+	room.lodge.place(room,room.story,room.SPAWN)
 	foot_contact()
 	test_gaits()
 	await test_corner()
@@ -315,27 +316,26 @@ func exercise() -> void:
 	room.actor.position = Vector3(2,0,2.83)
 	await press(KEY_E)
 	verify(room.occupied == null and not room.outside, "no distant interaction")
-	room.actor.position = room.SPAWN
+	room.actor.position = Vector3(room.chairs[2].position.x,0,room.SPAWN.z)
 	room.orbit.yaw = 0
 	await hold(&"move_up",70)
-	var expected: float = room.GUEST.z+room.Furniture.READING_SIZE.z*.5+room.FOOT_RADIUS
+	var expected: float = room.chairs[2].position.z+room.Furniture.READING_SIZE.x*.5+room.FOOT_RADIUS
 	verify(absf(room.actor.position.z-expected)<EPS,"chair stops feet")
-	await seat_cycle(1,room.actor.position)
-	await seat_cycle(0,room.READER+Vector3(1.17,0,0))
-	await seat_cycle(2,room.LOUNGE_W+Vector3(-.18,0,1.18))
-	await seat_cycle(3,room.LOUNGE_E+Vector3(1.13,0,.35))
-	await seat_cycle(4,Vector3(4.87,0,0))
+	await seat_cycle(2,room.actor.position)
+	for i in [0,1,3]:
+		await seat_cycle(i,room.chairs[i].position+Vector3.BACK*(1.2 if i==3 else -1.2))
+	await seat_cycle(4,room.lodge.house.rooms[0].to_global(Vector3(1,0,.45)))
 	room.orbit.yaw = PI*.5
 	room.actor.position = room.SPAWN
 	await hold(&"move_up",24)
 	verify(room.actor.position.x < -1 and absf(room.actor.position.z-room.SPAWN.z)<EPS,"camera-relative movement")
 	room.orbit.yaw = 0
-	for dir in [[&"move_up",Vector3(1.56,0,-4.25),2,-1],[&"move_down",Vector3(0,0,4),2,1],
-			[&"move_right",Vector3(5,0,1.98),0,1],[&"move_left",Vector3(-5,0,-2),0,-1]]:
+	for dir in [[&"move_up",Vector3(-3.45,0,-4.25),2,-1],[&"move_down",Vector3(0,0,4),2,1],
+			[&"move_right",Vector3(5,0,4.1),0,1],[&"move_left",Vector3(-5,0,3.6),0,-1]]:
 		room.actor.position = dir[1]
 		await hold(dir[0],73)
 		var span: float = room.Building.WIDTH if dir[2]==0 else room.Building.DEPTH
-		var depth: float = room.Passage.HANDLE_REACH if dir[0]==&"move_down" else room.WALL_DEPTH*.5+.06
+		var depth: float = room.Passage.HANDLE_REACH if dir[0]==&"move_down" else room.Lodging.Inn.WALL_INSET
 		var limit: float = span*.5-depth-room.FOOT_RADIUS
 		verify(absf(room.actor.position[dir[2]]*dir[3]-limit)<EPS, "wall "+str(dir[0]))
 	room.actor.position = Vector3(0,0,1.8)
@@ -379,6 +379,8 @@ func view(degrees: float,pitch: float,dist:float, label:String) -> void:
 	await shot(label)
 
 func visuals() -> void:
+	room.lodge.place(room,room.story,room.SPAWN)
+	await frames(3)
 	await shot("start")
 	var size := get_window().size
 	await press(KEY_F11)
@@ -396,7 +398,7 @@ func visuals() -> void:
 	await view(180,26,5,"door")
 	await view(0,49,9.2,"plan")
 	await view(-90,25,5.22,"east")
-	room.actor.position = Vector3(1.18,0,0)
+	room.actor.position = Vector3(1.8,0,.86)
 	await frames(2)
 	room.interact()
 	await frames(SEAT_TICKS)
@@ -404,7 +406,7 @@ func visuals() -> void:
 	await view(0,29,4.65,"back")
 	room.interact()
 	await frames(84)
-	room.actor.position = Vector3(-5,0,1.37)
+	room.actor.position = Vector3(-1.36,0,.86)
 	await frames(2)
 	room.interact()
 	await frames(84)

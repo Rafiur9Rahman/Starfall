@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 4
+const PROTOCOL := 10
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -283,6 +283,8 @@ func _welcome(number: int, others: Dictionary, market: Dictionary, world: Dictio
 		if item in Goods.GATHERABLE and Goods.valid_count(cooldowns[item],room.forage.COOLDOWN_MS):
 			room.forage.mark(room,item,int(cooldowns[item]))
 	_market(market,"Joined the market as P%d"%(number+1))
+	if not room.outside and not room.in_guild and not room.in_tavern and not room.shop_id:
+		room.lodge.frame_entry()
 	if Visitor.remember(address) != OK:
 		room.hud.notify("Joined, but couldn’t remember this address.")
 	_count()
@@ -488,10 +490,26 @@ func cue(number: int, kind: String, detail := "") -> void:
 func _cue(kind: String, detail: String) -> void:
 	match kind:
 		"notice": room.hud.notify(detail)
+		"sound": room.fx.action(detail)
 		"door": room.orbit.show_door(room.outside)
-		"talk":
+		"hall":
 			if menu.is_open() or room.bag.is_open():
 				respond("")
+			else:
+				room.guild.show_page(detail)
+		"lodge":
+			if menu.is_open() or room.bag.is_open():
+				respond("")
+			else:
+				var parts := detail.split("|")
+				room.lodge.show_page(parts[0],int(parts[1]))
+		"talk","toma_start","toma_reply":
+			if menu.is_open() or room.bag.is_open():
+				respond("")
+			elif kind == "toma_start":
+				room._talk("toma","",int(detail))
+			elif kind == "toma_reply":
+				room._talk("toma",detail)
 			else:
 				room._talk(detail)
 

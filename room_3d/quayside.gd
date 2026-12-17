@@ -17,6 +17,9 @@ const GABLE_BASE := RIDGE_Y-ROOF_RISE*FRONT/ROOF_RUN
 const ROOF_COURSES := 8
 const TERRACE := Rect2(55.8,87.6,12.2,8.65)
 const BOARDS := 36
+const BOARD_PITCH := TERRACE.size.x/BOARDS
+const CUT_SPACING := 2.0
+const CUT_DEPTH := .54
 const TABLE_RADIUS := .58
 const TABLE_TOP := .82
 const SHADE_RADIUS := 1.49
@@ -45,6 +48,7 @@ func build(town) -> void:
 	# Keep the footprint and solid furniture in town even while the
 	# café is outside the local camera's viewing distance.
 	town.reserve_plot(TERRACE)
+	town.meadow.clearings.append(TERRACE)
 	var shop := k.group(town,NAME,SITE)
 	shop.rotation.y = PI
 	town._block(shop,SHELL)
@@ -102,6 +106,10 @@ func _cabin(root: Node3D, town) -> void:
 		if side>0:
 			_nameplate(town,wall,4.93)
 			_door(wall)
+			k.box(wall,Vector3(0,2.43,.24),Vector3(.97,.32,.069),OCEAN,.023)
+			town._text(wall,"OPEN",Vector3(0,2.43,.286),.0037,false)
+			k.box(wall,Vector3(0,.049,1.24),Vector3(1.8,.025,1.57),CORAL)
+			k.star(wall,Vector3(0,.071,1.34),.31,brass,6).rotation.x = -PI*.5
 		else:
 			_glazing(wall,0,1.46)
 
@@ -225,13 +233,21 @@ func _tea(parent: Node3D, at: Vector3) -> void:
 		k.rod(cup,Vector3(.088+.065*sin(a),.126+.055*cos(a),0),
 			Vector3(.088+.065*sin(b),.126+.055*cos(b),0),.016,MILK,6)
 
+static func _board_cut(x: float) -> float:
+	return floorf(x/CUT_SPACING)*CUT_DEPTH
+
+static func on_deck(p: Vector2) -> bool:
+	var offset := p-TERRACE.position
+	var center := (floorf(offset.x/BOARD_PITCH)+.5)*BOARD_PITCH
+	return TERRACE.has_point(p) and offset.y>=_board_cut(center)
+
 func _deck(root: Node3D) -> void:
 	# Stagger the board ends with the angled approach from the west.
 	var deck := k.group(root,"Boards",Vector3(TERRACE.position.x,0,TERRACE.position.y))
-	var pitch := TERRACE.size.x/BOARDS
+	var pitch := BOARD_PITCH
 	for i in BOARDS:
 		var x := (i+.5)*pitch
-		var cut := floorf(x/2.)*.54
+		var cut := _board_cut(x)
 		var board := Vector3(x,.003,(TERRACE.size.y+cut)*.5)
 		k.box(deck,board,Vector3(pitch-.01,.018,TERRACE.size.y-cut),OAK if i%3 else k.WOOD)
 		k.box(deck,Vector3(x,.015,cut+.117),Vector3(pitch,.012,.078),brass)

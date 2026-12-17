@@ -81,6 +81,82 @@ func _round_trip() -> void:
 			fresh.world.seed == Clock.MAX_SEED and absf(fresh.world.seconds-store.world.seconds)<0.000001,
 			"forecast and time just before midnight")
 	var original := FileAccess.get_file_as_string(SLOT)
+	var before_row: Dictionary = JSON.parse_string(original)
+	before_row.version = 6
+	for story in [before_row.shared,before_row.players.host.story,before_row.players[guest].story]:
+		story.version = 7
+		story.erase("bread_sign")
+	_write(SLOT,JSON.stringify(before_row))
+	var row_slot := _slot()
+	verify(row_slot.load_game()==OK and row_slot.players[guest].story==b.story,"upgrade before Artisan Row")
+	var bad_sign: Dictionary = b.story.duplicate(true)
+	bad_sign.bread_sign = "unknown"
+	verify(not Market.new()._valid(bad_sign),"reject unknown studio sign")
+	var before_shops: Dictionary = JSON.parse_string(original)
+	before_shops.version = 5
+	for story in [before_shops.shared,before_shops.players.host.story,before_shops.players[guest].story]:
+		story.version = 6
+		story.erase("shop_id")
+		story.erase("tea_order")
+	_write(SLOT,JSON.stringify(before_shops))
+	var migrated_shop := _slot()
+	verify(migrated_shop.load_game()==OK and migrated_shop.warning.is_empty() and
+			migrated_shop.players[guest].story==b.story,"keep existing guest on shop upgrade")
+	var bad_shop: Dictionary = b.story.duplicate(true)
+	bad_shop.shop_id = "loaf"
+	verify(not Market.new()._valid(bad_shop),"reject shop and street together")
+	bad_shop.outside = false
+	bad_shop.shop_id = "unknown"
+	verify(not Market.new()._valid(bad_shop),"reject unknown shop")
+	var before_pub: Dictionary = JSON.parse_string(original)
+	before_pub.version = 4
+	for story in [before_pub.shared,before_pub.players.host.story,before_pub.players[guest].story]:
+		story.version = 5
+		story.erase("in_tavern")
+	_write(SLOT,JSON.stringify(before_pub))
+	var pub_upgrade := _slot()
+	verify(pub_upgrade.load_game()==OK and pub_upgrade.warning.is_empty() and
+			pub_upgrade.players[guest].story==b.story,"existing guest keeps location and memories after tavern upgrade")
+	var invalid: Dictionary = b.story.duplicate(true)
+	invalid.in_tavern = true
+	verify(not Market.new()._valid(invalid),"cannot be in tavern and street together")
+	invalid.outside = false
+	invalid.in_guild = true
+	verify(not Market.new()._valid(invalid),"cannot be in tavern and guild together")
+	var previous: Dictionary = JSON.parse_string(original)
+	previous.version = 3
+	for story in [previous.shared,previous.players.host.story,previous.players[guest].story]:
+		story.version = 4
+		for field in ["toma","late_table","bee_bags"]:
+			story.erase(field)
+	_write(SLOT,JSON.stringify(previous))
+	var before_friendships := _slot()
+	verify(before_friendships.load_game()==OK and before_friendships.warning.is_empty() and
+			before_friendships.players[guest].story==b.story,"upgrade existing co-op guest before friendships")
+	var old: Dictionary = JSON.parse_string(original)
+	old.version = 1
+	for story in [old.shared,old.players.host.story,old.players[guest].story]:
+		story.version = 2
+		for field in ["room_id","room_key","chest","candle_lit","guild","in_guild"]:
+			story.erase(field)
+	_write(SLOT,JSON.stringify(old))
+	var migrated := _slot()
+	verify(migrated.load_game()==OK and migrated.warning.is_empty() and
+			not migrated.players[guest].story.outside and migrated.players[guest].story.equipped=="pin" and
+			migrated.players.host.story.coins==7 and migrated.players[guest].story.room_key==Market.KeyState.ON_DESK,
+			"pre-lodge guests keep belongings and start beside their keys")
+	var lodge: Dictionary = JSON.parse_string(original)
+	lodge.version = 2
+	for story in [lodge.shared,lodge.players.host.story,lodge.players[guest].story]:
+		story.version = 3
+		story.erase("guild")
+		story.erase("in_guild")
+	_write(SLOT,JSON.stringify(lodge))
+	var upgraded := _slot()
+	verify(upgraded.load_game()==OK and upgraded.warning.is_empty() and upgraded.players[guest].story==b.story,
+			"pre-guild guest keeps outdoor location and belongings")
+	_write(SLOT,original)
+	_absent_signer()
 	var unloaded := _slot()
 	unloaded.players = fresh.players
 	unloaded.shared = fresh.shared
@@ -99,6 +175,33 @@ func _round_trip() -> void:
 	b.yaw = NAN
 	verify(fresh.save_game() != OK,"reject a non-finite facing")
 	verify(FileAccess.get_file_as_string(SLOT) == original,"invalid snapshots leave the primary intact")
+
+func _absent_signer() -> void:
+	var first := Market.new()
+	var second := Market.new()
+	const Rules := Market.Order
+	first.act(Rules.DESK,"register")
+	first.act(Rules.BOARD,"sign")
+	second.copy_town(first)
+	second.act(Rules.DESK,"register")
+	second.act(Rules.BOARD,"sign")
+	first.copy_town(second)
+	var absent := second.snapshot()
+	first.bag["apple"] = Rules.REQUIRED
+	first.act("mara","apples")
+	var returning := Market.new()
+	returning.apply_personal(absent)
+	returning.copy_town(first)
+	verify(returning.order.pay(returning) and returning.coins==Market.START_COIN-Rules.FEE+Rules.REWARD,
+			"disconnected signer paid on return")
+	var paid: Dictionary = JSON.parse_string(JSON.stringify(returning.snapshot()))
+	var again := Market.new()
+	again.apply_personal(paid)
+	again.copy_town(first)
+	verify(again.order.signed_sheet==Rules.PAID and not again.order.pay(again) and again.act(Rules.BOARD,"sign")=="",
+			"paid signer cannot repeat after reload")
+	paid.guild.delivered = Rules.REQUIRED
+	verify(not again._valid(paid),"reject impossible apple total")
 
 func _recovery() -> void:
 	var previous := FileAccess.get_file_as_string(BACKUP)

@@ -7,6 +7,9 @@ signal leave_requested
 signal resume_requested
 signal cancel_requested
 signal distance_selected(index: int)
+signal ambience_selected(level: int)
+signal effects_selected(level: int)
+signal music_selected(level: int)
 signal character_saved(look: Dictionary)
 
 const Creator := preload("res://room_3d/character_creator.gd")
@@ -32,6 +35,14 @@ const PAD_KEYS := ["1","2","3","4","5","6","7","8","9",".","0","Del"]
 const DISTANCES := ["Low","Medium","High"]
 const DISTANCE_DETAILS := ["64 m   ·   Keep nearby scenery","104 m   ·   Balance detail and performance","220 m   ·   See farther across town"]
 const DEFAULT_DISTANCE := 1
+const AMBIENCE := ["Off","Soft","Normal","Loud"]
+const DEFAULT_AMBIENCE := 2
+var ambience := DEFAULT_AMBIENCE
+var _sound: Button
+var _effects: Button
+var _music: Button
+var music_level := DEFAULT_AMBIENCE
+var effects := DEFAULT_AMBIENCE
 enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER }
 
 var character: Dictionary
@@ -330,14 +341,39 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 
 func _show_settings(return_to: Callable) -> void:
 	_settings_return = return_to
-	_screen(Page.SETTINGS,"S E T T I N G S","View distance")
+	_screen(Page.SETTINGS,"S E T T I N G S","View & sound")
 	_label("Shorter views load fewer trees and cottages on this device.",16,MUTED)
 	for i in DISTANCES.size():
 		var option := _button(_column,DISTANCES[i],_select_distance.bind(i),DISTANCE_DETAILS[i])
 		_distance_buttons.append(option)
-	_button(_column,"Back",back)
+	var row := HBoxContainer.new()
+	_column.add_child(row)
+	_sound = _button(row,"Ambience   ·   "+AMBIENCE[ambience],_cycle_ambience)
+	_effects = _button(row,"Effects   ·   "+AMBIENCE[effects],_cycle_effects)
+	# Always move down from High to the left-hand sound control.
+	_distance_buttons.back().focus_neighbor_bottom = _distance_buttons.back().get_path_to(_sound)
+	var bottom := HBoxContainer.new()
+	_column.add_child(bottom)
+	_music = _button(bottom,"Music   ·   "+AMBIENCE[music_level],_cycle_music)
+	_button(bottom,"Back",back)
+	_effects.focus_neighbor_bottom = _effects.get_path_to(_music)
 	set_distance(_distance)
 	_distance_buttons[_distance].grab_focus()
+
+func _cycle_music() -> void:
+	music_level = (music_level+1)%AMBIENCE.size()
+	_music.text = "Music   ·   "+AMBIENCE[music_level]
+	music_selected.emit(music_level)
+
+func _cycle_effects() -> void:
+	effects = (effects+1)%AMBIENCE.size()
+	_effects.text = "Effects   ·   "+AMBIENCE[effects]
+	effects_selected.emit(effects)
+
+func _cycle_ambience() -> void:
+	ambience = (ambience+1)%AMBIENCE.size()
+	_sound.text = "Ambience   ·   "+AMBIENCE[ambience]
+	ambience_selected.emit(ambience)
 
 func set_distance(index: int) -> void:
 	_distance = index if index >= 0 and index < DISTANCES.size() else DEFAULT_DISTANCE

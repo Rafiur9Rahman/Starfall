@@ -184,6 +184,9 @@ func _trade() -> void:
 	party.hosting = true
 	party._start(0)
 	party.play.add_member(1,Looks.preset(2))
+	# Meet at reception. The two bedrooms are out of trade range.
+	_place(room.SPAWN)
+	party.play.members[1].body.actor.position = room.SPAWN+Vector3.RIGHT
 	var events := Loopback.new()
 	events.room = room
 	events.play = party.play

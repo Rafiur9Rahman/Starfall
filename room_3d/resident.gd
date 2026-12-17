@@ -58,6 +58,7 @@ const CALF := 0.251
 const SOLE := 0.096
 const ELBOW := 0.148
 const WRIST := 0.167
+var umbrella := preload("res://room_3d/rain_umbrella.gd").new()
 const REACH := 0.186
 const STEP_LIFT := 0.072
 const STEP_DROP := 0.024
@@ -103,7 +104,10 @@ var _phase := 0.0
 var _speech := 0.0
 var _walk := 0.0
 var _carrying := false
+var ledger: Node3D
+var bread: Node3D
 var _role := Role.SPEAKER
+var _registrar := false
 
 
 func build(k, who: String, variant := 0) -> void:
@@ -119,6 +123,34 @@ func build(k, who: String, variant := 0) -> void:
 		coat = look.coat
 		skin = look.skin
 		hair = look.hair
+	# Nell shares the curled hair and rolled sleeves, with a guild uniform.
+	_registrar = who=="nell"
+	if _registrar:
+		coat = TEAL
+		hair = CHESTNUT
+	elif who=="barkeep":
+		coat = MOSS
+		hair = COPPER
+	elif who=="nia":
+		coat = BERRY
+		hair = Color("983f27")
+	elif who=="iris":
+		coat = Color("ee6180")
+		hair = Color("692445")
+	elif who=="dain":
+		coat = Color("a33824")
+		hair = Color("34304a")
+		skin = Color("ae6143")
+	elif who=="sela":
+		coat = Color("6b4492")
+		hair = Color("553057")
+	elif who=="oriel":
+		coat = Color("198e92")
+		hair = Color("dd8244")
+	elif who=="orin":
+		coat = TEAL
+		hair = Color("bdc9dc")
+		skin = PEACH
 	# Stagger the crowd without consuming the campaign's random stream.
 	_clock = fposmod(float(who.hash() + variant) * CROWD_OFFSET, GLANCE_PERIOD)
 	_hips = k.group(self, "Hips")
@@ -133,6 +165,14 @@ func build(k, who: String, variant := 0) -> void:
 		_torso.scale = Vector3(LOOKS[_role].width, LOOKS[_role].height, 1.0)
 		_neighbour_hair(k, hair, coat)
 		_outfit(k, skin, coat)
+		if who=="nia":
+			k.cyl(_head,Vector3.UP*.46,.358,.38,.13,CREAM,18)
+			for i in 7:
+				var arc := TAU*i/7
+				k.ball(_head,Vector3(cos(arc)*.234,.58,sin(arc)*.234),Vector3(.217,.18,.21),CREAM)
+			k.ball(_head,Vector3.UP*.62,Vector3(.31,.193,.31),CREAM)
+		elif who=="orin":
+			k.star(_head,Vector3(.16,.405,.337),.074,k.GOLD,8)
 	k.batch_town(_head)
 	# Head and sleeves must stay independent of the jacket's geometry.
 	_head.set_meta(&"animated", true)
@@ -335,6 +375,14 @@ func _neighbour_hair(k, hair: Color, coat: Color) -> void:
 				k.ball(_head,Vector3(side*0.191,0.244,0.219),Vector3(0.192,0.095,0.093),hair).rotation.z = -side*0.52
 				k.ball(_head,Vector3(side*0.274,0.182,-0.102),Vector3(0.194,0.073,0.141),hair).rotation.z = side*0.38
 			k.ball(_head,Vector3(-0.067,0.218,0.253),Vector3(0.151,0.077,0.098),hair.lightened(0.1)).rotation.z = 0.73
+			if _registrar:
+				var cap: Node3D = k.group(_head,"Guild beret",Vector3(0,.32,-.02))
+				cap.rotation.z = -.17
+				k.cyl(cap,Vector3.ZERO,.39,.41,.066,NAVY,24)
+				k.cyl(cap,Vector3.UP*.034,.406,.41,.017,k.GOLD,24)
+				k.ball(cap,Vector3(-.055,.112,-.04),Vector3(.5,.167,.43),TEAL,20)
+				k.star(cap,Vector3(.115,.117,.386),.103,k.GOLD,8)
+				return
 			var band: Node3D = k.group(_head,"Goggles",Vector3(0,0.224,0))
 			band.rotation.x = -0.29
 			k.cyl(band,Vector3.ZERO,0.397,0.391,0.062,LEATHER,20)
@@ -440,6 +488,11 @@ func _outfit(k, skin: Color, coat: Color) -> void:
 			k.cyl(_torso,Vector3.ZERO,0.236,0.23,0.073,LEATHER,16).scale.z = 0.89
 			k.box(_torso,Vector3(0,0,0.211),Vector3(0.111,0.086,0.037),k.BRASS,0.015)
 			k.box(_torso,Vector3(0,0,0.229),Vector3(0.069,0.047,0.012),LEATHER)
+			if _registrar:
+				k.star(_torso,Vector3(0,.091,.204),.062,k.GOLD,8)
+				_flare(k,NAVY,.3,.32,k.GOLD)
+				k.batch_town(_hem)
+				return
 			var wrench: Node3D = k.group(_torso,"Spanner",Vector3(0.156,-0.019,0.207))
 			wrench.rotation.z = 0.316
 			k.box(wrench,Vector3.ZERO,Vector3(0.041,0.231,0.034),SILVER,0.013)
@@ -549,13 +602,27 @@ func _arm(k, side: float, skin: Color, coat: Color, baker: bool, scribe: bool) -
 		var parcel: Node3D = k.group(forearm, "Goods", Vector3(-0.028, -WRIST, 0.092))
 		# Counter the bent elbow so the item rides upright in the palm.
 		parcel.rotation = Vector3(-CARRY_SHOULDER - CARRY_ELBOW, -0.19, -0.17)
-		if baker:
-			_loaf(k, parcel)
-		else:
-			_ledger(k, parcel)
+		# Batch each prop separately so a break can change what is in hand.
+		if scribe:
+			ledger = k.group(forearm,"Register")
+			ledger.transform = parcel.transform
+			_ledger(k,ledger)
+			ledger.set_meta(&"animated",true)
+			k.batch_town(ledger)
+		bread = parcel
+		_loaf(k,bread)
+		bread.set_meta(&"animated",true)
+		k.batch_town(bread)
+		show_bread(baker)
 	k.batch_town(forearm)
 	_arms.append(shoulder)
 	_elbows.append(forearm)
+
+
+func show_bread(value: bool) -> void:
+	bread.visible = value
+	if ledger:
+		ledger.visible = not value
 
 
 func _loaf(k, parcel: Node3D) -> void:
@@ -615,6 +682,8 @@ func pose(delta: float, speed: float, talking: bool) -> void:
 	if distant_pose and _pose_elapsed < DISTANT_POSE_SECONDS:
 		return
 	_apply_pose(_pose_elapsed,speed,talking)
+	if umbrella.open:
+		umbrella.hold(self,_arms[0],_elbows[0],WRIST)
 	_pose_elapsed = 0.0
 
 func _apply_pose(delta: float, speed: float, talking: bool) -> void:

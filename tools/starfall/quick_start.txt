@@ -1,0 +1,59 @@
+STARFALL
+Friends playtest  •  {version}  •  Protocol 10
+
+Meet at The Sleeping Stag
+New characters start upstairs. Pick up your room key, go down the stairs
+and meet the innkeeper. Ask for directions to the Adventurers’ Guild.
+
+FIRST LAUNCH
+
+1. Extract the whole ZIP to a folder you own. No Godot install is needed.
+2. {launch}
+3. Choose Character to pick your name, outfit and colours. Save your look,
+   then choose Play solo, Host a game or Join a game.
+
+{signing}
+
+PLAY WITH FRIENDS
+
+Everyone needs the same release. One player hosts for up to three friends.
+Use a trusted private network. A shared home Wi-Fi network works. For
+different households, set up a private connection such as Tailscale on
+every computer before joining. It is optional and is not bundled here.
+Keep the game off the public internet. Anyone who can reach its network
+port can join an open space with a new character.
+
+Host
+  Choose Host a game. Press F2 or the controller Start button and share
+  your private IPv4 address with your friends. If more than one appears,
+  choose the address of the network you share. For a Tailscale visit,
+  use the host's Tailscale IPv4 address.
+
+Guests
+  Choose Join a game. Enter that address, then choose Connect.
+  Next time, choose Rejoin last host. Use Other host to change the address.
+
+Saving
+  The host PC keeps the world. Save and stop hosting pauses it for everyone.
+  The same host should choose Continue hosting next time. Players keep
+  their own Coin, items and progress. Use the same computer and operating
+  system account when returning. A different profile counts as a new guest.
+  Keep your local player key private. Solo progress is separate.
+
+CONTROLS
+
+Move            WASD / arrow keys          Left stick
+Look            Mouse                     Right stick
+Run             Hold Shift                Hold B
+Interact        E                         A
+Zoom            Mouse wheel               LB / RB
+Centre camera   Middle mouse              Press right stick
+Bag or shop     I                         Y
+Game menu       F2                        Start
+Back            Esc                       B
+Fullscreen      F11                       Keyboard
+
+Trouble joining? Check that the host has the game open, everyone has
+version {version} and the private address is current. Starfall uses UDP 24736.
+Public matchmaking, automatic host migration and offline visits are not
+available in this playtest.

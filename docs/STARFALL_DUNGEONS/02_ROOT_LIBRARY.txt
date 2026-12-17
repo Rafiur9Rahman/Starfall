@@ -1,0 +1,276 @@
+STARFALL   /   THE WAY HOME                                  02
+THE ROOT LIBRARY
+Whispering Woods  •  Levels 4–6 recommended  •  Three floors
+
+    Pella turns a pressed leaf over in her palm.
+    “That's where my grandmother lived.”
+
+    You recognise the bend of Willow Lane in its veins. Beyond the
+    last cottage the line continues through a thread of darker green.
+    According to every map in town, the road ends at the cottage.
+
+The forest kept its old roads as living plants. Every book in this
+library is still growing. The ground floor catalogues them, the next
+lends them out, and the lowest room decides which roads grow back.
+
+Follow a road from Willowbank to the broken reading desk. A free press
+hangs on a hook. Bring the Mine leaf to find the side garden quickly or
+ask the visiting gardener for a sample. Both show the same route.
+There is a practice leaf in the desk even if nobody else is here.
+
+The Brass Ducks have accepted a nursery delivery. Remi is interested in
+a colony of orchard moths under the roots. Calder wants to know whether
+his child's notes really are going into a public book.
+
+MAP KEY   * rest and retry   ( ) optional   = return shortcut
+Monster numbers are level, group size, HP each and damage per marked hit.
+Pack samples have no sale price. Boss parcels have listed unit prices.
+All entries use the shared encounter and personal loot rules in 04.
+
+
+R1   THE RETURN DESK   /   A path you can fold
+────────────────────────────────────────────────────────────────────────
+
+Hero 4  •  About 8 minutes from gate and back  •  First clear 160 XP
+
+                        (Potting shed)
+                              |
+    [Road] > [Desk] > [Fold table] > [Long shelf] > [Reading nook *]
+                |          |              |                |
+                |          +--[Short shelf]          [Binding press]
+                |                                          |
+                =============== [Book chute] ==============+
+                                                           |
+                                                     [Root stair]
+
+Scale target  •  Fold table 10 m across, two curved shelf walks 4 m
+wide, binding press in a 24 m square. The short shelf loops to the
+long one behind the creatures. Both paths pass the catalogue stamp.
+
+1   THE FIRST FOLD
+
+At the desk a miniature grove lies printed across two halves of a leaf.
+Fold it until two cut-out circles overlap. The real walkway closes across
+a gap. Unfold it again and the same span lands on the potting shed side.
+An identical control at the far end prevents anyone getting stranded.
+
+    Pack A   Ink vole       Lv 4   3 creatures   39 HP   16 damage
+    Racing pawprints end in an expanding ink blot. Stand on a blank tile.
+    Place the three blotters from the desk on the spills to settle them.
+    Drop 1 pawprint page. Toma files it as a very small signature.
+
+2   THE TWO SHELVES
+
+    Pack B   Spine beetle   Lv 4   2 creatures   52 HP   18 damage
+    Snaps two shelf doors together along a marked line. A low shelf with
+    a beetle shape on it is missing two books. Slide them into the gaps
+    and the beetles settle on the spines. Use either path's handles.
+    Drop 1 striped casing. Remi adds it to the nursery catalogue.
+
+At the long shelf take a round stamp. On the short shelf a print roller
+makes a copy of the same stamp. Only one is needed. At the fold table,
+match circle to circle and stem to stem. The fold becomes a ramp to the
+reading nook. A player left at a shelf can call the ramp to either end.
+
+Detour  •  Fold outwards at the first table. The potting shed contains
+a tiny tree in a library mug. Copy the mug inscription for Pella. The
+tree stays in its pot. A friend can hold the view while you draw it.
+Alone, a wooden clip holds the leaf.
+
+3   BOSS   THE BOOKBINDER   Lv 5   312 HP in 3 x 104   22 damage
+
+A six-legged chestnut beetle binding fallen leaves into volumes. It
+believes you're a loose page. It tries to file you under VISITORS.
+
+    Crease    A dotted line crosses the arena. The page on one side
+              lifts and slaps down. Walk to the flat half. Match two
+              round holes at its desk before the next fold.
+    Stitch    Two rows of dots travel across the page. Step into the
+              wide margin, then thread the silk loop onto the leaf icon.
+              The loop stays on whichever hook you reached last.
+    Title     A strip marked VISITORS begins to close over the middle.
+              Walk round the edge. Slide the title to the empty book
+              on the plinth. The beetle files the correct volume.
+
+A Pulse finish on a section makes it correct its own work. A missed
+fold returns the handle to neutral. The last successful fold stays put.
+A solo reader has a control at every corner. Friends can take a corner
+each and call the one that stays flat.
+
+    Guaranteed    2 paper reed at the desk, worth 2 each.
+                  1 green wax at the press, worth 2. Added value 6.
+    First clear   A personal library ticket with a pawprint beside yours.
+    Exit draw     Leaf-edge hood or walking bookend for your shelf.
+    Return        Book chute back to the desk or root stair to R2.
+    Home          A blank guidebook appears in the guild reading corner.
+                  Players can leave a favourite route description there.
+
+
+R2   THE LOAN GARDEN   /   Lending a road changes the room
+────────────────────────────────────────────────────────────────────────
+
+Hero 5  •  About 16 minutes through R2  •  First clear 180 XP
+
+                       [Orchard arch] --- (Moth nursery)
+                             |
+    [Stair] > [Round desk] > + > [Fountain arch] > [Dry well *]
+                   |         |                        |
+                   |    [Harbour arch]           [Lending ring]
+                   |                                  |
+                   ============== [Service lift] =====+
+                                                      |
+                                                [Deep stacks]
+
+All three arches connect to the central junction. Walk to an arch and
+back, then take the fountain path onward. Place the return lever at both
+ends of every path. The white fountain stays visible from all three.
+
+Scale target  •  30 m rotunda with a clear central view, 12 m arch
+spokes and a 26 m boss ring. The plants make different silhouettes.
+Fruit, fountain and sails remain easy to recognise in rain.
+
+1   THE BORROWING RULE
+
+Take the orchard plaque from its stand. A path grows towards the fruit
+trees and the empty stand displays a receipt. Bring back an embossed
+seed print. Replace the plaque before borrowing the next. If someone
+stands on the path during its return, a fixed footbridge stays beneath
+them until they reach a bank. No player can shut another in a side room.
+
+    Pack A   Loan hare     Lv 5   2 creatures   56 HP   18 damage
+    A zigzag of little paper tickets previews its dash. Wait in the gap.
+    Return two wooden library tokens to the baskets to calm the pair.
+    Drop 1 nibbled receipt. Bo recognises his unpaid picnic order.
+
+2   THE GARDEN CIRCUIT
+
+    Pack B   Margin snail  Lv 5   3 creatures   42 HP   20 damage
+    Draws a wet border round one spoke. Cross at the broad dry notch.
+    Rotate three damp leaves so their undersides face up. The snails
+    move onto them and leave the junction clear.
+    Drop 1 silver trail print. Kit uses it to illustrate the footbridges.
+
+Borrow the harbour plaque to reach a sail stamp. Return it. The seed
+and sail impressions unlock the fountain path. One player can carry both
+prints in the desk's folder. Friends can swap who borrows and who stamps.
+Only one road is on loan at a time. In co-op the second person can study
+the next arch, collect a returned receipt or lead the creatures away.
+
+Detour  •  Behind the orchard arch are moths sleeping on apple labels.
+Remi asks everyone to walk round the edge. If you take the longer path
+you can copy the colony's spiral. A direct crossing wakes the moths and
+they settle behind the shed. Wait quietly there for another opportunity.
+
+3   BOSS   THE BORROWER   Lv 6   420 HP in 3 x 140   24 damage
+
+A white stag wearing door frames in its antlers. It borrows whole paths
+from under your feet. Watch the empty sockets round the fountain.
+
+    Orchard   Apple symbols lift. Use the fixed rim as the lane folds.
+              Pick up the dropped orchard receipt and post it at the
+              apple socket. The path sets down behind the stag.
+    Harbour   Sail symbols rise. The stag offers two receipts. The real
+              one has the same torn edge as the socket. Carry it over.
+              A wrong choice floats back. Nobody loses a stamp.
+    Fountain  The central lane lifts. A ripple travels outwards. Stand
+              in a cut-out arch, then post the fountain receipt from
+              either side. Water fills the old well for the first time.
+
+Pulse can make it shed the right receipt directly into the socket.
+The fixed outer ring connects everything. A partner can hold a receipt
+against a socket to show the fit, but one player can compare both.
+If the carrier leaves, the paper reappears at the rim.
+
+    Guaranteed    1 mirror pear from the orchard crate, worth 3.
+                  1 rainroot from the well, worth 5. Added value 8.
+    First clear   Pressed orchard route for Hal's free walking map.
+    Exit draw     Antler-shaped coat clasp or miniature reading fountain.
+    Return        Service lift to the entrance or stairs to R3.
+    Home          Remi can present the nursery drawing. Ask Calder to
+                  attend. He carries a chair there three hours early.
+
+
+R3   THE ATLAS BELOW   /   A room that remembers where you walked
+────────────────────────────────────────────────────────────────────────
+
+Hero 6  •  About 24 minutes through R3  •  First clear 200 XP
+
+    [Stacks] > [Raised model] > [Three prints] > [Window seat *]
+                      |                 |                |
+               (Programme rack)   (Old cottage)     [Elm court]
+                                                        |
+    [Willowbank path] <====== [Seed house] <============+
+
+Scale target  •  18 m relief map, 30 m elm court. Tall roots frame
+the perimeter. Keep the centre open so the route reads from standing
+height. A raised duplicate on a low stand shows every footprint.
+
+1   THE MAP YOU CAN WALK ON
+
+Walk from a house to a well. A small wooden traveller copies you on
+the raised model. Reset at the stand. A route drawn here persists when
+you step off the map. A second player can volunteer to be the traveller.
+
+    Pack A   Map fox          Lv 6   2 creatures   60 HP   20 damage
+    Draws a false path ending in a striped flower. Step off it before
+    the flower opens. Copy the path on the model without stepping on
+    the striped end and both foxes curl up in the model village.
+    Drop 1 curled map corner. Senna explains why the old path vanished.
+
+2   THE THREE PRINTS
+
+    Pack B   Rainroot giant   Lv 6   1 creature    90 HP   22 damage
+    Lifts one root over a crescent on the floor. The hollow centre is
+    safe. Route water from the well into its three roots, one at a time.
+    Drop 1 bark rubbing. Calder recognises a date from his first job.
+
+The raised map shows a house, a handcart and a shoreline. Visit them in
+that order. A wrong turn can be undone one step at a time at the stand.
+Friends can call the sequence, but only the chosen walker lays tracks.
+The last footprint opens the window seat overlooking the elm.
+
+Detour  •  The programme rack holds a performance bill from the coast.
+The old cottage has a copy of the first Willow Lane house sign. Take a
+rubbing for Pella. Neither item has to leave its original home.
+
+3   BOSS   GRANDMOTHER ELM   Lv 7   540 HP in 3 x 180   26 damage
+
+A tree with a village of hinged doors in its crown. Its roots cover
+the road whenever it thinks a traveller is lost.
+
+    Outbound   Trace house to well. Broad roots follow one tile behind.
+               Rest on the round tiles. A wrong turn shows a dotted way
+               back to the last round tile.
+    Delivery   Trace well to cart while a root crosses the middle row.
+               Move the little traveller from the lectern or walk it.
+               A helper can point to the opening in the row.
+    Home       Return cart to house. The old lane breaks in two. Choose
+               the river bend or the garden bend and press the final
+               leaf. Both reach the door. The route stays on the model.
+
+A Pulse finish uncovers that section's path. The final fork still waits
+for a choice after combat. If the party disagrees, each can keep their
+own map. For the public planting, ask the group to agree or leave the
+choice for the nursery. The other bend can be planted on a later visit.
+
+    Guaranteed    1 heartwood tile from the seed house, worth 6.
+                  1 paper reed from the last drawer, worth 2. Added 8.
+    First clear   A living street map for your wall.
+    Exit draw     Willow travel coat or a hinged cottage for the shelf.
+    Return        Seed-house door to Willowbank. A free gate back to
+                  the Library desk is beside it.
+    Home          The garden route gives Pella a herb display. The river
+                  route adds shade at Hal's bench. Ask your friends where
+                  they'd sit before choosing. Both open the town nursery.
+
+WHAT TOWN MAKERS DO WITH THE LOAD
+
+    Paper reed and green wax    Toma binds weatherproof route guides.
+    Mirror pears                Juno makes two-tone fruit tarts.
+    Rainroot                    Pella supplies the new nursery.
+    Heartwood tiles             Edie stamps the panels of a travel case.
+
+A complete run gives 3 reed, 1 wax, 1 pear, 1 rainroot and 1 tile.
+Base sale 6 + 2 + 3 + 5 + 6 = 22 Coin before the chest. First clears
+award 540 XP. A supplier can earn the nursery's order without ever
+entering the Library by trading for the materials.

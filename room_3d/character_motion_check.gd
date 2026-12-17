@@ -1,8 +1,8 @@
 extends RefCounted
 ## Run on a fresh indoor room before setup_menu(). No input events or saves.
 const Looks := preload("res://room_3d/character_look.gd")
-const RUN_START := Vector3(0,0,5.0) # Clear aisle from the front door to the guest chair.
-const GUEST_CHAIR := 1
+const RUN_START := Vector3(-1.36,0,5.0) # Clear aisle from the front door to the guest chair.
+const GUEST_CHAIR := 2
 const RUN_TIMEOUT := 1.0
 const SEAT_TIMEOUT := 2.0
 const STOP_TOLERANCE := .025
@@ -17,7 +17,7 @@ static func run(room, verify: Callable) -> void:
 	var reveal: bool = room.orbit.reveal
 	var delta := 1.0 / Engine.physics_ticks_per_second
 	var chair: Node3D = room.chairs[GUEST_CHAIR]
-	var stop_z: float = chair.position.z + room.Furniture.READING_SIZE.z*.5 + room.FOOT_RADIUS
+	var stop_z: float = chair.position.z + room.Furniture.READING_SIZE.x*.5 + room.FOOT_RADIUS
 	# Only the test drives the actor. Each move_and_slide still gets a real
 	# physics tick, and the camera cannot reframe between identical trials.
 	room.set_physics_process(false)

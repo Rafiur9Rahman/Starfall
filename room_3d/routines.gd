@@ -24,7 +24,9 @@ static func routes() -> Dictionary:
 			Stop.new(Vector2(68.55,89.35)),
 			Stop.new(Vector2(68.35,94.45),Vector2(67,94.45),6.75),
 			Stop.new(Vector2(68.55,89.35)),
-			Stop.new(Vector2(65.1,88.35))
+			Stop.new(Vector2(65.1,88.35)),
+			Stop.new(Vector2(61,88.41)),
+			Stop.new(Vector2(61,90.18)) # Tide & Tea doorstep before the next outdoor round
 		],
 		"kit": [
 			Stop.new(Vector2(84.6,-7.8),Vector2(86,-4),3.5),

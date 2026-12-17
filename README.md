@@ -1,79 +1,67 @@
-# Oracle Inc.
+# Starfall
 
-A 2D game about running a fortune-telling company in a fantasy city — sell
-structured prophecies, then secretly manipulate people and events until your
-predictions come true. Every prophecy is a contract: the more specific and
-unlikely it is, the more it pays, but the harder and more dangerous it is to
-fulfil, and the more evidence you leave behind.
+A 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
+join the Adventurers’ Guild or spend the afternoon making gifts for friends.
 
-**Godot 4.7.x · typed GDScript · GL Compatibility · Windows/Steam target.**
+## Play
 
-## Current state
+On the development PC, double-click **Starfall** on the desktop or open
+`D:\Programs\Starfall\Starfall.exe`. This launcher always runs the current
+source using Godot 4.7.2 on the desktop. It opens directly into the game.
 
-Top-down GBA-style pixel exploration (the player walks the shop and city;
-clients physically arrive and queue) running on top of a complete deterministic
-simulation backend.
+For a fresh Windows checkout, extract both Godot 4.7.2 Windows executables
+to your desktop and run this once in PowerShell from the project folder.
 
-Milestones M0–M18 complete:
-
-- **M0–M10** — the full simulation: content DB, deterministic prophecy scoring
-  and resolution, time/resources, appointments, prophecy builder, operations +
-  evidence, weekly resolution breakdown, investigator chain, endings, versioned
-  saves, settings, export preset.
-- **M11–M13** — the exploration layer: 320×180 SubViewport pixel pipeline with
-  crisp UI overlays, `CharacterBody2D` player, `AStarGrid2D` shop navigation,
-  the walkable oracle shop + back room, the ledger overlay (management panels as
-  an in-world menu), and the client lifecycle (a client walks in, is read for,
-  reacts to her sealed prophecy, and leaves).
-- **M14** — the Lantern Market: a second walkable tiled location outside the
-  shop, same navigation standard, reached through the front door and back.
-- **M15** — ambient market NPCs and a street informant who sells prophecy
-  dossiers.
-- **M16** — the approved shop and town concepts integrated as static prototype
-  backgrounds, with connected Market Street, Central Square, and Civic/Temple
-  Quarter rooms using hand-tuned collision and navigation grids.
-- **M17** — animated town atmosphere, readable exits and location cards.
-- **M18** — art-aligned world collision, a correctly positioned shop/back-room
-  door, and usable waiting chairs for the player and seated clients.
-
-## Layout
-
-```
-autoload/     single-responsibility singletons (EventBus, GameState, SaveManager, Settings, Fx, AudioManager)
-scripts/
-  models/     serialisable state classes
-  systems/    simulation — pure, never touch Control nodes
-  world/      exploration: rooms, doors, interactables, client actors, navigation
-  ui/         one script per screen
-  utilities/  RNG streams, serializer
-scenes/       boot, menu, world, player, npcs, shared overlays
-data/         .tres content (clients, prophecies, operations, events, scenario) + theme + tilesets
-art/          placeholder pixel art (characters, tiles)
-tests/        headless test suites + run_all.tscn
-tools/        sim harness, world smoke test, screenshot tool, asset scripts
-docs/         ARCHITECTURE.md (milestone tracker + rules), design doc, concept art
+```powershell
+.\tools\starfall\build_launcher.ps1 -DesktopShortcut
 ```
 
-`Oracle_Inc_Complete_Game_Design.md` is the design source of truth.
-`docs/ARCHITECTURE.md` tracks how the code is organised and why.
+You can also open `project.godot` in Godot **4.7.2** and press **F5**. The main scene is
+`room_3d/room.tscn`. Choose **Character** to save a look, then **Play solo**,
+**Host a game** or **Join a game**.
 
-## Running
+On your first visit, collect the key beside the book, leave your bedroom
+and take the stairs down to reception. Ask the innkeeper for directions.
 
-Open the project in Godot 4.7.x, or headless:
+| Destination | What to try |
+| --- | --- |
+| Lantern Market | Help Mara, take lunch to Toma or visit The Starling. |
+| Adventurers’ Guild | Register and take the five-apple contract with friends. |
+| Artisan Row | Go east past Central Square. Make a flower print or weave a courier bag. |
+| Starfall Harbour | Order tea from Juno and watch the boats from the window. |
 
-```sh
-# full test suite (exit 0 = all pass)
-godot --headless res://tests/run_all.tscn
+Walk with **WASD**, look with the **mouse**, interact with **E**, open
+your bag with **I** and open the menu with **F2**. Controller players use
+both sticks, **A**, **Y** and **Start**. See the [full guide](room_3d/README.md).
 
-# exploration smoke test (movement / collision / doors / clients)
-godot --headless res://tools/world_smoke.tscn
-```
+## Play together
 
-## Notes on assets
+Use the same release on a trusted private network. Keep the game port
+off the public internet.
 
-All art in `art/` remains prototype-grade. Character sheets are mechanically
-downscaled from AI concept walkcycles (see `tools/make_char_sheets.py`). The
-integrated `art/maps/*.png` images are static concept backgrounds with separate
-invisible collision/nav; they are a visual prototype, not a substitute for the
-final layered 16×16 tileset pass. M19 will rebuild the Oracle shop as the first
-production-layered visual target before the same pipeline is applied town-wide.
+1. One player chooses **Host a game**. Press **F2** or controller **Start**
+   to see the host's private IPv4 address.
+2. Friends choose **Join a game**, enter the address and select **Connect**.
+3. To return, the host chooses **Continue hosting** on the same computer.
+   Friends choose **Rejoin last host**.
+
+The host keeps the shared save. Closing the host pauses the world.
+Solo progress stays separate. See [controls, saves and multiplayer](room_3d/README.md)
+for details.
+
+## Development
+
+- [Current status and desktop packaging](HANDOFF.md)
+- [Scene and script guide](room_3d/README.md#development-notes)
+- [Controller and regression checks](tools/astra/README.md)
+- [Design notebook](ideas.txt), [roadmap](docs/STARFALL_ROADMAP.md) and [development log](docs/STARFALL_DEV_LOG.md)
+- [Sound and music credits](room_3d/audio/SOURCES.md)
+
+The source uses party protocol **10**. Rebuild desktop releases before
+sharing with friends. Early Phase 9 downloads use an older protocol.
+The existing Windows save directory remains
+`%APPDATA%\Godot\app_userdata\Oracle Inc` so returning players keep their
+characters, saves and guest identities.
+
+The [historical checkpoint](https://github.com/Rafiur9Rahman/oracle-inc/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
+preserves the retired 2D campaign and 2.5D prototype.

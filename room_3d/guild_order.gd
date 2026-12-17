@@ -1,0 +1,153 @@
+extends RefCounted
+## One open bakery order at a time. Each adventurer signs a single sheet.
+## Advancing the sheet number also records completion for absent signers.
+const Goods := preload("res://room_3d/goods.gd")
+const FEE := 1
+const REWARD := 5
+const REQUIRED := 5
+const LIMIT := 4
+const PAID := -1
+const AVAILABLE := 0
+const FIRST := 1
+const MAX_SHEET := 2147483647
+const DESK := "registrar"
+const BOARD := "requests"
+const MAP := "atlas"
+const EXIT := "square"
+const APPLE := "apple"
+const PAGES := [DESK,BOARD,MAP]
+const ROUTES := ["bakery","orchard","road"]
+const TITLE := "Fresh Apples for Mara"
+
+# The first two fields travel with a character. The rest belong to the town.
+var member := false
+var signed_sheet := AVAILABLE
+var sheet := FIRST
+var delivered := 0
+var signers := 0
+
+func snapshot() -> Dictionary:
+	return {member=member,signed_sheet=signed_sheet,sheet=sheet,delivered=delivered,signers=signers}
+
+static func valid(d: Dictionary) -> bool:
+	if d.size()!=5 or not d.has_all(["member","signed_sheet","sheet","delivered","signers"]):
+		return false
+	if not d.member is bool or not Goods.valid_count(d.sheet,MAX_SHEET) or d.sheet<FIRST:
+		return false
+	if not Goods.valid_count(d.delivered,REQUIRED-1) or not Goods.valid_count(d.signers,LIMIT):
+		return false
+	if d.signed_sheet!=PAID and not Goods.valid_count(d.signed_sheet,int(d.sheet)):
+		return false
+	if d.signed_sheet!=AVAILABLE and not d.member:
+		return false
+	if d.signed_sheet==PAID and d.sheet==FIRST:
+		return false
+	return d.signers>0 or (d.signed_sheet!=d.sheet and d.delivered==0)
+
+func restore(d: Dictionary) -> void:
+	member = d.member
+	signed_sheet = int(d.signed_sheet)
+	share(d)
+
+func share(source) -> void:
+	sheet = int(source.sheet)
+	delivered = int(source.delivered)
+	signers = int(source.signers)
+
+func active() -> bool:
+	return signed_sheet==sheet
+
+func owed() -> bool:
+	return signed_sheet>AVAILABLE and signed_sheet<sheet
+
+func pay(story) -> bool:
+	if not owed() or story.coins>Goods.MAX_COIN-REWARD:
+		return false
+	story.coins += REWARD
+	signed_sheet = PAID
+	return true
+
+func status() -> String:
+	if active():
+		return "%d/%d apples delivered   ·   %d signed up"%[delivered,REQUIRED,signers]
+	if owed():
+		return "Payment waiting at reception. Make room for %d Coin."%REWARD
+	if signed_sheet==PAID:
+		return "Completed   ·   %d Coin paid   ·   Tarts at the bakery"%REWARD
+	return "Visit the request board to sign up."
+
+func page(story, who: String) -> Dictionary:
+	var options := []
+	var line := ""
+	match who:
+		DESK:
+			if member:
+				line = "Welcome back, adventurer. Your guild card is in your bag. "+status()
+				if owed():
+					options.append(["collect","Collect %d Coin"%REWARD,story.coins<=Goods.MAX_COIN-REWARD])
+			else:
+				line = "I’m Nell. Anyone can explore the hall. A beginner’s card lets you take posted work, alone or with friends. Registration costs %d Coin once."%FEE
+				options.append(["register","Register   −%d Coin"%FEE,story.coins>=FEE])
+				if story.coins<FEE:
+					line = "Short of Coin? Sell a basket apple to Mara or Toma. A guild card costs %d Coin and lets you sign up for work."%FEE
+			options.append(["","Maybe later" if not member else "Thanks"])
+		BOARD:
+			line = "%s  ·  Bring %d apples to Mara outside the Honey Loaf. Each signer earns %d Coin. "%[TITLE,REQUIRED,REWARD]
+			if not member:
+				line += "Ask Nell at reception for a guild card."
+			elif signed_sheet==AVAILABLE:
+				line += "%d/%d delivered. %d signed up. Friends can join at this board."%[delivered,REQUIRED,signers]
+				options.append(["sign","Join order" if signers else "Take order",signers<LIMIT and sheet<MAX_SHEET])
+			else:
+				line += status()
+		MAP:
+			line = "Pin a destination on your compass. The town apple basket is just east of the lodge. The Northern Road ends at a broken bridge."
+			options = [["bakery","Honey Loaf"],["orchard","Apple basket"],["road","Northern Road"]]
+	return {line=line,options=options}
+
+func quantity(story) -> int:
+	return mini(story.bag.get(APPLE,0),REQUIRED-delivered)
+
+func baker_page(story, original: Dictionary) -> Dictionary:
+	if not active():
+		return original
+	var count := quantity(story)
+	var update := "Guild order   ·   %d/%d apples delivered. "%[delivered,REQUIRED]
+	if count==0:
+		update += "Look for the basket east of the lodge. "
+	original.line = update+"\n"+original.line
+	original.options.push_front(["apples","Give %d apple%s"%[count,"" if count==1 else "s"] if count else "Need apples",count>0])
+	return original
+
+func act(story, who: String, action: String) -> String:
+	match action:
+		"register":
+			if who==DESK and not member and story.coins>=FEE:
+				story.coins -= FEE
+				member = true
+				return "Guild card issued   ·   −%d Coin   ·   Browse the board"%FEE
+		"collect":
+			if who==DESK and pay(story):
+				return "Mara’s order   ·   +%d Coin"%REWARD
+		"sign":
+			if who==BOARD and member and signed_sheet==AVAILABLE and signers<LIMIT and sheet<MAX_SHEET:
+				signed_sheet = sheet
+				signers += 1
+				return "Signed up   ·   Gather apples east of the lodge"
+		"apples":
+			if who!="mara" or not active():
+				return ""
+			var count := quantity(story)
+			if count<=0:
+				return ""
+			story.bag[APPLE] -= count
+			if story.bag[APPLE]==0:
+				story.bag.erase(APPLE)
+			delivered += count
+			if delivered<REQUIRED:
+				return status()
+			sheet += 1
+			signers = 0
+			delivered = 0
+			return "Fresh tarts at the Honey Loaf!"
+	return ""

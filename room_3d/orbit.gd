@@ -145,9 +145,9 @@ func _read_pad(delta: float) -> Vector2:
 func show_seat(seat: Node3D) -> void:
 	# If the chair would hide the seated character, ease to its nearer
 	# side. Any deliberate mouse or stick movement immediately takes over.
-	var separation := angle_difference(seat.rotation.y,yaw)
+	var separation := angle_difference(seat.global_rotation.y,yaw)
 	if absf(separation) > deg_to_rad(112.0) and not Settings.reduced_motion:
-		seat_yaw = seat.rotation.y + signf(separation)*deg_to_rad(SEAT_SIDE)
+		seat_yaw = seat.global_rotation.y + signf(separation)*deg_to_rad(SEAT_SIDE)
 		reveal = true
 
 func show_door(outside: bool) -> void:
@@ -188,11 +188,11 @@ func _process(delta: float) -> void:
 	_frame(1.0 if Settings.reduced_motion else 1.0-exp(-RESPONSE*delta))
 
 func conversation(who: String) -> void:
-	var mark: Vector3 = room.town.MARKERS[who]
+	var mark: Vector3 = room.town.marker(who)
 	var side := -1.0 if room.actor.position.x > mark.x else 1.0
 	var angle := deg_to_rad(TALK_PITCH)
 	var facing := TALK_YAW*side
-	if room.town.speakers.has(who):
+	if room.town.speakers.has(who) or who in room.town.locals:
 		var toward: Vector3 = room.actor.position-mark
 		facing += atan2(toward.x,toward.z)
 	if who == "stall":

@@ -2,7 +2,16 @@ extends RefCounted
 ## Planting beside the west roads. The farm and the cottages share the
 ## grove instancer, keeping even a whole field down to a handful of meshes.
 const Kit := preload("res://room_3d/kit.gd")
+const Foliage := preload("res://room_3d/tree_foliage.gd")
 const SEED := 2461
+const PEACH_LEAVES := [Color("235c4b"), Color("33804b"), Color("5faa42"), Color("abcd52")]
+const APPLE_LEAVES := [Color("175344"), Color("237750"), Color("419847"), Color("8fc949")]
+const WILLOW_LEAVES := [Color("126557"), Color("258563"), Color("4aa862"), Color("8bc95c")]
+const WILLOW_LIMBS := 8
+const TRAILS := 6
+const ORCHARD_SPREAD := 1.86
+const ORCHARD_RISE := 2.55
+const FRUIT_FORK := 1.25
 const BARK := Color("704037")
 const EARTH := Color("814136")
 const MOSS := Color("28664e")
@@ -52,6 +61,7 @@ func _fields(town) -> void:
 		var size := Vector2(rows,FIELD_DEPTH)
 		var origin := centre-size*.5
 		town.reserve_plot(Rect2(origin,size))
+		town.meadow.clearings.append(Rect2(origin,size))
 		town.stream.detail(centre,"Furrows",_furrows.bind(centre,rows))
 		for row in rows:
 			var x := origin.x+row+.5
@@ -94,23 +104,30 @@ func _orchard(town) -> void:
 			if i==0 and j==ROWS-1:
 				continue
 			var pos := ORCHARD + Vector2(i,j)*TREE_STEP
+			town.meadow.source(Vector3(pos.x,0,pos.y),ORCHARD_RISE,ORCHARD_SPREAD*.76,LIME)
 			poses[(i+j)%2].append(_pose(pos,rng.randf()*TAU,rng.randf_range(.89,1.13)))
 			var trunk: StaticBody3D = town._block(town,Vector3(FRUIT_RADIUS*2,2.4,FRUIT_RADIUS*2),true)
 			trunk.position = Vector3(pos.x,0,pos.y)
 	for variety in poses.size():
 		var tree := k.group(town,"Orchard")
-		k.cyl(tree,Vector3.UP*1.25,FRUIT_RADIUS,.19,2.5,BARK,7)
-		for i in 4:
-			var axis := Vector3.BACK.rotated(Vector3.UP,i*TAU/4)
-			var branch := axis*.92+Vector3.UP*(2.65+.1*i)
-			k.rod(tree,Vector3.UP*1.24,branch,.105,BARK,5)
-			k.ball(tree,branch,Vector3(1.18,1.05,1.18),LEAF if i%2 else MOSS,7)
-			for j in 4:
-				var radial := axis.rotated(Vector3.UP,(j-1.5)*.56)
-				var pos := branch+radial*(.95 if j%2 else 1.12)-Vector3.UP*(.63 if j%2 else .16)
-				k.ball(tree,pos,Vector3.ONE*.2,PEACH if variety else CORAL,6)
-				k.ball(tree,pos+Vector3(.055,.21,0),Vector3(.13,.045,.08),LIME,5).rotation.z=.45
-		k.ball(tree,Vector3.UP*3.77,Vector3(1.42,1.07,1.44),LEAF if variety else Color("78b453"),8)
+		var crown := Foliage.new()
+		var palette := PEACH_LEAVES if variety else APPLE_LEAVES
+		var phase := .7*variety
+		crown.trunk(FRUIT_RADIUS,2.63,Vector3(.13,0,.09))
+		crown.broadleaf(palette,FRUIT_FORK,ORCHARD_SPREAD,ORCHARD_RISE,phase)
+		crown.ground(FRUIT_RADIUS,Color("ffe0c2"))
+		for i in Foliage.FORKS:
+			var angle := i*TAU/Foliage.FORKS+phase
+			var axis := Foliage.direction(angle)
+			var branch := Foliage.branch_tip(i,FRUIT_FORK,ORCHARD_SPREAD,ORCHARD_RISE,phase)
+			for j in (3 if i%3==0 else 2):
+				var radial := axis.rotated(Vector3.UP,(j-.5)*.25)
+				var pos := branch+radial*(.63+.107*j)+Vector3.UP*(-.45+.19*j)
+				var point := pos+Vector3.UP*.245-radial*.08
+				crown.limb(point+Vector3.UP*.17-radial*.22,pos,.028,.019,BARK,4)
+				k.ball(tree,pos,Vector3(.188,.21,.188),PEACH if variety else CORAL,7).set_meta(&"wind",true)
+				crown.leaf(point,point+Foliage.direction(angle+1.28)*.27+Vector3.UP*.09,.102,LIME)
+		crown.plant(k,tree)
 		town.stream.prepare(k,tree,poses[variety])
 
 func _cottages(town) -> void:
@@ -166,28 +183,49 @@ func _willows(town) -> void:
 	var poses := []
 	for pos: Vector2 in WILLOWS:
 		town.reserve_plot(Rect2(pos,Vector2.ZERO).grow(4.0))
+		town.meadow.source(Vector3(pos.x,0,pos.y),4.4,2.7,WILLOW_LEAVES[3])
 		poses.append(_pose(pos,rng.randf()*TAU,rng.randf_range(.94,1.1)))
 		var trunk: StaticBody3D = town._block(town,Vector3(WILLOW_RADIUS*2,4,WILLOW_RADIUS*2),true)
 		trunk.position = Vector3(pos.x,0,pos.y)
 	var tree := k.group(town,"Weeping willow")
-	k.cyl(tree,Vector3.UP*2.2,WILLOW_RADIUS,.35,4.4,BARK,9)
-	k.ball(tree,Vector3.UP*5.94,Vector3(3.22,2.08,3.12),Color("52ae87"),10)
-	for i in 8:
-		var radial := Vector3.BACK.rotated(Vector3.UP,i*TAU/8)
-		var fork := radial*1.7+Vector3.UP*rng.randf_range(4.5,5.3)
-		k.rod(tree,Vector3.UP*2.13,fork,.27,BARK,6)
-		k.ball(tree,fork+radial*.57,Vector3(1.92,1.69,1.96),Color("368c76") if i%2 else MOSS,8)
-		for j in 5:
-			var reach := radial.rotated(Vector3.UP,(j-2)*.15)
-			var top := fork+reach*1.89+Vector3.UP*.58
-			var bend := fork+reach*rng.randf_range(2.22,2.57)-Vector3.UP*.84
-			var tip := bend-reach*.14
-			tip.y = rng.randf_range(2.1,3.26)
-			var tint := Color("70b871") if j%2 else Color("309574")
-			_frond(tree,top,bend,.42,.28,tint)
-			_frond(tree,bend+Vector3.UP*.22,tip,.34,.04,tint)
+	var crown := Foliage.new()
+	crown.trunk(WILLOW_RADIUS,4.73,Vector3(-.21,0,.1))
+	crown.ground(WILLOW_RADIUS,Color("ffb3ba"),7)
+	crown.tuft(Vector3.UP*6.26,Vector3(3.04,1.76,2.88),.47,WILLOW_LEAVES[2])
+	for i in WILLOW_LIMBS:
+		var angle := i*TAU/WILLOW_LIMBS
+		var radial := Foliage.direction(angle)
+		var fork := radial*1.7+Vector3.UP*(4.81+.35*sin(i*1.89))
+		var bend := radial*1.26+Vector3.UP*3.32
+		crown.limb(Vector3.UP*2.04,bend,.32,.237)
+		crown.limb(bend,fork,.24,.14)
+		crown.tuft(fork+radial*.59,Vector3(1.99,1.5,1.91),angle,WILLOW_LEAVES[i%2])
+		crown.tuft(fork+radial*.24+Vector3.UP*1.28,Vector3(1.65,1.31,1.65),-angle,WILLOW_LEAVES[2+i%2])
+		for j in TRAILS:
+			var a := angle+(j-2.5)*TAU/(TRAILS*WILLOW_LIMBS)
+			var strand := i*TRAILS+j
+			var top := Foliage.direction(a)*(3.08+.32*sin(strand*1.89))
+			top.y = 5.67+.44*sin(angle*3+.41*j)
+			_cascade(crown,top,a,strand)
+	crown.plant(k,tree)
 	town.stream.prepare(k,tree,poses)
 
-func _frond(tree: Node3D, a: Vector3, b: Vector3, ra: float, rb: float, tint: Color) -> void:
-	var leaves := k.cyl(tree,(a+b)*.5,rb,ra,a.distance_to(b),tint,5)
-	leaves.quaternion = Quaternion(Vector3.UP,(a-b).normalized())
+# Each trail bows out over the crown, then divides into loose pairs of leaves.
+func _cascade(crown: Foliage, top: Vector3, angle: float, strand: int) -> void:
+	const STEPS := 7
+	const LOWEST := 2.13
+	var fall := top.y-LOWEST-.67*(1+sin(strand*1.81))
+	var d := Foliage.direction(angle)
+	var side := d.cross(Vector3.UP)
+	var at := top
+	for step in STEPS:
+		var t := float(step+1)/STEPS
+		var reach := sin(t*2.1)*(.94+.1*cos(strand))
+		var end := top+d*reach+side*.17*sin(3*t+strand)-Vector3.UP*t*fall
+		var width := .28-.18*t
+		var tint: Color = WILLOW_LEAVES[1+((strand+step/3)%3)]
+		# Overlap the next leaf along its connecting stem, even on a bend.
+		crown.leaf(at,end+at.direction_to(end)*.24,width,tint)
+		var sway := side*(.37 if step%2 else -.37)
+		crown.leaf(at,end+sway*(1.21-t*.6)+d*.18,width*.7,WILLOW_LEAVES[2+strand%2])
+		at = end

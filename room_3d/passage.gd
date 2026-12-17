@@ -35,7 +35,7 @@ func build(room) -> void:
 
 func in_reach(room) -> bool:
 	var point: Vector3 = room.actor.position-(OUTSIDE if room.outside else INSIDE)
-	return absf(point.x)<=JAMB and absf(point.z)<=REACH and not crossing and hold<=0.0
+	return is_zero_approx(point.y) and absf(point.x)<=JAMB and absf(point.z)<=REACH and not crossing and hold<=0.0
 
 func prompt() -> String:
 	if not opening:
@@ -72,7 +72,7 @@ func check_crossing(room) -> void:
 		return
 	var pos: Vector3 = room.actor.position
 	var gap := pos.z-OUTSIDE.z if room.outside else INSIDE.z-pos.z
-	if gap<=SILL and absf(pos.x)<JAMB:
+	if is_zero_approx(pos.y) and gap<=SILL and absf(pos.x)<JAMB:
 		crossing = true
 		shutter = 0.0
 		room.hud.fade.show()

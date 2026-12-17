@@ -3,7 +3,11 @@ extends Node
 ## Run uncapped with --disable-vsync. After -- use --all and optionally --shot.
 const SCENE := preload("res://room_3d/room.tscn")
 const SETTLE_FRAMES := 90
+const WIND_FRAMES := 100 # five seconds at --fixed-fps 20
+const WIND_DISTANCE := 9.0
 const SAMPLE_FRAMES := 60
+const MIXER_DRAIN_SECONDS := .25
+const INDOOR_FADE_SECONDS := 2.5
 const DEFAULT_MODE := 1
 const USEC_PER_MS := 1000.0
 const BYTES_PER_MIB := 1024.0*1024.0
@@ -25,6 +29,31 @@ const ROUTE := [
 	{name = "bridge", point = Vector3(22.5,0,31), yaw = -90.0},
 	{name = "mill", point = Vector3(-114,0,-30), yaw = 0.0},
 	{name = "return", point = MARKET, yaw = -90.0},
+]
+
+# Optional foliage review. Preserve the regular ten benchmark views.
+const TREES := [
+	{name="square",point=Vector3(30,0,1),yaw=-21.0},
+	{name="maple",point=Vector3(-83,0,-16),yaw=19.0},
+	{name="fruit",point=Vector3(-105,0,10),yaw=0.0},
+	{name="willow",point=Vector3(-95,0,78),yaw=-19.0},
+	{name="pine",point=Vector3(36,0,-66),yaw=0.0},
+	{name="avenue",point=Vector3(-2,0,16.9),yaw=-91.0},
+]
+
+const LIFE := [
+	{name="showers",point=Vector3(5.0,0,-1.75),yaw=-57,hour=21.0},
+	{name="lane",point=Vector3(12,0,1),yaw=-90,hour=20.5},
+	{name="greeting",point=Vector3(8,0,-2.55),yaw=0,hour=21.0},
+	{name="break",point=Vector3(5.0,0,-1.75),yaw=-57,hour=23.0}
+]
+const WILD := [
+	{name="valley",point=Vector3(-78,0,-88),yaw=-9.0,hour=16.0},
+	{name="pass",point=Vector3(36,0,-86),yaw=0.0,hour=16.8},
+	{name="ridge",point=Vector3(-149,0,-48),yaw=112.0,hour=17.0},
+	{name="orchard_day",point=Vector3(-105,0,7),yaw=0.0,hour=16.0},
+	{name="orchard_night",point=Vector3(-105,0,7),yaw=0.0,hour=23.0},
+	{name="willow_night",point=Vector3(-95,0,78),yaw=-19.0,hour=23.0},
 ]
 
 var room
@@ -53,13 +82,22 @@ func _ready() -> void:
 		return
 	room.orbit.set_process(false)
 	room.hints.hide()
+	if "--song" in args:
+		await _song_check()
+		get_tree().quit(int(failures>0))
+		return
 	if DisplayServer.get_name() == "headless":
 		await _check_stream()
 		return
 	# Keep every NPC mesh in its original pose without pausing town streaming.
-	frozen_walkers = room.town.walkers.duplicate()
-	room.town.walkers.clear()
+	if "--life" not in args:
+		frozen_walkers = room.town.walkers.duplicate()
+		room.town.walkers.clear()
 	room._travel(true,false)
+	if "--wind" in args:
+		await _wind_frames()
+		get_tree().quit(int(failures>0))
+		return
 	viewport_rid = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(viewport_rid,true)
 	print("BENCH viewport=%s warmup=%d sample=%d"%[get_viewport().size,SETTLE_FRAMES,SAMPLE_FRAMES])
@@ -67,9 +105,29 @@ func _ready() -> void:
 	for index in modes:
 		var mode := str(index)
 		room.set_view_distance(index,false)
-		for stop in ROUTE:
+		var route := TREES if "--trees" in args else ROUTE
+		if "--wild" in args:
+			route = WILD
+		if "--life" in args:
+			route = LIFE
+		for stop in route:
+			if stop.has("hour"):
+				room.world_time.seconds = stop.hour*room.WorldTime.HOUR_SECONDS
+				room.refresh_weather()
 			_place(stop.point,stop.yaw)
+			if stop.has("hour") and stop.hour<18.0 and stop.name!="orchard_day":
+				room.orbit.pitch = deg_to_rad(10.0)
+				room.orbit.desired_distance = 4.4 if stop.name!="pass" else 11.0
+				room.orbit._frame(1.0)
+			if stop.name in ["showers","break"]:
+				room.orbit.pitch = deg_to_rad(12.0)
+				room.orbit.desired_distance = 4.55
+				room.orbit._frame(1.0)
+			if stop.name=="greeting":
+				room.interact()
 			await _sample(mode,stop.name,"--shot" in args)
+			if stop.name=="greeting":
+				room._respond("")
 	RenderingServer.viewport_set_measure_render_time(viewport_rid,false)
 	get_tree().quit()
 
@@ -157,9 +215,123 @@ func _cross(lap: int, leaving: bool) -> bool:
 		first,ready,Performance.get_monitor(Performance.OBJECT_NODE_COUNT),OS.get_static_memory_usage()/BYTES_PER_MIB])
 	return true
 
+# Render actual player views for a motion review in a disposable profile.
+func _wind_frames() -> void:
+	var route := [{name="orchard",point=Vector3(-105,0,7),yaw=0.0},
+			{name="maple",point=Vector3(-83,0,-15),yaw=28.0}]
+	if "--wild" in OS.get_cmdline_user_args():
+		route = WILD.filter(func(stop): return stop.name.begins_with("orchard_"))
+	for stop in route:
+		if stop.has("hour"):
+			room.world_time.seconds = stop.hour*room.WorldTime.HOUR_SECONDS
+			room.refresh_weather()
+		_place(stop.point,stop.yaw)
+		room.orbit.desired_distance = WIND_DISTANCE if stop.name.begins_with("orchard") else room.orbit.START_DISTANCE
+		room.orbit._frame(1.0)
+		for i in SETTLE_FRAMES:
+			await RenderingServer.frame_post_draw
+		for i in WIND_FRAMES:
+			await RenderingServer.frame_post_draw
+			var path := "user://wind_%s_%03d.jpg"%[stop.name,i]
+			if get_viewport().get_texture().get_image().save_jpg(path,.89) != OK:
+				_check(false,"cannot save wind frames")
+				return
+		print("WIND ",stop.name," frames=",WIND_FRAMES)
+
+func _check_meadow(meadow) -> void:
+	meadow.weather(0.0,0.0,false)
+	var clear: float = meadow.canopy.get_shader_parameter("breeze")
+	meadow.weather(1.0,1.0,false)
+	meadow.advance(.5,Vector2.ZERO)
+	var storm: float = meadow.canopy.get_shader_parameter("breeze")
+	var elapsed: float = meadow.clock
+	_check(clear>0 and storm>clear and meadow.grass.get_shader_parameter("breeze")==storm and
+			meadow.leaves.get_shader_parameter("wind_clock")==elapsed and elapsed>0,
+			"shared grass and canopy gusts strengthen in rain")
+	meadow.weather(1.0,1.0,true)
+	meadow.advance(.5,Vector2(meadow.TILE,0))
+	_check(meadow.clock==elapsed and not meadow.loose.visible and
+			meadow.canopy.get_shader_parameter("breeze")==0 and meadow.grass.get_shader_parameter("breeze")==0 and
+			meadow.turf.position.x==meadow.TILE,"Reduced Motion stops drift and sway but keeps grass coverage")
+	room.refresh_weather()
+	_check(meadow.loose.visible and meadow.loose.multimesh.instance_count>0,"leaf fall resumes with weather")
+	var mask: Image = meadow.grass.get_shader_parameter("clearings").get_image()
+	for point in [Vector2.ZERO,Vector2(0,30),meadow.clearings.front().get_center()]:
+		var pixel := Vector2i((point-meadow.ORIGIN)*meadow.MASK_SCALE)
+		_check(mask.get_pixelv(pixel).r==0,"no meadow in market, river or crop bed at "+str(point))
+
+# Run in real time (no --fixed-fps). The dummy driver still mixes PCM.
+func _song_check() -> void:
+	var bus := AudioServer.get_bus_index(&"Ambience")
+	var master := AudioServer.get_bus_index(&"Master")
+	_check(bus>=0 and master>=0,"Ambience and Master buses exist")
+	if bus<0 or master<0:
+		return
+	var record := AudioEffectRecord.new()
+	record.format = AudioStreamWAV.FORMAT_16_BITS
+	var slot := AudioServer.get_bus_effect_count(master)
+	AudioServer.add_bus_effect(master,record)
+	room.save_path = ""
+	room._travel(true,false)
+	_place(Vector3(-105,0,7),0)
+	room.world_time.seconds = 7*room.WorldTime.HOUR_SECONDS
+	room.world_time.weather_seed = 1
+	room.refresh_weather()
+	var bird = room.town.wildlife.birds
+	var full_mix := "--orchard-mix" in OS.get_cmdline_user_args()
+	room.town.sound.enabled = full_mix
+	for call in bird.CALLS:
+		_check(not call.stereo and call.loop_mode==AudioStreamWAV.LOOP_DISABLED and call.get_length()>0,
+				"mono bird phrase "+call.resource_path)
+	bird._rng.seed = 177
+	_check(bird.voice.bus==&"Ambience","positional song routes to Ambience")
+	room.set_ambience(0,false)
+	_check(AudioServer.is_bus_mute(bus),"Off mutes ambience")
+	room.set_ambience(room.Party.Menu.DEFAULT_AMBIENCE,false)
+	_check(not AudioServer.is_bus_mute(bus),"normal volume resumes")
+	record.set_recording_active(true)
+	await get_tree().create_timer(12.0).timeout
+	record.set_recording_active(false)
+	var clip := record.get_recording()
+	AudioServer.remove_bus_effect(master,slot)
+	if clip:
+		var pcm := clip.data
+		var peak := 0
+		for i in range(0,pcm.size(),2):
+			peak = maxi(peak,absi(pcm.decode_s16(i)))
+		print("BIRDS peak=",peak," samples=",pcm.size()/4)
+		_check(peak>0 and peak<32767,"recorded unclipped song on Master")
+		_check(clip.save_to_wav("user://orchard.wav")==OK,"saved orchard.wav")
+	else:
+		_check(false,"missing recorded audio")
+	bird.voice.play()
+	await get_tree().physics_frame
+	_check(bird.voice.playing,"call active at threshold")
+	room._travel(false,false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(not bird.voice.playing,"song stops indoors")
+	# Stop is immediate for game logic. Give the mix thread time to release
+	# its last playback and, in the combined test, let the outdoor beds fade.
+	room.actor.position = room.Lodging.Inn.BEDROOM
+	await get_tree().create_timer(INDOOR_FADE_SECONDS if full_mix else MIXER_DRAIN_SECONDS).timeout
+
+func _check_wildlife(wild) -> void:
+	wild.weather(12,0,false)
+	_check(wild.butterflies.visible and not wild.fireflies.visible,"butterflies by day")
+	wild.weather(23,0,false)
+	_check(wild.fireflies.visible and not wild.butterflies.visible and wild._day==0,"fireflies and quiet birds at night")
+	wild.weather(12,1,false)
+	_check(not wild.butterflies.visible and not wild.fireflies.visible and wild._day==0,"wildlife shelters in rain")
+	wild.weather(12,0,true)
+	_check(not wild.butterflies.visible and not wild.fireflies.visible and wild._day>0,"Reduced Motion keeps sound only")
+	room.refresh_weather()
+
 func _check_stream() -> void:
 	var town = room.town
 	var stream = town.stream
+	_check_meadow(town.meadow)
+	_check_wildlife(town.wildlife)
 	var ground = town.Ground.new()
 	var saved := load(ground.ROAD_FILE) as Image
 	_check(ground._matches(saved,town.layout) and saved.get_data() == ground._raster_roads(town.layout).get_data(),

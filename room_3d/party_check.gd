@@ -10,13 +10,21 @@ const TEST_SEED := 763291
 const RAIN_HOUR := 20.75
 const RESUME_HOUR := 20.35
 const GROUP_WAIT := 85.0
-const BY_BENCH := Vector3(4.78,0,0)
+const BY_BENCH := Vector3(-1.36,0,.86)
+const COUNTER := preload("res://room_3d/lodge_set.gd").DESK+Vector3.BACK*1.42
+const RUG := Vector3(-1.26,0,2.83)
+const KEY_POINT := Vector3(2.30,0,-.72)
+const CHEST_POINT := Vector3(-.91,0,1.3)
+const BED_POINT := Vector3(-.7,0,-.6)
+const North := preload("res://room_3d/northern_road.gd")
+const AT_GUILD := North.GUILD+Vector3.BACK
+const AT_BARRIER := North.BRIDGE+Vector3.BACK
 const BY_MARA := Vector3(8,0,-3.08)
 const BY_TOMA := Vector3(24,0,-3.08)
 const BY_MILL := Vector3(-114,0,-30)
 const MILL_SIGNAL_STEP := .35
 const BY_DOOR := Vector3(0,0,-4.55)
-const BY_CHAIR := Vector3(1.26,0,.10)
+const BY_CHAIR := Vector3(1.80,0,.86)
 const TRADE_OFFSET := Vector3(1.25,0,0)
 const APPLE := {"item":"apple","qty":1,"coins":0}
 const APPLE_PLUS_COIN := {"item":"apple","qty":1,"coins":1}
@@ -201,6 +209,21 @@ func menu_flow(port: int) -> void:
 	await pad(JOY_BUTTON_DPAD_UP)
 	await pad(JOY_BUTTON_A)
 	verify(room.town.stream.distance == 0,"controller selected low view distance")
+	for i in 3:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_A)
+	verify(room.ambience==0 and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Ambience")),
+			"controller muted local ambience")
+	await pad(JOY_BUTTON_DPAD_RIGHT)
+	await pad(JOY_BUTTON_A)
+	verify(room.effects==3 and not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")),
+			"controller selected loud effects independently")
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_A)
+	verify(room.music_level==0 and AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")) and
+			room.effects==3,"controller muted music independently")
 	await pad(JOY_BUTTON_B)
 	await pad(JOY_BUTTON_DPAD_DOWN)
 	await pad(JOY_BUTTON_A)
@@ -215,6 +238,9 @@ func menu_flow(port: int) -> void:
 	room = get_tree().current_scene
 	verify(room.party.menu.is_open() and not room.party.active,"no automatic restart")
 	verify(room.town.stream.distance == 0 and room.party.menu._distance == 0,"saved device view distance")
+	verify(room.ambience==0 and room.party.menu.ambience==0,"saved device ambience")
+	verify(room.effects==3 and room.party.menu.effects==3,"saved device effects")
+	verify(room.music_level==0 and room.party.menu.music_level==0,"saved device music")
 	await pad(JOY_BUTTON_A)
 	verify(not room.party.menu.is_open() and room.story.snapshot() == fixture.snapshot(),"restored previous solo progress")
 	verify(room.look == character(role) and Looks.load_player() == room.look,"same character back in solo")
@@ -244,12 +270,38 @@ func serve() -> void:
 	await until(func(): return room.sit_amount == 1.0,"host seated")
 	var start: Vector3 = room.town.walkers[0].npc.position
 	print("READY host")
+	await until(func(): return members.has(1),"guest arrived",GROUP_WAIT)
+	var guest = members[1]
+	var bedroom: Node3D = room.lodge.house.rooms[1]
+	verify(guest.story.room_id==1 and room.lodge.bedroom(guest.body.actor.position)==1,"guest has Acorn")
+	place(1,bedroom.to_global(BED_POINT))
+	await until(func(): return guest.body.rest_left>0,"guest resting")
+	await until(func(): return guest.body.rest_left==0,"guest awake")
+	place(1,bedroom.to_global(KEY_POINT))
+	await until(func(): return guest.story.room_key==room.Story.KeyState.CARRIED,"guest took own key")
+	verify(room.story.room_key==room.Story.KeyState.ON_DESK,"host key untouched")
+	guest.story.bag["apple"] = 1
+	party.send_market(1,"")
+	place(1,bedroom.to_global(CHEST_POINT))
+	await until(func(): return guest.story.chest.get("apple")==1,"guest stored apple")
+	verify(room.story.chest.is_empty(),"host chest untouched")
+	place(1,COUNTER)
+	await until(func(): return guest.story.room_key==room.Story.KeyState.RETURNED and room.lodge.house.rack_keys[1].visible,"guest checked out")
+	await until(func(): return guest.story.room_key==room.Story.KeyState.CARRIED,"guest booked again")
+	place(1,RUG)
 	await until(func(): return members.has(1) and members[1].body.outside,"guest left shop",GROUP_WAIT)
 	verify(not room.outside and room.sitting,"independent shop and street")
 	check_rain()
+	await until(func(): return guest.body.model.umbrella.open,"host sees guest rain gear")
+	verify(not room.model.umbrella.open,"host sheltered indoors")
 	await until(func(): return room.town.walkers[0].npc.position.distance_to(start) > .7,"walkers while host indoors")
 	verify(room.town.stream.active.is_empty() and not room.town.walkers[0].model.animate_pose,
 			"host simulates the street without building or posing it")
+	for notice in ["guild","bridge"]:
+		place(1,AT_GUILD if notice=="guild" else AT_BARRIER)
+		await until(func(): return guest.speaker==notice,"guest reading "+notice)
+		await until(func(): return guest.speaker.is_empty(),"guest closed "+notice)
+		verify(room.town.north.route.is_empty(),"guest directions leave host compass alone")
 	place(1,BY_MARA)
 	await until(func(): return room.story.permit == room.story.READING,"guest helped Mara")
 	verify(room.story.coins == 5 and members[1].story.coins == 6,"private balances")
@@ -270,6 +322,9 @@ func serve() -> void:
 	place(1,BY_TOMA)
 	await until(func(): return members[1].story.deliveries == 1,"guest delivered")
 	verify(members[1].story.coins == 7 and room.story.coins == 3,"no shared tip")
+	await until(func(): return room.story.late_table and members[1].speaker=="","guest posted the lunch notice")
+	verify("LATE LUNCH" in room.story.page("board").line and room.story.toma.days==0 and
+			room.story.toma.habit=="" and members[1].story.toma.habit=="seconds","public notice, private answer")
 	# The guest signals that its distant scenery is ready by taking a step.
 	# The host stays at the bakery for the whole trip.
 	place(1,BY_MILL)
@@ -346,25 +401,241 @@ func restart(port: int) -> void:
 					room.story.equipped == "pin" and room.story.deliveries == 1 and not room.outside,
 					"returning renamed player retains the correct bag and deliveries in P3")
 			verify(room.gather_until_ms.has("lavender"),"rejoined with active gather timer")
+			verify(room.story.room_key==room.Story.KeyState.CARRIED and room.story.chest=={"apple":1},
+					"room key and chest follow returning guest")
 		else:
 			verify(party.slot == (1 if role == "late" else 3) and room.story.coins == 5 and
 					room.story.bag.is_empty() and not room.occupied,"own wallet and no stuck seat")
 	verify(room.story.permit == room.story.OPEN and room.town.bakery_open.visible,"restored shared town")
+	verify(room.story.late_table and room.town.lunch_notice.visible and
+			"LATE LUNCH" in room.story.page("board").line,"lunch notice survived restart")
+	if role=="guest":
+		verify(room.story.toma.habit=="seconds" and room.story.toma.club and room.story.toma.days==1,
+				"renamed returning guest kept both memories in a new slot")
+	else:
+		verify(room.story.toma.days==0 and not room.story.toma.club,"no other player's personal lunch")
 	check_rain()
 	print("READY ",role)
 	if role == "host":
 		await until(func(): return marker("resumed"),"all players returned",GROUP_WAIT)
 		verify(members.size() == 4 and members[2].body.worn == "pin" and members[2].body.look.name == "River",
 				"four rejoined with restored equipment and new name")
+		await host_order()
 		# Quit directly this time. The runner checks the final save on disk
 		# after the host process exits, covering window close as well as Leave.
 		room.world_time.day = 2
 	else:
+		if role=="guest":
+			await guest_order()
 		await until(func(): return not party.active,"reopened host ended",GROUP_WAIT)
 	verify(not FileAccess.file_exists(SAVE),"still separate from solo")
 	if not failed:
 		print("PASS ",role)
 	get_tree().quit(int(failed))
+
+func hall_choice(station: String, action: String) -> void:
+	await until(func(): return room.in_guild and room.guild.target(room)==station,"at "+station)
+	await press()
+	await until(func(): return room.guild.focus==station,"open "+station)
+	room._respond(action)
+
+func host_order() -> void:
+	var guest = members[2]
+	var hall = room.guild
+	var before: int = room.story.coins
+	var theirs: int = guest.story.coins
+	party.play._change_zone(guest.body,true)
+	place(2,room.town.PUB_DOOR+Vector3.FORWARD*1.44)
+	await until(func(): return guest.body.in_tavern,"guest entered The Starling")
+	verify(not room.lodge.same_space(room,guest.body) and not room.tavern.root.visible,"tavern independent from host")
+	place(2,room.tavern.ORIGIN+room.tavern.BAR+Vector3.BACK*1.45)
+	await until(func(): return guest.speaker=="bar","guest at the bar")
+	party.progress.save(party)
+	var pub_save = party.progress.Store.new()
+	pub_save.path = party.progress.store.path
+	verify(pub_save.load_game()==OK and pub_save.players.values().any(func(record): return record.story.in_tavern),
+			"save a guest in The Starling")
+	await until(func(): return guest.speaker=="","guest finished water")
+	place(2,room.tavern.ORIGIN+room.tavern.DOOR+Vector3.FORWARD*1.3)
+	await until(func(): return guest.body.outside,"guest returns to street from The Starling")
+	verify(guest.story.coins==theirs,"water is free")
+	for id in ["loaf","quill"]:
+		var other := "loaf" if id=="quill" else "quill"
+		var point: Vector3 = room.Shops.DOORS[id]+room.Shops.LANDING
+		var station := "oven" if id=="loaf" else "press"
+		var recipe: Dictionary = room.Shops.RECIPES[station]
+		var count: int = guest.story.bag.get(recipe.product,0)
+		for item in recipe.cost:
+			guest.story.inventory_action("gather",item)
+		party.send_market(2,"")
+		place(2,point)
+		await until(func(): return guest.body.shop_id==id,"guest entered "+id)
+		room.guild.place(room,room.story,true,Vector3.INF,false,other)
+		verify(not room.lodge.same_space(room,guest.body) and not room.shops.roots[id].visible,"separate shops")
+		place(2,room.Shops.ORIGINS[id]+room.Shops.WORK+Vector3.BACK*1.84)
+		await until(func(): return guest.story.bag.get(recipe.product,0)==count+1,"guest crafted at "+station)
+		party.progress.save(party)
+		var shop_save = party.progress.Store.new()
+		shop_save.path = party.progress.store.path
+		verify(shop_save.load_game()==OK and shop_save.players.host.story.shop_id==other and
+				shop_save.players.values().any(func(record): return record.story.shop_id==id),"save both shops")
+		room.guild.place(room,room.story,false,Vector3.INF,false,other)
+		place(2,room.Shops.ORIGINS[id]+room.Shops.EXIT+Vector3.FORWARD*1.4)
+		await until(func(): return guest.body.outside,"guest leaves "+id)
+	place(2,room.Shops.TEA_DOOR+room.Shops.TEA_LANDING)
+	await until(func(): return guest.body.shop_id=="tea","guest entered Tide & Tea")
+	var tea_origin: Vector3 = room.Shops.ORIGINS.tea
+	place(2,tea_origin+room.Shops.POINTS.tea.service+Vector3.BACK*1.53)
+	await until(func(): return guest.story.tea_order=="spice","guest orders chai")
+	verify(room.story.tea_order.is_empty() and guest.story.coins==theirs,"usual drink belongs to guest")
+	party.progress.save(party)
+	var tea_save = party.progress.Store.new()
+	tea_save.path = party.progress.store.path
+	verify(tea_save.load_game()==OK and tea_save.players.values().any(func(record): return record.story.shop_id=="tea" and record.story.tea_order=="spice"),"guest remembers chai on disk")
+	place(2,tea_origin+room.Shops.EXIT+Vector3.FORWARD*1.45)
+	await until(func(): return guest.body.outside,"guest leaves Tide & Tea")
+	guest.story.inventory_action("gather","apple")
+	guest.story.inventory_action("gather","lavender")
+	party.send_market(2,"")
+	place(2,room.Shops.DOORS.florist+room.Shops.landing("florist"))
+	await until(func(): return guest.body.shop_id=="florist","guest entered florist")
+	place(2,room.Shops.ORIGINS.florist+room.Shops.BENCH+Vector3.BACK*1.78)
+	await until(func(): return guest.story.bag.get("posy")==1,"guest ties a posy")
+	verify(not room.story.bag.has("posy") and guest.story.coins==theirs,"private workshop result")
+	place(2,room.Shops.ORIGINS.florist+room.Shops.EXIT+Vector3.FORWARD*1.44)
+	await until(func(): return guest.body.outside,"guest leaves florist")
+	place(2,room.Shops.DOORS.studio+room.Shops.landing("studio"))
+	await until(func(): return guest.body.shop_id=="studio","guest entered studio")
+	place(2,room.Shops.ORIGINS.studio+room.Shops.SAMPLE+Vector3.BACK*1.78)
+	await until(func(): return guest.story.bread_sign=="warm","guest paints sign")
+	verify(room.story.bread_sign.is_empty(),"sign belongs to guest")
+	party.progress.save(party)
+	var row_save = party.progress.Store.new()
+	row_save.path = party.progress.store.path
+	verify(row_save.load_game()==OK and row_save.players.values().any(func(record): return record.story.shop_id=="studio" and record.story.bread_sign=="warm" and record.story.bag.has("posy")),"studio save")
+	place(2,room.Shops.ORIGINS.studio+room.Shops.EXIT+Vector3.FORWARD*1.44)
+	await until(func(): return guest.body.outside,"guest leaves studio")
+	print("PASS independent market shops, crafting, tea and Artisan Row")
+	var painter = room.town.locals.kit
+	painter.npc.position = painter.path[0]
+	painter.index = 1
+	painter.pause = WAIT
+	place(2,painter.npc.position+Vector3.BACK*1.3)
+	await until(func(): return guest.speaker=="kit","guest talking with Kit")
+	var remaining: float = painter.pause
+	await get_tree().create_timer(.2).timeout
+	verify(painter.pause==remaining,"guest conversation pauses Kit on the host")
+	await until(func(): return guest.speaker.is_empty() and painter.pause<remaining,"Kit resumes after guest leaves")
+	place(2,AT_GUILD)
+	await until(func(): return guest.body.in_guild,"guest entered guild")
+	verify(not room.in_guild and not room.lodge.same_space(room,guest.body),"hall separate from street")
+	place(2,hall.ORIGIN+hall.DESK+Vector3.BACK*1.42)
+	await until(func(): return guest.story.order.member,"guest registered")
+	verify(not room.story.order.member and guest.story.coins==theirs-guest.story.Order.FEE,"private registration")
+	place(2,hall.ORIGIN+hall.BOARD+Vector3.BACK*1.51)
+	await until(func(): return guest.story.order.active(),"guest accepts order")
+	place(0,AT_GUILD)
+	await choose("guild","enter")
+	place(0,hall.ORIGIN+hall.DESK+Vector3.BACK*1.42)
+	await hall_choice("registrar","register")
+	place(0,hall.ORIGIN+hall.BOARD+Vector3.BACK*1.53)
+	await hall_choice("requests","sign")
+	var order = room.story.order
+	verify(order.signers==2 and guest.story.order.signers==2,"two opt-in signers")
+	party.progress.save(party)
+	var saved = party.progress.Store.new()
+	saved.path = party.progress.store.path
+	verify(saved.load_game()==OK and saved.players.host.story.in_guild and saved.shared.guild.signers==2,"two orders and hall on disk")
+	var seat: Node3D = hall.seats[0]
+	var aisle := seat.global_position+Vector3.FORWARD*1.15
+	place(2,aisle)
+	await until(func(): return guest.body.occupied==seat and guest.body.sit_amount==1.0,"guest sits at guild table")
+	place(0,aisle)
+	await press()
+	await until(func(): return room.hud.toast.text.contains("already using"),"host cannot claim same chair")
+	verify(not room.occupied and guest.body.occupied==seat,"guild chair reserved")
+	place(0,hall.ORIGIN+hall.DOOR+Vector3.FORWARD*1.42)
+	await until(func(): return not guest.body.occupied,"guest stood up")
+	place(2,hall.ORIGIN+hall.DOOR+Vector3.FORWARD*1.42)
+	await until(func(): return guest.body.outside,"guest left hall")
+	guest.story.bag["apple"] = order.REQUIRED-1
+	party.send_market(2,"")
+	place(2,BY_MARA)
+	await until(func(): return order.delivered==order.REQUIRED-1,"guest gave four apples")
+	verify(not guest.story.bag.has("apple") and room.story.bag.apple==1,"donations come from the right bag")
+	place(0,hall.ORIGIN+hall.DOOR+Vector3.FORWARD*1.42)
+	await press()
+	await until(func(): return room.outside,"host left hall")
+	place(0,BY_MARA)
+	await choose("mara","apples")
+	verify(order.signed_sheet==order.PAID and room.story.coins==before+order.REWARD-order.FEE,"host received reward")
+	verify(guest.story.coins==theirs+order.REWARD-order.FEE and not guest.story.order.pay(guest.story),"signer paid once")
+	verify(members[1].story.coins==5 and members[3].story.coins==5 and room.town.tarts.visible,"non-signers unpaid")
+	await until(func(): return guest.speaker=="mara","guest sees finished order")
+	print("PASS shared guild order")
+
+func guest_order() -> void:
+	var before: int = room.story.coins
+	await until(func(): return room.outside and room.town.nearest()=="starling","at tavern door",GROUP_WAIT)
+	await press()
+	await until(func(): return room.in_tavern and room.tavern.target(room)=="bar","guest reaches tavern bar")
+	verify(room.tavern.root.visible and not room.guild.root.visible,"guest views tavern")
+	await press()
+	await until(func(): return room.town.chatting=="bar","open tavern menu")
+	await get_tree().create_timer(.45).timeout
+	room._respond("water")
+	await until(func(): return room.tavern.target(room)=="street","guest tavern exit")
+	await press()
+	for id in ["loaf","quill"]:
+		await until(func(): return room.outside and room.town.nearest()==id,"at "+id)
+		await press()
+		var station := "oven" if id=="loaf" else "press"
+		await until(func(): return room.shop_id==id and room.shops.target(room)==station,"walk to "+station)
+		verify(room.shops.roots[id].visible and not room.tavern.root.visible,"see "+id)
+		await choose(station,"make")
+		await until(func(): return room.shops.target(room)=="street","leave "+id)
+		await press()
+	await until(func(): return room.outside and room.town.nearest()=="tea","at Tide & Tea")
+	await press()
+	await until(func(): return room.shop_id=="tea" and room.shops.target(room)=="service","meet Juno")
+	verify(room.town.juno_inside and room.shops.tearoom.keeper.visible,"guest sees Juno serving during rain")
+	await choose("service","spice")
+	await until(func(): return room.shops.target(room)=="street" and room.story.tea_order=="spice","guest keeps tea")
+	await press()
+	await until(func(): return room.outside and room.town.nearest()=="florist","reach florist")
+	await press()
+	await until(func(): return room.shop_id=="florist" and room.shops.target(room)=="bouquet","find posy bench")
+	await choose("bouquet","make")
+	await until(func(): return room.shops.target(room)=="street" and room.story.bag.has("posy"),"guest keeps posy")
+	await press()
+	await until(func(): return room.outside and room.town.nearest()=="studio","reach gallery")
+	await press()
+	await until(func(): return room.shop_id=="studio" and room.shops.target(room)=="signboard","find signboard")
+	await choose("signboard","warm")
+	await until(func(): return room.shops.target(room)=="street" and room.story.bread_sign=="warm","guest keeps lettering")
+	await press()
+	await until(func(): return room.outside and room.town.neighbour_at(room.actor.position)=="kit","guest meets Kit")
+	await press()
+	await until(func(): return room.town.chatting=="kit","guest hears Kit")
+	verify(room.hud.nameplate.text=="Kit","guest sees the painter")
+	await get_tree().create_timer(.5).timeout
+	room._respond("")
+	await until(func(): return room.outside and room.town.nearest()=="guild","guest at guild",GROUP_WAIT)
+	await choose("guild","enter")
+	await hall_choice("registrar","register")
+	await hall_choice("requests","sign")
+	await until(func(): return room.story.order.signers==2 and room.guild.target(room)=="seat","shared guild table")
+	await press()
+	await until(func(): return room.occupied==room.guild.seats[0] and room.sit_amount==1.0,"guest sees own chair")
+	await until(func(): return room.guild.target(members[0].body)=="square","host stepped away from chair")
+	await press()
+	await until(func(): return room.guild.target(room)=="square","joined order and leaving")
+	await press()
+	await until(func(): return room.outside and room.town.nearest()=="mara" and room.story.bag.has("apple"),"guest reaches Mara")
+	await choose("mara","apples")
+	await until(func(): return room.story.order.signed_sheet==room.story.Order.PAID and room.town.tarts.visible,"replicated payout and tarts")
+	verify(room.story.coins==before-room.story.Order.FEE+room.story.Order.REWARD and room.story.bag=={"pin":1,"biscuit":1,"journal":1,"posy":1},"private bag, crafts and payout")
+	await press()
 
 func cross(street: bool) -> void:
 	await until(func(): return room.passage.in_reach(room) and room.passage.amount == 0.0,"reachable door")
@@ -376,7 +647,32 @@ func cross(street: bool) -> void:
 	await get_tree().create_timer(.28).timeout
 
 func explore() -> void:
-	verify(party.slot == 1 and members[0].body.occupied == room.chairs.back(),"replicated host seat")
+	verify(party.slot == 1 and members[0].body.occupied == room.chairs[2],"replicated host seat")
+	var bedroom: Node3D = room.lodge.house.rooms[1]
+	await until(func(): return room.actor.position.distance_to(bedroom.to_global(BED_POINT))<NEAR,"guest bedside")
+	verify(room.story.room_id==1 and not members[0].body.visible,"private bedroom")
+	await press()
+	await until(func(): return room.rest_left>0,"replicated rest")
+	await press()
+	await until(func(): return room.actor.position.distance_to(bedroom.to_global(KEY_POINT))<NEAR,"guest desk")
+	await press()
+	await until(func(): return room.actor.position.distance_to(bedroom.to_global(CHEST_POINT))<NEAR and room.story.bag.has("apple"),"guest trunk")
+	await press()
+	await until(func(): return room.lodge.focus=="chest","guest chest dialogue")
+	room._respond("put")
+	await until(func(): return room.actor.position.distance_to(COUNTER)<NEAR and room.story.chest.has("apple"),"guest reached reception")
+	await press()
+	await until(func(): return room.lodge.focus=="desk","guest talking to innkeeper")
+	room._respond("find_guild")
+	verify(room.town.north.route=="guild" and room.story.room_key==room.Story.KeyState.CARRIED,"personal guild directions")
+	await press()
+	await until(func(): return room.lodge.focus=="desk","guest returns to checkout")
+	room._respond("return")
+	await until(func(): return room.story.room_key==room.Story.KeyState.RETURNED,"guest returned key")
+	await press()
+	await until(func(): return room.lodge.focus=="desk","guest requesting room")
+	room._respond("stay")
+	await until(func(): return room.actor.position.distance_to(RUG)<NEAR and room.story.room_key==room.Story.KeyState.CARRIED,"guest booked again")
 	room.set_view_distance(0,false)
 	# Exercise the regular correction while a friend is moving.
 	room.world_time.seconds = 0.0
@@ -394,9 +690,17 @@ func explore() -> void:
 	await cross(true)
 	await until(func(): return room.world_time.hour() >= RAIN_HOUR,"guest recovered from clock drift")
 	check_rain()
+	await until(func(): return room.model.umbrella.open,"guest opens umbrella")
+	verify(not members[0].body.model.umbrella.open,"indoor host has no umbrella")
 	verify(not members[0].body.visible and room.hud.minimap.visible,"other side hidden")
 	var start: Vector3 = room.town.walkers[0].npc.position
 	await until(func(): return room.town.walkers[0].npc.position.distance_to(start)>.1,"replicated walkers")
+	await until(func(): return room.actor.position.distance_to(AT_GUILD)<NEAR,"guild fixture")
+	await choose("guild","find_bridge")
+	verify(room.town.north.route=="bridge","guest requested the bridge")
+	await until(func(): return room.actor.position.distance_to(AT_BARRIER)<NEAR,"bridge fixture")
+	await choose("bridge","")
+	verify(room.town.north.route.is_empty() and room.story.permit==room.Story.FIRST,"guest kept market objective")
 	await until(func(): return room.actor.position.distance_to(BY_MARA)<NEAR,"Mara fixture")
 	# Bypass the menu filters. These reliable requests reach the host before
 	# the following conversation and must both fail despite enough money.
@@ -418,6 +722,19 @@ func explore() -> void:
 	verify(room.story.coins == 4 and room.story.carrying_roll,"guest bought roll")
 	await choose("toma","deliver")
 	await until(func(): return room.story.coins == 7 and room.story.deliveries == 1,"guest delivery")
+	await choose("toma","lunch_ask")
+	await until(func(): return room.town.chatting=="toma" and room.story.toma.step=="lunch_ask","guest lunch options")
+	room._respond("lunch_stay")
+	await until(func(): return room.story.toma.step=="lunch_stay","guest asked a personal question")
+	room._respond("lunch_seconds")
+	await until(func(): return room.story.toma.step=="lunch_seconds","guest answered")
+	room._respond("")
+	await choose("toma","lunch_ask")
+	await until(func(): return room.story.toma.step=="lunch_ask","second invitation")
+	room._respond("lunch_table")
+	await until(func(): return room.story.toma.step=="lunch_table","public table response")
+	verify(room.story.toma.days==1 and room.story.coins==7,"no duplicate contact day or payout")
+	room._respond("")
 	await until(func(): return room.actor.position.distance_to(BY_MILL)<NEAR,"farm fixture",GROUP_WAIT)
 	await until(func(): return room.town.stream.settled(),"guest farm scenery")
 	verify(room.town.stream.loaded_details > 0 and room.town.stream.loaded_details < room.town.stream.detail_count,
@@ -529,7 +846,7 @@ func claim_chair() -> void:
 		verify(not room.bag.is_open(),"new occupant inherits no pending trade")
 	await until(func(): return room.actor.position.distance_to(BY_CHAIR)<NEAR,"free chair fixture")
 	await press()
-	await until(func(): return room.sit_amount == 1.0 and room.occupied == room.chairs[1],"chair claimed")
+	await until(func(): return room.sit_amount == 1.0 and room.occupied == room.chairs[3],"chair claimed")
 	await until(func(): return room.story.permit == room.story.OPEN and not members[1].body.outside,"market and doorway synced")
 	verify(room.story.coins == 5 and room.story.deliveries == 0,"fresh wallet for visitor")
 

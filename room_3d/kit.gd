@@ -11,6 +11,7 @@ const PURPLE := Color("553385")
 const CREAM := Color("ffe6ae")
 const BEVEL_LIMIT := 0.49
 const STAR_THICKNESS := 0.012
+var canopy_paint: ShaderMaterial
 var _town_paint: StandardMaterial3D
 var _materials := {}
 var _boxes := {}
@@ -202,7 +203,7 @@ func town_mesh(parent: Node3D) -> ArrayMesh:
 		var colours := PackedColorArray()
 		for piece: MeshInstance3D in groups[key]:
 			surface.append_from(piece.mesh,0,inverse*piece.global_transform)
-			if key[0] == _town_paint:
+			if key[0] == _town_paint or key[0] == canopy_paint:
 				var tint := PackedColorArray()
 				tint.resize(_vertex_count(piece.mesh))
 				tint.fill(piece.material_override.albedo_color)
@@ -240,7 +241,7 @@ func _collect(container: Node3D, buckets: Dictionary, town := false) -> void:
 				if item.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON or material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 					continue
 				if not material.emission_enabled and material.metallic == 0.0 and not material.albedo_texture:
-					key[0] = _town_paint
+					key[0] = canopy_paint if canopy_paint and item.has_meta(&"wind") else _town_paint
 				key[1] = item.mesh is ArrayMesh and (item.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_INDEX) == 0
 			if not buckets.has(key):
 				buckets[key] = []

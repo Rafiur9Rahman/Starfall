@@ -2,6 +2,8 @@ extends Node3D
 ## Floor origin, facing +Z. The controller owns translation and facing. All
 ## animation here is local to the puppet, including the shift onto the seat.
 
+signal landed(boot: Node3D, speed: float)
+
 const Looks := preload("res://room_3d/character_look.gd")
 const Head := preload("res://room_3d/character_head.gd")
 const Garment := preload("res://room_3d/character_outfit.gd")
@@ -27,6 +29,8 @@ const SEAT_OFFSET := Vector3(0, 0.61, 0.267)
 const SEATED_KNEE := 1.2
 const SEATED_TOE := 0.47
 const ELBOW := 0.127
+const WRIST := .179
+var umbrella := preload("res://room_3d/rain_umbrella.gd").new()
 const SEATED_ARM := -1.02
 const SEATED_SPREAD := 0.13
 const LAP_DIRECTION := Vector3(-0.78, 0.22, 0.62)
@@ -407,7 +411,7 @@ func _arm(k, side: float) -> void:
 		_nightfall_sleeve(k, arm, elbow)
 	else:
 		_garment.sleeve(arm, elbow, side)
-	k.ball(elbow, Vector3(0, -0.179, 0.004), Vector3(0.071, 0.078, 0.078), _garment.skin)
+	k.ball(elbow, Vector3(0, -WRIST, 0.004), Vector3(0.071, 0.078, 0.078), _garment.skin)
 	k.ball(elbow, Vector3(-side * 0.044, -0.167, 0.058), Vector3(0.032, 0.044, 0.035), _garment.skin)
 
 
@@ -461,11 +465,13 @@ func pose(delta: float, speed: float, sitting: float, steering := 0.0) -> void:
 	var corner := 0.0 if Settings.reduced_motion else _turn * moving
 	var reach := lerpf(WALK_REACH, RUN_REACH, _run_mix)
 	var stance := lerpf(WALK_STANCE, RUN_STANCE, _run_mix)
+	var advance := 0.0
 	if length_scale > 0.0:
 		# Keep the middle of the support phase aligned when the contact
 		# duration changes. Otherwise both arms jump ahead on a run press.
 		var travel := speed * delta * stance / (2.0 * reach * length_scale)
-		_stride = fposmod(_stride + travel + (stance - previous_stance) * 0.5, 1.0)
+		advance = travel + (stance - previous_stance) * 0.5
+		_stride = fposmod(_stride + advance, 1.0)
 	var step_angle := TAU * (_stride - stance * 0.5)
 	var passing := cos(step_angle)
 	var swing := sin(step_angle)
@@ -523,12 +529,18 @@ func pose(delta: float, speed: float, sitting: float, steering := 0.0) -> void:
 		step.x += _roll_offset(step.z)
 		var down := hip_height - _sole_height(step.z) - step.y
 		_step(i, step.x, down, sitting, step.z)
+		# Phase zero is heel contact. Use the same stride wrap as the IK,
+		# including stick tilt and the walk-to-sprint blend.
+		if phase < advance and sitting==0.0:
+			landed.emit(_boots[i],speed)
 
 		# Open only the side next to the raised thigh, around the waist.
 		# The belt stays level even during a high knee drive or a reversal.
 		var rise := smoothstep(COAT_KNEE_START,COAT_KNEE_FULL,-_thighs[i].rotation.x)
 		_tails[i].rotation.y = side * COAT_OPEN * rise
 		_tails[i].scale.y = lerpf(1.0,SEATED_COAT_DROP,sitting)
+	if umbrella.open:
+		umbrella.hold(self,_arms[0],_elbows[0],WRIST)
 
 
 func _sole_height(pitch: float) -> float:

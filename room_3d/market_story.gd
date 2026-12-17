@@ -14,15 +14,36 @@ const MARA := "mara"
 const TOMA := "toma"
 const BOARD := "board"
 const STALL := "stall"
-const NAMES := {MARA:"Mara Venn", TOMA:"Toma", BOARD:"Market notices", STALL:"The Honey Loaf"}
-const ROLES := {MARA:"Baker", TOMA:"Scrivener", BOARD:"Central Square", STALL:"Mara’s stall"}
+const NAMES := {"guild":"Adventurers’ Guild","bridge":"Bridge repairs",MARA:"Mara Venn", TOMA:"Toma", BOARD:"Market notices", STALL:"The Honey Loaf"}
+const ROLES := {"guild":"Central Square","bridge":"Northern Road",MARA:"Baker", TOMA:"Scrivener", BOARD:"Central Square", STALL:"Mara’s stall"}
 const FIRST := "first"
 const READING := "reading"
 const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 2
+const VERSION := 8
+const Shops := preload("res://room_3d/shop_catalog.gd")
+var shop_id := ""
+var tea_order := ""
+var bread_sign := ""
+const BISCUIT_PRICE: int = Goods.ITEMS.biscuit.buy
+var in_tavern := false
+const Toma := preload("res://room_3d/toma.gd")
+var toma := Toma.new()
+var late_table := false
+var bee_bags := false
+const Order := preload("res://room_3d/guild_order.gd")
+var order := Order.new()
+var in_guild := false
+enum KeyState { ON_DESK, CARRIED, RETURNED }
+const ROOMS := 4
+var room_id := 0
+var room_key := KeyState.ON_DESK
+var chest := {}
+var candle_lit := true
+# Solo uses its own indoor checkpoint. The host already records world positions.
+var indoor_point := []
 const SAVE := "user://starfall_market.json"
 
 var coins := START_COIN
@@ -86,26 +107,35 @@ func inventory_action(kind: String, item: String, who: String = "") -> String:
 			return "Put away %s"%entry.name
 	return ""
 
+func _lunch_invitation() -> bool:
+	return deliveries > 0 and not toma.shared_lunch() and not toma.postponed
+
 func objective() -> String:
+	if order.active():
+		return "Mara’s apples   %d/%d   ·   Bag %d"%[order.delivered,order.REQUIRED,bag.get("apple",0)]
 	match permit:
 		FIRST: return "Meet Mara outside the bakery"
-		READING: return "Copy the names from the board" if seeking_witness else "Find Toma by the square"
+		READING: return "Copy the names from the board" if seeking_witness else "Find Toma or visit Ink & Quill"
 		FILED: return "Take the decision to Mara"
 		DELAYED: return "See Toma again" if found_notice else "Check the square’s notice board"
 		OPEN:
 			if carrying_roll:
 				return "Bring Toma his honey roll"
+			if _lunch_invitation():
+				return "Optional   ·   Join Toma for lunch"
 			if deliveries:
 				return "Market open   ·   Way home"
 			return "Buy a honey roll for Toma"
 	return ""
 
 func target() -> String:
+	if order.active():
+		return MARA
 	match permit:
 		READING: return BOARD if seeking_witness else TOMA
 		DELAYED: return TOMA if found_notice else BOARD
 		OPEN:
-			if carrying_roll:
+			if carrying_roll or _lunch_invitation():
 				return TOMA
 			return "door" if deliveries > 0 else STALL
 	return MARA
@@ -114,15 +144,64 @@ func _page(line: String, options: Array = []) -> Dictionary:
 	return {"line":line, "options":options}
 
 func page(who: String) -> Dictionary:
+	if who in Shops.SUPPLIES:
+		return Shops.lesson(self,who)
+	if who=="signboard":
+		return _page("Mara asked how to spell ‘irresistible’. Kit asked how big the board was. Choose the sample to hang in Honey Loaf.",[
+			["warm","WARM"],["still","STILL WARM"]])
+	if who=="service":
+		var options := []
+		for tea in Shops.TEAS:
+			options.append([tea,Shops.TEAS[tea]])
+		var greeting := "The first pot is on the house. So is the second. Which shall I pour?"
+		if tea_order:
+			greeting = "%s again? I remember. Or would you like to try something new?"%Shops.TEAS[tea_order]
+		return _page(greeting,options)
+	if who in Shops.RECIPES:
+		return Shops.recipe_page(self,who)
+	if who=="nia":
+		return _page("Mara’s minding the street counter. You can bake at the brick oven on the left. Bring an apple and I’ll supply the rest.",[
+			["biscuit","Honey biscuit   −%d Coin"%BISCUIT_PRICE,coins>=BISCUIT_PRICE and bag.get("biscuit",0)<Goods.STACK_LIMIT]])
+	if who == "bar":
+		return _page("Mara’s honey biscuits for the road? Water’s on the house.",[
+			["biscuit","Honey biscuit   −%d Coin"%BISCUIT_PRICE,coins>=BISCUIT_PRICE and bag.get("biscuit",0)<Goods.STACK_LIMIT],
+			["water","Glass of water"]])
+	if who == "scribe":
+		var desk := _market_page(TOMA)
+		desk.line = "Ink & Quill   ·   Leave your papers in the register. The clerk on duty handles deliveries and permits."
+		if carrying_roll:
+			desk.line = "The clerk can take Toma’s roll and pay you from his envelope."
+		if permit==FIRST:
+			desk.options = []
+		return desk
+	if who in Order.PAGES:
+		return order.page(self,who)
+	var result := _market_page(who)
+	if who == TOMA:
+		return toma.page(self,result)
+	if who == BOARD and late_table:
+		result.line += "\nLATE LUNCH   ·   Bring a cup. I have the other one.   — Toma"
+	if who == MARA and bee_bags and permit == OPEN:
+		result.line += "\nThe bees on my bags? Toma drew them. I paid him. Then I took him to lunch. In that order."
+	if who == STALL and bee_bags and permit == OPEN:
+		result.line += "\nA round little bee in Toma’s ink guards each paper bag."
+	return order.baker_page(self,result) if who==MARA else result
+
+func _market_page(who: String) -> Dictionary:
 	match who:
+		"guild":
+			return _page("Welcome to the Adventurers’ Guild. Visitors are welcome inside. For the Northern Road, follow the teal banners around the east end of the hall.", [
+				["enter","Enter guild"],["find_bridge","Show me the road"]])
+		"bridge":
+			return _page("Crossing closed. The middle span needs new boards. Please turn back at the barrier and take the Northern Road to Central Square.")
 		MARA:
 			match permit:
 				FIRST:
-					return _page("See that shuttered stall? It was Mum’s. The ink’s washed off my permit and the bell’s due any minute. Can you read my chances?", [
-						["charge","Read her fortune   +%d Coin"%READING_FEE,coins <= Goods.MAX_COIN - READING_FEE],
-						["gift","Offer a free reading"]])
+					return _page("See that shuttered stall? It was Mum’s. The ink’s washed off my permit and the bell’s due any minute. Could you help me get a fresh copy?", [
+						["charge","Accept the tip   +%d Coin"%READING_FEE,coins <= Goods.MAX_COIN - READING_FEE],
+						["gift","Help for free"]])
 				READING:
-					return _page("Two pens crossing… you reckon that means Toma can help? Look for the green coat by the fountain. He keeps a copy of everything.")
+					return _page("Toma keeps a copy of every permit. If he’s out, the clerk at Ink & Quill can help.")
 				FILED:
 					if method == "original":
 						return _page("They can’t make out my name. I suppose the shutters stay down. Unless… did anyone else see me sign the book?",[["delay","Look for a witness"]])
@@ -131,7 +210,7 @@ func page(who: String) -> Dictionary:
 				DELAYED:
 					return _page("Even one name would do. Have a look on the notice board by the square, then take it back to Toma.")
 				OPEN:
-					var welcome := "You never took a coin for that reading. You get the family price." if gifted else "Best coin I ever spent, that reading."
+					var welcome := "You helped me for free. You get the family price." if gifted else "Best coin I ever spent. Thank you!"
 					if delayed_once:
 						welcome += " Thanks for coming back."
 					return _bread(welcome)
@@ -183,7 +262,26 @@ func act(who: String, action: String) -> String:
 			break
 	if not allowed:
 		return ""
+	if who=="signboard" and action in Shops.SIGNS:
+		bread_sign = action
+		return "Your sign in Honey Loaf   ·   "+Shops.SIGNS[action]
+	if action=="supply" and who in Shops.SUPPLIES:
+		return Shops.supply(self,who)
+	if who=="service" and action in Shops.TEAS:
+		tea_order = action
+		return "Tea is ready   ·   "+Shops.TEAS[tea_order]
+	if who == TOMA and action.begins_with("lunch_"):
+		met_toma = true
+		toma.choose(self,action)
+		return toma.step
+	if action in ["register","sign","apples","collect"]:
+		return order.act(self,who,action)
 	match action:
+		"make": return Shops.make(self,who)
+		"biscuit":
+			return inventory_action("buy","biscuit",MARA)
+		"water":
+			return "Pip sets out a cool glass of water.   ·   On the house"
 		"meet":
 			met_toma = true
 			return "Mara is waiting by the bakery"
@@ -192,7 +290,7 @@ func act(who: String, action: String) -> String:
 			permit = READING
 			if not gifted:
 				coins += READING_FEE
-			return "You see two crossed pens in the cards"
+			return "Find Toma or visit Ink & Quill"
 		"notice":
 			found_notice = true
 			seeking_witness = false
@@ -225,15 +323,56 @@ func act(who: String, action: String) -> String:
 			carrying_roll = false
 			coins += LUNCH_TIP
 			deliveries += 1
+			if _lunch_invitation():
+				return "Talk to Toma again   ·   He has a question"
 			return "Lunch delivered   ·   Toma remembers your help"
 	return ""
 
 func snapshot() -> Dictionary:
 	return {"version":VERSION,"coins":coins,"permit":permit,"method":method,
+		"toma":toma.snapshot(),"late_table":late_table,"bee_bags":bee_bags,
+		"guild":order.snapshot(),"in_guild":in_guild,"in_tavern":in_tavern,"shop_id":shop_id,"tea_order":tea_order,"bread_sign":bread_sign,
 		"bag":bag.duplicate(),"equipped":equipped,
+		"room_id":room_id,"room_key":room_key,"chest":chest.duplicate(),"candle_lit":candle_lit,
 		"gifted":gifted,"found_notice":found_notice,"met_toma":met_toma,"seeking_witness":seeking_witness,
 		"delayed_once":delayed_once,"carrying_roll":carrying_roll,
 		"deliveries":deliveries,"outside":outside}
+
+static func upgrade(data: Dictionary) -> void:
+	if data.get("version") == 1:
+		data.version = 2
+		data.bag = {}
+		data.equipped = ""
+	if data.get("version") == 2:
+		data.version = 3
+		data.room_id = 0
+		data.room_key = KeyState.ON_DESK
+		data.chest = {}
+		data.candle_lit = true
+		# A pre-lodge visitor needs to wake beside their key once. Preserve
+		# invalid field types so the normal backup recovery can reject them.
+		if data.get("outside") is bool:
+			data.outside = false
+		data.erase("indoor_point")
+	if data.get("version")==3:
+		data.version = 4
+		data.guild = Order.new().snapshot()
+		data.in_guild = false
+	if data.get("version")==4:
+		data.version = 5
+		data.toma = Toma.new().snapshot()
+		data.late_table = false
+		data.bee_bags = false
+	if data.get("version")==5:
+		data.version = 6
+		data.in_tavern = false
+	if data.get("version")==6:
+		data.version = 7
+		data.shop_id = ""
+		data.tea_order = ""
+	if data.get("version")==7:
+		data.version = VERSION
+		data.bread_sign = ""
 
 func _valid(data: Dictionary) -> bool:
 	var shape := snapshot()
@@ -246,7 +385,27 @@ func _valid(data: Dictionary) -> bool:
 				return false
 		elif typeof(value) != typeof(shape[key]):
 			return false
-	if not Goods.valid_bag(data.bag,data.equipped):
+	if data.bread_sign!="" and data.bread_sign not in Shops.SIGNS:
+		return false
+	if data.tea_order!="" and data.tea_order not in Shops.TEAS:
+		return false
+	if data.shop_id not in Shops.IDS or (data.shop_id!="" and (data.outside or data.in_guild or data.in_tavern)):
+		return false
+	if data.in_tavern and (data.in_guild or data.outside):
+		return false
+	if not Toma.valid(data.toma):
+		return false
+	if data.permit != OPEN and (data.late_table or data.bee_bags):
+		return false
+	if not data.deliveries and (data.toma.habit or data.toma.club or data.toma.sketch or data.toma.postponed):
+		return false
+	if (data.toma.club and not data.late_table) or (data.toma.sketch and not data.bee_bags):
+		return false
+	if not Order.valid(data.guild) or (data.in_guild and data.outside):
+		return false
+	if not Goods.valid_count(data.room_id,ROOMS-1) or not Goods.valid_count(data.room_key,KeyState.RETURNED):
+		return false
+	if not Goods.valid_bag(data.chest,"") or not Goods.valid_bag(data.bag,data.equipped):
 		return false
 	if data.version != VERSION or data.permit not in [FIRST,READING,FILED,DELAYED,OPEN]:
 		return false
@@ -260,6 +419,16 @@ func _valid(data: Dictionary) -> bool:
 	return data.permit == OPEN or (not data.carrying_roll and data.deliveries == 0)
 
 func _restore_bag(data: Dictionary) -> void:
+	tea_order = data.tea_order
+	bread_sign = data.bread_sign
+	toma.restore(data.toma)
+	order.restore(data.guild)
+	room_id = int(data.room_id)
+	room_key = int(data.room_key)
+	candle_lit = data.candle_lit
+	chest = {}
+	for item in data.chest:
+		chest[item] = int(data.chest[item])
 	bag = {}
 	for item in data.bag:
 		bag[item] = int(data.bag[item])
@@ -280,19 +449,19 @@ func restore(path: String) -> String:
 			continue
 		if data.version > VERSION:
 			return "Newer 3D save found. Autosave off."
-		if data.version == 1:
-			# The first format already stored the quest roll separately.
-			data.version = VERSION
-			data.bag = {}
-			data.equipped = ""
+		upgrade(data)
 		if not _valid(data):
 			continue
 		if data.has("world") and not WorldTime.valid(data.world):
 			continue
+		indoor_point = []
+		var point = data.get("indoor_point",[])
+		if point is Array and point.size()==3 and point.all(func(v): return (v is float or v is int) and is_finite(v)):
+			indoor_point = point
 		saved_time = data.get("world",{})
 		var shape := snapshot()
 		for key in shape:
-			if key not in ["version","bag","equipped"]:
+			if key not in ["version","guild","toma","bag","equipped","chest","room_id","room_key","candle_lit"]:
 				set(key, int(data[key]) if shape[key] is int else data[key])
 		_restore_bag(data)
 		save_locked = false
@@ -309,6 +478,8 @@ func save(path: String) -> Error:
 	if not file:
 		return FileAccess.get_open_error()
 	var checkpoint := snapshot()
+	if not outside and not indoor_point.is_empty():
+		checkpoint.indoor_point = indoor_point
 	if not saved_time.is_empty():
 		checkpoint.world = saved_time
 	var written := file.store_string(JSON.stringify(checkpoint))

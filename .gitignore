@@ -9,11 +9,8 @@
 Thumbs.db
 .DS_Store
 
-# Art generation sources (M19+).
-# These are large offline inputs for tools/art/normalize_*.py, not runtime
-# assets — nothing in scripts/ or scenes/ loads them. They live on the art
-# workstation beside the concept-art workspace. The asset manifest and the
-# generation prompts ARE tracked, so the pipeline stays documented and
-# reproducible without putting ~1.8 MB blobs per chunk into git history.
-art/source/**/*.png
-art/source/**/*.png.import
+# Generated local Windows launcher. Rebuild with tools/starfall/build_launcher.ps1.
+/Starfall.exe
+
+# Local concept sources from the retired game.
+/art/source/

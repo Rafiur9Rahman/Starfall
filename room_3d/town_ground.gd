@@ -19,6 +19,7 @@ const BRIDGE_BEACONS := 3
 const PIER_RADIUS := .51
 const GLOW_RADIUS := 1.55
 const GLOW_TEXELS_PER_METRE := 4
+var roads: Image
 var river := ShaderMaterial.new()
 var paving := ShaderMaterial.new()
 
@@ -74,6 +75,7 @@ func _road_mask(plan: Layout) -> ImageTexture:
 		mask = load(ROAD_FILE) as Image
 	if not _matches(mask,plan):
 		mask = _raster_roads(plan)
+	roads = mask
 	return ImageTexture.create_from_image(mask)
 
 func _raster_roads(plan: Layout) -> Image:
@@ -191,5 +193,8 @@ func _limits(town) -> void:
 	var right := Vector2(Layout.EAST,Layout.NORTH)
 	var a: PackedVector2Array = town.layout.north_bank
 	var b: PackedVector2Array = town.layout.south_bank
-	for segment in [[top,right],[top,a[0]],[right,a[-1]],[bottom,b[0]],[bottom,b[-2]]]:
+	# Leave the closed bridge mouth free of through-running railings.
+	var mouth := Vector2(Layout.NORTH_END.x,Layout.NORTH)
+	var half := Vector2.RIGHT*Layout.NORTH_BANK_GAP
+	for segment in [[top,mouth-half],[mouth+half,right],[top,a[0]],[right,a[-1]],[bottom,b[0]],[bottom,b[-2]]]:
 		_rail(town,segment[0],segment[1],false)

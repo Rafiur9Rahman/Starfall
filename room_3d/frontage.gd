@@ -20,7 +20,8 @@ const ROOF_OVERHANG := 0.27
 const TILE_ROWS := 9
 const MAIN_POST := 0.18
 const OAK := Color("713c3b")
-const FRAME := {"oracle": Color("37254e"), "bakery": Color("98482c"), "scribe": Color("244351"), "inn": Color("562330")}
+const GUILD_TEAL := Color("167476")
+const FRAME := {"guild":Color("683732"),"oracle": Color("4a322a"), "bakery": Color("98482c"), "scribe": Color("244351"), "inn": Color("562330")}
 const INK := Color("291934")
 const COPPER := Color("bf6845")
 const BUTTER := Color("ffdc93")
@@ -36,7 +37,11 @@ const LANTERN_GLOW := 2.0
 # The second fabric colour also picks out the wooden shutters.
 # Each row is [plaster, tiled roof, dark fabric, light fabric, roof rise].
 const STYLES := {
-	"oracle": [Color("9381bc"),Color("503890"),Color("342566"),Color("8255c5"),2.52],
+	"florist":[Color("ffdfab"),Color("366f63"),Color("cc486f"),Color("ffebbe"),2.17],
+	"smith":[Color("af8a76"),Color("39405a"),Color("ab422d"),Color("ffb148"),2.42],
+	"tailor":[Color("ffcdba"),Color("694283"),Color("7d468d"),Color("ffbb81"),2.19],
+	"guild": [Color("ffe0a8"),Color("343161"),GUILD_TEAL,Color("ffcb6c"),3.12],
+	"oracle": [Color("ebc995"),Color("577244"),Color("354a30"),Color("859842"),2.52],
 	"bakery": [Color("ffd090"),Color("ac3b41"),Color("d34b45"),Color("ffe89d"),1.88],
 	"scribe": [Color("a3c4b6"),Color("205575"),Color("156263"),Color("66c7a2"),2.77],
 	"inn": [Color("e6a088"),Color("673052"),Color("8e2546"),Color("ea973b"),2.37],
@@ -114,8 +119,11 @@ func _wall(wall: Node3D, side: int, kind: String, variant: int) -> void:
 			_brace(wall, Vector3(base,LEDGE-0.78,0.032), Vector3(base+inward*0.59,LEDGE-0.08,0.032),0.12)
 		if shop:
 			_window(wall, Vector3(x,1.55,0), 1.93, 1.78, true, false)
-			_canopy(wall, x, kind)
-			_display(wall, x, kind)
+			if kind == "guild":
+				_guild_banner(wall,x)
+			else:
+				_canopy(wall, x, kind)
+				_display(wall, x, kind)
 		else:
 			_window(wall, Vector3(x,1.66,0), 1.25, 1.71, not upper_lit or side == 0, true)
 		if side == 0:
@@ -197,6 +205,17 @@ func _door(wall: Node3D, kind: String, variant: int) -> void:
 			k.box(leaf,eye,Vector3(0.94,0.94,0.032),gold,0.014).rotation.z=PI*0.25
 			k.box(leaf,eye+Vector3.BACK*0.018,Vector3(0.826,0.826,0.025),INK).rotation.z=PI*0.25
 			k.star(leaf,eye+Vector3.BACK*0.04,0.428,honey,8)
+		"guild":
+			for side in [-1,1]:
+				k.box(leaf,eye+Vector3(side*.42,0,0),Vector3(.68,1.26,.07),timber)
+				k.box(leaf,eye+Vector3(side*.42,0,.045),Vector3(.55,1.09,.04),fabric)
+			# A posted note with a red wax seal, readable from the pavement.
+			var note := eye+Vector3(0,-.08,.12)
+			k.box(leaf,note,Vector3(.77,.92,.035),Color("fff1c2"),.015)
+			k.ball(leaf,note+Vector3(0,.4,.03),Vector3.ONE*.042,gold)
+			for i in 4:
+				k.box(leaf,note+Vector3(0,.22-.10*i,.023),Vector3(.51 if i<3 else .33,.026,.012),OAK)
+			_disk(leaf,note+Vector3(0,-.29,.05),.107,Color("bc3446"))
 		"bakery":
 			# Round oven window with a sheaf of wheat painted in gold.
 			_disk(wall,eye,0.61,BUTTER)
@@ -258,7 +277,7 @@ func _lantern(wall: Node3D, x: float) -> void:
 		k.cyl(wall,hook+Vector3.UP*y,0.173,0.173,0.037,gold,6)
 
 func _sill(wall: Node3D, x: float, kind: String, variant: int) -> void:
-	if kind == "bakery" or (kind == "home" and variant%3 == 1):
+	if kind in ["bakery","guild","florist"] or (kind == "home" and variant%3 == 1):
 		_flowers(wall,x,0.46 if kind=="bakery" else 0.62)
 	elif kind == "home":
 		# Some houses have juliet balconies, others just small potted herbs.
@@ -327,6 +346,19 @@ func _display(wall: Node3D, x: float, kind: String) -> void:
 		var p := base+Vector3.RIGHT*i*0.36
 		var h := 0.09 * posmod(i,3)
 		match kind:
+			"florist":
+				k.cyl(wall,p+Vector3.UP*.16,.083,.13,.29,COPPER)
+				k.cyl(wall,p+Vector3.UP*.36,.019,.019,.31,LEAVES)
+				k.star(wall,p+Vector3.UP*(.5+h*.6),.22,BLOOM if i%2 else BUTTER,7)
+				k.ball(wall,p+Vector3(0,.5+h*.6,.043),Vector3.ONE*.057,gold,6)
+			"smith":
+				k.cyl(wall,p+Vector3.UP*.17,.026,.026,.22,OAK)
+				k.box(wall,p+Vector3.UP*.26,Vector3(.34,.048,.09),gold)
+				k.box(wall,p+Vector3.UP*(.55+h*.5),Vector3(.114,.56+h,.08),Color("bbd8e9"),.016)
+			"tailor":
+				var bolt: Color = BINDINGS[posmod(i,BINDINGS.size())]
+				k.cyl(wall,p+Vector3.UP*(.35+h*.5),.157,.157,.61+h,bolt)
+				k.cyl(wall,p+Vector3.UP*.29,.163,.163,.061,gold)
 			"oracle":
 				var stand := 0.16 if i%2 else 0.09
 				k.cyl(wall,p+Vector3.UP*(0.04+stand*0.5),0.088,0.115,stand,k.BRASS,6)
@@ -362,6 +394,17 @@ func _display(wall: Node3D, x: float, kind: String) -> void:
 				k.cyl(wall,p+Vector3.UP*0.433,0.054,0.054,0.172,glass,8)
 				k.cyl(wall,p+Vector3.UP*0.517,0.067,0.067,0.053,gold,8)
 
+func _guild_banner(wall: Node3D, x: float) -> void:
+	var cloth: Node3D = k.group(wall,"Guild colours",Vector3(x,3.05,.45))
+	k.rod(cloth,Vector3(-.84,1.44,0),Vector3(.84,1.44,0),.046,gold)
+	k.box(cloth,Vector3.UP*.31,Vector3(1.22,2.26,.055),fabric)
+	for s in [-1,1]:
+		k.ball(cloth,Vector3(.85*s,1.44,0),Vector3.ONE*.093,gold)
+		k.rod(cloth,Vector3(.56*s,1.44,0),Vector3(.56*s,1.44,-.44),.047,OAK)
+		k.box(cloth,Vector3(.56*s,.31,.035),Vector3(.048,2.26,.018),gold)
+		k.box(cloth,Vector3(.305*s,-.82,0),Vector3(.43,.43,.055),fabric).rotation.z=PI*.25
+	k.star(cloth,Vector3(0,.32,.057),.45,gold).scale.y=1.5
+
 func _crest(wall: Node3D, kind: String, upper: float) -> void:
 	var disc := Vector3(0,upper,0.21)
 	_disk(wall,disc,0.99,timber)
@@ -369,6 +412,24 @@ func _crest(wall: Node3D, kind: String, upper: float) -> void:
 	_disk(wall,disc+Vector3.BACK*0.096,0.838,fabric)
 	var motif := disc+Vector3.BACK*0.178
 	match kind:
+		"florist":
+			for i in 8:
+				var a := i*TAU/8
+				k.ball(wall,motif+Vector3(sin(a),cos(a),0)*.42,Vector3(.14,.28,.09),BUTTER,8).rotation.z = -a
+			_disk(wall,motif+Vector3.BACK*.1,.24,gold)
+		"smith":
+			k.rod(wall,motif+Vector3(-.39,-.49,0),motif+Vector3(.25,.32,0),.09,gold)
+			k.box(wall,motif+Vector3(.21,.29,.06),Vector3(1.02,.42,.21),BUTTER,.05).rotation.z = -.67
+			k.star(wall,motif+Vector3(-.47,.22,0),.32,gold)
+		"tailor":
+			for side in [-1,1]:
+				_disk(wall,motif+Vector3(side*.26,-.36,0),.225,gold)
+				_disk(wall,motif+Vector3(side*.26,-.36,.07),.13,fabric)
+				k.rod(wall,motif+Vector3(side*.21,-.25,0),motif+Vector3(-side*.34,.55,0),.047,BUTTER)
+		"guild":
+			k.star(wall,motif,.75,gold).rotation.z=PI*.25
+			k.star(wall,motif+Vector3.BACK*.07,1.04,k.mat(Color("ffda7b"),.12,.44))
+			_disk(wall,motif+Vector3.BACK*.16,.14,gold)
 		"oracle":
 			_disk(wall,motif,0.625,gold)
 			_disk(wall,motif+Vector3(0.167,0.149,0.047),0.568,fabric)
@@ -421,6 +482,22 @@ func _roof(parent: Node3D, kind: String, variant: int) -> void:
 	var flip := -1.0 if variant%2 else 1.0
 	_chimney(parent,Vector3(2.77*flip,ridge_y+0.48,-0.67))
 	match kind:
+		"guild":
+			# A street-facing gable in the same footprint as its neighbours.
+			var half := 2.18
+			var peak := ridge_y+.34
+			var base := EAVES-.22
+			var depth := DEPTH*.5+.52
+			_gable(parent,Vector3(0,(peak+base)*.5,depth*.5),Vector3(half*2,peak-base,depth),0)
+			for s in [-1,1]:
+				var roof: Node3D = k.group(parent,"Guild gable",Vector3(0,peak,0))
+				var slope := Vector2(half*s,base-peak)
+				roof.rotation.z = slope.angle()
+				k.box(roof,Vector3(slope.length()*.5,0,depth*.5),Vector3(slope.length()+.3,.18,depth),tiles)
+				k.box(roof,Vector3(slope.length()*.5,0,depth),Vector3(slope.length()+.36,.25,.18),timber)
+			k.box(parent,Vector3(0,base,depth),Vector3(half*2,.21,.18),timber)
+			k.box(parent,Vector3(0,(peak+base)*.5,depth),Vector3(.18,peak-base,.14),timber)
+			k.star(parent,Vector3(0,base+.99,depth+.13),.64,gold)
 		"oracle": _turret(parent,Vector3(-2.23*flip,ridge_y+0.15,0.51))
 		"bakery":
 			_chimney(parent,Vector3(1.99*flip,ridge_y+0.13,-0.67))

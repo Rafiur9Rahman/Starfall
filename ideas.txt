@@ -1,6 +1,40 @@
 STARFALL
 Ideas for a world to share with friends
-16 December 2026  |  Design discussion after Phase 8
+17 December 2026  |  Starfall 3D  |  Capital playable, world atlas agreed
+
+START HERE WHEN RETURNING TO THE PROJECT
+========================================
+
+Play now        Open Starfall.exe or press F5 in Godot. Choose
+                Play solo, Host or Join. Continue work in room_3d/room.tscn.
+                The earlier F6 lodge preview is a historical reference.
+                Use matching protocol 10 builds for co-op.
+
+Imagine four friends meeting downstairs at the lodge where they first
+stayed. One has just cleared a dungeon. Another paid for a house by moving
+goods between towns. A third runs the guild desk. The fourth has the day
+off and came for breakfast. They can spend the evening together even if
+they have completely different ambitions.
+
+Sword Art Online is a reference for that feeling of adventure and everyday
+life in one world. Starfall has its own capital, people and stories. We want
+a private fantasy RPG that friends can keep coming back to. The host runs
+the world. Each friend gets to be the main character of their own story.
+
+First focus    Start as an aspiring adventurer, alone or with up to three
+               friends. Redesign the old Oracle Inc. shop as a lodge.
+               Give each guest a room upstairs and somewhere to meet below.
+First choice   Walk to the Adventurer's Guild, take ordinary work in the
+               market or simply spend the morning with friends.
+Longer term    Earn a living, learn skills, explore dungeons, buy or build
+               a home and help shape a community of up to twenty players.
+
+Section 1 records what runs today. Section 3 gives the proposed phases and
+first ten minutes. Read those two sections before planning new work. This
+discussion moves the lodge ahead of the older Phase 10 shop plan in
+STARFALL_CONTEXT.txt and docs/STARFALL_ROADMAP.md. Later phase numbers
+are a working order. The first solo and co-op lodge integration is live
+in source. Agree on the next slice before extending it.
 
 Start small. Keep the Town 1 map we like. Give friends more reasons to spend
 time here before adding another region. The capital should still feel like
@@ -11,10 +45,10 @@ life with your friends. A merchant could spend hundreds of hours building a
 business without entering a dungeon. Their best friend could become a famous
 explorer. Both should have a reason to meet for supper and play together.
 
-Keep advanced NPC interactions for a later phase while the stories develop.
-The earlier roadmap lists neighbours next. That order is on hold. Only the
-first section below describes what is already playable. The rest is a record
-of ideas, with a deliberately small first experiment.
+Approved world direction   Section 6 has the atlas and routes. Section 7
+summarises the existing NPC stories and friendship rules. Section 8 pairs
+each town walk with its people. Section 9 shows how to grow both together.
+Toma's lunch is playable. The other friendships remain proposals.
 
 
 1. WHERE WE ARE NOW
@@ -27,23 +61,93 @@ Phases 1 to 4   Moving through the world
 Phase 5         Town 1
     The 300 x 210 metre capital includes Lantern Market, Central Square,
     the riverside, Willowbank, Windmill Farm, Festival Green, Artisan Row
-    and Starfall Harbour. Twelve neighbours follow routes. Mara and Toma
-    have conversations, a permit errand and a honey-roll delivery.
+    and Starfall Harbour. Six pedestrians follow paths. Juno, Kit, Bram,
+    Zella, Otis and Lyra have names, routes and visible activities. Mara
+    and Toma have conversations, shops, a permit errand and a honey-roll
+    delivery. Toma now has the first friendship described below.
 
 Phase 6         Playing together
-    One host and up to three friends can share a temporary visit over a
-    trusted network. Players can split up between the shop and the town.
+    One host and up to three friends can share a private world over a
+    trusted network. Players can split up between the lodge and the town.
     View distance, streamed scenery and performance work support the map.
 
 Phase 7         Character creation
     Six starting looks, names, hairstyles, skin tones, clothing and dyes.
     Friends can recognise one another in town. All eight outfits remain free.
+    Choosing a look gives no profession, background, skills or guild rank.
 
 Phase 8         Inventory, equipment and trading
     Gather apples, lavender and shells. Buy and sell goods with Mara and
     Toma. Wear a sunflower pin or courier bag. Offer items and Coin to a
-    friend, with both people confirming the same terms. Solo saves keep the
-    bag and wallet. Multiplayer items and Coin last for the current visit.
+    friend, with both people confirming the same terms. A new character
+    starts with 5 Coin. The current game uses a single currency.
+
+Phase 9         Shared world and desktop playtest
+    The host saves the world and returning players' progress, including
+    bags and Coin. Solo saves stay separate. The host must be online.
+    Daylight and weather are shared. A new world starts at 17:00. The
+    clock advances while the world is open. A full day lasts 24 real
+    minutes, so one real minute passes for every in-game hour.
+
+    The older desktop builds need refreshing. Four players were tested on one Windows
+    PC. Still to verify on separate computers are joining, shared weather,
+    trading, restarting the host and restoring each guest's progress.
+    A native Mac launch also needs a test.
+
+What a new player actually sees in the F5 game
+    The Sleeping Stag is the starting lodge. Use your regular character.
+    Each guest has a room, desk key, book, candle, chair, bed and private
+    chest. Follow the hall to the stairs and meet downstairs for breakfast.
+    The innkeeper asks for your key. Keep it for a return visit or hand it
+    back and ask for a room later. The shared clock runs while you rest.
+    A stay is currently free. Mara asks for help with the bakery permit.
+    Ask the innkeeper for directions and follow the star to the guild
+    beside Ink & Quill. Read the sealed notice on the doors to find the
+    Northern Road. Teal banners lead to a damaged bridge under repair.
+    Each friend can follow their own directions and keep their errand.
+
+    Guild visitors can sit at the table, read the ledger and field notes,
+    talk to Nell and use the map. A 1 Coin registration unlocks a guild
+    card and the first bakery order. See Phase 12 for the playable rules.
+    NPC Phases 1 and 2 are live for Toma in solo and co-op. Ask about
+    his book, deliver a roll and speak again. Earlier deliveries count.
+    Players keep individual memories. Everyone can see the new lunch
+    notice and illustrated bags once someone chooses those branches.
+    NPC Phase 3 is playable in the market. Toma visits Mara at breakfast,
+    meets Pella near the fountain and goes to The Starling for wet lunches
+    and evenings. Ink & Quill keeps an unattended counter for errands.
+    Talk to Lio, Pella, Rue, Hal, Wren, Edie, Juno, Kit, Bram, Zella,
+    Otis and Lyra during work, breaks and rain. Each has a schedule.
+    Wren is the mechanic's working name to keep Nell at the guild distinct.
+    Pip tends The Starling. There are eight seats, a songbook, a hearth,
+    free water and honey biscuits at 2 Coin. Only Toma has private friendship memories.
+    Honey Loaf and Ink & Quill now have 18 by 15 m interiors in F5.
+    Try the marked mats beside Mara or Toma. Nia at the café and Orin
+    in the reading room are working names for indoor shop staff.
+    Both shops have eight seats. The café oven takes an orchard apple
+    for a honey biscuit. The press takes lavender and a shell for a journal.
+    The guild apple order changes the recipe display. The original outdoor
+    errands and shops stay available.
+    Tide & Tea is open on Starfall Harbour's terrace. Juno takes the
+    counter in rain and at breakfast, lunch and supper. Try mint, lemon
+    and honey or spiced chai, all on the house for this first pass.
+    She can remember your last order. Each player has a separate choice.
+    There are eight seats, a harbour book, a brass spyglass and a window
+    onto an animated bay. The lighthouse is part of the view. Reaching it
+    by boat and reserving a favourite table are still ideas.
+    Artisan Row now has four working interiors east of Central Square.
+    Iris teaches posy tying at Briar & Bloom. Oriel presses posies into
+    journals at Skyglass Studio. Choose WARM or STILL WARM there to hang
+    your own sign inside Honey Loaf. The other route runs from Dain's
+    shell clasps at Cinderbell Forge to Sela's loom at Silk & Thimble.
+    The courier bag is the same wearable item Toma sells. Swap materials
+    with friends, sit down together or sell the finished work in town.
+    The four attendants respond to what you carry. They stay at work
+    while the street residents keep their routes. They have no friendship
+    progression yet. Shop names and material prices are working choices.
+    The main game still lacks origins, guild ranks,
+    profession progression, dungeons, player-owned homes and businesses.
+    The detailed notebooks below describe possibilities for future work.
 
 Our biggest open question
     Once four friends have explored the streets and tried trading, what
@@ -84,35 +188,388 @@ Social life
     and small details people can see when they return.
 
 
-3. FOUR POSSIBLE NEXT DIRECTIONS
-================================
+3. FROM A RENTED ROOM TO A LIFE IN THE CAPITAL
+==============================================
 
-A. A living world
-    Give the town a shared clock, daylight, sunset, night and weather.
-    Later, try rain, snow, seasons, a calendar and festivals.
+The direction is settled for this discussion. Begin with the adventurer
+and the four-player world. The names, prices, room layout and timings
+below are suggestions to try. The main game covers parts of 10A, 10B and
+10C plus 12A–C. Use Section 1 for current features.
 
-B. A bigger world
-    Add countryside, forests, mountains, roads and mounts when the current
-    town has enough to do. Begin with one short connected road that gives
-    friends a reason to travel together and return.
+Phase 9         Finish the desktop visit
+    Set aside for 17 December 2026. Lodge design can proceed meanwhile.
+    Use the same release on two computers. Have a friend join late, walk
+    from the bakery to the harbour at sunset and trade something. Restart
+    and meet again. Check both players see the same weather and keep the
+    right belongings. Keep this test separate from designing the lodge.
 
-C. A place to call home
-    Buy property, furnish rooms and make a shared home with friends.
+Phase 10A       The Sleeping Stag (working name)
+    Reuse the first building in Lantern Market. Keep the warmth of the
+    wooden floor, arched windows, fire and lanterns. Replace the oracle
+    sign, desk and branding. Give the exterior an upper floor, a hanging
+    lodge sign and lit bedroom windows. Rework Mara's opening and later
+    references to readings while keeping her permit story useful.
 
-D. Becoming an adventurer
-    Try character progression, equipment, skills and guilds. Build one
-    complete trip through a small dungeon before planning more floors.
+    Upstairs     Four locked guest rooms, two on each side of the hall.
+                 A bed, chest, wardrobe, window and small writing desk
+                 with a chair, an open book, a quill and a lamp.
+    Downstairs   Reception and guestbook, stairs, food counter, fireplace,
+                 noticeboard and a communal table big enough for friends.
+    Outside      A bench by the door. Walk out into the existing market.
 
-Suggested order for discussion
-    Start with A on the current map. Try B later. Keep C and D available
-    as alternatives. No new phase number or production schedule is fixed.
+    Design sketch from 16 December
+    Cream plaster between chestnut beams, a moss-green roof, four flower
+    boxes and a carved sleeping stag on an oval sign. Warm light above
+    the market stalls makes the lodge easy to find on the way home.
+    Inside, keep the desk on the left and the stairs on the right. Leave
+    a clear path past the table to the back hearth. At the top of the
+    stairs, a different carved symbol on each door helps guests find
+    their rooms. Repeat the symbol on the key and the quilt.
 
-The smallest first experiment
-    Take the existing route from the shop past the bakery to the harbour.
-    Let friends watch the same sunset, see the lamps come on and walk back
-    together. Check that a late arrival sees the same sky and that the
-    market stays readable and smooth at every view distance. If that walk
-    feels different at night, try one change in weather next.
+    The first view from the bed should include the desk and book, the
+    matching key tag and a clear route to the door. Keep that little
+    room from the concept. Let a player recognise it on their way back.
+
+    Suggested upper floor, looking down. The stairs meet the hall on
+    the right. All four bedroom doors open onto the shared hall.
+
+        +------------------+------------------+---------+
+        | 01   Oak leaf    | 02   Acorn       |         |
+        +------door--------+------door--------+ Landing |
+        |               Hallway                    v    |
+        +------door--------+------door--------+ Stairs  |
+        | 03   Sun         | 04   Moon        | down    |
+        +------------------+------------------+---------+
+
+    Fit to the current game
+    The existing market plots are 8 m wide. The separate shop interior
+    measures 13.8 by 11.8 m. Keep the current doorway beside the bakery
+    and fit the lodge front inside its plot. Keep the larger indoor scale
+    for movement and camera clearance. The Starling across the market is
+    a different building. Leave it in place.
+
+    Reuse the game's floorboards, arched windows, hearth, clock, lamps,
+    book and working seats where they fit. Build the new beds, doors,
+    key rack, reception and stairs to match. The drawings are concepts.
+    Check sightlines from the actual gameplay camera at the desk, on the
+    stairs and beside the bed before finalising the furniture.
+
+    Character direction
+    Match the whole existing game, from the street and furniture to the
+    player models, lighting, controls and camera. Reuse the current looks.
+    Briar's twin braids and petal cape, Tidekeeper's high puff and teal
+    jacket and Wayfarer's scarf and satchel are the visual references.
+    Keep their faces, proportions, clothes, dyes and walk cycles. A player
+    can be an adventurer with any of those looks. Check braids and capes
+    at the desk and in seats, and taller hairstyles under the landing.
+    Try a grey-haired innkeeper with a bun, green dress and cream apron,
+    using the same proportions and materials as the existing residents.
+
+    Small building steps, each with something we can check
+
+    10A.1   Walk the route from the market fountain to the current door.
+            Mark the existing entrance, neighbouring shops and sightlines.
+    10A.2   Block out both floors and one bedroom with simple shapes.
+            Try walking from bed to street before detailing the building.
+    10A.3   Test the stairs going both ways. The floor above should never
+            hide the player. Check the camera from the top landing too.
+    10A.4   Fit the two-storey frontage into the same street. Check the
+            sign is recognisable from the bakery in daylight and at dusk.
+    10A.5   Arrange reception, table and hearth. Seat three friends and
+            check the fourth can still get from the stairs to the exit.
+    10A.6   Finish the first room, then furnish the other three. Give each
+            one a small difference, such as a view, a book or a plant.
+    10A.7   Update the home marker, sign, opening objective and Mara's
+            request together. Keep the old permit and delivery saves usable.
+
+    First test   Four adventurers can each leave a different room, meet
+                 downstairs, sit together and walk out. One can go back
+                 upstairs while the others head into town. Try it solo
+                 too. Keep controller movement, door zoom and camera
+                 control comfortable on both floors.
+
+Phase 10B       Your first morning
+    Start with one playable background. A traveller arrived late last
+    night and wakes upstairs. Let them explore before anybody asks them
+    to do anything. Introduce the room key, personal belongings, a bed,
+    the innkeeper, breakfast and a way to pay for a stay.
+
+    For the four-player start, give each guest one private room. Everyone
+    can use the hall, stairs and common room. Only the assigned guest can
+    enter their bedroom. Other doors stay locked, even when a room is
+    empty. A friend following through an open doorway still has no access.
+    Trying a different door gives a quiet click and "Locked." Guests can
+    always leave their own room. No trading, dropping or selling the key.
+
+    Returning players should find their belongings even if they join in a
+    different order. Current co-op saves assume floor height zero. Check
+    that a guest who leaves upstairs returns to the right floor and room.
+    A reconnect after checkout must not put someone in a former bedroom.
+    A guest joining at dusk should see the same dusk as everyone else.
+    One person sleeping must never skip a friend's afternoon in town.
+
+    10B.1   Assign a room and matching key on first arrival. Rejoin and
+            recover the same room without receiving another starter purse.
+    10B.2   The first trip downstairs
+            At the foot of the stairs the innkeeper looks up and calls
+            out once to the arriving guest, leaving them free to move.
+
+            "Morning! How did you sleep? Thanks for staying with us.
+             Could I have your key back when you're ready?"
+
+            Approach the counter and choose Talk. Offer three replies.
+
+            "Here's my key."       Return it and close this stay.
+            "I forgot something."  Keep access and head back upstairs.
+            "Can I stay longer?"   Ask to extend when bookings exist.
+
+            On return, the innkeeper hangs the key on its matching hook.
+            "Thank you. Heading to the guild? Follow the street past
+             the fountain." Let the guest ask about breakfast or work.
+            Skip unavailable directions until the relevant places open.
+
+            Test checkout without money first. When paid stays arrive,
+            show the balance before confirming and settle it only once.
+            Keep belongings safe before releasing a room. For the first
+            version, leave the chest decorative until storage is ready.
+            Two guests arriving together must each hear their own welcome
+            and return only their own key. Walking back past the stairs
+            should never start another conversation or charge.
+    10B.3   Try resting in bed before adding any cost or fatigue penalty.
+            A guest can wake early. Everyone else keeps playing.
+    10B.4   Trial a personal rest benefit. After 16 in-game hours awake,
+            show a quiet tired cue. At 24 hours, let a small rested bonus
+            expire. Keep normal movement, work and return travel available.
+            No collapse, clock jump or fatigue while logged out.
+    10B.5   Try 10 real seconds in bed to refresh the bonus. Offer a free
+            common-room rest for a guest with no money. If rest repeatedly
+            interrupts an outing, lengthen the interval or drop the timer.
+            Only introduce paid stays after testing the money rules below.
+
+Phase 10C       A place to meet again
+    Meet friends downstairs. Share food by the fire, hear rumours and
+    ask for directions. A player who later owns a house
+    should still want to come here to meet the others before a trip.
+    The lodge board gives local news. The guild handles formal requests.
+
+    10C.1   Place a meal for four. Friends can sit, leave and return
+            without the others having to finish at the same time.
+    10C.2   Revisit the existing story drafts before writing new residents.
+            Try Toma's second roll as a reason to meet after a delivery.
+            Keep the invitation optional, including a choice to defer.
+    10C.3   Playable in F5. The guild exterior and Northern Road connect
+            Central Square to a closed bridge. The hall is now open.
+            Save the countryside beyond the bridge for Phase 14.
+    10C.4   Give each street a few recognisable frontages, such as a
+            workshop, a shop with upstairs windows and a private house.
+            Open interiors as they gain a purpose. Eventually every
+            building should be enterable, with permission for private homes.
+
+Phase 11        Origins and individual starting circumstances
+    Choose a name, appearance and starting circumstances. Two friends
+    can pick the same origin and still have separate homes, money and
+    progress. Joining first or hosting gives no special career rights.
+    An origin sets the first morning. People can change jobs, learn
+    several trades, join the guild later or never join at all.
+
+    Possible starts, introduced as their activities become playable
+
+    Adventurer   Rented lodge room, travelling clothes, a bag and food.
+    Citizen      Simple rented home. Find work and decide who to become.
+    Wanderer     Arrive at the gate with a few possessions and no plan.
+    Merchant     Live upstairs over a rented shop. Start with stock, a
+                 ledger and more working money to cover purchases.
+    Farmhand     Stay at Windmill Farm with tools, seeds and a plot.
+    Scholar      Library lodging, books and a journal.
+    Artisan      Workshop quarters, materials and basic tools.
+
+    Try the citizen route before committing to every origin. A friend
+    who wants to explore and trade should never need a combat career.
+    Test the merchant start when a shop can actually earn a living.
+
+    11A   Keep the existing appearance choices. Add a separate Origin
+          step with a preview of first bed, supplies and suggested work.
+          A player can go back without losing their look. Any look can
+          go with any origin. Guild membership remains a later choice.
+    11B   Offer Adventurer and Citizen once each has a working start.
+          Show the player's chosen look in the preview. Use a map and
+          bedroll or a market bag to illustrate the starting supplies.
+          Test four identical choices as well as a mixed group. Nobody
+          has to pick a different role.
+    11C   Add the merchant with a plum coat, ledger and purse alongside
+          Phase 18. Treat these outfits as suggestions players can change.
+
+Phase 12        The Adventurer's Guild
+    Built ahead of Phase 11 in the main game.
+
+    12A   Enter from Central Square. Visitors can talk to Nell, browse
+          the board, read field notes, use four chairs and check the party
+          ledger. The map pins the bakery, apple basket or Northern Road.
+    12B   A beginner card costs 1 Coin once. Open the Guild card tab in
+          the bag. Anyone may decline or come back later. No class lock.
+    12C   Fresh Apples for Mara. Each member opts in at the board before
+          completion. Give five apples total to Mara in any split. All
+          signers receive 5 Coin each once, even if one returns later.
+          The Honey Loaf puts tarts in its window. Later players can start
+          a fresh order. The permit and honey roll stories stay available.
+
+    Future jobs could include lavender for the infirmary,
+    a missing parcel, a harbour delivery and trouble at Windmill Farm.
+    Save escorts between towns and goblins blocking a road for when
+    those routes and encounters exist.
+
+    THE FIRST TEN MINUTES   /   A walkthrough once the guild exists
+
+    00-01   Wake upstairs. Find a key, a bag and 10 Gold. Look out of
+            the window. A friend might already be waiting downstairs.
+    01-03   Hear the innkeeper at the foot of the stairs. Hand back the
+            key at reception. In the paid example, settle 1 Gold for
+            last night and keep 9. Ask about breakfast or the guild.
+    03-05   Step out into Lantern Market. Follow the main street towards
+            the fountain, stop to meet a friend or wander off together.
+    05-07   At the guild, ask what membership offers. Pay 1 Gold if
+            interested. Leave with 8 Gold and a first guild card.
+    07-10   Choose a request together. A friend who skipped registration
+            could be gathering apples or looking for a buyer already.
+            Meet back at the lodge to decide how to spend the earnings.
+
+    The times are real minutes, with no deadline. Success means players
+    can explain where they slept, what they can afford and what they
+    want to do next. Declining the guild should leave a useful first day.
+
+    CLOCK AND MONEY   /   Questions for a playtest
+
+    Try a morning start such as 07:00 in a fresh world. Keep the current
+    day length for a first comparison. Ten real minutes would take that
+    morning to 17:00. A two-hour session spans five game days. Does that
+    leave enough time for breakfast, work, a trip and an evening together?
+    Compare a longer day if friends feel rushed.
+
+    The 10 Gold example assumes a 1 Gold stay and a 1 Gold registration.
+    A cheaper bed is worth trying. Charging every midnight could swallow
+    half a beginner's purse in two hours. Try paying when booking a stay,
+    with no offline debt and a way to earn from an empty wallet. Decide
+    what happens if a guest cannot pay or stays out on an expedition.
+    Keep Gold as a design example until we settle its relationship to
+    Coin. Try the following prices on paper before changing any saves.
+
+    Working exchange rate     1 Gold = 10 Silver = 100 Copper
+                              1 Silver = 10 Copper
+    Apple                     5 Copper
+    Breakfast                 2 Silver
+    Shared bunk               5 Silver
+    Private room              1 Gold per booked night
+    Guild registration        1 Gold once
+
+    Count whole Copper and display larger amounts in Gold and Silver so
+    change is exact. A guest paying 1 Silver for an apple gets 5 Copper
+    back. Keep 20 Silver per Gold as an alternative only if prices feel
+    cramped. The exchange rate changes how prices read. How much players
+    earn and spend determines what they can afford. Compare one local
+    job with a meal and a bed before setting rewards.
+
+Phase 13        Skills, equipment and recognition
+    Learn by doing. An explorer may improve through expeditions, a cook
+    through serving meals. Both should progress on an evening apart.
+    Keep personal skill, guild standing and local reputation distinct.
+    A capable newcomer might still hold a beginner's guild card.
+
+    A card could show name, registration day, level, rank, completed jobs
+    and dungeon clears. Try ranks F, E, D, C, B, A, S and SS. Promotions
+    could use completed work, assessments or recommendations. A person
+    can become a respected guild organiser without leading expeditions.
+
+Phase 14        The first road beyond the capital
+    Add a short stretch of countryside and a destination worth visiting.
+    Make the return journey matter. Try travelling with a merchant or
+    finding a supply that someone back in town needs. Measure performance
+    with all four friends exploring in different directions.
+
+Phase 15        Creatures and encounters
+    Give the road its first encounter, such as the goblin request. Test
+    it solo and with friends. Leave room for gathering, escort work and
+    discovery along the same road.
+
+    First goblin request   /   Goblins on the Northern Road
+    Goblins and other monsters are hostile in the first encounters.
+    Use one recognisable enemy design with pointed ears, a hunched stance
+    and a sharp scowl in the town's low-poly style. Drop the earlier
+    friendly goblin crew and cart-repair story.
+
+    15A   Post a missing delivery on the guild board. Accept it alone
+          or invite friends. Follow the cart tracks towards the bridge.
+    15B   Goblins have blocked the road and stopped the lodge delivery.
+          Make the danger clear before the player reaches the cart.
+    15C   Defeat the goblins, recover the supplies and return to the inn.
+    15D   Pay each eligible helper once. Have the innkeeper serve the
+          missing breakfast the following morning.
+
+Phase 16        The first dungeon
+    Begin with one satisfying outing beneath Windmill Farm. Enter the
+    Orchard Mine, discover a passage, solve a puzzle, face a challenge
+    and bring a find home. Include solo solutions. A friend who stayed
+    in town could supply lunch, buy a find or display it at the lodge.
+    The Root Library and Rain Theatre are later notebook proposals.
+
+Phase 17        From renting to owning and building
+    Let an adventurer spend their earnings on a first small house. Later,
+    buy a plot and build a home, add rooms, invite friends or share a
+    property. Keep a private place for belongings even in a shared home.
+    Consider cottages, farms, waterfront homes, manors and guild houses.
+
+    Start furnishing with moving, rotating, previewing, storing and undoing.
+    Offer grid or free placement, colours, materials and tabletop objects.
+    Keep seats usable, doors clear and changes visible to visiting friends.
+    Work towards a room that tells its owner's story through a first guild
+    card, a rare find on the mantel or a photograph from opening day.
+
+Phase 18        Professions and player businesses
+    Try one small general store before a cafe, florist, workshop or
+    adventurer's emporium. Let furniture determine what a place can do.
+    A stocked shelf sells goods. A kitchen and tables make meals possible.
+    A bookshop could serve coffee. The merchant can live above the shop.
+
+    Start with one visible sale. Open the sign, stock a shelf, set a price,
+    serve a visitor and see the item leave with them. Then try regulars,
+    custom orders, expansion and optional staff. Keep demand limited so
+    gathering endlessly does not guarantee endless profit.
+
+    Personal, rented and jointly run premises could coexist. Friends may
+    supply, decorate, serve or manage accounts and swap jobs at any time.
+    Separate company funds from wallets. Agree who can move furniture,
+    spend money and share profits. Keep accounts easy to inspect.
+
+    Buying the Sleeping Stag
+    18A   Let an NPC keep the lodge running until a player can buy it.
+    18B   Transfer the business with existing bookings intact. A new owner
+          can improve rooms, choose meals and earn from real bookings and
+          sales. Tenants keep their privacy, keys and stored belongings.
+    18C   Keep check-in available through NPC staff while the owner is
+          away. Reserve a basic welcome stay for every new arrival. Offer
+          overflow beds at another inn when the private rooms are full.
+          Test a fifth arrival before expanding towards twenty or beyond.
+    18D   A paid stay moves money from the guest to the lodge account
+          once. Free welcome beds, repeat logins and an owner's own stays
+          must never mint income. Test a sale while friends are checked in.
+
+Phase 19        Regional trade and transport
+    A farmer sells grain cheaply. A mining village needs food. A merchant
+    buys the grain and posts a guild request for company on the road.
+    Two adventurers accept. A transporter delivers the load and brings ore
+    back to town. Someone else's livelihood just created tonight's quest.
+    Players can also sell finds from their travels or make a living from
+    price differences alone. Add more towns when each has a purpose.
+
+Phase 20        A larger private community
+    Work towards twenty concurrent players after testing the smaller world.
+    Explore dedicated hosting so friends could visit at different times.
+    Keep private worlds available. Let characters earn responsibility.
+
+    Someone might start as a guild assistant, become a receptionist or
+    request coordinator, move into training, accounts or expedition work,
+    then become deputy and eventually Guild Master. NPCs can cover essential
+    services when a player is away. Decide how appointments and succession
+    work before one person can control other players' access to work.
 
 The longer-term feeling
     Leave home at sunrise, meet friends at the bakery, travel through the
@@ -138,6 +595,7 @@ Shared guild houses
 World events
     A travelling circus arrives. A strange island appears offshore. A new
     dungeon opens. Give the town something for friends to discover together.
+    Try seasons, snow, a calendar and festivals as the world grows.
 
 Discoverable professions
     Learn fishing by fishing, cooking by cooking and crafting by crafting.
@@ -157,10 +615,18 @@ An evolving capital
 ===================================
 
 Persistent characters and worlds
-    Decide what belongs to a person, a party and a world. Give players
-    durable identities before saving multiplayer possessions. Display names
-    can change. Each new visit currently starts with 5 Coin. Prevent repeat
-    starting grants from becoming a way to create permanent money.
+    Build on the current host save. A display name can change. Joining
+    again must never grant a second purse, room or set of starting goods.
+    Keep solo possessions separate from a hosted world.
+
+    Personal    Belongings, funds, skills, guild record, relationships,
+                discoveries, room access and individual property rights.
+    Party       Accepted work, expedition stage, puzzles and reward terms.
+    World       Clock, weather, buildings, ownership records, businesses,
+                public works, market conditions and guild leadership.
+
+    Test leaving during a job, returning in a different player slot and
+    restarting the host. Keep each person's rewards and access intact.
 
 World streaming
     Keep Low, Medium and High view distances local to each device. Extend
@@ -175,16 +641,446 @@ Menus and settings
     on both a controller and a keyboard.
 
 GitHub backups
-    Keep regular, playable checkpoints. Preserve the original 2D campaign
-    and the 2.5D prototype. The backup due at this discussion covers the
-    Phase 7 characters, Phase 8 inventory and trading, and these ideas.
-    Record changes, decisions, tests and benchmarks in the development log.
+    Keep regular, playable checkpoints. The old 2D and 2.5D games remain
+    in Git history. Their removal from the active project was intentional.
+    Record decisions, tests and benchmarks in the development log.
 
 Multiplayer scale
     Make four-player sessions reliable first. Test persistence, disconnects,
     shared activity and server load before aiming for twenty concurrent
     players. Keep the first implementations small enough to playtest.
 
+
+6. THE WORLD ATLAS   /   APPROVED DIRECTION   /   17 DECEMBER 2026
+===================================================================
+
+One home capital, seven smaller settlements, three ways out of town.
+We agreed on the illustrated world and its connected valleys. Keep the
+capital we have. The painting compresses its streets for readability.
+Use room_3d/town_layout.gd for the actual 300 x 210 m town. Only that
+starting area exists in F5. New buildings, routes, economies, dungeons
+and friendships beyond Toma are plans. Names are provisional. Nothing here
+requires a new character or a reset.
+
+Visual reference on the design PC, outside the game project
+    %USERPROFILE%/.codex/visualizations/2026/12/16/
+        01a28133-5276-72a0-9665-ffb27b856eda/
+            Starfall-World-Atlas.pdf     Select a town on page 1
+            Starfall-World-Map.png       Labelled world painting
+    Pages 2-3 show the capital and first road, 4-10 the town walks,
+    11 the routes, 12 the dungeons, 13 a day with friends and 14-15
+    the research and build order. The plan below stands on its own.
+
+WHERE EVERYTHING GOES     North is up. Lines show eventual connections.
+
+                           Cairnwatch
+                       /               \
+             Cinderstep                  Crownmere
+                |      \               /       |
+                |          Suncrest             |
+                |              |                |
+             Mossbell ---- Starfall -------- Tideglass
+                                \              /
+                                  ~ Driftlight ~
+
+Each branch should lead somewhere people live. The three ways out are
+the Northern Road, the Willowbank path and the harbour. Keep the first
+road easy to read from ground level. Use the same colourful low-poly
+shapes, timber frames, chunky trees, lamps and small traveller silhouette
+as Central Square. A moving sail, bell or beacon can lead the eye in bad
+weather. Keep signs, directions and map markers available as well.
+
+WEST    Grain for the miners
+    Starfall > Suncrest > Cinderstep > Mossbell > Starfall.
+    Bring back flour on the first visit. Later take grain to the shift
+    kitchen, iron tools to the nursery and saplings home. A merchant
+    posts a paid escort job. A carrier and two friends can take it.
+    Try finite orders, a reserved fee and one signed handover per load
+    before changing prices. No endless profit from one buyer.
+
+NORTH   The high pass
+    Cinderstep > Cairnwatch > Crownmere > Suncrest > Cinderstep.
+    Carry iron fittings to the beacon and wool blankets to masons.
+    Come down through wheat country or follow the arches to the coast.
+
+EAST    An evening at sea
+    Starfall > Tideglass > Driftlight > Starfall.
+    Walk the free coastal approach or sail with Finch. Take the island
+    ferry. Chart the passage for a direct ferry home. Keep a free way
+    back via Tideglass even before that. Let friends regroup cheaply.
+    A freight order still needs its named carrier and delivery record.
+
+WHY THIS SHAPE
+    One road out and back is a good first test. Repeating it for every
+    journey would make hauling dull. A vast open plain would spread
+    four friends thin. Linked valleys let each new town open with one
+    useful connection and gain another when the next route is ready.
+
+    Research behind the design, with the decisions we took from it
+    A Short Hike, Adam Robinson-Yu at GDC. Test a small complete trip.
+    https://gdcvault.com/play/1028679/
+    Palia, patch 0.177. Make repeat trips from home easier.
+    https://palia.com/news/patch-177
+    Ghost of Tsushima, PlayStation interview. Guide with movement.
+    https://blog.playstation.com/2020/05/29/ghost-of-tsushima-your-questions-answered/
+    Albion Online, local markets. Give goods a reason to travel.
+    https://albiononline.com/news/albion-onlines-marketplace
+
+
+7. WHAT THE PEOPLE REMEMBER   /   DESIGN NOTES
+==============================================
+
+Start with the existing stories. The full conversations, choices and
+alternate outcomes live in the notebooks at the end of this file.
+
+    Save Me a Seat     02 for pace, 03 for the fourteen people, 04/04B
+                        for friendships between neighbours and players,
+                        05-08 for meals, gifts, outings and two weeks in
+                        town. Section 10 gives the first paper tests.
+    The Late Table     01 for Toma, 02 for Pella, 03 for afternoons off,
+                        04 for overheard talk, 05 for everyday notices,
+                        06 for a shared evening.
+    Parties and Loot   Use the existing crews as visitors. Check their
+                        plans before giving a local job to a traveller.
+
+HOW OFTEN YOU SPEAK IS ONLY PART OF IT
+
+    Count distinct in-game dates with a meaningful exchange for each
+    player and resident. Try the notebook's pace below. These are writer
+    prompts. Let players notice the difference in what people do first.
+
+     1   Met           Exchange names. Remember a detail the player chose.
+     3   Familiar      Recognise an order, wave someone over, make a joke.
+     5   Friend        After doing something together, invite them beyond
+                       the usual counter, bench or workplace.
+     8   Good friend   After following through on a plan, ask a real favour,
+                       offer to come along or trust them with a task.
+    12   Close         After a personal story, share a worry, seek advice
+                       or quietly make room for them in a weekly routine.
+
+    Talking ten times on Tuesday still counts as one Tuesday. The second
+    chat can reveal a secret, settle a row or change tomorrow's plans.
+    A walk across midnight counts once. A fresh exchange can count on
+    the next date. The days can be weeks apart. Don't make anyone log
+    on daily or wait out twelve full 24-minute cycles in a row.
+
+    A real answer, walk, meal, accepted gift, shift or outing can count.
+    A quiet friend might set places. Buying ten apples, waving, repeating
+    a line or watching somebody else do all the talking is insufficient.
+    Let a shy person advance entirely in town. If an experience is missing,
+    offer it naturally. No presents, fighting, guild card or dating needed.
+
+    Keep familiarity, trust and private knowledge separate. Juno may tease
+    a regular without trusting them to close. A missed casual supper costs
+    nothing. After a deliberate broken promise, let someone apologise and
+    do a smaller favour. Keep the history. Hold personal plans across a
+    disconnect. Welcome someone back after a long trip with news.
+
+    Juno's existing greetings in Save Me a Seat show the difference.
+        First visit     “Table for one? Sit where you like.”
+        Familiar        “Window again? I've put the wobble on the other side.”
+        Close           “Give us a hand turning the sign. We're eating in here.”
+    Use the window line only for the person who chose it. Someone who
+    sat outside finds their sheltered terrace chair wiped down instead.
+
+ONE PERSON IN THE WORLD, SEVERAL DIFFERENT FRIENDSHIPS
+
+    Personal    Remember each character's meetings, preferred seat, last
+                real exchange, promise, invitation and confidences. A new
+                host slot must never swap two people's histories.
+    Shared      One resident has one location, shift and set of promises.
+                Pella can be friends with Kit while barely knowing you.
+                Their sign, a repaired fountain or lunch table is public.
+    Witnessed   Separate a thing seen, a guess, a confirmed fact and a
+                correction. Two cups are visible. Why Toma felt nervous
+                is his to tell. Keep private lines out of group chatter.
+
+    Juno can trust Sam to cook, know your tea, remember giving Noor
+    directions and ask Ash's name at the same table. Pick the person
+    with a reason to be asked. Honour earlier promises. Invite others
+    into a private plan only with agreement. Nobody competes for a slot.
+
+    Let people have work, breaks, bad weather plans and friends of their
+    own. They can take each other's notice-board jobs, meet without you,
+    disagree, make up, go to a show or explore with another crew. Leave
+    room for ordinary acquaintances. Save romance for a later decision.
+
+    Show where a gift went. Rue protects letters with a scarf in the rain.
+    Lyra marks a fork with it. Bram asks before passing it to Juno. An
+    expensive gift can be declined. A little pencil can matter for weeks.
+
+    Pay for finished work and offer the shop, room or directions first.
+    Give an optional invitation a clear way out. Let a busy resident
+    wave, talk while walking or arrange another time. Someone covering
+    a shift should know the job without knowing a friend's secrets.
+
+THREE EXISTING SCENES TO TRY BEFORE WRITING HUNDREDS MORE
+
+    Toma's second lunch    Pay for the roll first. If you often ask about
+    his book he asks what it would cost to ask about you. If you usually
+    rush away, he struggles to ask without sounding like another errand.
+    Stay, suggest a lunch club, take a quiet break or say “Another day?”
+    He can leave a note. Mara can make bags for the club. A later arrival
+    sees the bags without learning what that first invitation cost him.
+
+    Pella and Kit    Introduce them or leave the garden sign on the board.
+    If Kit takes the job, see them measuring together. Later Kit comes
+    back without paint. They go to lunch. If they never meet, don't
+    invent a friendship. The exhibition offers another opportunity.
+
+    The third chair    After closing, Juno makes room for you with Lyra
+    and Zella. Hear the duck impression only if you did it at rehearsal.
+    Return the missing boot under the table for a later boot biscuit,
+    listen to two versions of a route or leave them to talk privately.
+    Zella can ask for a walk later. A polite refusal has a future too.
+
+
+8. TOWN WALKS AND PEOPLE   /   THE ATLAS IN PLAY
+================================================
+
+The geography and town identities follow the approved atlas. The pairs
+of new locals, their dialogue and their personal stories are first drafts.
+The capital cast and visiting adventurers come from existing notebooks.
+Visitors keep their home lives. Never put one person in two places at once.
+
+01   STARFALL   /   The capital we come home to
+
+    Start upstairs at the Sleeping Stag. Walk past Mara's Honey Loaf,
+    Toma at Ink & Quill and the guild by Central Square. Keep Lantern
+    Market, the Observatory, Windmill Farm to the northwest, Artisan Row
+    to the east and both river crossings. Willow Bridge and Market Bridge
+    lead south towards Willowbank, Festival Green and Starfall Harbour.
+    Keep the innkeeper available to new arrivals even under new ownership.
+
+    Use these fourteen existing character ideas before adding more.
+    Toma's lunch is the first playable friendship. Other stories are drafts.
+
+    Mara    Baker. Cover her stall so she can finally hear Zella play.
+    Toma    Scrivener. Give him a chance to ask about your day over lunch.
+    Rue     Courier. Follow a parcel or help get a letter back to its writer.
+    Pella   Florist. Pick a garden spot, then see who comes to paint the sign.
+    Hal     Fisherman and retired porter. Let him tell Kit about old journeys.
+    Edie    Outfitter, married to Hal. Learn a stitch and keep the wonky edge.
+    Lio     Lamplighter and guide. Walk the evening round in the rain.
+    Nell    Guild registrar in F5. The old walker draft also calls a mechanic
+            and lift surveyor Nell. Decide later whether they are one person
+            with relief at the desk or two people. Preserve the workshop
+            stamp and clapping machine story. Avoid duplicate appearances.
+    Juno    Runs Tide & Tea. Recognises orders, tests dishes and saves seats.
+    Bram    Orchard grower, married to Juno. Supplies supper and checks the lift.
+    Kit     Painter. Meet the people behind the portraits on Artisan Row.
+    Zella   Drummer and adventurer. Rehearse, explore or hear about a tour.
+    Otis    Animal carer. Bring company back to the house he shared with Ivo.
+    Lyra    Surveyor. Walk a route twice and mark a favourite spot together.
+
+02   SUNCREST   /   Northern Road   /   First new settlement
+
+    South stile > bakehouse court > white-sailed mill. A side loop joins
+    the grain exchange, orchard cottages and high pasture. Butter-yellow
+    thatch, harvest flags, terraces and a communal oven. Keep the capital's
+    apple farm distinct. Suncrest mills grain. Rent a cottage with herb
+    strips. Ship flour to the lodge and grain to Cinderstep for mill blades.
+
+    Bess, miller    Checks the sails at dawn. Carries the last tin down
+    to the oven. Wants to eat a warm loaf before somebody needs her again.
+    Kip, shepherd   Opens the stile, moves sheep to shelter before rain and
+    practises a whistle that keeps summoning the wrong flock. Learns which
+    gate you use. Later offers to cover the mill while Bess takes a break.
+
+    Bess remembers a first choice. The later snippets are alternatives.
+      First       “Edge or middle? Quick, before I cut it.”
+      Same visit  “Still the same loaf. Hold this end, would you?”
+      Regular     “I kept the heel for you.” Only if you chose the edge.
+      Together    Help make lunch, watch the mill or sit and fold bags.
+      Friend      “Walk up with me? I want to see who eats the first slice.”
+      Trusted     “Kip's got the sails. Would you take the oven bell?”
+      Close       Two plates on the mill steps. “Leave your boots on.
+                  If they think we're passing through, we might get lunch.”
+    Decline a shift and she asks Kip. Promise and keep it and next time
+    she brings your favourite piece up herself. A new friend sees the
+    second plate and still gets asked how they like their own bread.
+
+03   MOSSBELL   /   Whispering Woods   /   Follow Willowbank west
+
+    Bell landing > nursery > Root Library > canopy homes > landing.
+    A mountain trail climbs to Cinderstep. Golden bells mark the low
+    boardwalk around a giant trunk. Keep services below the rope bridges.
+    Grow herbs in a loft planter. Sell saplings in town and resin at sea.
+
+    Orla, nursery keeper   Brings seedlings under cover in heavy rain.
+    Pella can order a garden sign and a delivery. Remember which sapling
+    you tended. Weeks later Orla can ask you to help name its first cutting.
+    Fenn, bell keeper      Tunes the route at dusk. Hears a bell on a path
+    no longer on the map. With Orla's help, trace it on a living leaf.
+
+    First     “Two bells for the landing. Three if you've gone too far.”
+    Later     “There. You heard the fourth one too.” Fenn falls silent.
+    Follow the sound together or leave a rubbing for the next visitor.
+    Once restored, everybody can see the path. Only witnesses know who
+    recognised the bell. A free practice leaf always opens the main story.
+
+04   CINDERSTEP   /   Ironpeak Mountains   /   A town in three terraces
+
+    Forest gate > public forge > waterwheel > ore lift > workers' row >
+    high pass. Keep the switchback walkable when the lift is occupied.
+    Blue sheet roofs, grey rock and orange firelight. The meal bell ends
+    the shift. Open a room above a smithy. Make tools, hinges and fittings.
+
+    Bryn, smith         Moves work under cover when it rains. Saves failed
+    hinges to teach apprentices. Can stamp a maker's mark beside yours.
+    Una, shift cook     Counts lunches against returning helmets. Sends a
+    spare meal up with the lift. One day the tin comes back with a spoon
+    carved from a broken handle. Ask Calder on his next visit.
+
+    First     “How many mouths on that cart?” Una counts the sacks twice.
+    Later     “I've counted you. Sit.” Your old tin has a hook of its own.
+    Take lunch to the top or ring the shift bell and eat with the crew.
+    A returning smith can use that first crooked hinge on a home chest.
+
+05   CAIRNWATCH   /   Northern Highlands   /   A sheltered fire
+
+    Ironpeak trail > hearth > wool hall or bunkhouse > beacon > east
+    descent. Red roofs against snow. Mark the safe wall with stakes and
+    keep huts visible in a whiteout. Weave ferry blankets, buy beacon
+    fittings and save for a low stone house.
+
+    Keir, watch keeper   Counts three trail flags each morning. Takes
+    the ridge in clear skies and the sheltered path in fog. Wants someone
+    else to know the signal so he can spend one evening down by the fire.
+    Tess, weaver         Mends the flags. Sews different shapes into them
+    so a traveller can tell them apart by touch. Teaches Edie the stitch.
+
+    First     “Red roof past the red roof. Sorry. I'm better in daylight.”
+    Later     “Your turn to light it. I'll tell you how it looks from home.”
+    Carry a replacement up or help sew below. If Keir gets his evening,
+    find him at the hearth losing badly at a game he taught everybody.
+
+06   CROWNMERE   /   Old Kingdom   /   Two courtyards under an aqueduct
+
+    Suncrest lane > fountain court > ridge stair > archive > masons' yard
+    > coast road. Ivory arches, violet gardens, blue-purple roof tiles.
+    Open a print shop with rooms above it and a display in the gallery.
+    Buy paper from the woods and sell charts to island navigators.
+
+    Miri, mason        Watches rain trace a missing watercourse. In dry
+    weather, open the cistern. Wants the public fountain running again.
+    Ansel, archivist   Displays maps in the square. Wants a dry gallery
+    before the next storm. Brings Kit's drawings in from the rain.
+
+    First     “Which bit of this street are you standing on? On my copy
+              you're halfway up a staircase.”
+    Later     “I left your correction in. Would you sign it this time?”
+    Decide together which public repair comes first. Both remain possible.
+    A repaired fountain attracts lunch guests. A gallery brings a show.
+
+07   TIDEGLASS   /   Azure Coast   /   A crescent around a sheltered bay
+
+    Free pier walk > fish auction > upper lane > lighthouse > floating
+    stage > ferry. White walls and cobalt roofs. The market becomes an
+    evening audience. Performers move under canvas in a storm. Live over
+    a net shop, buy wool and herbs, sell fish and make lunches for divers.
+
+    Corin, auctioneer   Sells fish by morning and lends crates as seats
+    at night. Recognises a regular's bidding gesture during a rehearsal.
+    Lark, stagehand     Hides stage fright behind a curtain. Starts by
+    asking for help with a rope. Later asks you to sit in the front row.
+    Finch Dey visits as ferry pilot and diver. Keep the little signed
+    boat and the offer to teach the route on a quiet evening run.
+
+    First     “Hand up for a bid. Both hands up if the pier's moving.”
+    Later     “That was applause, Corin. Give them their money back.”
+    Bring the company home with Zella. Leave a familiar crate for Lark
+    on Festival Green even if someone else led the expedition.
+
+08   DRIFTLIGHT   /   Uncharted Islands   /   A village along a pier
+
+    Ferry > lantern pier > sailmaker > bronze observatory > stilt houses
+    > reef jetty. Orange canvas roofs, luminous shoals and star charts.
+    Add a telescope deck at home. Survey reefs or supply sails and charts.
+
+    Nima, navigator     Compares sightings with Lyra. Lends a chart to
+    anyone. On cloudy nights the brass sky model works indoors. Remembers
+    the local name you gave a star without renaming it for every player.
+    Elsie, sailmaker    Cuts awnings in the morning and lights the boards
+    at dusk. Patches the outgoing sail with scraps from each new route.
+
+    First     “Pick a star. Any one you can find again.”
+    Later     “There you are. I was beginning to think we'd lost it.”
+    Let Nima mean the star or the traveller. Compare the two observatories
+    to find a reef anchorage. See Elsie's patched sail on the ferry home.
+
+
+9. BUILD A PLACE AND ITS PEOPLE TOGETHER   /   PROPOSED ORDER
+============================================================
+
+Plan the whole map now. Build and test one place at a time. Sketch a
+route, arrival landmark, workplace, rain shelter, place to sit and a
+way back. Give two people reasons to use that space. Follow them on a
+workday and a wet evening before filling the remaining streets. A full
+continent of empty buildings would leave us guessing what rooms we need.
+
+NOW   Toma's second lunch in F5
+    Test staying, delaying, posting the notice or closing the book.
+    Visits on different days can lead to a promise to take a break
+    together and a private confidence. Lunch and the fountain break are
+    dialogue scenes. Physical group meals and NPC schedules come later.
+    Check after a host restart that the reward never repeats and the
+    answer stays private even if a friend joins in a different slot.
+    Try Pella and Kit next, then Juno's third chair. Keep the rest of
+    the social simulation in the notebooks until those small scenes work.
+
+11 / 13   Keep the playable Phase 12 guild. Start with Adventurer and
+    Citizen. Add Merchant, Farmhand, Scholar, Artisan and Wanderer as
+    their work becomes real. Keep practice, reputation, guild standing
+    and friendship independent. A baker can have a full evening alone.
+
+14   Open one road and one oven court
+    Distances are targets along the path from the repaired bridge.
+      0 m   Frame Suncrest's sails between two trees.
+     70 m   Sheep gate. Meet Kip or gather herbs along the bank.
+    155 m   Safe lane forks away from the cart. Leave a clear warning.
+    250 m   Rejoin at the trough. Give friends somewhere to wait.
+    360 m   Meet Bess by the oven. Collect flour for the Sleeping Stag.
+    At 2.65 m/s walking or 7.35 m/s sprinting, allow about 2 min 16 sec
+    or 49 sec one way before stops. Test without markers, in rain and
+    after dark. Split four friends across locations and test rejoining.
+
+15 / 16   The missing breakfast and The Way Home
+    Add hostile goblins by the stalled supply cart. Preserve the safe
+    lane. Pay each eligible rescuer once. Everyone at the lodge can see
+    breakfast return the next morning. Remember who actually helped.
+    First dungeon test is the first Mine floor, about six minutes from
+    its gate and back. Provide a solo solution and a quick return cart.
+
+    Long-term adventure plan, three floors each, all proposed
+    Lv 1-3   Orchard Mine beneath Windmill Farm. Settle Cradleback's
+             carts, conduct a moth choir, cross a flooded town. The model
+             capital has a missing road. Find a pressed leaf on the trail.
+    Lv 4-6   Root Library in the woods. Restore a lost living road and
+             find a theatre programme whose cover ends at sea.
+    Lv 7-9   Rain Theatre on the coast. Turn the local tide wheel, rescue
+             the mechanical show and bring it home to Festival Green.
+    Lv 10-15 Revisit challenges, pursue professions or mix the two.
+    Keep independent entrances. Clues offer extra dialogue and discoveries.
+    Let a merchant follow deliveries and a late friend ask the guild.
+    Neither a previous clear nor a weather window should bar the outing.
+
+17 / 18   Make a home, open one shop, then try shared ownership. A friend
+    can stock grain downstairs while living upstairs. Keep ledgers and
+    permissions clear. Protect rooms, belongings and bookings if the
+    Sleeping Stag changes hands. Keep NPC staff for absent owners.
+
+19 / 20   Complete the western circuit when each buyer has a purpose.
+    Then open the coast for the show, the high pass, the restoration town
+    and the islands. Prove four separate machines, persistent lives and
+    reliable shared weather before trying twenty people and guild offices.
+
+ONE EVENING TO TEST     Example times within the shared 24-minute day
+    07:00   The merchant reserves a grain order and posts an escort job.
+    10:00   The carrier takes the safe lane while a friend scouts ahead.
+    14:00   The adventurer tries a Mine floor and brings back a souvenir.
+    20:00   The innkeeper sets supper out. Each has a different story.
+    Ask who changes their plans tomorrow because of something you did today.
 
 THE QUESTION TO COME BACK TO
 ============================
@@ -198,8 +1094,13 @@ Related working notebooks
     docs/STARFALL_NPC_LIVES_AND_FRIENDSHIPS.txt
     docs/STARFALL_EVERYDAY_TOWN_STORIES.txt
     docs/STARFALL_ADVENTURING_PARTIES_AND_LOOT.txt
+    docs/STARFALL_DUNGEONS/00_START_HERE.txt
+    docs/STARFALL_DUNGEONS/04_LEVELS_AND_SKILLS.txt
+    docs/STARFALL_TOWN_SECRETS.txt
 
 Project references
+    STARFALL_CONTEXT.txt
+    AGENTS.md
     docs/STARFALL_ROADMAP.md
     docs/STARFALL_DEV_LOG.md
     room_3d/README.md

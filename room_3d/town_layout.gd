@@ -6,6 +6,15 @@ const EAST := 150.0
 const NORTH := -90.0
 const SOUTH := 120.0
 const ROAD_WIDTH := 6.0
+const GUILD_X := 32
+const NORTH_TURN := Vector2(GUILD_X,-18)
+const NORTH_MERGE := Vector2(GUILD_X,-39.25)
+const NORTH_FORK := Vector2(41,-54)
+const NORTH_BEND := Vector2(36,-68)
+const NORTH_GATE := Vector2(NORTH_BEND.x,-74)
+const NORTH_BANK_GAP := ROAD_WIDTH*.5
+const NORTH_END := Vector2(NORTH_BEND.x,NORTH+2.5)
+const NORTH_ROUTE := [NORTH_TURN,NORTH_MERGE,Vector2(35,-43),NORTH_FORK,NORTH_BEND,NORTH_END]
 const QUAY := 22.0
 const SOUTH_QUAY := 42.0
 const BRIDGE_X := [-40.0, 22.5]
@@ -103,6 +112,9 @@ func _north_roads() -> void:
 		PackedVector2Array([Vector2(16,-33),Vector2(27,-33),Vector2(35,-43),Vector2(41,-54),
 			Vector2(53,-64),Vector2(78,-67),Vector2(94,-63),Vector2(114,-44),Vector2(EAST,-50)]),
 		PackedVector2Array([Vector2(0,-49),Vector2(12,-53),Vector2(20,-68),Vector2(33,-66),Vector2(41,-54)]),
+		# Use the existing garden road between the two new stretches.
+		PackedVector2Array([NORTH_TURN,NORTH_MERGE]),
+		PackedVector2Array([NORTH_FORK,NORTH_BEND,NORTH_END]),
 		# East craft quarter and its lower waterside path.
 		PackedVector2Array([Vector2(35,-43),Vector2(48,-35),Vector2(112,-35),Vector2(123,-46)]),
 		PackedVector2Array([Vector2(39,-15),Vector2(50,-26),Vector2(60,-27),Vector2(60,-65)]),
@@ -153,6 +165,11 @@ func district(at: Vector2) -> String:
 		return "Windmill Farm"
 	if at.x > 46:
 		return "Artisan Row"
+	if at.y < NORTH_TURN.y:
+		for i in range(1,NORTH_ROUTE.size()):
+			var nearest := Geometry2D.get_closest_point_to_segment(at,NORTH_ROUTE[i-1],NORTH_ROUTE[i])
+			if at.distance_to(nearest) <= ROAD_WIDTH:
+				return "Northern Road"
 	if at.y < -20:
 		return "Observatory"
 	if at.y > 14:

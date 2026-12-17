@@ -305,11 +305,27 @@ func key(event: InputEvent) -> void:
 func guide(room) -> void:
 	var outside: bool = room.outside
 	var town = room.town
-	var place: String = town.district() if outside else ("Market House" if town.party_active else "Oracle Inc.")
-	var mission: String = room.story.objective() if outside else "Walk to the shop door"
-	var by_door: bool = room.passage.opening and (not town.party_active or room.passage.in_reach(room))
+	var indoor: Array = []
+	if room.shop_id:
+		indoor = room.shops.guide(room)
+	elif room.in_tavern:
+		indoor = room.tavern.guide(room.story)
+	elif room.in_guild:
+		indoor = room.guild.guide(room.story)
+	elif not outside:
+		indoor = room.lodge.guide(room.story,room.actor.position)
+	var place: String = town.district() if outside else indoor[0]
+	var mission: String = room.story.objective() if outside else indoor[1]
+	if outside and town.target=="toma" and town.schedule.indoors:
+		mission = "Toma is inside The Starling"
+	var waypoint := Vector2.INF
+	if outside and town.north.route:
+		waypoint = town.north.waypoint(room.actor.position)
+		if waypoint.is_finite():
+			mission = town.north.mission()
+	var by_door: bool = room.passage.opening and room.passage.in_reach(room)
 	if by_door:
-		mission = "Walk through to the shop" if outside else "Walk through to Lantern Market"
+		mission = "Walk through to the lodge" if outside else "Walk through to Lantern Market"
 	if location.text != place or goal.text != mission:
 		location.text = place
 		goal.text = mission
@@ -317,13 +333,20 @@ func guide(room) -> void:
 	var destination: String = town.target if outside else "door"
 	if outside and by_door:
 		destination = "door"
+		waypoint = Vector2.INF
+	elif waypoint.is_finite():
+		destination = town.north.route
 	minimap.visible = outside and not panel.visible
 	if minimap.visible:
-		minimap.follow(town,room.actor,room.orbit.yaw,destination)
+		minimap.follow(town,room.actor,room.orbit.yaw,destination,waypoint)
 	guiding = not destination.is_empty()
 	distance.visible = guiding
 	if guiding:
-		var point: Vector3 = town.MARKERS[destination] if outside else room.Passage.INSIDE
+		var point: Vector3
+		if waypoint.is_finite():
+			point = Vector3(waypoint.x,0,waypoint.y)
+		else:
+			point = town.marker(destination) if outside else indoor[2]
 		var delta: Vector3 = (point-room.actor.position).rotated(Vector3.UP,-room.orbit.yaw)
 		distance.text = "%d m"%ceili(delta.length())
 		direction = atan2(delta.x,-delta.z)

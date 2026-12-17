@@ -13,15 +13,15 @@ const HOME_SIZE := Vector3(8.1,6.3,6.4)
 const HOUSE_STYLES := 3
 const HILL_STEP := 15
 const FAR_EDGE := 26
+const SUMMIT_SETBACK := 35.0
 const PINE := 0
 const MAPLE := 1
 const LINDEN := 2
-const BARK := Color("673838")
-const LEAVES := [
-	[Color("164959"),Color("206463"),Color("429480")],
-	[Color("9c3443"),Color("d85834"),Color("ff9c43")],
-	[Color("204755"),Color("287363"),Color("61a96e")]
-]
+const Foliage := preload("res://room_3d/tree_foliage.gd")
+const AUTUMN := [Color("ac3743"),Color("de5033"),Color("f58132"),Color("ffb943")]
+const LIME := [Color("185344"),Color("287748"),Color("64a736"),Color("abce49")]
+const GROVE_SPREAD := 2.32
+const GROVE_HEIGHT := 3.38
 var rng := RandomNumberGenerator.new()
 var k: Kit
 
@@ -40,7 +40,7 @@ func _homes(town) -> void:
 		0.0:[
 			Vector2(-100,-22),Vector2(-91,-30),Vector2(-74,-31),Vector2(-54,-46),Vector2(-44,-45),
 			Vector2(-34,-42),Vector2(-51,-12),Vector2(-73,0),Vector2(-15,-27),Vector2(-5,-27),
-			Vector2(30,-26),Vector2(53,-15),Vector2(63,-15),Vector2(71,-47),Vector2(102,-43),
+			Vector2(24,-26),Vector2(53,-15),Vector2(63,-15),Vector2(71,-47),Vector2(102,-43),
 			Vector2(134,-28),Vector2(139,-20),Vector2(126,-60),Vector2(-102,59),Vector2(-92,57),
 			Vector2(-83,65),Vector2(-48,71),Vector2(-25,59),Vector2(-15,59),Vector2(-5,59),
 			Vector2(5,59),Vector2(-69,93),Vector2(-57,92),Vector2(41,91),Vector2(51,91)
@@ -68,7 +68,11 @@ func _homes(town) -> void:
 			var place := Vector3(pos.x,0,pos.y)
 			var scale_y := rng.randf_range(.86,1.14)
 			var basis := Basis(Vector3.UP,yaw).scaled(Vector3(1,scale_y,1))
-			poses[rng.randi_range(0,HOUSE_STYLES-1)].append(Transform3D(basis,place))
+			# Replaced by real shops. Keep the seeded decorations downstream stable.
+			var style := rng.randi_range(0,HOUSE_STYLES-1)
+			if pos in [Vector2(82,9),Vector2(94,10)]:
+				continue
+			poses[style].append(Transform3D(basis,place))
 			var extents := Vector2(size.x,size.z)
 			town.layout.buildings.append(Rect2(pos-extents*.5,extents))
 			var body: StaticBody3D = town._block(town,size)
@@ -87,8 +91,12 @@ func _hills(town) -> void:
 		var high := Layout.EAST if north_south else Layout.SOUTH
 		for offset in range(int(low)-FAR_EDGE,int(high)+FAR_EDGE,HILL_STEP):
 			var dist := rng.randf_range(FAR_EDGE,FAR_EDGE*1.7)
-			var x: float = offset if north_south else (Layout.WEST-dist if j==1 else Layout.EAST+dist)
-			var z: float = (Layout.NORTH-dist if j==0 else Layout.SOUTH+dist) if north_south else offset
+			var setback := dist+SUMMIT_SETBACK
+			var x: float = offset if north_south else (Layout.WEST-setback if j==1 else Layout.EAST+setback)
+			var z: float = (Layout.NORTH-setback if j==0 else Layout.SOUTH+setback) if north_south else offset
+			# Set the ridgeline back far enough to see the opposite bank.
+			if j==0 and absf(x-Layout.NORTH_END.x)<FAR_EDGE+HILL_STEP:
+				z -= FAR_EDGE
 			var h := rng.randf_range(14.,39.) if j!=3 else rng.randf_range(7.,16.)
 			var shade: Color = tones[rng.randi_range(0,tones.size()-1)]
 			k.cyl(ridges,Vector3(x,h*.5-2,z),dist*.84,1.3,h,shade,7)
@@ -146,6 +154,10 @@ func _groves(town) -> void:
 			if _reserved(town.reserved_plots,p):
 				continue
 			poses[type].append(pose)
+			if type == PINE:
+				town.meadow.perches.append(at+Vector3.UP*GROVE_HEIGHT*size)
+			else:
+				town.meadow.source(at,3.9*size,1.78*size,AUTUMN[2] if type==MAPLE else LIME[3])
 			var diameter := TREE_RADIUS*size*2
 			var trunk: StaticBody3D = town._block(town,Vector3(diameter,3,diameter),true)
 			trunk.position = at
@@ -155,15 +167,12 @@ func _groves(town) -> void:
 		town.stream.prepare(k,root,poses[type])
 
 func _tree(root: Node3D, type: int) -> void:
-	var palette: Array = LEAVES[type]
-	k.cyl(root,Vector3.UP*1.92,.36,.22,3.84,BARK,8)
-	k.cyl(root,Vector3.UP*.18,TREE_RADIUS,.36,.36,BARK,8)
+	var tree := Foliage.new()
 	if type==PINE:
-		for i in 3:
-			k.cyl(root,Vector3.UP*(3.55+i*1.76),2.18-i*.28,.07,3.54,palette[i],8)
+		tree.pine()
 	else:
-		for i in 3:
-			var axis := Vector3.BACK.rotated(Vector3.UP,TAU*i/3)
-			k.rod(root,Vector3.UP*1.75,axis*1.14+Vector3.UP*3.53,.14,BARK,6)
-			k.ball(root,axis*1.04+Vector3.UP*(3.6+.25*i),Vector3(1.52,1.31,1.52),palette[i%2],8)
-		k.ball(root,Vector3.UP*5.08,Vector3(1.86,1.47,1.86),palette[2],8)
+		var maple := type==MAPLE
+		tree.trunk(TREE_RADIUS,3.87,Vector3(.13,0,.08))
+		tree.broadleaf(AUTUMN if maple else LIME,1.79,GROVE_SPREAD,GROVE_HEIGHT if maple else GROVE_HEIGHT*1.025,.42 if maple else 1.8)
+		tree.ground(TREE_RADIUS,Color("ffad49") if maple else Color("ffe8aa"))
+	tree.plant(k,root)

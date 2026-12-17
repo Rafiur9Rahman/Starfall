@@ -19,6 +19,7 @@ const Gardens := preload("res://room_3d/gardens.gd")
 const Fair := preload("res://room_3d/fair.gd")
 const Quayside := preload("res://room_3d/quayside.gd")
 const Scenery := preload("res://room_3d/town_scenery.gd")
+const North := preload("res://room_3d/northern_road.gd")
 const Stream := preload("res://room_3d/scenery_stream.gd")
 const Weather := preload("res://room_3d/town_weather.gd")
 const Story := preload("res://room_3d/market_story.gd")
@@ -32,6 +33,7 @@ const LABEL_REAR_LIMIT := .50
 const NEARBY_LABEL_RANGE := 7.0
 const OBJECTIVE_LABEL_RANGE := 18.0
 const OUTSIDE := Vector3(0,0,-2.60)
+const Shops := preload("res://room_3d/shop_catalog.gd")
 const DOOR := Passage.OUTSIDE
 const MARA := Vector3(8,0,-4.14)
 const TOMA := Vector3(24,0,-4.12)
@@ -41,8 +43,18 @@ const SQUARE := Vector3(22,0,2.5)
 const GARDEN_TREE := Vector2(19.15,-4.5)
 const TALK_RADIUS := 2.08
 const SOUTH_ROW := 10.5
+const STARLING := Vector3(6.5,0,SOUTH_ROW)
 const WALK_Z := Layout.RIVER_WALK
 const WALL := Vector3(Frontage.WIDTH,7.7,Frontage.DEPTH)
+const PUB_DOOR := STARLING+Vector3.FORWARD*WALL.z*.5
+const Neighbours := preload("res://room_3d/neighbour_day.gd")
+var schedule := preload("res://room_3d/scribe_day.gd").new()
+var locals := {}
+var conversations := {}
+var juno_inside := false
+const SERVICE_FLAG := -1.0
+const TERRACE_VIEW := 25.0
+const TEA_SHIFTS := [Vector2(6,10),Vector2(12,14),Vector2(18,21)]
 const BENCH := Vector3(2.3,1.14,.8)
 const TRIM := .24
 const SILL_DEPTH := .46
@@ -76,9 +88,9 @@ const PATH_LIGHTS := [
 ]
 const BENCH_APPROACH_Z := .46
 const SIGN := Vector3(0,3.08,3.53)
-const SHOP_NAMES := {"oracle":"ORACLE  INC.", "bakery":"HONEY  LOAF", "scribe":"INK  &  QUILL", "inn":"THE  STARLING"}
-const MARKERS := {"door":DOOR,"mara":MARA,"toma":TOMA,"board":BOARD,"stall":STALL}
-const PROMPTS := {"mara":"Talk to Mara","toma":"Talk to Toma","board":"Read market notices","stall":"Visit the bread stall"}
+const SHOP_NAMES := {"guild":"GUILD", "oracle":"SLEEPING STAG", "bakery":"HONEY  LOAF", "scribe":"INK  &  QUILL", "inn":"THE  STARLING"}
+const MARKERS := {"guild":North.GUILD,"bridge":North.BRIDGE,"door":DOOR,"mara":MARA,"toma":TOMA,"board":BOARD,"stall":STALL}
+const PROMPTS := {"guild":"Visit the guild","bridge":"Read bridge notice","mara":"Talk to Mara","toma":"Talk to Toma","board":"Read market notices","stall":"Visit the bread stall"}
 const WAYPOINTS := [
 	[Vector3(-16,0,-1.7),Vector3(9,0,-1.7)],
 	[Vector3(18,0,0),Vector3(18,0,7),Vector3(26,0,7),Vector3(26,0,0)],
@@ -89,7 +101,11 @@ const WAYPOINTS := [
 ]
 const Kit := preload("res://room_3d/kit.gd")
 var kit: Kit
+var sound := preload("res://room_3d/town_audio.gd").new()
+var wildlife := preload("res://room_3d/wildlife.gd").new()
+var meadow := preload("res://room_3d/town_meadow.gd").new()
 var layout := Layout.new()
+var north := North.new()
 var stream := Stream.new()
 # Deferred callables need their builders to live for the lifetime of the town.
 var districts := Districts.new()
@@ -104,6 +120,9 @@ var facades := Frontage.new()
 var props := Props.new()
 var sky := Environment.new()
 var weather := Weather.new()
+var raining := false
+const RAIN_THRESHOLD := preload("res://room_3d/world_time.gd").RAIN_THRESHOLD
+const UMBRELLA_LABEL_LIFT := .46
 var signs := {}
 var home_sign: Label3D
 var speakers := {}
@@ -119,12 +138,16 @@ var visitors: Array[CharacterBody3D] = []
 var _walker_targets := PackedFloat32Array()
 var bakery_open: Node3D
 var bakery_closed: Node3D
+var tarts: Node3D
+var lunch_notice: Node3D
+var bee_bags: Node3D
 var target := ""
 var chatting := ""
 var player: CharacterBody3D
 
 func build(room) -> void:
 	kit = room.kit
+	kit.canopy_paint = meadow.canopy
 	light = room.light
 	player = room.actor
 	var ground := Ground.new()
@@ -133,6 +156,7 @@ func build(room) -> void:
 	_skiffs()
 	harbour.build(self)
 	_houses()
+	north.build(self)
 	_fade_light(facades.door_spill)
 	_market()
 	districts.build(self)
@@ -144,11 +168,31 @@ func build(room) -> void:
 	_fixtures()
 	ground.light_river(water_lights)
 	Scenery.new().build(self)
+	meadow.build(self,ground.paving)
+	preload("res://room_3d/foothills.gd").new().build(self)
+	wildlife.build(self,meadow.perches)
+	sound.build(room,ground.roads)
 	_people(room.FOOT_RADIUS)
 	stream.warm_materials(self,sky,ground.paving,ground.river)
 
 func apply_weather(hour: float, cloud: float, rain: float) -> void:
+	schedule.hour = hour
+	schedule.rain = rain>=RAIN_THRESHOLD
 	weather.apply(hour,cloud,rain)
+	meadow.weather(cloud,rain,Settings.reduced_motion)
+	wildlife.weather(hour,rain,Settings.reduced_motion)
+	sound.weather(hour,cloud,rain)
+	if raining!=(rain>=RAIN_THRESHOLD):
+		raining = rain>=RAIN_THRESHOLD
+		for who in speakers:
+			var resident: Resident = speakers[who]
+			resident.umbrella.set_open(resident,kit,raining,1 if who=="mara" else 3)
+			signs[who].position.y += UMBRELLA_LABEL_LIFT if raining else -UMBRELLA_LABEL_LIFT
+		for i in walkers.size():
+			# District workers have both hands rigged to their equipment.
+			if not walkers[i] is DistrictWalk:
+				var model := walkers[i].model
+				model.umbrella.set_open(model,kit,raining,i+2)
 
 func _halo(parent: Node3D, at: Vector3, width: float, color: Color) -> void:
 	weather.track_halo(light._halo(parent,at,width,color))
@@ -240,6 +284,17 @@ func _house(at: Vector3, angle: float, kind: String, variant: int) -> void:
 	var house := kit.group(self,kind.capitalize(),at)
 	house.rotation.y = angle
 	facades.build(kit,house,kind,variant)
+	if kind in ["bakery","scribe"] or kind in Shops.ROW:
+		var colour := Color("af3641") if kind=="bakery" else Color("166966")
+		var threshold := Vector3(0,.026,WALL.z*.5+1.06)
+		kit.box(house,threshold,Vector3(3.08,.028,1.75),Kit.GOLD)
+		kit.box(house,threshold+Vector3.UP*.016,Vector3(2.96,.025,1.64),colour)
+		for edge in [-1,1]:
+			kit.star(house,threshold+Vector3(edge*1.14,.036,.14),.22,Kit.GOLD,6).rotation.x = -PI*.5
+		var plaque := Vector3(0,2.32,WALL.z*.5+.33)
+		kit.box(house,plaque,Vector3(1.08,.37,.061),Kit.GOLD,.024)
+		kit.box(house,plaque+Vector3.BACK*.043,Vector3(1,.31,.041),colour)
+		_text(house,"OPEN",plaque+Vector3.BACK*.076,.0039,false)
 	kit.batch_town(house)
 	# Low trim wraps the walls. Only the projecting shelves need extra
 	# depth. Upper storeys and overhanging canvas affect the camera only.
@@ -256,8 +311,9 @@ func _house(at: Vector3, angle: float, kind: String, variant: int) -> void:
 		var x := float(side)*Frontage.BAY
 		var sill := _block(house,Vector3(SILL_WIDTH,1.6,SILL_DEPTH))
 		sill.position = Vector3(x,0,(WALL.z+SILL_DEPTH)*.5)
-	if SHOP_NAMES.has(kind):
-		var shop_sign := _text(house, SHOP_NAMES[kind], SIGN, .0056, false)
+	if SHOP_NAMES.has(kind) or kind in Shops.ROW:
+		var words: String = Shops.NAMES[kind].to_upper() if kind in Shops.ROW else SHOP_NAMES[kind]
+		var shop_sign := _text(house,words,SIGN,.00405 if kind in Shops.ROW else .0056,false)
 		if kind == "oracle":
 			home_sign = shop_sign
 		_pool(house.to_global(Vector3(0,2.5,4.18)),Color("ffb466"),1.8,4.9)
@@ -285,14 +341,30 @@ func _bench(at: Vector2, yaw := 0.0) -> void:
 
 func _houses() -> void:
 	# The gap behind the notice board opens north onto the upper gardens.
-	var row := {-16:"home",-8:"home",0:"oracle",8:"bakery",24:"scribe",32:"home"}
+	var row := {-16:"home",-8:"home",0:"oracle",8:"bakery",24:"scribe",Layout.GUILD_X:"guild"}
 	for x: int in row:
 		_house(Vector3(x,0,DOOR.z-WALL.z*.5),0,row[x],roundi(x/Frontage.LOT_WIDTH)+2)
 	_house(Vector3(-33,0,-9),0,"home",1)
 	_house(Vector3(-33,0,SOUTH_ROW),PI,"home",0)
 	_house(Vector3(-15,0,SOUTH_ROW),PI,"home",2)
 	_house(Vector3(-7,0,SOUTH_ROW),PI,"home",4)
-	_house(Vector3(6.5,0,SOUTH_ROW),PI,"inn",3)
+	_house(STARLING,PI,"inn",3)
+	for id in ["florist","tailor","smith"]:
+		var north: bool = id in Shops.NORTH_FACING
+		var centre: Vector3 = Shops.DOORS[id]+(Vector3.BACK if north else Vector3.FORWARD)*WALL.z*.5
+		_house(centre,PI if north else 0,id,0)
+		var door: Vector3 = Shops.DOORS[id]+Shops.landing(id)
+		var approach := Rect2(Vector2(door.x,door.z),Vector2.ZERO).grow(2)
+		reserve_plot(approach)
+		meadow.clearings.append(approach)
+	# Skyglass uses the gallery already facing the courtyard.
+	var gallery := kit.group(self,"Studio entrance",Shops.DOORS.studio)
+	kit.box(gallery,Vector3(0,4.28,.18),Vector3(5.12,.73,.18),Kit.GOLD)
+	kit.box(gallery,Vector3(0,4.28,.28),Vector3(5,.61,.09),Color("284265"))
+	_text(gallery,Shops.NAMES.studio.to_upper(),Vector3(0,4.28,.35),.007,false)
+	kit.box(gallery,Vector3(0,.026,1.13),Vector3(3.18,.028,1.84),Kit.GOLD)
+	kit.box(gallery,Vector3(0,.042,1.13),Vector3(3.05,.026,1.72),Color("226888"))
+	kit.batch_town(gallery)
 
 func _text(parent: Node3D, words: String, at: Vector3, scale_m: float, floats: bool) -> Label3D:
 	var tag := Label3D.new()
@@ -333,6 +405,7 @@ func _market() -> void:
 		var model := kit.group(self,"Stall model")
 		props.stall(kit,model,kind)
 		stream.prepare(kit,model,stall_poses[kind])
+	_tart_display()
 	var bakery := kit.group(self,"The Honey Loaf",STALL)
 	bakery.rotation.y = PI
 	bakery_open = kit.group(bakery,"Fresh rolls")
@@ -340,15 +413,18 @@ func _market() -> void:
 	props.stall(kit,bakery_open,"bread")
 	props.stall(kit,bakery_closed,"closed")
 	kit.batch_town(bakery_open)
+	_bee_bags(bakery_open)
 	kit.batch_town(bakery_closed)
 	_block(bakery,COUNTER)
 	_footprint(bakery,COUNTER)
 	_notice_board()
 	for xz in [Vector2(-21,5),Vector2(-12,-4.7),Vector2(-4,15.1),Vector2(4,15.1),
-			Vector2(12,15.1),Vector2(14,8.5),Vector2(29,12),Vector2(34,-4.6),Vector2(35,15.1),
+			Vector2(12,15.1),Vector2(14,8.5),Vector2(29,12),Vector2(36.85,-5.45),Vector2(35,15.1),
 			GARDEN_TREE,Vector2(-17,15.1),Vector2(-33,4),Vector2(-34,15.2),Vector2(-24,-5)]:
 		var tree := kit.group(self,"Planter",Vector3(xz.x,0,xz.y))
-		props.tree(kit,tree,int(absf(xz.x+xz.y)))
+		var variant := int(absf(xz.x+xz.y))
+		props.tree(kit,tree,variant)
+		meadow.source(tree.position,4.0,1.45,Props.JADE[3] if variant%2==0 else Props.MAPLE[3])
 		kit.batch_town(tree)
 		_block(tree,Vector3(1.36,1.6,1.36),true)
 		light._shade(tree,Vector3.ZERO,Vector2(3.2,3.2),.64)
@@ -445,6 +521,10 @@ func _notice_board() -> void:
 			kit.box(board,pin+Vector3(0,h,.015),Vector3(.25,.017,.012),kit.BRASS)
 	kit.box(board,Vector3(0,2.02,0),Vector3(2.36,.16,.46),kit.WINE,.05)
 	kit.batch_town(board)
+	lunch_notice = kit.group(board,"Toma’s invitation",Vector3(0,.95,.21))
+	kit.box(lunch_notice,Vector3.ZERO,Vector3(1.12,.36,.025),Color("24555c"),.02)
+	kit.ball(lunch_notice,Vector3(0,.14,.02),Vector3(.04,.04,.02),kit.GOLD)
+	_text(lunch_notice,"LATE LUNCH",Vector3(0,-.02,.021),.003,false)
 	_block(board,Vector3(2.12,2.1,.28))
 
 func _strands() -> void:
@@ -481,11 +561,13 @@ func _person(who: String, pos: Vector3, variant: int) -> Node3D:
 	return resident
 
 func _people(player_radius: float) -> void:
-	for who in ["mara","toma"]:
-		var npc := _person(who,MARKERS[who],0)
-		_block(npc,Vector3(.61,1.6,.61),true)
-		speakers[who] = npc
+	speakers.mara = _person("mara",MARA,0)
+	_block(speakers.mara,Vector3(.61,1.6,.61),true)
+	schedule.build(self,player_radius)
 	for who in MARKERS:
+		# Guild and bridge have physical signs at eye level.
+		if who in ["guild","bridge"]:
+			continue
 		var height := 2.15
 		match who:
 			"door": height = 3.86
@@ -499,22 +581,68 @@ func _people(player_radius: float) -> void:
 		var walker := Pedestrian.new(WAYPOINTS[i],STREET,STREET_PLAYER,player_radius)
 		add_child(walker.npc)
 		walker.model.build(kit,"neighbour",i)
+		var name_id: String = Neighbours.MARKET[i]
+		locals[name_id] = walker
+		signs[name_id] = _text(walker.npc,name_id.capitalize(),Vector3.UP*RESIDENT_LABEL_HEIGHT,.0056,true)
 		light._shade(walker.npc,Vector3.ZERO,Vector2(.98,.72),.74)
 		walkers.append(walker)
 	var routes := Routines.routes()
 	for who in routes:
 		var neighbour := DistrictWalk.new(who,routes[who],self,player_radius,walkers.size())
+		locals[who] = neighbour
 		light._shade(neighbour.npc,Vector3.ZERO,Vector2(.98,.72),.74)
 		signs[who] = _text(neighbour.npc,who.capitalize(),Vector3.UP*RESIDENT_LABEL_HEIGHT,.0056,true)
 		walkers.append(neighbour)
+		if who=="zella":
+			neighbour.actor.drum_hit.connect(sound.life.drum_hit.bind(neighbour.npc))
+
+func _tart_display() -> void:
+	tarts = kit.group(self,"Mara’s apple tarts",Vector3(MARA.x-2.36,1.02,DOOR.z+.47))
+	kit.box(tarts,Vector3.ZERO,Vector3(2.04,.12,.79),Color("732e29"),.04)
+	kit.box(tarts,Vector3.UP*.072,Vector3(1.96,.035,.77),Color("ffdb9e"))
+	for x in [-.64,0,.64]:
+		var pie := kit.group(tarts,"Lattice tart",Vector3(x,.1,0))
+		kit.cyl(pie,Vector3.UP*.07,.23,.304,.14,Color("e18b37"),16)
+		kit.cyl(pie,Vector3.UP*.15,.25,.25,.038,Color("ba302a"),16)
+		for angle in [-PI*.25,PI*.25]:
+			var strips := kit.group(pie,"Pastry")
+			strips.rotation.y = angle
+			for dx in [-.135,0,.135]:
+				kit.box(strips,Vector3(dx,.18,0),Vector3(.044,.028,.51-absf(dx)*.65),Color("ffc262"))
+	kit.box(tarts,Vector3(0,-.15,.38),Vector3(1.6,.31,.07),Color("51263a"),.025)
+	_text(tarts,"APPLE TARTS",Vector3(0,-.15,.425),.0035,false)
+	kit.batch_town(tarts)
+
+func _bee_bags(counter: Node3D) -> void:
+	# Face one bag toward each approach to the stall. Leave the crates clear.
+	const PAPER := Color("ffe1a3")
+	const INK := Color("442641")
+	bee_bags = kit.group(counter,"Toma’s bee bags",Vector3(0,Props.COUNTER_Y,.81))
+	for side_x in [-1,1]:
+		var bag := kit.group(bee_bags,"Honey roll",Vector3(side_x*.63,0,0))
+		bag.rotation.y = side_x*.31
+		bag.scale.z = .54
+		kit.box(bag,Vector3(0,.27,0),Vector3(.37,.54,.22),PAPER,.02)
+		kit.box(bag,Vector3(0,.52,0),Vector3(.39,.08,.24),Color("e39c56"),.015)
+		kit.box(bag,Vector3(0,.52,.13),Vector3(.09,.085,.018),kit.WINE)
+		for side in [-1,1]:
+			kit.ball(bag,Vector3(side*.05,.35,.12),Vector3(.045,.075,.012),Color.WHITE,8).rotation.z = -side*.6
+		kit.ball(bag,Vector3(0,.24,.125),Vector3(.12,.081,.021),INK,10)
+		for stripe in [-.055,.018]:
+			kit.ball(bag,Vector3(stripe,.24,.144),Vector3(.021,.071,.009),kit.GOLD,8)
+		kit.ball(bag,Vector3(.08,.26,.15),Vector3(.012,.012,.006),Color.WHITE,6)
+	kit.batch_town(bee_bags)
 
 func refresh(story) -> void:
+	lunch_notice.visible = story.late_table
+	bee_bags.visible = story.bee_bags
+	tarts.visible = story.order.sheet>Story.Order.FIRST
 	bakery_open.visible = story.permit == Story.OPEN
 	bakery_closed.visible = not bakery_open.visible
 	target = story.target()
 	for who in signs:
 		var label: Label3D = signs[who]
-		label.text = {"door":"Home","board":"Notices","stall":"Stall 7"}.get(who,who.capitalize())
+		label.text = {"door":"Lodge","board":"Notices","stall":"Stall 7"}.get(who,who.capitalize())
 		label.modulate = Color("fff1c6")
 		if target == who:
 			label.text = "◆  "+label.text
@@ -540,8 +668,11 @@ func _process(delta: float) -> void:
 		var near := visible and here.distance_squared_to(animators[node]) <= ANIMATION_RANGE*ANIMATION_RANGE
 		if node.is_processing() != near:
 			node.set_process(near)
+	wildlife.advance(delta,here,visible,meadow.clock)
+	sound.advance(delta,here,visible)
 	if not visible:
 		return
+	meadow.advance(delta,here)
 	if not Settings.reduced_motion:
 		tide += delta
 		for boat in skiffs:
@@ -549,14 +680,13 @@ func _process(delta: float) -> void:
 				continue
 			boat.position.y = WATER_LEVEL+.052*sin(1.4*tide+boat.position.x)
 			boat.rotation.z = .033*cos(1.1*tide+boat.position.x)
-	for who in speakers:
-		var npc: Resident = speakers[who]
-		var to := player.position - npc.position
-		if to.length_squared() > ANIMATION_RANGE*ANIMATION_RANGE:
-			continue
-		var yaw := atan2(to.x,to.z) if to.length()<3.1 else 0.0
-		npc.rotation.y = lerp_angle(npc.rotation.y,yaw,1.0-exp(-8*delta))
-		npc.pose(delta,0.0,chatting == who)
+	var baker: Resident = speakers.mara
+	baker.show_bread(schedule.baking())
+	var to := player.position-baker.position
+	var visiting := schedule.at(schedule.Stop.BAKER) and schedule.speaking()
+	var yaw := -PI*.5 if visiting else 0.0
+	baker.rotation.y = lerp_angle(baker.rotation.y,atan2(to.x,to.z) if to.length()<2.35 else yaw,1.0-exp(-8*delta))
+	baker.pose(delta,0.0,chatting=="mara" or (visiting and schedule.replying()))
 	# Measure discovery from the player so zooming out keeps nearby names.
 	# Suppress labels behind the player or too close to the lens.
 	var camera := get_viewport().get_camera_3d()
@@ -572,6 +702,47 @@ func _process(delta: float) -> void:
 				and (who != "door" or (camera.global_position.z > DOOR.z and offset.length() > Passage.REACH))
 				and forward.dot(offset) >= -LABEL_REAR_LIMIT
 				and -camera.to_local(label.global_position).z > LABEL_MIN_DEPTH)
+	if juno_inside:
+		signs.juno.hide()
+	schedule.present()
+
+func _set_service(inside: bool) -> void:
+	if juno_inside==inside:
+		return
+	juno_inside = inside
+	var juno: DistrictWalk = locals.juno
+	juno.npc.collision_layer = 0 if inside else STREET
+	juno.npc.visible = not inside
+	juno.npc.velocity = Vector3.ZERO
+	juno.actor.performing = false
+	juno.on_duty = not inside
+
+func _tea_shift(outdoors: bool) -> void:
+	if engaged("juno") or engaged("service"):
+		return
+	var due := raining
+	for hours in TEA_SHIFTS:
+		if schedule.hour>=hours.x and schedule.hour<hours.y:
+			due = true
+	if due==juno_inside:
+		return
+	var juno: DistrictWalk = locals.juno
+	var door: Vector3 = juno.path.back()
+	var near := false
+	if outdoors:
+		var viewer := _nearest_visitor(door) if party_active else player
+		near = viewer.position.distance_to(door)<TERRACE_VIEW
+		if not due and viewer.position.distance_to(door)<juno.clearance:
+			return
+	# While the terrace is in view, finish the round and enter at the door.
+	if due and near and juno.npc.position.distance_to(door)>Pedestrian.ARRIVAL:
+		return
+	if not due:
+		juno.npc.position = door
+		juno.index = 0
+		juno.pause = 0
+		juno.npc.reset_physics_interpolation()
+	_set_service(due)
 
 func _physics_process(delta: float) -> void:
 	# Cull only the local skeletal animation, never the replicated route,
@@ -580,20 +751,33 @@ func _physics_process(delta: float) -> void:
 		walker.model.animate_pose = visible
 		walker.model.distant_pose = walker.npc.position.distance_squared_to(player.position) > ANIMATION_RANGE*ANIMATION_RANGE
 	# The host may be inside the shop while a guest is still on the street.
-	if party_active:
-		if party_guest:
-			if not _walker_targets.is_empty():
-				_follow_walkers(delta)
-		elif not visitors.is_empty():
-			for walker in walkers:
-				walker.step(delta,_nearest_visitor(walker.npc.position))
-	elif visible:
-		for walker in walkers:
-			walker.step(delta,player)
+	if party_active and party_guest:
+		if not _walker_targets.is_empty():
+			_follow_walkers(delta)
+	else:
+		var outside := not visitors.is_empty() if party_active else visible
+		var nearest_player := player
+		if outside and party_active:
+			nearest_player = _nearest_visitor(schedule.walker.npc.position)
+		schedule.update(delta,nearest_player if outside else null,engaged("toma"))
+		_tea_shift(outside)
+		if outside:
+			for who in locals:
+				if who=="juno" and juno_inside:
+					continue
+				var walker: Pedestrian = locals[who]
+				var viewer := _nearest_visitor(walker.npc.position) if party_active else player
+				Neighbours.advance(who,walker,delta,viewer,schedule.hour,raining,engaged(who))
 	if not visible:
 		return
-	for walker in walkers:
-		walker.npc.visible = chatting.is_empty() or walker.npc.position.distance_to(player.position)>TALK_CLEARANCE
+	for who in locals:
+		var walker: Pedestrian = locals[who]
+		if who=="juno" and juno_inside:
+			continue
+		walker.npc.visible = chatting.is_empty() or chatting==who or walker.npc.position.distance_to(player.position)>TALK_CLEARANCE
+
+func engaged(who: String) -> bool:
+	return conversations.has(who) if party_active else chatting==who
 
 func _nearest_visitor(point: Vector3) -> CharacterBody3D:
 	var closest := visitors[0]
@@ -616,11 +800,12 @@ func pack_walkers() -> PackedFloat32Array:
 		data[base+WalkerField.YAW] = walker.model.rotation.y
 		data[base+WalkerField.SPEED] = walker.npc.velocity.length() if not visitors.is_empty() else 0.0
 		if walker is DistrictWalk:
-			data[base+WalkerField.PERFORMING] = float(walker.actor.performing)
+			data[base+WalkerField.PERFORMING] = SERVICE_FLAG if walker==locals.juno and juno_inside else float(walker.actor.performing)
+	data.append_array(schedule.pack())
 	return data
 
 func receive_walkers(data: PackedFloat32Array) -> void:
-	if data.size() != walkers.size()*WalkerField.COUNT:
+	if data.size() != walkers.size()*WalkerField.COUNT+schedule.FRAME_SIZE:
 		return
 	for value in data:
 		if not is_finite(value):
@@ -633,6 +818,7 @@ func receive_walkers(data: PackedFloat32Array) -> void:
 func _follow_walkers(delta: float) -> void:
 	# Snap late joiners to the current positions, then smooth between updates.
 	var weight := 1.0 if delta == 0.0 else 1.0-exp(-WALKER_FOLLOW_RATE*delta)
+	schedule.follow(_walker_targets,walkers.size()*WalkerField.COUNT,weight,delta)
 	for i in walkers.size():
 		var walker := walkers[i]
 		var base := i*WalkerField.COUNT
@@ -640,19 +826,35 @@ func _follow_walkers(delta: float) -> void:
 		walker.npc.position = walker.npc.position.lerp(target,weight)
 		walker.model.rotation.y = lerp_angle(walker.model.rotation.y,_walker_targets[base+WalkerField.YAW],weight)
 		if walker is DistrictWalk:
+			if walker==locals.juno:
+				_set_service(_walker_targets[base+WalkerField.PERFORMING]==SERVICE_FLAG)
 			walker.actor.performing = _walker_targets[base+WalkerField.PERFORMING] > 0.0
 		walker.model.pose(delta,_walker_targets[base+WalkerField.SPEED],false)
 		if delta == 0.0:
 			walker.npc.reset_physics_interpolation()
 
+func marker(who: String) -> Vector3:
+	match who:
+		"starling": return PUB_DOOR
+		"scribe": return TOMA
+		"toma": return PUB_DOOR if schedule.indoors else schedule.walker.npc.position
+	if who in locals:
+		return locals[who].npc.position
+	return MARKERS[who]
+
 func nearest() -> String:
 	return nearest_at(player.position)
 
 func nearest_at(point: Vector3) -> String:
+	var shop := Shops.entrance(point)
+	if shop:
+		return shop
 	var result := ""
 	var best := TALK_RADIUS
 	for who in MARKERS:
-		var dist := point.distance_to(MARKERS[who])
+		if who=="toma" and schedule.indoors:
+			continue
+		var dist := point.distance_to(marker(who))
 		if dist > best:
 			continue
 		if who=="door":
@@ -663,5 +865,21 @@ func nearest_at(point: Vector3) -> String:
 			continue
 		best = dist
 		result = who
+	if point.distance_to(PUB_DOOR)<best and point.z<PUB_DOOR.z:
+		return "starling"
+	if result.is_empty() and point.distance_to(TOMA)<TALK_RADIUS:
+		return "scribe"
+	return result
+
+func neighbour_at(point: Vector3) -> String:
+	var result := ""
+	var best := Neighbours.CONTACT_RANGE
+	for who in locals:
+		if who=="juno" and juno_inside:
+			continue
+		var gap := point.distance_to(marker(who))
+		if gap<best:
+			best = gap
+			result = who
 	return result
 
