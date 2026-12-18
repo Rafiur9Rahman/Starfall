@@ -8,8 +8,8 @@ const LUNCH := Vector2(12,14)
 const SUPPER := Vector2(18,20)
 const RAIN_SUPPER := Vector2(17.5,20.25)
 const PAVEMENT := [
-	Vector3(24,0,-4.12), Vector3(24,0,-1.18), Vector3(20.4,0,-.82),
-	Vector3(6.46,0,-.82), Vector3(6.45,0,-3.89), Vector3(6.5,0,6.32)]
+	Vector3(25.6,0,-4.12), Vector3(25.6,0,-1.18), Vector3(20.4,0,-.82),
+	Vector3(11.24,0,-.82), Vector3(11.24,0,-3.89), Vector3(6.5,0,6.32)]
 const EXCHANGE_PERIOD := 21.0
 const LINE_SECONDS := 4.25
 const EARSHOT := 9.0
@@ -40,7 +40,7 @@ func build(host, radius: float) -> void:
 	caption.hide()
 
 func destination() -> int:
-	if hour>=BREAKFAST.x and hour<BREAKFAST.y:
+	if not rain and hour>=BREAKFAST.x and hour<BREAKFAST.y:
 		return Stop.BAKER
 	if hour>=LUNCH.x and hour<LUNCH.y:
 		return Stop.PUB if rain else Stop.FOUNTAIN
@@ -175,7 +175,7 @@ func present() -> void:
 		label.hide()
 	var pella: Vector3 = town.locals.pella.npc.position
 	var lunch := chatting_with_pella()
-	caption.visible = (at(Stop.BAKER) or lunch) and speaking() and town.chatting.is_empty() and town.player.position.distance_to(walker.npc.position)<EARSHOT
+	caption.visible = ((at(Stop.BAKER) and not town.bakery.position) or lunch) and speaking() and town.chatting.is_empty() and town.player.position.distance_to(walker.npc.position)<EARSHOT
 	if caption.visible:
 		label.hide()
 		caption.position = walker.npc.position.lerp(pella if lunch else town.MARA,.5)

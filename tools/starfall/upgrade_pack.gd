@@ -1,0 +1,66 @@
+extends SceneTree
+## Exercise the previous release's actual save writer and the new pack's
+## loader. Only test_desktop.py supplies an empty, disposable profile.
+const SOLO := "user://migration-solo.json"
+const HOSTED := "user://migration-hosted.json"
+const CLOCK := {day=11,seconds=65101.75,seed=457}
+const GUESTS := 4
+const BASE_COIN := 17
+const PREVIOUS := "0.11.1"
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var target := OS.get_environment("STARFALL_MIGRATION_PROFILE")
+	if target.is_empty() or OS.get_user_data_dir().replace("\\","/").simplify_path().to_lower()!=target.replace("\\","/").simplify_path().to_lower():
+		push_error("The saved games check needs an isolated profile")
+		quit(1)
+		return
+	var pack = load("res://room_3d/market_story.gd")
+	var coop = load("res://room_3d/party_save.gd")
+	var solo = pack.new()
+	var group = coop.new()
+	group.path = HOSTED
+	if group.load_game()!=OK:
+		push_error("Hosted save failed to load. "+group.warning)
+		quit(1)
+		return
+	var making := "--seed" in OS.get_cmdline_user_args()
+	if making:
+		if ProjectSettings.get_setting("application/config/version")!=PREVIOUS or FileAccess.file_exists(SOLO) or FileAccess.file_exists(HOSTED):
+			push_error("Use a fresh profile and the previous pack to create the fixture")
+			quit(1)
+			return
+		_prepare(solo,0)
+		group.world = CLOCK.duplicate()
+		group.shared = solo.snapshot()
+		for i in GUESTS:
+			var visitor = pack.new()
+			_prepare(visitor,i)
+			var id := "host" if i==0 else str(i).sha256_text()
+			group.players[id] = {story=visitor.snapshot(),position=[i,0,1],yaw=.4,cooldowns={"apple":275}}
+	else:
+		var result: String = solo.restore(SOLO)
+		if not result.is_empty() or solo.save_locked or solo.recovered or not group.warning.is_empty() or group.players.size()!=GUESTS:
+			push_error("Missing or damaged migration fixture. "+result+group.warning)
+			quit(1)
+			return
+	if solo.save(SOLO)!=OK or group.save_game()!=OK:
+		push_error("Could not checkpoint the saved games. "+group.warning)
+		quit(1)
+		return
+	print("MIGRATION ", "seed" if making else "read"," OK ",ProjectSettings.get_setting("application/config/version"))
+	quit()
+
+func _prepare(story, index: int) -> void:
+	story.coins = BASE_COIN+index
+	story.room_id = index
+	story.room_key = story.KeyState.CARRIED
+	story.chest = {"lavender":4+index,"journal":1}
+	story.bag = {"apple":2+index,"pin":1}
+	story.equipped = "pin"
+	story.evening.origin = "adventurer" if index%2==0 else "citizen"
+	story.evening.beacon = true
+	story.evening.watch = story.evening.Stage.PAID
+	story.saved_time = CLOCK.duplicate()

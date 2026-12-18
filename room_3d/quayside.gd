@@ -1,6 +1,7 @@
 extends RefCounted
 ## Tide & Tea. The shopfront faces up the lane, the east gable faces the
 ## lighthouse. Keep the low terrace flush with the existing walking plane.
+const Arch := preload("res://room_3d/architecture.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const SITE := Vector3(61,0,93.4)
 const NAME := "TIDE & TEA"
@@ -51,7 +52,18 @@ func build(town) -> void:
 	town.meadow.clearings.append(TERRACE)
 	var shop := k.group(town,NAME,SITE)
 	shop.rotation.y = PI
-	town._block(shop,SHELL)
+	var wall := k.group(shop,"Harbour porch",Vector3.BACK*SHELL.z*.5)
+	var door := Arch.new()
+	door.door_spill = Arch.passage(k,wall,2.68,true)
+	door.door_hinge = k.group(wall,"Copper hinge",Vector3(.74,0,.14))
+	door.door_hinge.set_meta(&"animated",true)
+	_door(k.group(door.door_hinge,"Porthole",-door.door_hinge.position))
+	for s in [-1,1]:
+		k.box(wall,Vector3(.836*s,1.34,.14),Vector3(.2,2.68,.18),OCEAN)
+	town._fade_light(door.door_spill)
+	k.batch(door.door_hinge)
+	k.batch_town(wall)
+	town.entries.shop_wall(town,shop,SHELL,"tea",door,wall.global_position)
 	town._footprint(shop,SHELL)
 	town._block(shop,DISPLAY).position = COUNTER_AT
 	var centre := Vector2(SITE.x,SITE.z)
@@ -75,16 +87,17 @@ func _shop_part(root: Node3D, placement: Transform3D, draw_part: Callable) -> vo
 	k.batch_town(shop)
 
 func _cabin(root: Node3D, town) -> void:
-	k.box(root,Vector3.UP*EAVES*.5,Vector3(HALF_WIDTH*2,EAVES,FRONT*2),JADE)
+	Arch.wall_course(k,root,Vector3.UP*EAVES*.5,Vector3(HALF_WIDTH*2,EAVES,FRONT*2),JADE,2.68)
+	k.box(root,Vector3(0,1.35,-1.3),Vector3(1.9,2.7,1.6),JADE)
 	# The roof overhangs the front and back, so the roofline at the
 	# walls is a little higher than the copper eaves.
 	k.box(root,Vector3.UP*(GABLE_BASE+EAVES)*.5,Vector3(HALF_WIDTH*2,GABLE_BASE-EAVES,FRONT*2),OCEAN)
 	for course in 15:
 		var y := .19+course*.264
-		k.box(root,Vector3.UP*y,Vector3(7.26,.038,4.38),OCEAN)
+		Arch.wall_course(k,root,Vector3.UP*y,Vector3(7.26,.038,4.38),OCEAN,2.68)
 	for y in [.17,.92,3.09,EAVES-.07]:
-		k.box(root,Vector3.UP*y,Vector3(7.41,.16,4.52),OCEAN,.025)
-		k.box(root,Vector3.UP*(y+.08),Vector3(7.43,.036,4.54),brass)
+		Arch.wall_course(k,root,Vector3.UP*y,Vector3(7.41,.16,4.52),OCEAN,2.68,.025)
+		Arch.wall_course(k,root,Vector3.UP*(y+.08),Vector3(7.43,.036,4.54),brass,2.68)
 	for side: float in [-1.,1.]:
 		for z: float in [-FRONT,FRONT]:
 			k.box(root,Vector3(HALF_WIDTH*side,2.04,z),Vector3(.21,4.08,.2),OCEAN,.025)
@@ -105,9 +118,8 @@ func _cabin(root: Node3D, town) -> void:
 			_glazing(wall,x,2.11)
 		if side>0:
 			_nameplate(town,wall,4.93)
-			_door(wall)
-			k.box(wall,Vector3(0,2.43,.24),Vector3(.97,.32,.069),OCEAN,.023)
-			town._text(wall,"OPEN",Vector3(0,2.43,.286),.0037,false)
+			k.box(wall,Vector3(0,2.94,.24),Vector3(.97,.32,.069),OCEAN,.023)
+			town._text(wall,"OPEN",Vector3(0,2.94,.286),.0037,false)
 			k.box(wall,Vector3(0,.049,1.24),Vector3(1.8,.025,1.57),CORAL)
 			k.star(wall,Vector3(0,.071,1.34),.31,brass,6).rotation.x = -PI*.5
 		else:

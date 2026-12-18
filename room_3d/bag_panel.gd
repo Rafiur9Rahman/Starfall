@@ -54,7 +54,7 @@ func close() -> void:
 	if captured and get_window().has_focus() and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func sheet(eyebrow: String, title: String, message: String) -> void:
+func sheet(eyebrow: String, title: String, message: String, show_coin := true) -> void:
 	if not is_open():
 		room.interact_queued = false
 		room.hints.hide()
@@ -81,8 +81,9 @@ func sheet(eyebrow: String, title: String, message: String) -> void:
 	var heading := label(page,Rect2(144,105,700,55),title,36,PAPER,true)
 	heading.clip_text = true
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	Icon.place(page,"coin",Rect2(871,107,40,40))
-	label(page,Rect2(916,100,214,53),"%d Coin"%room.story.coins,20 if room.story.coins>=100000000 else 23,GOLD,true)
+	if show_coin:
+		Icon.place(page,"coin",Rect2(871,107,40,40))
+		label(page,Rect2(916,100,214,53),"%d Coin"%room.story.coins,20 if room.story.coins>=100000000 else 23,GOLD,true)
 	status = label(page,Rect2(146,580,840,58),message,16,MINT)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 

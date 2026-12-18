@@ -8,9 +8,13 @@ const SEED := 1793
 const TREE_RADIUS := .43
 const TREE_PITCH := 6.5
 const ROAD_MARGIN := 1.5
+const AVENUE := [Vector3(47.38,-8.69,1.0),Vector3(70.15,-12.0,.94)]
 const CANOPY_CLEARANCE := 2.0
-const HOME_SIZE := Vector3(8.1,6.3,6.4)
-const HOUSE_STYLES := 3
+const Neighbourhood := preload("res://room_3d/neighbourhood.gd")
+const HOME_SIZE := Neighbourhood.HOME_SIZE
+const HOUSE_STYLES := len(Cottage.STYLES)
+const ROW_LENGTH := 21.0
+const LANE_MARGIN := 2.24
 const HILL_STEP := 15
 const FAR_EDGE := 26
 const SUMMIT_SETBACK := 35.0
@@ -32,51 +36,59 @@ func build(town) -> void:
 	_hills(town)
 	_groves(town)
 
-func _homes(town) -> void:
-	var poses := [[],[],[]]
-	# Rows are ordered by frontage, by district. The clear lanes between
-	# them are deliberate links between the parallel streets.
-	var rows := {
-		0.0:[
-			Vector2(-100,-22),Vector2(-91,-30),Vector2(-74,-31),Vector2(-54,-46),Vector2(-44,-45),
-			Vector2(-34,-42),Vector2(-51,-12),Vector2(-73,0),Vector2(-15,-27),Vector2(-5,-27),
-			Vector2(24,-26),Vector2(53,-15),Vector2(63,-15),Vector2(71,-47),Vector2(102,-43),
-			Vector2(134,-28),Vector2(139,-20),Vector2(126,-60),Vector2(-102,59),Vector2(-92,57),
-			Vector2(-83,65),Vector2(-48,71),Vector2(-25,59),Vector2(-15,59),Vector2(-5,59),
-			Vector2(5,59),Vector2(-69,93),Vector2(-57,92),Vector2(41,91),Vector2(51,91)
-		],
-		PI:[
-			Vector2(-99,-44),Vector2(-58,-57),Vector2(-48,-60),Vector2(-38,-60),Vector2(-54,-21),
-			Vector2(40,-28),Vector2(52,-52),Vector2(68,-26),Vector2(102,-25),Vector2(122,1),
-			Vector2(82,9),Vector2(94,10),Vector2(57,19),Vector2(-109,86),Vector2(-87,87),
-			Vector2(-65,110),Vector2(-55,110),Vector2(34,110),Vector2(44,110),Vector2(54,110),
-			Vector2(64,110)
-		],
-		PI*.5:[
-			Vector2(-82,-1),Vector2(-74,-41),Vector2(7,-30),Vector2(52,-43),Vector2(69,-56),
-			Vector2(-123,57),Vector2(-123,67),Vector2(-49,80),Vector2(-85,111),Vector2(21,86)
-		],
-		-PI*.5:[
-			Vector2(-103,-33),Vector2(22,-41),Vector2(108,-62),Vector2(128,-37),Vector2(-33,100)
-		]
-	}
-	for yaw: float in rows:
-		var size := HOME_SIZE
-		if absf(sin(yaw))>.5:
-			size = Vector3(size.z,size.y,size.x)
-		for pos: Vector2 in rows[yaw]:
-			var place := Vector3(pos.x,0,pos.y)
-			var scale_y := rng.randf_range(.86,1.14)
-			var basis := Basis(Vector3.UP,yaw).scaled(Vector3(1,scale_y,1))
-			# Replaced by real shops. Keep the seeded decorations downstream stable.
-			var style := rng.randi_range(0,HOUSE_STYLES-1)
-			if pos in [Vector2(82,9),Vector2(94,10)]:
+# Prefer another frontage if two houses share the same stretch of lane.
+# Keep the same number of random draws so the trees never move as a side
+# effect of editing a roof.
+static func facade(lot: Dictionary, nearby: Array, preferred: int) -> int:
+	var chosen := preferred
+	var widest := -1.
+	for offset in HOUSE_STYLES:
+		var style := (preferred+offset)%HOUSE_STYLES
+		var spacing := ROW_LENGTH
+		for other: Dictionary in nearby:
+			if not other.has("style") or style!=other.style or lot.normal!=other.normal:
 				continue
-			poses[style].append(Transform3D(basis,place))
-			var extents := Vector2(size.x,size.z)
-			town.layout.buildings.append(Rect2(pos-extents*.5,extents))
-			var body: StaticBody3D = town._block(town,size)
-			body.position = place
+			var delta: Vector2 = lot.centre-other.centre
+			if absf(delta.dot(lot.normal))<LANE_MARGIN:
+				spacing = minf(spacing,delta.length())
+		if spacing>widest:
+			widest = spacing
+			chosen = style
+		if widest>=ROW_LENGTH:
+			break
+	return chosen
+
+func _homes(town) -> void:
+	var poses := []
+	for i in HOUSE_STYLES:
+		poses.append([])
+	var survey: Neighbourhood = town.layout.neighbourhood
+	for lot in survey.cottages:
+		var pos: Vector2 = lot.centre
+		var size := HOME_SIZE
+		if lot.normal.x!=0:
+			size = Vector3(size.z,size.y,size.x)
+		var place := Vector3(pos.x,0,pos.y)
+		var scale_y := rng.randf_range(.90,1.09)
+		var basis := Basis(Vector3.UP,lot.yaw).scaled(Vector3(1,scale_y,1))
+		# Vary the roofs along a terrace while keeping the planted seed stable.
+		var style := facade(lot,survey.cottages,rng.randi_range(0,HOUSE_STYLES-1))
+		lot.style = style
+		poses[style].append(Transform3D(basis,place))
+		var extents := Vector2(size.x,size.z)
+		town.layout.buildings.append(Rect2(pos-extents*.5,extents))
+		var body: StaticBody3D = town._block(town,size)
+		body.position = place
+		var roof := Vector3(size.x+.18,2.24*scale_y,size.z+.38)
+		town.sight.box(town,place+Vector3.UP*5.75*scale_y,roof)
+		# Keep both the trunk and the crown away from the view up the path.
+		var walk: PackedVector2Array = lot.trail
+		town.reserve_plot(Rect2(walk[0],walk[-1]-walk[0]).abs().grow(Neighbourhood.WALK_RADIUS))
+	for walk in survey.aprons:
+		town.reserve_plot(Rect2(walk[0],walk[-1]-walk[0]).abs().grow(Neighbourhood.SHOP_RADIUS))
+	for walk in survey.PROMENADES:
+		town.reserve_plot(Rect2(walk[0],walk[1]-walk[0]).abs().grow(walk[2]))
+	preload("res://room_3d/verges.gd").new().build(town)
 	for style in HOUSE_STYLES:
 		var root := k.group(town,"Cottage")
 		Cottage.new().build(k,root,style)
@@ -129,6 +141,12 @@ func _reserved(plots: Array[Rect2], point: Vector2) -> bool:
 func _groves(town) -> void:
 	var plan: Layout = town.layout
 	var poses := [[],[],[]]
+	# Replacement street trees flank the front yards. They share the same
+	# streaming cell, collision, leaf source and camera volume as the woods.
+	for site in AVENUE:
+		var at := Vector3(site.x,0,site.y)
+		_plant(town,poses,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*site.z),at),MAPLE,site.z)
+		town.reserve_plot(Rect2(site.x-1.25,site.y-1.25,2.5,2.5))
 	var water := plan.north_bank.duplicate()
 	var south := plan.south_bank.duplicate()
 	south.reverse()
@@ -153,18 +171,23 @@ func _groves(town) -> void:
 			# this tree. Moving a bench should not reshuffle the rest of town.
 			if _reserved(town.reserved_plots,p):
 				continue
-			poses[type].append(pose)
-			if type == PINE:
-				town.meadow.perches.append(at+Vector3.UP*GROVE_HEIGHT*size)
-			else:
-				town.meadow.source(at,3.9*size,1.78*size,AUTUMN[2] if type==MAPLE else LIME[3])
-			var diameter := TREE_RADIUS*size*2
-			var trunk: StaticBody3D = town._block(town,Vector3(diameter,3,diameter),true)
-			trunk.position = at
+			_plant(town,poses,pose,type,size)
 	for type in poses.size():
 		var root := k.group(town,"Grove")
 		_tree(root,type)
 		town.stream.prepare(k,root,poses[type])
+
+func _plant(town, poses: Array, pose: Transform3D, type: int, size: float) -> void:
+	var at := pose.origin
+	poses[type].append(pose)
+	if type == PINE:
+		town.meadow.perches.append(at+Vector3.UP*GROVE_HEIGHT*size)
+		town.sight.crown(town,at+Vector3.UP*GROVE_HEIGHT*size,1.76*size)
+	else:
+		town.meadow.source(at,3.9*size,1.78*size,AUTUMN[2] if type==MAPLE else LIME[3])
+	var diameter := TREE_RADIUS*size*2
+	var trunk: StaticBody3D = town._block(town,Vector3(diameter,3,diameter),true)
+	trunk.position = at
 
 func _tree(root: Node3D, type: int) -> void:
 	var tree := Foliage.new()

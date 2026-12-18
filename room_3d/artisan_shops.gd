@@ -98,7 +98,7 @@ func build(manager, root: Node3D, id: String) -> void:
 	var arch := Inn.Architecture.new()
 	arch.k = k
 	arch._door(front)
-	inn._block(front,Vector3(2*Inn.DOOR_HALF,Inn.DOOR_HEIGHT,.24),Vector3.ZERO,true)
+	game.town.entries.room_door(id,inn,front,arch)
 	game.guild._mark(front,"ARTISAN ROW",Vector3(0,3.53,.24),3.17)
 	game.guild._mark(rear,Plan.NAMES[id].to_upper(),Vector3(0,3.78,.24),3.45)
 	for side in [-1,1]:

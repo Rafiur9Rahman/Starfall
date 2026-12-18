@@ -32,6 +32,14 @@ const ROUTE := [
 ]
 
 # Optional foliage review. Preserve the regular ten benchmark views.
+const HOUSES := [
+	{name="terrace",point=Vector3(-44,0,-38.4),yaw=0.,hour=16.,distance=13.1},
+	{name="garden_pair",point=Vector3(57.5,0,-6.4),yaw=0.,hour=17.,distance=11.2},
+	{name="row_back",point=Vector3(-44,0,-51.2),yaw=180.,hour=14.,distance=13.5},
+	{name="willow",point=Vector3(-98.4,0,70.4),yaw=12.,hour=17.6,distance=14.},
+	{name="terrace_wet",point=Vector3(-44,0,-38.4),yaw=-8.,hour=21.,distance=13.1},
+	{name="willow_glow",point=Vector3(-99,0,70.4),yaw=9.,hour=23.,distance=14.}
+]
 const TREES := [
 	{name="square",point=Vector3(30,0,1),yaw=-21.0},
 	{name="maple",point=Vector3(-83,0,-16),yaw=19.0},
@@ -110,12 +118,18 @@ func _ready() -> void:
 			route = WILD
 		if "--life" in args:
 			route = LIFE
+		if "--houses" in args:
+			route = HOUSES
 		for stop in route:
 			if stop.has("hour"):
 				room.world_time.seconds = stop.hour*room.WorldTime.HOUR_SECONDS
 				room.refresh_weather()
 			_place(stop.point,stop.yaw)
-			if stop.has("hour") and stop.hour<18.0 and stop.name!="orchard_day":
+			if stop.has("distance"):
+				room.orbit.pitch = deg_to_rad(18.)
+				room.orbit.desired_distance = stop.distance
+				room.orbit._frame(1.)
+			elif stop.has("hour") and stop.hour<18.0 and stop.name!="orchard_day":
 				room.orbit.pitch = deg_to_rad(10.0)
 				room.orbit.desired_distance = 4.4 if stop.name!="pass" else 11.0
 				room.orbit._frame(1.0)
@@ -278,6 +292,7 @@ func _song_check() -> void:
 	room.world_time.weather_seed = 1
 	room.refresh_weather()
 	var bird = room.town.wildlife.birds
+	bird.enabled = true
 	var full_mix := "--orchard-mix" in OS.get_cmdline_user_args()
 	room.town.sound.enabled = full_mix
 	for call in bird.CALLS:

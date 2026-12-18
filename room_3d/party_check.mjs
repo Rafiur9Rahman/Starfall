@@ -11,7 +11,11 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
 
 const project = resolve(import.meta.dirname, '..');
-const godot = join(homedir(), 'Desktop/Godot_v4.7.2-stable_win64_console.exe');
+// Pass --packs from the desktop checker to use the two verified release
+// packs in a clean working directory, with the test itself kept external.
+const packs = process.argv[2] === '--packs' ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
+if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
+const godot = (packs && process.argv[5]) || join(homedir(), 'Desktop/Godot_v4.7.2-stable_win64_console.exe');
 const scene = 'res://room_3d/party_check.tscn';
 const timeoutMs = 180_000, pollMs = 40, historyLines = 12, maxFps = 60;
 const temp = realpathSync(tmpdir());
@@ -38,11 +42,22 @@ function launch(role, port, resume = false) {
   const profile = join(sandbox, role === 'duplicate' ? 'guest' : role);
   if (!resume) mkdirSync(profile);
   // Limit rendering work without changing the rate of the network clock.
+  const env = { ...process.env, APPDATA: profile };
+  const cwd = packs ? sandbox : project;
+  let entry = ['--scene', scene];
+  if (packs) {
+    // Switch data sets at restart, including the host and its saved world.
+    const useMac = ['guest','late','duplicate','visitor'].includes(role) !== Boolean(resume);
+    const pack = packs[useMac ? 1 : 0];
+    entry = ['--main-pack', pack, '--script', join(project, 'tools/starfall/party_packs.gd')];
+    env.STARFALL_PACK_CHECK = join(project, 'room_3d/party_check.gd');
+    if (role === 'host') console.log('Host pack ' + (useMac ? 'macOS' : 'Windows') + ' on Windows Godot');
+  }
   const child = spawn(godot, [
-    '--headless', '--path', project, '--max-fps', String(maxFps), '--scene', scene,
+    '--headless', '--path', cwd, '--max-fps', String(maxFps), ...entry,
     '--', role, String(port), hostProfile.replaceAll('\\', '/'),
-    ...(resume ? ['resume'] : []),
-  ], { cwd: project, windowsHide: true, env: { ...process.env, APPDATA: profile } });
+    ...(resume ? [resume === true ? 'resume' : resume] : []),
+  ], { cwd, windowsHide: true, env });
   const peer = { role, child, output: [], markers: new Set(), closed: false, canExit: ['flow','invalid','full','duplicate'].includes(role) };
   peers.push(peer);
   child.once('error', error => { failure ||= role + ' ' + error.message; });
@@ -147,7 +162,34 @@ try {
   writeFileSync(join(hostProfile, 'resumed'), '');
   await waitFor('rejoined guests and host shutdown', () => peers.every(peer => peer.closed));
   const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
-  if (JSON.parse(readFileSync(save, 'utf8')).world.day !== 2) throw Error('Missing final checkpoint on window close');
+  const final = JSON.parse(readFileSync(save, 'utf8'));
+  if (final.world.day !== 2) throw Error('Missing final checkpoint on window close');
+  const wards = Object.values(final.players).map(player => player.story.ward);
+  if (!final.shared.ward.stocked || final.shared.ward.projection !== 'ferry' ||
+      wards.filter(ward => ward.helped && ward.memory === 'ferry' && ward.charted).length !== 1)
+    throw Error('Missing visiting story or public window');
+  console.log('PASS guest star wheel, personal chart and shared hospital on disk');
+  const aprons = Object.values(final.players).map(player => player.story.apron);
+  // Some visitors were offline for the entire evening. Their cached copy
+  // is refreshed on arrival. Four active records should already match.
+  const seen = aprons.filter(cloth => cloth.patches.includes('honey')).length;
+  const sewn = aprons.filter(cloth => cloth.mine.includes('honey')).length;
+  if (!final.shared.apron.patches.includes('honey') || final.shared.apron.mine.length ||
+      seen !== 4 || sewn !== 1)
+    throw Error(`Missing public cloth or wrong private stitch (${seen} active copies, ${sewn} letters)`);
+  console.log('PASS supper square shared with four, guest letter kept private');
+  const lives = Object.values(final.players).map(player => player.story.evening);
+  if (!final.shared.evening.supper || !final.shared.evening.beacon ||
+      final.players.host.story.evening.origin !== 'adventurer' ||
+      lives.filter(life => life.origin === 'citizen' && life.tray === 2).length !== 1 ||
+      lives.filter(life => life.watch === 2).length !== 1) throw Error('Missing private work or public changes');
+  console.log('PASS separate first jobs, origin records and shared town on disk');
+  const morning = await reservePort();
+  for (const name of ['host', 'visitor', 'fourth', 'guest']) await start(name, morning, 'morning');
+  for (const peer of peers) peer.canExit = true;
+  writeFileSync(join(hostProfile, 'morning'), '');
+  await waitFor('returning and previously absent players', () => peers.every(peer => peer.closed));
+  console.log('PASS new morning, two absent friends see the cloth, one guest keeps their letter and chart');
   console.log('PASS persisted rain, host restart, guest slot swap, renamed guest, duplicate key rejection, trade and inventory recovery');
 } catch (error) {
   console.error('FAIL ' + error.message);

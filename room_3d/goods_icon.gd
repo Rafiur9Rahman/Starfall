@@ -45,6 +45,76 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,size/100.)
 	_oval(Vector2(50,88),Vector2(31,5),Color("140c2755"))
 	match item:
+		"parcel":
+			_rect(Rect2(13,32,74,51),INK)
+			_rect(Rect2(16,34,68,45),Color("c17849"))
+			_rect(Rect2(12,30,76,17),INK)
+			_rect(Rect2(15,33,70,11),Color("e69660"))
+			_rect(Rect2(44,32,12,47),GOLD,1)
+			_rect(Rect2(16,52,68,6),GOLD,1)
+			for side in [-1,1]:
+				_oval(Vector2(50+side*12,24),Vector2(15,8),GOLD,-side*.43)
+				_oval(Vector2(50+side*12,24),Vector2(10,4),BRASS,-side*.43)
+			_disc(Vector2(50,30),7,GOLD)
+			_star(Vector2(50,57),10,PAPER)
+		"shoe":
+			var radius := 27.
+			var c := Vector2(50,50)
+			draw_arc(c,radius,-.72,PI+.72,48,INK,19,true)
+			draw_arc(c,radius,-.72,PI+.72,48,BRASS,14,true)
+			draw_arc(c,radius-5.,-.65,PI+.65,48,GOLD,2,true)
+			for side in [-1,1]:
+				_rect(Rect2(40+side*20,21,20,17),INK,3)
+				_rect(Rect2(42+side*20,23,16,11),GOLD,2)
+			for i in 7:
+				_disc(c+Vector2.RIGHT.rotated(-.22+i*(PI+.44)/6.)*27,2.5,INK)
+			_star(c,13,Color("22645c"))
+		"cup":
+			draw_arc(Vector2(72,57),14,-.54*PI,.54*PI,22,INK,10,true)
+			draw_arc(Vector2(72,57),14,-.54*PI,.54*PI,22,BRASS,5,true)
+			_oval(Vector2(48,79),Vector2(38,7),INK)
+			_oval(Vector2(48,77),Vector2(37,6),GOLD)
+			_rect(Rect2(18,37,56,41),INK,14)
+			_rect(Rect2(21,39,50,36),Color("347e7b"),12)
+			_oval(Vector2(46,38),Vector2(28,8),PAPER)
+			_oval(Vector2(46,39),Vector2(23,5),Color("8e442b"))
+			_star(Vector2(46,59),10,GOLD)
+			for i in 2:
+				var x := 38+16*i
+				draw_polyline(PackedVector2Array([Vector2(x,26),Vector2(x-3,21),Vector2(x+2,16),Vector2(x,10)]),Color("957459"),3.,true)
+		"chart":
+			_disc(Vector2(50,50),38,INK)
+			_disc(Vector2(50,50),35,BRASS)
+			_disc(Vector2(50,50),31,Color("363567"))
+			for a in [18.,28.]:
+				draw_arc(Vector2(50,50),a,0,TAU,48,Color("8ea5cf"),1.2,true)
+			var path := PackedVector2Array([Vector2(27,54),Vector2(46,38),Vector2(58,62),Vector2(72,48)])
+			draw_polyline(path,GOLD,1.8,true)
+			for p in path:
+				_star(p,7,PAPER)
+			_star(Vector2(72,16),10,GOLD)
+		"lantern":
+			draw_arc(Vector2(50,25),13,-PI,0,22,INK,4,true)
+			_rect(Rect2(27,33,46,50),INK,7)
+			_rect(Rect2(31,38,38,37),BRASS,5)
+			_rect(Rect2(35,40,30,33),GOLD,5)
+			_star(Vector2(50,56),14,PAPER)
+			draw_colored_polygon(PackedVector2Array([Vector2(18,37),Vector2(50,17),Vector2(82,37)]),Color("175c67"))
+			_rect(Rect2(21,77,58,7),INK)
+			_disc(Vector2(50,20),5,BRASS)
+		"drum":
+			_oval(Vector2(50,72),Vector2(32,12),INK)
+			_rect(Rect2(18,37,64,35),Color("b55443"),2)
+			_oval(Vector2(50,37),Vector2(32,13),INK)
+			_oval(Vector2(50,37),Vector2(29,10),PAPER)
+			for i in 6:
+				var a := Vector2(19+i*10,49 if i%2==0 else 71)
+				var b := Vector2(29+i*10,71 if i%2==0 else 49)
+				_line(a,b,GOLD,3.)
+			for side in [-1,1]:
+				var tip := Vector2(50+6*side,33)
+				_line(Vector2(50+33*side,12),tip,INK,4.)
+				_disc(tip,5,BRASS)
 		"apple":
 			_line(Vector2(49,40),Vector2(55,12),BRASS,6)
 			_oval(Vector2(66,19),Vector2(15,7),GREEN,-.4)
@@ -54,6 +124,23 @@ func _draw() -> void:
 				_oval(centre+Vector2.UP*4,Vector2(23,26),Color("fa6257"),s*.33)
 			_oval(Vector2(32,40),Vector2(9,4),Color("ffd799"),-.74)
 			_star(Vector2(24,52),4,PAPER)
+		"pear":
+			_line(Vector2(50,32),Vector2(42,10),BRASS,5)
+			_oval(Vector2(59,16),Vector2(15,7),GREEN,-.36)
+			_oval(Vector2(50,45),Vector2(19,24),Color("c3df45"))
+			_oval(Vector2(50,66),Vector2(29,24),Color("799e37"))
+			_oval(Vector2(50,62),Vector2(29,24),Color("cfec55"))
+			_oval(Vector2(36,57),Vector2(8,4),PAPER,-.78)
+			for p in [Vector2(62,65),Vector2(56,71),Vector2(66,69)]:
+				_disc(p,1.6,BRASS)
+		"orange":
+			_disc(Vector2(50,55),34,Color("c65c27"))
+			_disc(Vector2(50,51),33,Color("ffa323"))
+			_oval(Vector2(37,17),Vector2(18,8),GREEN,.34)
+			_line(Vector2(50,23),Vector2(57,12),GREEN,4)
+			_oval(Vector2(34,38),Vector2(10,5),Color("ffe393"),-.68)
+			for p in [Vector2(58,34),Vector2(65,40),Vector2(61,63),Vector2(67,60),Vector2(64,68)]:
+				_disc(p,1.8,Color("e57328"))
 		"lavender":
 			for s in [-1,1,0]:
 				var a := Vector2(50-s*6,88)

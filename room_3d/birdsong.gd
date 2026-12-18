@@ -18,6 +18,9 @@ const CALLS := [
 	preload("res://room_3d/audio/robin_2.res"),
 	preload("res://room_3d/audio/robin_3.res")
 ]
+# Match TownAudio in accelerated, listener-free checks. The real-time
+# recording tests opt in even when using Godot's dummy audio driver.
+var enabled := AudioServer.get_driver_name()!="Dummy"
 var voice := AudioStreamPlayer3D.new()
 var _rng := RandomNumberGenerator.new()
 var _perches: PackedVector3Array
@@ -35,7 +38,7 @@ func build(town, perches: PackedVector3Array) -> void:
 	town.add_child(voice)
 
 func advance(delta: float, here: Vector2, outdoors: bool, daylight: float, dawn: float) -> void:
-	if not outdoors or daylight<=0:
+	if not enabled or not outdoors or daylight<=0:
 		if voice.playing:
 			voice.stop()
 		_wait = FIRST_CALL

@@ -169,7 +169,24 @@ func surface(at: Vector3, outdoors: bool) -> String:
 		return "stone"
 	var uv := (p-Vector2(Layout.WEST,Layout.NORTH))/Vector2(Layout.EAST-Layout.WEST,Layout.SOUTH-Layout.NORTH)
 	var pixel := Vector2i((uv*Vector2(_mask.get_size())).floor()).clamp(Vector2i.ZERO,_mask.get_size()-Vector2i.ONE)
+	# The cart track around the mill is earth. Its footfall stays soft.
+	if p.x < -87 and p.y < -6 and p.y > -62:
+		return "grass"
 	return "stone" if _mask.get_pixelv(pixel).r>=ROAD_EDGE else "grass"
+
+func hoof(body, boot: Node3D, speed: float, leg: int) -> void:
+	if not enabled or not _room.outside or not body.outside or speed<QUIET_SPEED:
+		return
+	var local: bool = body==_room
+	var distance: float = body.actor.position.distance_to(_room.actor.position)
+	if not local and distance>GUEST_RANGE:
+		return
+	var floor_type := surface(_room.to_local(boot.global_position),true)
+	var force := lerpf(.5,1.0,smoothstep(0,2*WALK,speed))
+	if not local:
+		force *= db_to_linear(GUEST_DB)*(1-smoothstep(2,GUEST_RANGE,distance))
+	var pitch := (.93 if leg>=2 else 1.04)+float(leg%2)*.06
+	_room.fx.play("turf" if floor_type=="grass" else "clop",pitch,force)
 
 func footfall(body, boot: Node3D, speed: float) -> void:
 	if not enabled or speed<QUIET_SPEED or body.rest_left>0 or body.passage.crossing or body.sitting:

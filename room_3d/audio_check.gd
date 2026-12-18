@@ -32,6 +32,7 @@ func _ready() -> void:
 	room.orbit.set_process(false)
 	mix = room.town.sound
 	mix.enabled = true
+	room.town.wildlife.birds.enabled = true
 	mix.music.enabled = "--music" in OS.get_cmdline_user_args()
 	if mix.music.enabled:
 		await _music_route()
@@ -308,9 +309,9 @@ func _interactions() -> void:
 	room.lodge.place(room,room.story,bedroom.to_global(Vector3(-.91,0,1.3)))
 	room.interact()
 	await _pause(.78)
-	room._respond("next")
+	room.bag.storage.switch_side(room.bag)
 	await _pause(.26)
-	room._respond("")
+	room.bag.close()
 	await _pause(.62)
 	_check(cues==["lid","shut"],"chest opens and closes once while browsing")
 	room.lodge.place(room,room.story,bedroom.to_global(Vector3(1,0,.45)))

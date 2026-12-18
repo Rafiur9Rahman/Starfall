@@ -50,6 +50,7 @@ func toggle(room) -> void:
 			return
 	opening = not opening
 	if opening:
+		room.face_door((OUTSIDE if room.outside else INSIDE).z)
 		room.orbit.show_door(room.outside)
 
 func landing(x: float, outside: bool) -> Vector3:

@@ -1,4 +1,4 @@
-"""Build standalone Starfall playtests from a clean copy of the 3D runtime."""
+"""Build standalone Starfall releases from a clean copy of the 3D runtime."""
 import argparse
 import hashlib
 import os
@@ -23,9 +23,9 @@ GAME = ("room.tscn", "road_mask.res", "starfall.svg")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 GUIDES = {
     "Windows": ("Double-click Starfall.exe. Keep Starfall.pck beside it.",
-                "This private Windows playtest is unsigned. Only open a copy you trust."),
+                "This Windows build is unsigned. Only open a copy you trust."),
     "macOS": ("Open Starfall.app on an Intel or Apple Silicon Mac.",
-              "This playtest is ad-hoc signed and has no Apple notarization. macOS\n"
+              "This build is ad-hoc signed and has no Apple notarization. macOS\n"
               "may block it. If you trust the sender and have verified the file,\n"
               "see Apple's guide for opening an app from an unidentified developer.\n"
               "https://support.apple.com/102445"),
@@ -50,7 +50,7 @@ def stage_game(stage):
     game = stage / "room_3d"
     game.mkdir()
     for path in (ROOT / "room_3d").iterdir():
-        if path.stem.endswith("check") or path.stem == "scenery_bench":
+        if path.stem.endswith("check") or path.stem in {"scenery_bench", "lodge_preview"}:
             continue
         if path.name in GAME or path.suffix in {".gd", ".gdshader", ".gdshaderinc"}:
             shutil.copyfile(path, game / path.name)
@@ -104,13 +104,19 @@ def build(root, args):
     # Append the guide outside the signed bundle without repacking it.
     godot("--export-release", "Starfall macOS", mac_zip)
     guide = (HERE / "quick_start.txt").read_text(encoding="utf-8")
+    party = (stage / "room_3d/party.gd").read_text(encoding="utf-8")
+    protocol = re.search(r"^const PROTOCOL := (\d+)$", party, re.M).group(1)
     for archive, target in [(win_zip, "Windows"), (mac_zip, "macOS")]:
         launch, signing = GUIDES[target]
         with ZipFile(archive, "a", ZIP_DEFLATED) as bundle:
-            bundle.writestr("START HERE.txt", guide.format(launch=launch, signing=signing, version=version))
+            bundle.writestr("START HERE.txt", guide.format(launch=launch, signing=signing, version=version, protocol=protocol))
             bundle.write(notices, notices.name)
-    subprocess.run([os.sys.executable, "-B", str(HERE / "test_desktop.py"), str(win_zip), str(mac_zip)],
-                   check=True, cwd=HERE)
+    tests = [os.sys.executable, "-B", str(HERE / "test_desktop.py"), str(win_zip), str(mac_zip),
+             "--godot", str(args.godot)]
+    previous = args.previous or ROOT / "build/Starfall-0.11.1-Windows-x64.zip"
+    if args.previous or previous.is_file():
+        tests.extend(["--previous", str(previous.resolve())])
+    subprocess.run(tests, check=True, cwd=HERE)
     args.output.mkdir(parents=True, exist_ok=True)
     sums = []
     for archive in [win_zip, mac_zip]:
@@ -126,6 +132,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--templates", type=Path, required=True)
     parser.add_argument("--godot", type=Path, default=Path.home() / "Desktop" / f"Godot_v{ENGINE}-stable_win64_console.exe")
+    parser.add_argument("--previous", type=Path, help="Verified older Windows ZIP for migration tests")
     parser.add_argument("--output", type=Path, default=ROOT / "build")
     options = parser.parse_args()
     options.godot = options.godot.resolve()

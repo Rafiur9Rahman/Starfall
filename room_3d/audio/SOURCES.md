@@ -85,4 +85,7 @@ python tools/audio/prepare_world.py $sources $prepared
 # Town life and voices
 python tools/audio/prepare_town.py $sources $prepared
 & $godot --headless --path . --script res://tools/audio/town_life.gd -- $prepared
+
+# Starfall original synthesis. Rehearsal, supper and hoof impacts on stone or turf.
+& $godot --headless --path . --script res://tools/audio/foley.gd
 ```

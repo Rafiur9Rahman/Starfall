@@ -16,6 +16,7 @@ const MIST_CURVE := 2.1
 const MIST_END := .95
 const HORIZON_FADE := .16
 const SAMPLE_SIZE := Vector2i(32,32)
+const SAMPLE_SCALE := .25
 static var warmed := false
 
 class Detail:
@@ -129,8 +130,42 @@ func warm_materials(town, sky: Environment, paving: Material, water: Material) -
 			prototype = model
 	instance.multimesh.mesh = prototype
 	instance.multimesh.instance_count = 1
-	instance.multimesh.set_instance_transform(0,Transform3D(Basis.from_scale(Vector3.ONE*.25),Vector3.ZERO))
+	instance.multimesh.set_instance_transform(0,Transform3D(Basis.from_scale(Vector3.ONE*SAMPLE_SCALE),Vector3.ZERO))
 	sample.add_child(instance)
+	# Only submit one small instance of each shader. Reuse the existing
+	# sample mesh so warming up never draws the full fields or flocks.
+	for source in [town.meadow.turf,town.meadow.loose,town.wildlife.butterflies,town.wildlife.fireflies]:
+		var piece := MultiMeshInstance3D.new()
+		piece.multimesh = instance.multimesh
+		piece.material_override = source.material_override
+		piece.cast_shadow = source.cast_shadow
+		sample.add_child(piece)
+	# A canopy can be a single tree or a batch of trees. A street facade
+	# also has a non-instanced version of the prototype's paint.
+	for material in [town.meadow.canopy,town.meadow.slopes,town.kit.mat(Color.WHITE),town.kit.mat(Color.WHITE,0.,1.)]:
+		var patch := MeshInstance3D.new()
+		patch.mesh = QuadMesh.new()
+		patch.material_override = material
+		sample.add_child(patch)
+	var facade := MeshInstance3D.new()
+	facade.mesh = prototype
+	facade.scale = Vector3.ONE*SAMPLE_SCALE
+	sample.add_child(facade)
+	var grove := MultiMeshInstance3D.new()
+	grove.multimesh = instance.multimesh
+	grove.material_override = town.meadow.canopy
+	sample.add_child(grove)
+	# Near objects receive light from a lamp. The same materials further
+	# down the street receive only sunlight. Compile both in one pass.
+	const LAMP_LAYER := 1
+	const SUN_ONLY_LAYER := 1 << 1
+	for child in sample.get_children():
+		if child is OmniLight3D:
+			child.light_cull_mask = LAMP_LAYER
+		elif child is GeometryInstance3D:
+			var far_piece := child.duplicate(0) as GeometryInstance3D
+			far_piece.layers = SUN_ONLY_LAYER
+			sample.add_child(far_piece)
 	RenderingServer.frame_post_draw.connect(sample.queue_free,CONNECT_ONE_SHOT)
 
 func configure(index: int, camera: Camera3D, sky: Environment, mist: float) -> void:

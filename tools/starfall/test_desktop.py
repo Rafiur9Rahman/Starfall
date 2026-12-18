@@ -1,6 +1,7 @@
 """Verify Starfall's own release ZIPs. Run on Windows with WINDOWS.zip MACOS.zip."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path, PureWindowsPath
@@ -13,6 +14,16 @@ import tempfile
 import zipfile
 
 
+PREVIOUS_NAME = "Starfall-0.11.1-Windows-x64.zip"
+PREVIOUS_SHA = "bf9f5b40263351b07d894a488c5b2d862afbfe39e43773e74cbf5e982d326586"
+MIGRATION = ("migration-solo.json", "migration-hosted.json")
+MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
+RUNTIME = (
+    "first_evening.gd", "first_evening_view.gd", "public_door.gd", "street_camera.gd",
+    "speech_card.gd", "notice_board.gd", "atlas_sheet.gd", "table_service.gd",
+    "hospital.gd", "orchard_stables.gd", "riding.gd", "trail_horse.gd", "observatory.gd",
+    "bent_oar.gd", "apron_cloth.gd", "river_ferry.gd", "willow_bridge.gd", "river.gdshader", "road_mask.res",
+)
 GUIDES = {"START HERE.txt", "LICENSES.txt"}
 WINDOWS_FILES = {"Starfall.exe", "Starfall.pck"} | GUIDES
 RENDER_DLLS = {"libEGL.dll", "libGLESv2.dll", "D3D12/D3D12Core.dll", "D3D12/d3d12SDKLayers.dll"}
@@ -34,7 +45,7 @@ SOLO = "starfall_market.json"
 PRIVATE_KEY = re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")
 EXCLUDED = (
     rb"(?:\.git/|\.codex/|docs/|tools/|tests/|scenes/boot/|"
-    rb"prototype_3d/|room_3d/(?:\w*_)?check\w*\.|room_3d/scenery_bench\.|"
+    rb"prototype_3d/|room_3d/(?:\w*_)?check\w*\.|room_3d/(?:scenery_bench|lodge_preview)\.|"
     rb"export_credentials\.cfg|starfall_\w+\.(?:key|cfg|json)|\.env\b|"
     rb"STARFALL_(?:TOWN_SECRETS|DUNGEONS|NPC_LIVES|EVERYDAY|ADVENTURING))"
 )
@@ -81,6 +92,8 @@ def verify_pack(archive, name):
     pack = archive.read(name)
     require(pack.startswith(b"GDPC") and b"room_3d/room.tscn" in pack,
             f"Missing Starfall scene or invalid Godot pack in {name}")
+    for resource in RUNTIME:
+        require(f"room_3d/{resource}".encode() in pack, f"Missing {resource} in {name}")
     require(not PACK_LEAK.search(pack) and not PRIVATE_KEY.search(pack),
             f"Unexpected private or development content in {name}")
 
@@ -112,6 +125,7 @@ def verify_mac(archive):
     verify_pack(archive, packs[0])
     print("PASS macOS ZIP, Info.plist, executable bit, Intel and Apple Silicon slices, PCK and guides")
     print("Mac runtime and Gatekeeper checks still require a Mac.")
+    return packs[0]
 
 
 def extract_windows(archive, target):
@@ -129,59 +143,149 @@ def extract_windows(archive, target):
     print("PASS Windows ZIP, x64 executable, PCK and guides")
 
 
-def smoke_windows(root):
-    app = root / "game"
-    roaming = root / "Roaming"
-    local = root / "Local"
-    roaming.mkdir()
-    local.mkdir()
-    env = dict(os.environ, APPDATA=str(roaming), LOCALAPPDATA=str(local))
-    profile = roaming / PROFILE
+def isolated(root):
+    roaming, local = root / "Roaming", root / "Local"
+    roaming.mkdir(parents=True, exist_ok=True)
+    local.mkdir(parents=True, exist_ok=True)
+    return dict(os.environ, APPDATA=str(roaming), LOCALAPPDATA=str(local)), roaming / PROFILE
+
+
+def launch(command, root, env, mode):
+    log = root / f"{mode}.log"
+    command = [*map(str, command), "--headless", "--log-file", str(log),
+               "--fixed-fps", "60", "--quit-after", str(SIMULATION_FRAMES)]
+    if mode in ("solo", "resume"):
+        command.extend(["--", "--solo"])
+    if mode == "seed":
+        command.extend(["--", "--seed"])
+    child = subprocess.run(command, cwd=root, env=env, timeout=TIMEOUT_SECONDS,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           creationflags=subprocess.CREATE_NO_WINDOW)
+    output = child.stdout.decode(errors="replace")
+    if log.is_file():
+        output += "\n" + log.read_text(encoding="utf-8", errors="replace")
+    errors = [line for line in output.splitlines() if "ERROR:" in line or "FATAL:" in line]
+    require(child.returncode == 0 and not errors, f"{mode} failed ({child.returncode})\n"
+            + ("\n".join(errors[:8]) if errors else output[-1200:]))
+    return output
+
+
+def compare_fields(before, after, label):
+    # Each schema has its own version. New fields are welcome, but changing or
+    # dropping an old player's value must be an explicit migration decision.
+    if isinstance(before, dict):
+        require(isinstance(after, dict), f"Expected an object for {label}")
+        for field, value in before.items():
+            if field != "version":
+                require(field in after, f"Lost {label}.{field}")
+                compare_fields(value, after[field], f"{label}.{field}")
+    else:
+        require(before == after and isinstance(before, bool) == isinstance(after, bool),
+                f"Changed {label} during migration")
+
+
+def migrate(root, old, packs, godot):
+    env, profile = isolated(root)
+    with old.open("rb") as source:
+        require(hashlib.file_digest(source, "sha256").hexdigest() == PREVIOUS_SHA,
+                "Only use the verified previous release for this migration check")
+    previous = root / "previous.pck"
+    with zipfile.ZipFile(old) as archive:
+        previous.write_bytes(archive.read("Starfall.pck"))
+    env["STARFALL_MIGRATION_PROFILE"] = str(profile)
+
+    def run_pack(pack, mode):
+        output = launch([godot, "--main-pack", pack, "--script", MIGRATION_SCRIPT], root, env, mode)
+        tag = "seed" if mode == "seed" else "read"
+        require(f"MIGRATION {tag} OK" in output, f"Missing migration result for {pack}")
+        return [json.loads((profile / name).read_text(encoding="utf-8")) for name in MIGRATION]
+
+    originals = run_pack(previous, "seed")
+    source_files = [(profile / name).read_bytes() for name in MIGRATION]
+    require([data["version"] for data in originals] == [9, 8] and len(originals[1]["players"]) == 4,
+            "Unexpected old save versions or player count")
+    for label, pack in packs:
+        for name, content in zip(MIGRATION, source_files):
+            (profile / name).write_bytes(content)
+        upgraded = run_pack(pack, label)
+        for name, content, before, now in zip(MIGRATION, source_files, originals, upgraded):
+            compare_fields(before, now, name)
+            require((profile / (name + ".bak")).read_bytes() == content, "Previous checkpoint lost")
+        require([data["version"] for data in upgraded] == [16, 15], "Unexpected save versions")
+        for story in [upgraded[0], upgraded[1]["shared"],
+                      *(record["story"] for record in upgraded[1]["players"].values())]:
+            require(story["version"] == 16 and story["satiety"] == 900
+                    and story["apron"] == {"mine": [], "patches": []}
+                    and not story["ward"]["charted"], f"Wrong new defaults in {label}")
+        require(run_pack(pack, label + "-repeat") == upgraded, "A second load changed a checkpoint")
+        print(f"PASS {label} data, 0.11.1 solo and four saved residents, backups and second load")
+
+
+def smoke(root, command, label):
+    env, profile = isolated(root)
     save = profile / SOLO
     for mode in ("menu", "solo", "resume"):
-        log = root / f"{mode}.log"
-        command = [str(app / "Starfall.exe"), "--headless", "--log-file", str(log),
-                   "--fixed-fps", "60", "--quit-after", str(SIMULATION_FRAMES)]
-        if mode != "menu":
-            command.extend(["--", "--solo"])
-        child = subprocess.run(command, cwd=app, env=env, timeout=TIMEOUT_SECONDS,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               creationflags=subprocess.CREATE_NO_WINDOW)
-        output = child.stdout.decode(errors="replace")
-        if log.is_file():
-            output += "\n" + log.read_text(encoding="utf-8", errors="replace")
-        errors = [line for line in output.splitlines() if "ERROR:" in line or "FATAL:" in line]
-        require(child.returncode == 0 and not errors, f"{mode} failed ({child.returncode})\n"
-                + ("\n".join(errors[:8]) if errors else output[-1200:]))
+        launch(command, root, env, mode)
         require((profile / "settings.cfg").is_file(), "Godot did not use the temporary profile")
         require(not (profile / "starfall_coop.json").exists(), "Unexpected co-op save")
         if mode == "menu":
             require(not save.exists(), "The menu started solo automatically")
         elif mode == "solo":
             first = json.loads(save.read_text(encoding="utf-8"))
-            require(first["world"]["seed"] and "bag" in first, "Invalid initial solo checkpoint")
+            require(first["world"]["seed"] and first["bag"] == {} and first["evening"]["origin"] == ""
+                    and first["coins"] == 5 and first["version"] == 16
+                    and first["satiety"] == 900 and first["chest"] == {},
+                    "Invalid initial register checkpoint")
+            # Solo time pauses in the register. The input suite exercises the
+            # button itself. Here supply its saved choice in the disposable
+            # profile so the extracted game must resume play on launch.
+            first["evening"]["origin"] = "later"
+            save.write_text(json.dumps(first), encoding="utf-8")
         else:
             second = json.loads(save.read_text(encoding="utf-8"))
+            require(second["evening"] == first["evening"] and second["bag"] == first["bag"],
+                    "The saved choice was lost or awarded supplies on resume")
             require(second["world"]["seed"] == first["world"]["seed"]
                     and second["world"]["seconds"] > first["world"]["seconds"],
                     "Relaunch did not continue the saved clock and forecast")
-        print(f"PASS extracted Windows build, {mode}")
+        print(f"PASS {label}, {mode}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("windows_zip", type=Path)
     parser.add_argument("macos_zip", type=Path)
+    parser.add_argument("--godot", type=Path, default=Path.home() / "Desktop/Godot_v4.7.2-stable_win64_console.exe")
+    parser.add_argument("--previous", type=Path, help="Verified older Windows ZIP for save migrations")
+    parser.add_argument("--party", action="store_true",
+                        help="Run a mixed four-player session on Windows using both exported PCKs")
     args = parser.parse_args()
     try:
-        with zipfile.ZipFile(args.macos_zip) as mac:
-            verify_mac(mac)
+        require(os.name == "nt", "Windows is required to run the extracted game")
+        godot = args.godot.resolve()
         with tempfile.TemporaryDirectory(prefix="StarfallDesktop-") as temp:
             root = Path(temp).resolve()
+            mac_pack = root / "macos.pck"
+            with zipfile.ZipFile(args.macos_zip) as mac:
+                mac_pack.write_bytes(mac.read(verify_mac(mac)))
             with zipfile.ZipFile(args.windows_zip) as windows:
                 extract_windows(windows, root / "game")
-            require(os.name == "nt", "Windows is required to run the extracted game")
-            smoke_windows(root)
+            smoke(root / "windows", [root / "game/Starfall.exe"], "extracted Windows build")
+            smoke(root / "mac", [godot, "--main-pack", mac_pack], "macOS game data in Windows Godot")
+            previous = args.previous or args.windows_zip.parent / PREVIOUS_NAME
+            if args.previous or previous.is_file():
+                migrate(root / "migration", previous, [
+                    ("Windows", root / "game/Starfall.pck"), ("macOS", mac_pack)
+                ], godot)
+            else:
+                print("SKIP old-save migration, previous release unavailable")
+            if args.party:
+                runner = Path(__file__).resolve().parents[2] / "room_3d/party_check.mjs"
+                print("Testing co-op across both release data packs in Windows Godot", flush=True)
+                # The runner owns the ENet sockets, timeout and peer cleanup.
+                result = subprocess.run(["node", runner, "--packs", root / "game/Starfall.pck",
+                                         mac_pack, godot], cwd=root, check=False)
+                require(result.returncode == 0, "Exported co-op test failed")
     except (ValueError, KeyError, OSError, RuntimeError, struct.error, zipfile.BadZipFile,
             plistlib.InvalidFileException, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"FAIL {error}\n")

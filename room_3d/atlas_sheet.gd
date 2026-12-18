@@ -1,0 +1,222 @@
+extends Control
+## Background and legend stay crisp at UI scale. Only the chart scales.
+const Ink := preload("res://room_3d/atlas_ink.gd")
+const COLOURS := preload("res://room_3d/party_menu.gd").COLOURS
+const SERIF := preload("res://data/theme/shop_serif.tres")
+const VIOLET := Color("201b32")
+const AUBERGINE := Color("30253e")
+const PAPER := Color("fff0cf")
+const GOLD := Color("f6c56e")
+const COPPER := Color("ab7550")
+const SEA := Color("194247")
+const AQUA := Color("84ecdb")
+const TEAL := Color("277469")
+const DIM := Color("c6b7bf")
+const PIN := Color("aa3f2c")
+const BLOCK_GAP := 17.0
+const DISTRICTS := {
+	"Windmill Farm":Vector2(-98,-68), "Observatory":Vector2(0,-74),
+	"Artisan Row":Vector2(91,-36), "Willowbank":Vector2(-98,47),
+	"Festival Green":Vector2(-9,100), "Starfall Harbour":Vector2(70,108),
+	"Lantern Market":Vector2(-37,-35)
+}
+const WINDS := 16
+const ROSE := Vector2(48,61)
+var atlas
+var window := Control.new()
+var ink := Ink.new()
+var marks := Node2D.new()
+
+func build(host) -> void:
+	atlas = host
+	mouse_filter = MOUSE_FILTER_IGNORE
+	window.mouse_filter = MOUSE_FILTER_IGNORE
+	size = atlas.DESK
+	add_child(window)
+	window.position = atlas.WINDOW.position
+	window.size = atlas.WINDOW.size
+	window.clip_contents = true
+	ink.town = atlas.room.town
+	window.add_child(ink)
+	window.add_child(marks)
+	marks.draw.connect(_draw_marks)
+
+func refresh() -> void:
+	ink.position = atlas.at(Vector2.ZERO)
+	ink.scale = Vector2.ONE*atlas.ZOOM[atlas.zoom]
+	queue_redraw()
+	marks.queue_redraw()
+
+func _box(on: CanvasItem, rect: Rect2, bg: Color, line: Color, radius := 8, border := 1) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = line
+	style.set_corner_radius_all(radius)
+	style.set_border_width_all(border)
+	on.draw_style_box(style,rect)
+
+func _title(on: CanvasItem, p: Vector2, words: String, fs: int, color: Color,
+		width := -1.0, serif := false, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	on.draw_string(SERIF if serif else get_theme_default_font(),p,words,align,width,fs,color)
+
+func _star(on: CanvasItem, p: Vector2, r: float, c: Color) -> void:
+	var points := PackedVector2Array()
+	for i in range(8):
+		points.append(p+Vector2.UP.rotated(i*PI*.25)*(r if i%2==0 else .31*r))
+	on.draw_colored_polygon(points,c)
+
+func _draw() -> void:
+	draw_rect(Rect2(-2500,-2500,6300,5700),Color("171426fc"))
+	_box(self,Rect2(18,14,1244,692),VIOLET,COPPER,17)
+	draw_rect(Rect2(28,24,1224,672),Color("946b4e"),false,1)
+	_star(self,Vector2(59,56),16,GOLD)
+	_title(self,Vector2(87,68),"Starfall",37,PAPER,-1,true)
+	_title(self,Vector2(260,64),"T O W N    M A P",15,GOLD)
+	var pad: bool = atlas.room.hints.using_pad
+	var close: Rect2 = atlas.CLOSE
+	_box(self,close,AUBERGINE,COPPER)
+	_title(self,close.position+Vector2(0,30),"B   Close" if pad else "Esc   Close",17,PAPER,close.size.x,false,HORIZONTAL_ALIGNMENT_CENTER)
+	_box(self,atlas.WINDOW.grow(3),Color("eed39c"),GOLD,3)
+	_title(self,Vector2(899,123),"Places",27,PAPER,-1,true)
+	_title(self,Vector2(1064,121),"%02d – %02d   /   %02d"%[atlas.first+1,atlas.first+atlas.ROWS,atlas.titles.size()],16,GOLD,167,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	var here: Vector2 = atlas.location(atlas.room)
+	for row in range(atlas.ROWS):
+		var idx: int = atlas.first+row
+		var pos: Vector2 = atlas.LIST.position+Vector2.DOWN*row*atlas.ROW
+		var label: String = atlas.titles[idx]
+		var active: bool = idx==atlas.selected
+		var over: bool = idx==atlas.hover
+		var rect := Rect2(pos,Vector2(atlas.LIST.size.x-6,atlas.ROW-6))
+		var bg := PAPER if active else (Color("443555") if over else AUBERGINE)
+		var line := GOLD if over else bg
+		var c := SEA if active else PAPER
+		_box(self,rect,bg,line)
+		_star(self,pos+Vector2(22,25),9,TEAL if active else GOLD)
+		_title(self,pos+Vector2(42,32),label,19,c,215,true)
+		var metres := ceili(here.distance_to(atlas.places[label]))
+		_title(self,pos+Vector2(245,31),"%d m"%metres if metres>1 else "Here",16,SEA if active else DIM,71,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	var track := Rect2(1239,148,3,386)
+	draw_rect(track,AUBERGINE)
+	var step: float = track.size.y/atlas.titles.size()
+	draw_rect(Rect2(track.position+Vector2.DOWN*step*atlas.first,Vector2(3,step*atlas.ROWS)),GOLD)
+	draw_line(Vector2(900,551),Vector2(1230,551),COPPER)
+	_box(self,atlas.CLEAR,SEA,TEAL,8)
+	_star(self,Vector2(924,598),12,AQUA)
+	var routed: bool = atlas.routes.goal.is_finite()
+	var note: String = atlas.routes.label if routed else "Choose a destination"
+	if atlas.warning:
+		note = atlas.warning
+	_title(self,Vector2(948,592),note,18,PAPER,280,true)
+	_title(self,Vector2(948,615),"X   Clear waypoint" if routed else ("A   Set waypoint" if pad else "Click the map or a place"),16,AQUA)
+	var guide := "Left stick   Move     D-pad   Places     LB / RB   Zoom     Y   Find me     A   Set waypoint" if pad else "WASD   Move      Arrows   Places      Wheel   Zoom      Y   Find me      Enter   Set waypoint"
+	_title(self,Vector2(45,673),guide,17,PAPER,1188,false,HORIZONTAL_ALIGNMENT_CENTER)
+	_title(self,Vector2(650,63),"NORTH UP     •     %d m"%roundi(atlas.WINDOW.size.x/atlas.ZOOM[atlas.zoom]),15,DIM,215,false,HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _draw_marks() -> void:
+	var room = atlas.room
+	var route = atlas.routes
+	var area := Rect2(Vector2.ZERO,window.size).grow(26)
+	if route.goal.is_finite():
+		var points := PackedVector2Array()
+		for p in route.remaining():
+			points.append(atlas.at(p))
+		if points.size()>1:
+			marks.draw_polyline(points,SEA,7,true)
+			marks.draw_polyline(points,AQUA,3.5,true)
+	var used := PackedVector2Array()
+	var loc: Vector2 = atlas.at(atlas.location(room))
+	var target: Vector2 = atlas.at(atlas.cursor)
+	var point: Vector2 = target if atlas.selected<0 else atlas.at(atlas.places[atlas.titles[atlas.selected]])
+	used.append(point)
+	used.append(loc)
+	if route.goal.is_finite():
+		var pin: Vector2 = atlas.at(route.goal)
+		used.append(pin)
+		marks.draw_line(pin,pin+Vector2.UP*30,VIOLET,4.0,true)
+		marks.draw_colored_polygon(PackedVector2Array([pin+Vector2(0,-31),pin+Vector2(23,-23),pin+Vector2(0,-14)]),PIN)
+		marks.draw_circle(pin,5,PAPER)
+		marks.draw_circle(pin,3,PIN)
+	for title in DISTRICTS:
+		var p: Vector2 = atlas.at(DISTRICTS[title])
+		if (area.has_point(p) and p.distance_to(target)>45 and p.distance_to(loc)>36
+				and (atlas.selected<0 or atlas.titles[atlas.selected]!=title)):
+			var width: float = ceilf(SERIF.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+18)
+			if (p.y<99 and p.x-width*.5<85) or (p.y>470 and p.x-width*.5<152):
+				continue
+			if absf(p.x-point.x)<width*.5+75 and absf(p.y-(point.y-46))<34 and (atlas.selected>=0 or loc.distance_to(target)<3):
+				continue
+			_box(marks,Rect2(p-Vector2(width*.5,13),Vector2(width,26)),Color("fef0c9e9"),Color("77654b"),8)
+			_title(marks,p+Vector2(-width*.5,6),title,16,SEA,width,true,HORIZONTAL_ALIGNMENT_CENTER)
+	for i in atlas.titles.size():
+		var spot: Vector2 = atlas.at(atlas.places[atlas.titles[i]])
+		if not area.has_point(spot):
+			continue
+		var clear := true
+		for other in used:
+			if spot.distance_to(other)<BLOCK_GAP:
+				clear = false
+				break
+		if clear:
+			marks.draw_circle(spot,8.5,PAPER,true,-1,true)
+			marks.draw_circle(spot,7,SEA,true,-1,true)
+			_star(marks,spot,5.6,GOLD)
+			used.append(spot)
+	if room.party and room.party.active:
+		for number in room.party.play.members:
+			var m = room.party.play.members[number]
+			if number==room.party.slot or (not room.party.hosting and not m.received):
+				continue
+			var actual: Vector2 = atlas.at(atlas.location(m.body))
+			var badge := actual
+			for i in 10:
+				var clear := true
+				for other in used:
+					if badge.distance_to(other)<23:
+						clear = false
+						break
+				if clear:
+					break
+				badge = actual+Vector2.RIGHT.rotated(i*PI*.25)*(25 if i<8 else 48)
+			marks.draw_line(actual,badge,SEA,2)
+			marks.draw_circle(badge,13,VIOLET)
+			marks.draw_circle(badge,11,COLOURS[number])
+			_title(marks,badge+Vector2(-12,5),str(number+1),15,SEA,24,true,HORIZONTAL_ALIGNMENT_CENTER)
+			used.append(badge)
+	marks.draw_circle(loc,14,PAPER,true,-1,true)
+	marks.draw_circle(loc,12,SEA,true,-1,true)
+	var dir: Vector2 = Vector2.DOWN.rotated(-room.actor.rotation.y) if room.outside else Vector2.UP
+	var wing := dir.orthogonal()*7.0
+	marks.draw_colored_polygon(PackedVector2Array([loc+dir*10,loc-dir*7+wing,loc-dir*4,loc-dir*7-wing]),AQUA)
+	for i in 4:
+		var ray := Vector2.UP.rotated(i*PI*.5)
+		marks.draw_line(target+ray*13,target+ray*24,VIOLET,4,true)
+		marks.draw_line(target+ray*13,target+ray*22,PAPER,1.7,true)
+	if atlas.selected>=0 and point.distance_to(loc)>14:
+		marks.draw_circle(point,10,VIOLET,true,-1,true)
+		_star(marks,point,8.5,GOLD)
+	var nameplate := ""
+	if atlas.selected>=0:
+		nameplate = atlas.titles[atlas.selected]
+	elif loc.distance_to(target)<3.0:
+		nameplate = "You are here"
+	if nameplate:
+		var w: float = ceilf(SERIF.get_string_size(nameplate,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+27)
+		var label := Vector2(clampf(point.x,w*.5+3,window.size.x-w*.5-3),point.y+(-46 if point.y>72 else 46))
+		_box(marks,Rect2(label-Vector2(w*.5,17),Vector2(w,34)),VIOLET,GOLD)
+		_title(marks,label+Vector2(-w*.5,6),nameplate,18,PAPER,w,true,HORIZONTAL_ALIGNMENT_CENTER)
+	_rose()
+	for key: String in ["+","−","Find me"]:
+		var rect: Rect2 = {"+":atlas.PLUS,"−":atlas.MINUS,"Find me":atlas.HOME}[key]
+		rect.position -= atlas.WINDOW.position
+		_box(marks,rect,SEA,GOLD)
+		_title(marks,rect.position+Vector2(0,30),key,24 if rect.size.x<60 else 17,PAPER,rect.size.x,true,HORIZONTAL_ALIGNMENT_CENTER)
+
+func _rose() -> void:
+	marks.draw_circle(ROSE,35,Color("feefd4d7"),true,-1,true)
+	marks.draw_arc(ROSE,33,0,TAU,64,SEA,1.4,true)
+	for i in WINDS:
+		var ray := Vector2.UP.rotated(i*TAU/WINDS)
+		marks.draw_line(ROSE+ray*27,ROSE+ray*31,SEA,1.2,true)
+	_star(marks,ROSE,27,SEA)
+	_star(marks,ROSE,14,GOLD)
+	_title(marks,ROSE+Vector2(-14,-35),"N",17,SEA,28,true,HORIZONTAL_ALIGNMENT_CENTER)

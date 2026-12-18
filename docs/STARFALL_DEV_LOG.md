@@ -719,3 +719,570 @@ standalone release builder now stages shader includes and 45 audio
 resources and includes the sound credits with the engine notices. A
 fresh staged project imported and started headlessly in Godot 4.7.2.
 Releasing fresh desktop packages remains a separate step.
+
+## 2026-12-17 · Town 1 polish 0.10A/B and engine study
+
+The playable source stays on Godot 4.7.2. A separate test scene lets us
+evaluate a Unity move without changing the main project or player files.
+
+- Dialogue uses one speaker area and a vertical reply list. Only the
+  focused reply shows the controller prompt. The exploration HUD steps
+  aside. Overlapping town labels give priority to the interaction target.
+- The bag lists carried items. The Guide lists all goods. LB from My bag
+  still reaches the guild card after joining. Storage uses two grids.
+  The player can move one or a stack while keeping the chest open.
+  The host checks open storage, proximity, the item ID, worn equipment
+  and the 99-item limit. Use matching protocol 11 builds. The world and
+  solo save formats stay the same. Existing desktop ZIPs are older.
+- Each room door swings away from the writing chair. The latch holds
+  until the swing ends. A doorway takes priority over the desk seat.
+  The key reminder waits until the player actually descends the stairs.
+  Camera distance and player-controlled orbit stay unchanged. A door or
+  lantern can still block the view from certain angles.
+
+### Verification
+
+Used disposable profiles. All seven standard suites passed, as did the
+separate dialogue layout tests at 80%, 100% and 150% scale, the mixer
+test, and the four-player local test including chest privacy, reconnect
+and host restart. The rendered lodge route passed with all four door
+sweeps checked against the chair footprint. A simulated controller route
+reported 2.65 and 7.35 m/s, with a steady 13 m camera. A physical gamepad
+and a Mac build still need hands-on review.
+
+### Renderer and transfer study
+
+Two runs per renderer at 1280×720 on the RTX 4080 SUPER with VSync off,
+85 settling frames and 125 intervals between frame draws per view.
+The second run reversed renderer order. These short static measurements
+exclude normal travel and streaming loads. They measure Godot only.
+
+| View | Compatibility median, ms | Forward+ median, ms |
+| --- | --- | --- |
+| Lodge | 2.10 / 2.10 | 1.32 / 1.17 |
+| Market | 2.90 / 2.91 | 2.15 / 1.84 |
+
+The default renderer stayed in place. Forward+ changed the balance of
+light and shadow and needs its own lighting pass. Two static glTF slices
+round-tripped through Godot with 319 town meshes and 123 lodge meshes.
+The first export lost building colours. Baking vertex tints into material
+groups reproduced them. Procedural floors, lettering, animated vegetation,
+and lights need separate work. Scripts, controls, saves and networking
+would need a native implementation. The next engine decision should use
+the same camera route and an interactive scene in Unity after activation.
+
+### Unity installation checkpoint
+
+Unity Hub 4.0.3 and Unity CLI 1.3.0 installed successfully. Windows
+closed the editor elevation request without approval (0x800704c7).
+The Unity editor list remained empty. The verified Unity 6000.7.0f1
+installer is in Downloads. Its SHA-256 matched the WinGet manifest
+and Windows validated the Unity Technologies SF signature.
+
+The user must approve installation and sign in. Afterward, check
+`unity editors -i` and register the editor with the Hub if needed.
+Use the separate Starfall-Unity-Trial kit's PrepareLocalTrial.ps1
+to create a local-only Universal 3D project with the two views. The
+helper passed a syntax check and copied its assets into a temporary
+test folder. Unity compilation and visuals remain unverified.
+
+### Unity 6.7 trial opened on 17 December 2026
+
+After Windows approval, Unity 6000.7.0f1 installed and registered in Hub.
+The editor reported active licensing and accepted terms. The separate
+D:\Programs\Starfall-Unity-Trial project uses Universal 3D with URP 17.7.0,
+glTFast 6.16.1 and no cloud link. The main Godot project stays playable.
+
+The initial Unity import compiled and the editor entered Play Mode. Both
+static models loaded. The trial switched from Lantern Market to The
+Sleeping Stag and back, rendering a 1280 × 720 PNG of each at the supplied
+camera pose. StarfallCaptures holds both images. Open Compare.html at
+the trial root for the matched Godot and Unity views. In the Editor press
+Play on SampleScene, click the Game tab and use 1 / 2 to switch. R resets
+the shot. Left drag orbits, right drag pans and the mouse wheel zooms.
+
+The geometry and primary colours line up well. The road, shop lettering,
+interior floor, windows and atmospheric lighting are incomplete in Unity.
+The export has no gameplay or networking. Unity logged a SearchDatabase
+indexing exception on first launch and the package manager reported
+missing fingerprint files for built-in modules. Neither prevented the
+scene renders. No physical controller or performance comparison yet.
+
+
+### 17 December 2026 · Unity lodge walk
+
+Built a separate offline Windows movement demo in
+D:\Programs\Starfall-Unity-Playable using Unity 6.7.0f1 and URP.
+Open Windows\Starfall Lodge.exe. The Unity trial with the original
+camera comparison is still separate. The Godot project remains the
+full game. Neither the original game nor its saves are required to play.
+
+The demo includes the Oak Room, a landing, stairway, reception, two
+automatic doors, Lantern Market and Fountain Square. It uses static
+Starfall scenery, an animated Unity traveller, new paving and boards,
+16 sound recordings, mouse and gamepad orbit, walking and running.
+The view faces down the street on exit if the original angle would
+place the camera inside the lodge. The zoom distance stays manual.
+The demo does not include conversations, inventory or multiplayer.
+
+The Windows build passed a simulated round trip with 123 collision
+footprints. The traveller slid around the fountain at 2.51 m from its
+centre. Render checks caught mirrored sign text and a blocked exit
+view. The final build uses depth-tested lettering and an unobstructed
+street view on exit. A physical gamepad still needs hands-on review.
+See the Unity project's README.md and SourceNotes/Route.log.
+
+## 18 December 2026 — A Living Capital, first evening · 0.11.0
+
+### Project and scope
+
+Godot 4.7.2 in D:\Programs\Starfall is the active game again. The player
+approved the [four releases](STARFALL_RELEASE_PLAN.md) and asked to start
+Phase 1. The older labels 6–20 identify features in the design notebooks.
+The engine comparison projects remain separate.
+
+Before writing the plan or editing gameplay, archived 419 files in
+`D:\Programs\Starfall Backups\Starfall-before-living-capital-20261218-1108.zip`.
+Checked every decompressed file against its original SHA-256. Included the
+Git history at fbca9eb, local changes, untracked work, launcher and source art.
+Only the generated Godot cache was excluded. Player profiles live separately.
+Kept both project archives local. Share only the playtest ZIPs from `build/`.
+
+### What to play
+
+The guest register shows your current 3D character and room. Browse with
+arrows, controller or mouse. You can defer the choice. F2 or Start opens
+the menu with Journal, where you can sign up, pause or switch between jobs.
+A confirmed background gives supplies once per solo life or hosted identity.
+Keeping both starts in the existing rooms lets friends meet at the lodge
+and preserves their keys, furniture, belongings and private chests.
+
+- Adventurer receives a pocket journal and honey biscuit. Follow the teal
+  banners and check the beacon at the broken bridge. Return to Nell at
+  the guild. Membership is optional. The bridge stays closed until Phase 2.
+- Citizen receives an apple and lavender. Bake at the Honey Loaf and put
+  a biscuit on the table near the lodge fireplace. If your apple is gone,
+  follow the marker to the produce basket. The key can stay with you.
+- Both jobs are open to either background and each pays 4 Coin just once.
+  The beacon and tray belong to the town. Credit, pay and conversation
+  belong to the player. Nia, the innkeeper and Nell remember completed work.
+  Existing errands and the guild order resume when tracking ends.
+
+The solo story is now v9, the co-op file v8 and the network protocol 12.
+The host checks each player's actions and keeps the shared changes. The
+existing character file and save location are unchanged. Older builds
+cannot join this one. Use the same 0.11.0 release for the full party.
+
+### Playtest findings and fixes
+
+- A direct minimap line walked into the market apple basket. Added turns
+  on the paving, including the approach to the guild. The four-leg test now
+  follows the displayed markers with simulated controller movement.
+- The first oven close-up cropped the player. The diagonal angle keeps
+  the oven, player and recipe visible. Indoor visits restore the outdoor
+  zoom and pitch. Completing supper no longer implies mandatory checkout.
+- Hover could change a background on the way to its confirmation button.
+  A deliberate click or directional input now selects the card.
+- A streaming test caught the new bridge light being rebuilt along with
+  its housing. The light now stays with the permanent town lamps and fades
+  before the Low view limit. The housing and wick can unload independently.
+  Tested the lit crossing after a long visit indoors and a relaunch.
+- The original party test assumed the host still owned a delivered apple.
+  Corrected that fixture and reran the actual host and three guest processes.
+- Added evening, controller routes and scenery to the regular check runner.
+  The command-line and local tool lists also agree on the lodge scope.
+
+### Verification on this PC
+
+Before the changes, all seven original suites passed. After the changes,
+`node tools/astra/check.mjs all` passed all ten suites. The runner reported
+room 84, lodge passed, town 292, clock 14, saves 38, character 62, bag 201,
+evening 87, routes 44 and scenery 41. The project structure check covered
+248 files with no warnings or errors. The separate dialogue check and
+real-time interaction sound test passed. All tests used disposable profiles.
+
+`node room_3d/party_check.mjs` passed on a local host plus three clients,
+including a late join, capacity rejection, disconnect during trade, rejoin,
+host restart, reassigned slots, renamed guest, duplicate identity, separate
+jobs and payouts, state on disk, weather and inventory retention. The
+controller probe recorded 2.65 m/s walking, 7.35 m/s running and 13 m zoom
+through the lodge exit and market. The closest walker on the square route
+was 1.16 m away. These were simulated inputs on one PC.
+
+### First exit timing
+
+Windows, RTX 4080 SUPER, OpenGL Compatibility, 1280 × 720, fixed simulation
+60 Hz, uncapped rendering. Each launch used a fresh temporary profile.
+Three trips per launch crossed the real door, allowed scenery to load and
+returned indoors. The frame timer measures elapsed time. The first indoor
+measurement begins at room creation and excludes process launch. An early
+trial without the required fixed simulation timed out and was discarded.
+A log matcher also counted the word “failures” in a success line. Verified
+the six crossing rows, process exit and exact zero-failure marker instead.
+
+The old startup sample covered roads and water. The revised sample also
+exercises the painted facades, vegetation, wildlife and both local light
+conditions inside one 32 × 32 offscreen viewport. No extra town cells are
+loaded. A diagnostic run put about 89 ms between the start and end of the
+first street draw after the first set of sample materials was added.
+
+The comparison used the same exported Windows runtime with a temporary
+benchmark scene in two separate test packs. The distributed ZIPs exclude
+that scene. Times are in milliseconds. The last column is the 95th
+percentile of frames over the first exit and its following 120 frames.
+
+| Variant | Run | First indoor | First street | Street p95 |
+| --- | --- | ---: | ---: | ---: |
+| Before | 1 | 3400.07 | 4732.77 | 11.18 |
+| After | 1 | 2866.55 | 38.96 | 9.84 |
+| Before | 2 | 1860.28 | 145.30 | 9.39 |
+| After | 2 | 1978.88 | 38.52 | 9.94 |
+| Before | 3 | 1878.15 | 138.46 | 9.28 |
+| After | 3 | 2070.29 | 38.08 | 8.84 |
+| Before | 4 | 1980.33 | 159.52 | 10.15 |
+| After | 4 | 2031.53 | 38.97 | 10.92 |
+
+The first pair ran in order on the same GPU with no driver cache reset.
+Do not use that outlier to predict a first install. Across runs 2–4,
+median first street time fell from 145.30 to 38.52 ms. The indoor frame
+moved from 1878.15 to 2031.53 ms. Repeat street crossings after the change
+took 11.10–16.90 ms. A first exit still exceeds a single 60 Hz frame.
+The 95th-percentile results do not show an across-the-board FPS increase.
+
+The earlier ten-view survey on this PC used 90 settling and 60 sampled
+frames at each stop, with residents held in position. The median range
+was 2.61–4.01 ms on Low, 2.54–4.15 on Medium and 2.43–4.83 on High. The
+separate final streaming test at the market counted 193, 414 and 996
+placements respectively, out of 996. Retained collision and NPC simulation
+stay active across view settings.
+
+### Builds and next review
+
+The local `build/` folder contains matching Windows x64 and macOS Universal
+ZIPs, quick-start notes inside each ZIP, checksums and rendered previews.
+The guide reads the current protocol from source. Checked both packages
+for private files, valid game content and matching launchers. Extracted
+Windows menu, solo and resume tests passed. The packaged resume test models
+Decide later in its own temporary file. The game input suite exercises the
+button. A separate GPU run rendered the actual register in the Windows ZIP
+and verified a fresh v9 save. Verified Mac executable permissions, both
+CPU architectures, metadata and pack contents on Windows.
+
+Next, try both jobs with a physical controller and friends on separate
+computers. Check a native Mac launch and a lower-spec graphics card.
+Windows is unsigned. macOS is ad-hoc signed without notarization. Continue
+Phase 1 with Pella's bench, Kit's sign and Juno's third chair after review.
+This milestone leaves the rest of Phase 1 and the later releases open.
+
+## 18 December 2026 · A Living Capital 0.11.1 · Lodge camera and Coin
+
+Scope agreed after the narrated Town 1 recording. The [playtest review](STARFALL_PHASE1_PLAYTEST.md)
+records the timeline, sources, design comparisons and next choices. Backed up the
+working project first in `D:\Programs\Starfall Backups\Starfall-before-camera-HUD-20261218-1214.zip`.
+The backup includes 468 files and every entry matched its source by SHA-256.
+Kept existing local changes, the 0.11.0 ZIPs, private saves and Git history intact.
+
+### What changed
+
+- Start a bedroom view 5.4 m behind the guest, looking toward the numbered
+  door. Opening it turns the guest and view. A step crosses the sill. A held
+  forward stick can carry the traveller to reception. Hall, landing and stair
+  cues use local positions and keep manual zoom. Right stick or mouse cancels,
+  R3 requests a rear view and reduced motion skips the pan. A new latch action
+  requests a new view. No automatic following was added to the outdoor orbit.
+- Keep both sides of a door readable as it opens. Improved the lodge sightlines,
+  the top of the stairwell and the return hint. Only the opener turns, even
+  when several guests share the market door. A movement input wins immediately.
+- Interpolate the local traveller between 60 Hz physics ticks and follow that
+  same rendered position. Clear interpolation on cuts and rest changes.
+  Cap indoor and outdoor follow lag separately. The server still owns movement.
+  A guest's eased height now settles exactly when the host has reached ground
+  and the remaining height is within the lodge's 2.5 cm tolerance. Detect the
+  stair strip independently of intermediate heights in other rooms.
+- The opening states 5 Coin and the lodge for a new life, or the actual balance
+  for an existing guest. The job cards describe the work. Journal entries show
+  the 4 Coin completion reward. Wallet stays at the top right in conversations,
+  even at zero. Drop the day if necessary at large UI scale. Solo v9, co-op
+  v8 and protocol 12 are unchanged.
+- Added a focused camera suite to the CLI and local MCP tool. Fixed an intermittent
+  headless shutdown error. The route test releases the room before quitting.
+  Like the rest of the mix, birdsong skips accelerated runs on the dummy audio
+  driver. The two recording tests explicitly turn it on. All ordinary sound
+  drivers keep the original bird timing, samples and volume.
+
+### Verification in disposable profiles
+
+- `node tools/astra/check.mjs all` passed room 84, lodge, camera 45, town 292,
+  clock 14, saves 38, character 62, bag 201, evening 102, routes 44 and scenery 41.
+  Static project checks found 0 warnings or errors in 260 files.
+  The camera suite also passed at fixed 30, 60, 90 and 144 Hz in addition to
+  its 120 Hz default. Checked all four rooms at both speeds, timing in both
+  stair directions, reversals, manual look, reduced motion, no forced walk,
+  wallet scale 0.8 to 1.5 and amounts from zero to 2,147,483,647 Coin.
+- Before, a steady 120 Hz run with 60 physics ticks repeated the character
+  position for 68 of 137 intervals. Camera-step SD was 49.955 mm. After,
+  no repeated displayed positions and under 0.001 mm SD. The 7.35 m/s sprint
+  is unchanged. This measures straight motion under controlled timing.
+- Rendered the lodge, counter, market exit and square with simulated pad
+  inputs in solo and as a local host. Also repeated the solo route in rain.
+  Controller, door and market probes passed, including the chosen 13 m zoom
+  across the market threshold. Standalone dialogue tests and real-time audio
+  checks passed for boots, weather, mute, positional birds and stopping indoors.
+- In a separate two-process test, a joined player took the key in Acorn, walked
+  and ran down to reception and climbed back to the room corridor. This found
+  two edge cases that the solo tests could not catch. A residual height delayed
+  the last turn. Testing both sides of the landing with a single exact Z limit
+  could reverse a sprint. Both guest round trips now pass. A third regression
+  protects against a snap between floors triggering a stair cue away from the stairs.
+- `node room_3d/party_check.mjs` covered local host plus three guests, full and
+  invalid joins, private inventory, interrupted trades, room access, slot reuse,
+  late join, guest identities, host restart and saved weather and job progress.
+- Built Windows x64 and universal macOS archives. Extracted Windows game
+  passed menu, solo and resume checks. Verified the rendered Windows register,
+  fresh v9 save, both macOS CPU slices, executable permission, metadata, game
+  pack, quick guides and checksums. Windows remains unsigned. The Mac package
+  is ad-hoc signed without notarisation.
+- The street audit matched 64 cottages and 368 generated trees. Six sites
+  received visual checks in Godot. Three material studies were rendered over
+  the same frontage by day, at dusk and from ground level. The local interface
+  viewer passed all nine sample choices, 12 street views, reset, keyboard,
+  simulated gamepad and five viewport widths. Road treatments, the alternate
+  dialogue layouts and paid room offers remain previews. Co-op friends currently
+  pass through each other. The survey's two-body width is a comfort goal.
+
+### Open for review
+
+Evaluate the turn timing on a physical controller. Test a native Mac launch,
+a lower-spec GPU and a guest on a separate computer. The local network test
+cannot measure remote latency. Pick dialogue styles and a street treatment
+before extending the changes. No hunger, lodging fee or new shop crossing yet.
+Local source and visual review backups have independent SHA-256 sidecars.
+
+## 18 December 2026 · Part 1 • Town 1 • Clear views
+
+The player chose Lantern cobbles for streets, Garden walk for homes and
+Orchard lane only on farmland. Use a speech bubble for ordinary exchanges
+and a panel where the story needs space. The full Town 1 pass is approved.
+The main AGENTS.md now gives standing authority for development. The verified
+pre-change archive includes uncommitted work and the repository history.
+
+Reviewed local samples of the 10 min 14 s recording from 13:29 with the
+commentary. At 2:05 a striped canopy masks the player, around 2:20 a roof
+fills the frame, around 3:35 foliage fills it and at 5:31 a green roof
+hides the traveller. The upload exceeded the video tool limit, so the
+frames came from a local FFmpeg decode. No player profile was changed.
+
+Applied [Godot's swept spring arm principle](https://docs.godotengine.org/en/stable/tutorials/3d/spring_arm.html)
+to the existing orbit. The camera checks static obstacles with a small
+sphere. Separate volumes protect canopies and high trim. They add no
+barriers on the ground. A short prediction brakes before the lens hits
+a wall. Pull in, try a nearer shoulder or lift at a dead end and let the
+boom extend after clearing the view. Preserve the selected distance and
+input direction. Very tight spaces can give a steep view. Avoid side
+assistance during manual look or reduced motion.
+
+- Passed the original 45 indoor camera checks, the updated 292 town checks,
+  41 scenery checks and 16 outdoor checks. Synthetic 30/60/120/144 Hz runs
+  returned to 14 m without oscillation. Across the bread stall, the nearest
+  arm was 2.65 m. Removing pedestrians from the sweep cured a one-frame
+  0.52 m result at high refresh.
+- Rendered pixel comparisons passed for board, trunk, fountain and lodge
+  entry. All four assisted and all four manual shots preserved 100% of the
+  reference character mask in these test poses. The test also guards
+  against a close-up that fills the screen with the character's head.
+- Headless editor import succeeded with isolated local and roaming folders
+  after the first sandboxed run reported a safe-save error.
+
+## Part 1 • 18 December 2026 • Walk-through public doors
+
+A or E now swings the door on each face of the nine public thresholds. Walk across to travel. You can turn away and stay on the street. The door closes behind you. The guild posting has its own X or F action. Mara, Toma and the florist bench leave the doorway clear. The lodge keeps its original walk-through route.
+
+The hinge is shared on screen while permission to cross belongs to the person who opened it. That prevents another visitor's action from taking you across. Peers use protocol 13. Interior and exterior doors lead back to the same street. No new save fields are required for temporary doors.
+
+Verified the portal suite headless and rendered in separate profiles, including retreat, both directions, a second traveller, nine entrances, 11 samples each and the note. Town 296, routes 50 and first evening 105 checks passed, plus shops, artisan, tea, Starling and Toma routes. Four local instances passed guest crossings, refusal of a fifth player, disconnects, rejoin and host restart. Review images caught a florist bench on the threshold, now moved clear.
+
+## Part 1 • 18 December 2026 • From the street to each door
+
+Built Lantern cobbles for the market, rounded garden walk paving for the residential streets, and a soft cart track with stepping stones at Windmill Farm. The dark paving now follows the shopping district and changes across a defined border. It no longer switches material across the whole world at the latitude of a shop. Rain and puddles still respond to weather. Shop aprons extend across their front walls. Residential gates, door colours, pots, lamps, beds and rooflines vary between neighbours. Removed duplicate doors from the back of each cottage.
+
+Each of 64 surveyed cottages has a walk reaching the main network. Turned the problem frontages to the street and grouped the ridge, north market and eastern homes into rows of three. Ran the 4.7.2 road bake for the shared grass, ground and footstep mask. Collidable planting is reserved outside the approach before the grove pass. The new walk test sweeps the real body in both passing lanes and the centre. First pass found 15 flower-bed pinches. Moving the borders by the bend of the path resolved them. Replaced the trees on either side of the Artisan Row pair.
+
+Passed the full headless suite, then walks (264) and scenery (41) again after refining the shop aprons and planting. Checked six rendered perspectives. The town footprint remains 300 × 210 m, with room for the stable and hospital. Private homes stay locked.
+
+## Part 1 • 18 December 2026 • Hearthside
+
+Moved speech into a cream and gold bubble tied to the speaker's projected position. Greetings fade on their own, decisions wait for the player and leave Coin visible. The selected reply has a distinct background and an A prompt. Keyboard shortcuts and focus survive a change of device. Long pages and enlarged UI can use a reading layout. Shop, guild, inn and tavern greetings use the local camera. Saved the research in [Town 1 field notes](STARFALL_TOWN1_RESEARCH.md).
+
+Mara identifies her mother’s stall, the water damage and what handing over the seal accomplishes. The shutters across the lane open when you give Mara her stamped permit. Nia bakes. You can purchase a biscuit, or supply the apple for the lodge order. The bakery’s seating service is being built separately.
+
+Checked 7 speakers at 3 scales including 150%, 70 headless checks plus rendered frames. Dialogue keyboard and controller focus passed, evening 105, routes 50, town 296. Inspected the bakery, Ink & Quill, Tide & Tea and artisan routes. Fixed the florist bench again after a diagonal approach test caught its outer corner. All 274 front walk checks now include both diagonals for remote shops.
+
+## Part 1 • 18 December 2026 • The Sleeping Stag
+
+All four guest rooms have clear floor space at the foot of the bed. Private storage is now the leather suitcase on the right of reception. The save key remains `chest` for backward compatibility. After checking out you retain free access, with the same one-item and stack controls, equipped-copy rules and separate guest inventories.
+
+The initial stay is already covered. On a subsequent visit choose the previous room, take the next available room for the same 1 Coin or decline for free. Connected guests keep one assigned room each. The innkeeper rechecks availability and balance before changing a key. A visitor with no Coin may use reception and breakfast. The luggage prompt is distinct from the bell and clerk.
+
+Verified the physical bedroom-to-desk walkthrough, rendered return offer and controller, mouse and keyboard storage controls. Rebooking someone else's reserved room is excluded. Ran the room, lodge, evening and Hearthside checks. Four local instances saved a bag at reception, paid only the returning guest's Coin, carried the new balance through deliveries and a trade and recovered the guest’s key, luggage and equipment in a different network slot after host restart. Duplicate and full sessions were rejected.
+
+## Part 1 • 18 December 2026 • The town map
+
+View or M unfolds the map. Move freely with the left stick or WASD, pick a named place with the D-pad, zoom with the shoulders or wheel and use A, Enter or a click to pin it. Y finds you, X clears, B or Escape closes. The list shows direct distance for browsing. The walking HUD uses distance along the route. Friends in other buildings appear at that door. This personal pin supersedes the story compass until arrival or cancellation and stays out of the shared save.
+
+A lazy one-metre grid uses the baked pavement, riverbanks, bridge openings and static bodies. Avoiding a possible 3D navigation rebuild on every stream change keeps this out of normal movement and multiplayer traffic. Small inlaid gold markers show the next turns. A detour replans the route.
+
+Tested in an isolated rendered and headless room. First pass routed straight through the hollow lodge facade to two destinations. Blocking complete building footprints fixed it. All 20 lodge trips passed 1,252 segment checks and the 190 distinct destination pairs passed real player shape sweeps in 83 ms total on the development PC. Also checked controller zoom isolation, movement blocking, arrival, reset and rerouting. Inspected full, zoomed, pinned and street views.
+
+## Part 1 • 18 December 2026 • Signed and sealed
+
+The public register and Guild Hall now have separate boards. Six pinned papers on each, illustrations, payment and customer up front. Open a paper before accepting, copy the actual names of Mara's witnesses, or mark a place on your personal map. B or Escape backs up one page. Controller, keyboard, number shortcuts and pointer supported. Coin stays visible.
+
+Dain needs reflectors for a boat, Sela sews pillows for the night watch, Iris is sending her brother a garden and Oriel wants a first sketchbook for Kit. One personal request at a time, on your guild card, alongside the shared apple order. No penalty for returning a request. Each maker accepts the actual goods once and remembers. Solo schema 10, party schema 9, network protocol 14. Old saves get a blank personal order book. One player's receipts never transfer to another via town sharing.
+
+Passed the full 17-scope suite on disposable data. The new 55 checks exercise all four hand-ins, duplicate claims, invalid clients, full read before accept, withdrawal, solo serialization, guest recovery and private work. Rendered register, grid, individual requests and full guild journey inspected. Corrected rotated type by keeping the paper at a slight angle and setting its lettering level.
+
+## Part 1 • 18 December 2026 • A breakfast and a table for four
+
+Bea serves the common room from the kitchen beside the hearth. Four guest places always have a free roll. Mina visits the eight seats in Honey Loaf, which open with only the vase and flowers. Use X or F at a dining chair for three choices per venue. Standing cancels undelivered food. Servers walk around the furniture, take orders in turn, prepare them and carry plates in both hands. The diner takes three bites with a reduced-motion option. Fullness is restored on service. The table clears when you get up.
+
+Fullness starts at 75%. A full bar lasts 20 minutes of walking in an open world, with 25% extra use while sprinting. A low bar points to free breakfast. No death, lockout or change of movement. Eat spare apples and honey biscuits from My bag away from a shop. A host alone validates location, seats, food, payment and fullness. Live servers, trays and pending orders stay out of the save, so only completed meals cost Coin. Saved schemas 11 solo and 10 party, protocol 15.
+
+71 dining checks including coverage of every chair aisle, controller, eating, six menu prices, zero Coin, an interrupted four-ticket queue and persistence. Rendered both kitchens, tray walks, menu, table handovers and the seated gesture. Cleared the kitchen window and separated the wall and counter collision tests. Room 85, lodge, character 62, bag 201, first evening 105 and save 38 checks passed. Four separate local instances tested P4 soup service while the host left, no inherited bill on chair reuse, rejection, reconnection and host restart.
+
+## Part 1 · 9 · Taking shelter · 18 December 2026
+
+- Mara walks to the door in rain. She serves at the left of Nia, keeps her existing prices, story, guild hand-in and speech anchor, and opens the outside counter again after the shower. A conversation holds the shift. Wren walks in from his market round for a break, leaves the chair alone if occupied and has his own sitting pose and cup. The clock over the oven really is five minutes fast.
+- One shift frame per host update (network protocol 16). Interior sets and their street counterparts change together. Tidied wording for both locations. Movement tests compare all checkpoint fields and independently bound expected hunger changes over time.
+- 24 shifts checks, 300 main town checks and the Toma, shops and tea routes passed. A physical walk exposed a 0.18 m miss at the sealed shop façade. Moved the stop onto the safe side and retested in view. Reframed Mara after her speech bubble covered Nia. Rendered the two conversations in Godot.
+- Four local processes passed including a rainy counter visit, dry late joins, returning with rain after restart, full and duplicate rejection, private inventories, departures, guest slot change, separate openings and persistent shared orders. No router changes.
+
+## Part 1 · 10 · Windmill Farm · 18 December 2026
+
+- Registered the actual orchard trunks as the sources of apples, golden pears and sun oranges. Each tree has one matching type of fruit, one solid trunk and a reachable stand. Each player can gather, eat, store, trade or sell the fruit. A 20-second personal timer for each kind covers both baskets and trees. The same authority checks apply in a guest’s district even when the host is far away. Orchard Lane is a map destination.
+- Sorrel and Fen work under a striped awning by the mill from 06:00 to 21:30. Offer a pear and an orange for 4 Coin or buy a slice of seed cake for 1 Coin. The interior of the private mill stays closed. Existing apple requests do not consume other fruit.
+- 245 bag, 274 street, 36 atlas and 41 scenery checks passed. Farm controller route picked fruit from each variety with low view distance, tested duplicate requests, sold a pair, ate at the counter, reloaded the receipt and checked shift changes. Reframed the two conversations and moved a wheat sheaf after reviewing the game screenshots.
+
+## Part 1 · 11 · A sign for the bees · 18 December 2026
+
+- Pella can post a request, accept an introduction for either garden, or meet Kit through the exhibition. Their actual bodies follow the street grid from their own circuits, measure the bed together and return to work. After naming the sign and allowing a quarter of a game hour for drying, players can bring them together over a bun. The pair meet again for lunch. Kit puts the brushes away. The sign, flowers and their place in town stay visible.
+- Both gardens are on the map and the last market paper changes during the story. The named sign and the pair’s friendship are public. Who volunteered, who named the garden and the flower pressed in a player’s journal are personal. Existing saves open with no invented history. Solo story 12, hosted file 11, protocol 17.
+- Real-time controller and keyboard hints fit the lower bar again. Repositioned the flower beds and lamp after a failed clearance sweep and a visual inspection. The walking check followed the actual trips both ways, about 37–39 seconds to meet, while the separate screenshot route jumped to each scene to review composition.
+- 51 garden, 300 town, 274 street, 38 atlas, 55 postings, 38 save and 105 opening checks passed. Four-process restart passed including a guest introducing Kit at the exhibition, host and guest seeing the same site, and the personal introduction present only for the guest on disk.
+
+## Part 1 · Juno’s third chair and an encore
+
+- Find Zella on Festival Green in the afternoon. Try the duck or the oar beat. Both are original short sounds on the effects bus. At nine Lyra and Zella save seats at Tide & Tea. Join from a free chair at their table with X or F. The conversation can continue past closing.
+- A boot, the two routes home or a quiet word lead to different memories. Zella can invite you on a walk, remember a polite refusal and later hear a new verse. Only distance covered walking together counts. Hosts sync the actual trips and seats, leaving answers private. Earlier saves gain empty memories.
+- All 22 check groups passed. Supper passed 29 checks after adding the audio cues, including an observed trip of over two minutes on foot. The initial remote test jumped the clock and gave the walkers twelve seconds to arrive. The network fixture now starts their final approach near the door. Four ENet peers passed a host restart, joining a table, a private reply, standing and leaving. The long route runs independently in the supper group.
+- Rendered the rehearsal and café views. Rebuild the two original effects with tools/audio/foley.gd. Story 13, co-op 12 and protocol 18.
+
+## Part 1 · Orchard Stables
+
+- Ride Bramble, Honey, Lark or Ink from the west road at Windmill Farm. E / A borrows one horse or steps off onto a clear flank. Shift / B gallops at 14.7 m/s, three times the original run. In motion the centre hint clears and the lens follows the rider's height. Steer, orbit and zoom normally. On foot beside your horse use F / X to send it home.
+- A free loan lasts for the session. Each horse stays where its rider left it, with a personal map entry. Keep entrances clear. Changing loans or leaving frees the previous bay. No economy or save schema change. Protocol 19 adds mount, ownership and tie coordinates to the player frame. The host owns the four loans. A returning player who quit on a tie rail spawns in the aisle.
+- Four coat and tack sets share a custom articulated horse. Separate trot and gallop foot timings, leg IK, shoulders, ears, tail, reins and a seated rider pose. Original stone and turf impacts use the SFX bus. Reins meet both hands. Reduced motion cuts body roll and mounting lift.
+- Stable passed 36 checks, atlas 39, scenery 41. Reviewed the yard, close saddle views, two gallop phases and the tether. Tested all four riding and returning their own horses on loopback after a host restart. The first version closed a guest dialogue before it appeared. The test now waits for the actual reply and host arrival before moving on. Full four-peer suite passed.
+
+## Part 1 · Lantern Hospital
+
+- Converted the closed building west of the lodge into a short-stay ward. Repositioned the tree opposite and the lamppost. Inside, visit Nico at the window, give Alma two sprigs of lavender for fresh linen and 5 Coin once per person, or take free soup at 25% fullness or less. The bowl restores 42 points and leaves the next serving for somebody else.
+- The lavender by the pillows shows for the whole party. Meeting Nico and getting paid stay personal. Solo story 14, hosted format 13, protocol 20. Restored an older save with a fresh ward and checked the hosted record from inside. Also fixed an inventory type inconsistency for the café biscuit that could invalidate a live bag before JSON conversion.
+- Passed 23 ward, 40 atlas, 38 save, 29 supper and 274 path checks. Reviewed six ward views, moved the pen out of Alma’s face and added a stool under Nico’s bandaged foot. Four real processes passed a host restart, all four rides, a guest entering the hospital, receiving personal pay, meeting Nico, saving and walking back out.
+
+## Part 1 · The Bent Oar
+
+- At the north end of the upper gardens the original Observatory now opens onto a museum. Visit Safi, inspect the harbour glass, ferry and north lens, or walk upstairs to the star wheel. Turn the three rings with arrows, D-pad, stick or pointer. Left and right turn a ring. Up and down change rings. E or A takes the aligned chart. Esc or B leaves it behind. Returning after solving shows the completed sky.
+- Nico and Safi can be met in either order. Return to the west window of Lantern Hospital and choose what to do with the light. The first chart colours the whole ward, and the story remembers each visitor's choice. The quest stays out of the trade inventory. The host checks location and one-time credit. Like other tabletop activities the wheel runs on the local client. Solo story 15, co-op 14 and protocol 21.
+- Measured a maximum 0.0178 m vertical change per 60 Hz tick for both player and camera walking the seven steps. Restored an upper-deck save. Captured the three exhibits, before and after shots of the dial and the lit ward. Fixed a test that sent desktop coordinates into a headless viewport, moved the conversation so the constellation stays visible and gave Safi a brass navigation cap.
+- 36 museum, 24 ward, 40 atlas, 123 doors, 38 save and 41 scenery checks passed. The four-process loopback passed a restart, a guest solving the wheel and turning on the ward light, and a disk read proving that only the visitor received personal credit.
+
+## Part 1 · 16 · The Last Ferry and the square · 18 December 2026
+
+- Swept the river between the surveyed banks, kept the distant sea coarse and used the second channel of the light map to shade moored hulls. Local crests now travel downriver. Rain hits in small expanding rings, sunset and the lamps break up in the current. This is a single stylised surface with projected light, with no reflection camera.
+- A pilot takes one of the twelve boats in a loop between the bridges. Its direction, wake and lamp follow the shared clock on every machine. At a quarter past each night hour, two quiet rings carry to the west bridge and the ward. When the first chart lit the ferry, Nico's lamp answers twice. Joining late skips missed bells. The ferry is scenery and story, with no boarding or travel fee.
+- Kept the celestial fountain silhouette. The pool catches eight expanding ripples and a short spray under each jet. One inclined ring turns. The near animation budget still applies. Reduced Motion holds the pool, orrery, current, ferry and ward reply still.
+- Added the water scope to the runner and MCP. Passed water 27, scenery 41 and museum 36. The lap test samples 3,600 positions. Reviewed eight rendered scenes including wet and dry quays, the pilot, twilight and the fountain. Godot 4.7.2 Compatibility on this RTX 4080 SUPER, 1280 × 720 with vsync off, median ms per rendered frame over 65 draws at fixed simulation speed, before → after. Square 2.672 → 2.828, westward bridge view 2.218 → 2.270 and rainy bridge 2.274 → 2.366. Final p95 values 3.288, 2.917 and 2.824 ms. These are short same-PC samples, not a lower-end performance claim.
+
+## Part 1 · 17 · Invitations around town · 18 December 2026
+
+- Added a second page of six papers to the market noticeboard. Tab, the shoulder buttons and the two tabs switch pages and remember the reader’s place. B backs out one level. The guild board still shows work only. Added original horseshoe, lantern, teacup, drum and star-wheel illustrations.
+- Nia, Alma, Safi, Zella, Juno, the stables and the ferry pilot hint at their activities. Notes change after making a star chart, completing a visit, rehearsing a sound, lighting the ward or running low on food. The orchard notice gives Sorrel’s shift and price. All papers lead to real map pins, including West Bridge. No browsing cost or side effects.
+- Tested mouse tabs, keyboard, controller, six directions, the guild returning to its own page, private progress and shared news, type size at the longest note and the physical route graph. Passed 78 posting, 41 atlas and 51 garden checks. Reviewed the paper grid and four open letters.
+
+## Part 1 · 18 · A place at the table · 18 December 2026
+
+- Adapted the lodge cloth from the everyday stories notebook. Visit the breakfast table at The Sleeping Stag. Read four leads, sew a patch for your own work and read notes from Nell, the late shift, Toma and Nico. Choices can change the letters. Anyone can complete one or both backgrounds’ jobs. Finishing the four stories adds a fringe to the cloth and a new line at the desk. A personal monogram follows the current character name.
+- The runner on the table shows the shared patches. A friend’s square never grants you their completion or letter. Solo v16, hosted v15 and network protocol 22. Old jobs count on first visit. The breakfast roll now restores 25 points of fullness at the standing table for free. Previous behaviour reported feeding you but left the meter unchanged. Added an apron check to the CLI and MCP, and surfaced script error lines before cascading failures.
+- Verified the four personal saves, legacy upgrade, late arrivals, invalid data, controller, mouse, keyboard and bag handoff. Passed apron 55, evening 105, solo lodge, hosted saves 38, dining 71. Reviewed all four motifs in the room and the illustrated letters. Four ENet peers ran both jobs, kept private rewards and shared one supper square. The first disk assertion included disconnected players whose town snapshot refreshes only on arrival. Added a second full restart with two previously absent players and the guest moving into slot four. All four saw the new cloth and ward. Only the original guest had the private patch and chart.
+
+## Part 1 · 19 · The garden gate and lane edges · 18 December 2026
+
+- The full sweep caught two old paths into the new museum. The public lane now ends at the actual exterior landing. Lyra stops on either side of the portico rather than crossing the closed leaf. A new check reaches the handle, then confirms the shut door stops a person. The public entry checks still require a complete walk through both ways.
+- Added the central forecourt to the common surface mask. A summed-area pass rounds acute leftover turf between paths. It can only add stone at a junction. The baked result goes to the shader, vegetation, routes and footsteps. No additional work per frame for smoothing. Added a worn sandstone edge outside the orchard and two turf boundary checks. Regenerated the road resource and compared it byte for byte against the survey.
+- Inspected eight rendered approaches. Passed walks 279, town 300, museum 36, doors 123, atlas 41 and scenery 41. All 170 segments were swept on the centre line and 75 cm either side. MCP controller, door and market routes at the preceding checkpoint showed the selected 13 m zoom, 2.65 m/s walk, 7.35 m/s run and a clean door crossing. A separate intermittent shutdown error in the supper test is under investigation.
+
+## Part 1 · 20 · Neighbouring houses · 18 December 2026
+
+- Reworked three instanced cottage models covering 64 houses. The warm roofs have pot chimneys, red shutters, a brass letterbox and three clerestory lights. The slate roofs have star glass and a flower balcony. The green roofs have awnings, climbing plants and a round wheel in the gable. All three have trellises at the back. Gables are spaced within each row without changing later random draws or blocking a door. Same footprints and streaming distances.
+- New scenery bench route --houses --shot for six day, rain and night comparisons. Medium distance with the other tests running on the same PC. Day terrace 431,167 → 463,915 primitives and 741 → 754 calls, garden pair 532,215 → 564,379 and 931 → 950. The six final medians were 3.57 to 4.73 ms at 1280 × 720 on the RTX 4080 SUPER. No speed-up inferred. Inspected rendered fronts, rain, night, and the actual close camera between two rows.
+- Verbose Godot diagnostics showed wind, footsteps and drum playbacks retaining references when accelerated simulations quit. The two checks that deliberately enable audio now free the scene and let the mixer finish over 12 real intervals. Three supper runs and two stable runs closed cleanly. No changes to sound behaviour in play. A regression running while the two cottage methods were being authored caught the partial staging file, so the whole run was restarted on the complete source. All 27 scopes then passed, including the 299 walk, 300 town, 50 on-foot and 245 bag checks.
+
+## Part 1 · 21 · Running past a corner · 18 December 2026
+
+- A side-on sprint past a cottage revealed a roughly 50° change within one 60 Hz frame. Another pass behind a sign reopened the camera by several metres in one step. A sphere now tests short intervals along the actual path before the lens reaches the obstruction. Forward prediction stops at a solid facade. The view draws in proportionally to the remaining distance, with a little more time for a full overview. The last collision sweep still protects the sightline. Manual yaw, chosen zoom and direction of travel stay independent.
+- Checked passability with each real body size. Measured eight runs and seven rides at 30, 60, 120 and 144 Hz in two directions, including the accelerated return at maximum zoom. On those 120 passes at the four rates, the worst default 60 Hz turn was 3.73° and the largest single-frame scale ratio change was 11.4%. At the 22 m overview the 60 Hz peaks were 3.09° and 14.5%. Shortening can still happen immediately after a teleport or an unexpected collision. These are scripted traversals, not a physical controller assessment.
+- Pulled the Orchard Stables lamps back toward their brackets and raised them 21 cm. Reviewed the rider silhouette, stalls and gallop in the running game. Passed sight 151, camera 45 and stable 36.
+
+## Part 1 · 22 · A Living Capital 0.12.0 candidate · 18 December 2026
+
+- Set the project and both export presets to 0.12.0, protocol 22. Updated the player guides, four-part plan, current context, check list and file map. Keep the original profile path. Skip the F6-only lodge reference in the exporter. Include the actual room, shaders, credits and matching control guide.
+- Tested a first pair of standalone archives. The Windows executable and the Mac PCK under Godot on Windows opened the menu, started a new solo life with 5 Coin and resumed it. Checked ZIP paths, CRCs, licence files, x64 Windows binary, Apple Silicon and Intel Mac executable slices, required Town 1 resources and absence of test material. No native macOS run.
+- Added an upgrade test using the checksum-verified 0.11.1 Windows pack. The old release wrote a temporary solo record and one host plus three guest records with different Coin, rooms, stored goods and personal progress. The new packs each upgraded the originals from 9/8 to 16/15. Compared all pre-existing fields other than schema versions, verified the old bytes in both backups and checked a second save and reload. Both passed. The harness never opens a real save.
+- The gameplay capture showed an irrelevant distance to the counter while eating. Hide navigation while seated or resting and restore directions on standing up. Nia now introduces the actual server Mina. Dining 74 and rendered hearth and dining checks passed. Rebuild both packages from the final game after the complete regression.
+
+## Part 1 · 23 · Willow Bridge · 18 December 2026
+
+- Raised the west span by 1.32 m with a level crown, a gold and jade star, graduated stone steps, a sloping middle lane, six lamps and new railings. Market Bridge stays level. The smooth deck follows the same curve in the artwork, traveller, mounted pose, dismount, parked horse, guest interpolation and resume logic. This keeps the camera from hopping over each step. No change to save format, protocol, the main streets or the closed Northern Road.
+- Kept the wide stone piers solid and split the camera shapes into pier, stem and lantern after a view beside the steps pulled in too far. The 12.5 m test view held at least 12.42 m in both directions. Water 40 and riding 42 passed. At a 14.7 m/s gallop the biggest 60 Hz height step was 0.061 m. The controller expedition reached the festival, crossed both bridges and returned through the lodge door. All six district residents completed all 22 activities with no stalls in the separate routines run.
+- Caught a test that exited before the final six riding checks and audio cleanup. Moved its exit back to the end and ran three clean verbose repeats. Corrected another test that checked the host pose in the same call as direct test placement. Wait for a physics step and a rendered pose, with a test-only barrier so no player rides away during inspection. All four processes now verify each of the four riders and their tethers on both inclines, then return all horses. The complete restart, absent guest, hospital, story, trade and identity run passed.
+- Rendered the steps, mounted and dismounted views, river, farm, garden, bakery and supper. Wait for the scene fade to finish before capturing rehearsal. The desktop checks require the new bridge resource.
+
+## Part 1 · 24 · Street conversations · 18 December 2026
+
+- The rehearsal capture had scenery crowding the conversation. The old shot cut straight from the protected walking camera to a fixed angle. Testing 980 nearby approaches found 128 with a blocked sightline and 80 where the lens was inside a solid camera shape. Keep a clear original view. On obstruction, check the other shoulder, profile, height and low orchard views using sweeps from the lens to both people. Keep the previous walking view in an exceptionally tight corner. This happens once at conversation start. Walking aim and zoom are unchanged.
+- Added a solid street sightline to the shared test for talking to a walker. The expanded survey found a nominal contact across the closed Tide & Tea door and orchard branches beside Bram. The former now blocks speech and the latter uses a low view. The expanded pass with repeated path stops tested 5,917 positions. The permanent check deduplicates stops. The latest run had 5,155 camera placements, zero blocked faces, zero lenses inside scenery and zero missed shots. This is a geometry test of sampled approaches.
+- Allow for the projected width of the speaker’s face including the tail of the bubble. Keep short replies and Close under the spoken line when space permits. Larger exchanges can use the reading layout. Checked six more conversations with the Coin, head and action regions at 80%, 100% and 150% UI scale. Rendered the same route with real Godot controls. Hearth 136, sight 151, garden 51 and water 40 passed.
+- A full check detected a WAV still active at shutdown. Reproduced the exact bell.res playback under verbose logging. The accelerated water check calls the ferry bell directly, bypassing the usual mute. Stop it after checking both rings, release the scene, and drain the audio mixer using the shared helper. Five clean verbose repeats. In-game bell timing and volume are unchanged.
+
+## Part 1 · 25 · Room for three · 18 December 2026
+
+- The first full run against checkpoint 24 passed all 27 suites. While reviewing the final captures I saw that a short bubble could leave the speaker clear and still cover the second person at supper. Moved the existing table shot slightly to one side, reserved a column for the dialogue, and gave the active speaker a small speech mark. Hold the same view when Lyra answers Zella. The mark follows the speaker’s face horizontally and clears their hair vertically.
+- Checked the original seats, the other table, different occupied seats and both voices. At each of three UI scales the test projects the guests’ faces and the remaining chair positions and checks the response column, balance and marker. Six rendered arrangements and text variants were also reviewed in Godot. Supper 155 and hearth 136 passed. The changes are local to presentation. They do not alter story, time or the network format.
+
+## Part 1 · 26 · A town shared between builds · 18 December 2026
+
+- Built 0.12.0 from checkpoint 25. Verified the Windows and universal Mac archives and the two release SHA-256 values. The extracted Windows executable and the Mac game data in Windows Godot each passed menu, solo and resume. The verified 0.11.1 pack wrote test saves for one solo player and four hosted characters. Each 0.12.0 pack upgraded them, kept the previous backup bytes and reopened the upgraded files successfully. The source ENet test also passed on the same game revision.
+- Made the desktop check repeatable with the optional `--party` flag. A separate driver loads the existing party scenario from the development machine. All assets and game code come from the exported data. The runner uses fresh per-peer profiles and switches which pack runs each character when the host restarts. No test scripts or personal data are required in the release ZIPs.
+- Passed a four-player run across the exported data sets, with two host restarts. Checked a full room, invalid and duplicate joins, a dropped trade, slot reuse, kept items, weather, two origins, the public hospital change, the chart, shared supper cloth, private mail and a morning return by friends who were away. All instances ran on Windows loopback. This leaves native Mac, Gatekeeper and separate-machine checks open.
+- Ran controller, door and market against an isolated copy of the installed source. Input simulation measured 2.65 and 7.35 m/s, an open / walk through / close at the lodge, and the route to Central Square with 13 m selected and 5 Coin visible. Visually checked both captures. A physical pad still needs a human feel check.
+
+## Part 1 · 27 · By the fire · 18 December 2026
+
+- The full checkpoint 26 regression passed 27 suites. A rendered Windows ZIP check then showed an empty profile offering to continue an existing save and the player's back against a bare door. Checked 20 in-engine views and put the live title portrait beside the lodge fire. It follows the player's actual outfit. Solo restoration and host admission still place players from their own records. The title neither saves a life nor advances the town clock.
+- Show a first visit when neither the solo file nor its previous copy exists. Add Quit only on the title and route Down from Join to Settings, away from Quit. Made fullscreen and Reduce motion available with the pad and persisted both in the existing device settings. F11 still works. Rain, window glass and river flow follow the motion preference even while the game clock is paused.
+- Checked the real dimensions of the title in 1024 × 768, 1280 × 720, 1440 × 810 and 1920 × 1080 fullscreen. The 4:3 device has a centred 1024 × 576 game view. Godot's movie writer alone always requested a 720p game capture. Added checks for fresh and returning labels, focus order, 150% layout with a long recovery message, motion and the outfit preview. Character 82 passed. The separate rendered run switched into fullscreen on the pad and restored the window with F11 at both interface sizes. The prior ZIP pair is retained with checkpoint 26.
+
+## Part 1 · 28 · A Living Capital 0.12.0 · 18 December 2026
+
+- The final player ZIPs are built from checkpoint 27. This handoff adds documentation and removes a trailing blank from one line of the cobblestone shader. No runtime change. Town 1 is ready for a player review. The world remains 300 × 210 m with the Northern Road closed until Part 2. The desktop shortcut points at the Godot project launcher in D:\Programs\Starfall.
+- The revised Windows title, guest register and return screen were rendered directly from the extracted executable using a disposable profile. Checked the fresh prompt, 5 Coin start and Continue after a first save. Confirmed actual display changes separately from the recording viewport.
+- Installed source passed all 27 suites, including the updated 82 character checks, 151 sight checks, 123 door checks, 299 path checks and 155 supper checks. Controller, lodge exit and market routes passed on the same movement revision. The offline guide has 60 frames from real Godot sessions. Desktop and narrow-screen layout checks covered navigation, images, keyboard controls and the enlarged views.
+- The project and the exported data both passed a four-player loopback session with two host restarts, a fifth arrival, disconnects, duplicate rejection, trade recovery and private versus public progress. Matched the saved character after a slot change and a rename. The two data packs swapped sides of the connection after restart. Verified the older solo plus four-player saves again with the 0.11.1 writer. Current solo schema 16, host schema 15, protocol 22. No real player saves used.
+- Physical controller feel, a second computer over a private network, Gatekeeper and native macOS play still need review. The Windows archive is unsigned. The Intel and Apple Silicon app carries an ad-hoc signature without notarization. An offline check matched the bundled resources and both sets of page digests for all 21,117 Intel and 20,084 Apple Silicon pages. Windows Godot ran the Mac game data.
+- The verified source ZIPs and release directory are in D:\Programs\Starfall Backups. Keep Players separate from the source and the private Checks folder. These are local copies on the same drive. No new cloud move or remote upload.
+
+| Release file | SHA-256 |
+| --- | --- |
+| `Starfall-0.12.0-Windows-x64.zip` | `361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc` |
+| `Starfall-0.12.0-macOS-Universal.zip` | `b2eb3331bb11221d552730941639a0d7bf115bd0899d96c98739b83929d0d1f0` |
+| `Starfall-0.12.0-Town-guide.zip` | `d7de215d96982382dcaf7a23d127184144e8601caf5bc2701bb886428d953aa1` |

@@ -1,9 +1,11 @@
 # Project
-Active work is **Starfall 3D** in Godot 4.7.2. Project Manager Run and F5
+**Starfall 3D** is the main game in Godot 4.7.2. We are building **Part 1,
+Town 1 (A Living Capital)** for real solo and four-player play. Treat this
+as the first playable release of the game. Project Manager Run and F5
 launch `room_3d/room.tscn`. F6 on that scene and `Starfall.exe`
 also work. Solo and co-op use separate saves in the existing profile folder.
 
-# Working on the 3D demo
+# Building Part 1
 - Use the file map in `room_3d/README.md` for the affected system.
   Read `STARFALL_CONTEXT.txt` for the latest handoff.
 - Prefer the local `oracle_godot` tools. Look up a specific 4.7.2 member
@@ -16,10 +18,18 @@ also work. Solo and co-op use separate saves in the existing profile folder.
 # How to work with me
 - Explain the reasoning behind any non-obvious code decision. I need to
   understand it, not just run it.
-- Before any change touching more than one file or system, give me a short
-  plan and wait for me to agree. Don't scaffold first.
-- Don't rewrite working code unless I ask.
-- Prefer small, testable changes over large ones.
+- You have standing authority to plan, implement and finish Starfall development
+  across files and systems. Make routine design and engineering decisions,
+  research, refactor, test, fix, export and back up without waiting for another
+  sign-off. Keep going through each agreed goal. Share progress as you work.
+- Follow my latest direction and keep the four-part release plan in view.
+  Build Town 1 to a playable standard before expanding beyond it. If I request
+  a review or pause, stop at that point. Ask only for decisions that genuinely
+  require me, such as changing the game's direction or spending money.
+- Protect existing work and solo and hosted saves. Back up before major changes,
+  run checks in disposable profiles, keep useful changes small and testable,
+  and log decisions, test results, limitations and handoff notes. Preserve
+  unrelated files and keep other engine projects separate.
 - If something is a quick hack rather than the proper solution, say so
   explicitly and tell me what the proper version would be.
 - No magic numbers. Name constants and put tuning values somewhere I can find.

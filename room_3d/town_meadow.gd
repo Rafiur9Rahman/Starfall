@@ -22,6 +22,8 @@ const BLOOMS := [Color("fff3ba"),Color("ffbd40"),Color("c591ff")]
 const LEAVES_PER_TREE := 6
 const DRIFT_MARGIN := 4.0
 
+var crowns := PackedVector3Array()
+var spreads := PackedFloat32Array()
 var perches := PackedVector3Array()
 var clearings: Array[Rect2] = []
 var canopy := ShaderMaterial.new()
@@ -44,6 +46,8 @@ func _init() -> void:
 
 func source(at: Vector3, height: float, radius: float, tint: Color) -> void:
 	perches.append(at+Vector3.UP*height)
+	crowns.append(at+Vector3.UP*height)
+	spreads.append(radius*1.11)
 	for i in LEAVES_PER_TREE:
 		var angle := TAU*(i+_rng.randf())/LEAVES_PER_TREE
 		var offset := Vector3(cos(angle)*radius,height,sin(angle)*radius)

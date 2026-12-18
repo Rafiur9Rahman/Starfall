@@ -1,0 +1,145 @@
+extends RefCounted
+## Each plate has a single baked mesh per material. The tray follows the
+## server's two wrists. Place settings are pooled and only shown for diners.
+const Resident := preload("res://room_3d/resident.gd")
+const Meals := preload("res://room_3d/meal_plan.gd")
+const INK := Color("5b3331")
+const OAK := Color("975536")
+const POT := Color("376b67")
+const BISQUE := Color("cc6f37")
+const CREAM := Color("ffecba")
+const BERRY := Color("ba3043")
+const GREEN := Color("95bd52")
+const STRAW := Color("ffbd52")
+const SNOW := Color("fff6e0")
+const COUNTER_SIZE := Vector3(2.23,.93,.83)
+const COUNTER := Vector3(-2.96,0,-5.19)
+const INN_START := Vector3(-3,0,-4.09)
+const CAFE_START := Vector3(1.72,0,-3.21)
+const TOP := {"inn":.962,"loaf":.95}
+const PLACE := {"inn":1.04,"loaf":1.0}
+const TRAY_LIFT := .063
+var staff := Resident.new()
+var k
+var root: Node3D
+var tray: Node3D
+var site := ""
+var home := Vector3.ZERO
+var settings := {}
+var trays := {}
+
+func build(game, venue: String) -> void:
+	k = game.kit
+	site = venue
+	var cafe := site==Meals.CAFE
+	root = game.shops.roots.loaf if cafe else game.lodge.house.downstairs
+	home = CAFE_START if cafe else INN_START
+	if not cafe:
+		_kitchen(game)
+	root.add_child(staff)
+	staff.name = Meals.HOSTS[site]
+	staff.position = home
+	staff.build(k,staff.name.to_lower(),Resident.ROUTE_ROLES.find(Resident.Role.FLORIST if cafe else Resident.Role.SEAMSTRESS))
+	game.lodge.house._shade(staff,Vector2(1.12,1.08))
+	tray = k.group(staff,"Service tray")
+	var board: Node3D = k.group(tray,"Walnut")
+	k.cyl(board,Vector3.ZERO,.36,.36,.04,INK,22)
+	k.cyl(board,Vector3.UP*.025,.36,.36,.015,STRAW,22)
+	k.batch(board)
+	for dish in Meals.MENU[site]:
+		trays[dish] = _plate(tray,dish)
+		trays[dish].position.y = .034
+		trays[dish].hide()
+	tray.hide()
+	for chair in game.chairs:
+		if chair.get_meta(&"meal_table","")!=site:
+			continue
+		var p: Vector3 = root.to_local(chair.to_global(Vector3.BACK*float(PLACE[site])))
+		p.y = TOP[site]
+		var place: Node3D = k.group(root,"Place setting",p)
+		place.rotation.y = chair.rotation.y
+		var dishes := {}
+		for dish in Meals.MENU[site]:
+			dishes[dish] = trays[dish].duplicate(0)
+			place.add_child(dishes[dish])
+			dishes[dish].position = Vector3.ZERO
+			dishes[dish].visible = dish=="bread"
+		settings[chair] = dishes
+
+func show_plate(chair: Node3D, id: String) -> void:
+	var choice := "bread" if not id and site==Meals.LODGE else id
+	for key in settings[chair]:
+		settings[chair][key].visible = key==choice
+
+func pose(delta: float, speed: float, speak: bool, dish: String) -> void:
+	staff.carrying_tray = dish!=""
+	staff.pose(delta,speed,speak)
+	tray.visible = staff.carrying_tray
+	if tray.visible:
+		for key in trays:
+			trays[key].visible = key==dish
+		var hands := Vector3.ZERO
+		for elbow in staff._elbows:
+			hands += staff.to_local(elbow.to_global(Vector3.DOWN*staff.WRIST))*.5
+		tray.position = hands+Vector3(0,TRAY_LIFT,.095)
+
+func _kitchen(game) -> void:
+	var inn = game.lodge.house
+	var counter: Node3D = inn._table(root,COUNTER,COUNTER_SIZE)
+	# Recess behind the bar. Clear of the stairs and guest bench.
+	k.box(counter,Vector3(0,-.51,0),Vector3(1.96,.87,.64),POT,.03)
+	for side in [-1,1]:
+		k.box(counter,Vector3(side*.51,-.49,.345),Vector3(.88,.69,.04),OAK,.02)
+		k.ball(counter,Vector3(side*.2,-.32,.405),Vector3.ONE*.046,STRAW)
+		k.rod(counter,Vector3(side*1.04,0,-.33),Vector3(side*1.04,1.91,-.33),.051,INK)
+	for i in 5:
+		k.cyl(counter,Vector3(.7,.04+i*.051,.08),.235,.25,.048,STRAW if i%2 else CREAM,16)
+	k.cyl(counter,Vector3(-.35,.04,.04),.48,.47,.08,INK,18)
+	k.cyl(counter,Vector3(-.35,.235,.04),.345,.406,.35,POT,18)
+	k.cyl(counter,Vector3(-.35,.42,.04),.418,.42,.036,STRAW,20)
+	k.cyl(counter,Vector3(-.35,.437,.04),.385,.385,.015,BISQUE,20)
+	k.rod(counter,Vector3(-.28,.39,.04),Vector3(-.76,.94,.08),.032,INK)
+	k.box(counter,Vector3(0,1.92,-.25),Vector3(2.33,.11,.52),OAK,.023)
+	for i in 5:
+		var at := Vector3((i-2)*.427,2.14,-.2)
+		k.cyl(counter,at,.154,.134,.35,[POT,STRAW,BERRY,CREAM,INK][i])
+		k.cyl(counter,at+Vector3.UP*.20,.15,.15,.06,INK)
+		k.box(counter,at+Vector3.BACK*.147,Vector3(.125,.091,.018),SNOW)
+	k.batch(counter)
+
+func _plate(parent: Node3D, dish: String) -> Node3D:
+	var plate: Node3D = k.group(parent,dish)
+	k.cyl(plate,Vector3.UP*.018,.212,.271,.03,POT,20)
+	k.cyl(plate,Vector3.UP*.042,.273,.272,.022,STRAW,20)
+	k.cyl(plate,Vector3.UP*.055,.247,.247,.011,SNOW,20)
+	match dish:
+		"bread":
+			k.ball(plate,Vector3.UP*.137,Vector3(.186,.101,.144),BISQUE,14)
+			for i in [-1,0,1]:
+				k.ball(plate,Vector3(.076*i,.232-.012*abs(i),0),Vector3(.02,.01,.073),CREAM,8).rotation.y = .32
+		"barley":
+			k.cyl(plate,Vector3.UP*.151,.14,.232,.19,POT,16)
+			k.cyl(plate,Vector3.UP*.246,.218,.226,.018,CREAM,16)
+			k.cyl(plate,Vector3.UP*.256,.199,.199,.01,BISQUE,16)
+			for i in 8:
+				k.ball(plate,Vector3(.127*sin(i*1.78),.264,.09*cos(i*1.78)),Vector3(.037,.013,.03),GREEN if i%2 else STRAW,6)
+		"pie","tart":
+			k.cyl(plate,Vector3.UP*.115,.166,.205,.105,BISQUE,16)
+			k.ball(plate,Vector3.UP*.154,Vector3(.194,.039,.194),BERRY if dish=="tart" else STRAW,14)
+			for i in [-1,0,1]:
+				for a in [0,1]:
+					k.box(plate,Vector3(.084*i*(1-a),.198,.084*i*a),Vector3(.032,.026,.356),CREAM,.007).rotation.y = a*PI*.5
+		"toast":
+			for i in 2:
+				var at := Vector3(.051*i,.094+.047*i,-.024*i)
+				k.box(plate,at,Vector3(.27,.061,.25),BISQUE,.018).rotation.y = i*.4
+				k.box(plate,at+Vector3.UP*.028,Vector3(.22,.023,.206),STRAW,.012).rotation.y = i*.4
+			k.box(plate,Vector3(.032,.197,0),Vector3(.097,.048,.105),CREAM,.013)
+		"stack":
+			for i in 4:
+				k.cyl(plate,Vector3(.01*sin(i),.091+.051*i,0),.176,.183,.048,STRAW if i%2 else BISQUE,16)
+			for i in 5:
+				k.ball(plate,Vector3(.081*cos(i*1.26),.291,.078*sin(i*1.26)),Vector3.ONE*.045,BERRY,8)
+			k.ball(plate,Vector3.UP*.318,Vector3.ONE*.063,SNOW)
+	k.batch(plate)
+	return plate

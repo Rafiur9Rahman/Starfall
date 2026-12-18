@@ -81,6 +81,15 @@ func _round_trip() -> void:
 			fresh.world.seed == Clock.MAX_SEED and absf(fresh.world.seconds-store.world.seconds)<0.000001,
 			"forecast and time just before midnight")
 	var original := FileAccess.get_file_as_string(SLOT)
+	var pre_register: Dictionary = JSON.parse_string(original)
+	pre_register.version = 7
+	for story in [pre_register.shared,pre_register.players.host.story,pre_register.players[guest].story]:
+		story.version = 8
+		story.erase("evening")
+	_write(SLOT,JSON.stringify(pre_register))
+	var previous_town := _slot()
+	verify(previous_town.load_game()==OK and previous_town.players==fresh.players and previous_town.shared==fresh.shared,
+			"upgrade both players and the public town from the pre-register version")
 	var before_row: Dictionary = JSON.parse_string(original)
 	before_row.version = 6
 	for story in [before_row.shared,before_row.players.host.story,before_row.players[guest].story]:

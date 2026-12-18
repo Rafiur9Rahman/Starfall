@@ -1,0 +1,234 @@
+extends RefCounted
+## One server per kitchen. A route is walked in both directions, including
+## when a guest changes their mind halfway through. Finished plates fade out
+## of play when the diner leaves. No unpaid ticket survives a disconnect.
+const SetPiece := preload("res://room_3d/dining_set.gd")
+const Meals := preload("res://room_3d/meal_plan.gd")
+enum Phase { HOME, GREET, ASK, RETURN, PREPARE, BRING, THANK }
+enum Field { X,Z,YAW,SPEED,PHASE,CHAIR,COUNT }
+const WALK := 2.53
+const TURN := 7.8
+const LOOK := 2.8
+const SMOOTH := 19.0
+const PAUSE := 3.5
+const PREP := 1.55
+const HANDOVER := 1.4
+const NO_SEAT := -1
+const CAFE_AISLE := 1.58
+const CAFE_ENDFACE := 1.64
+const INN_UPPER := -3.61
+const INN_LOWER := 1.39
+const INN_EAST := 2.82
+
+var set_piece := SetPiece.new()
+var chairs: Array
+var state := Phase.HOME
+var visits := {}
+var focus: Node3D
+var trail := PackedVector3Array()
+var step := 0
+var pause := 0.0
+var site := ""
+var to_deliver := ""
+var speed := 0.0
+var next_place := Vector3.ZERO
+var turn_to := 0.0
+var codes := PackedInt32Array()
+var _ready := false
+var arrivals := 0
+
+func build(game, which: String) -> void:
+	site = which
+	set_piece.build(game,site)
+	chairs = set_piece.settings.keys()
+	codes.resize(chairs.size())
+	next_place = set_piece.home
+
+func route(chair: Node3D) -> PackedVector3Array:
+	var pos := set_piece.root.to_local(chair.global_position)
+	var path := PackedVector3Array([set_piece.home])
+	if site==Meals.CAFE:
+		# Two rows, with room to pass behind each diner and beside the aisle.
+		var side := signf(pos.x)
+		path.append(Vector3(side*CAFE_AISLE,0,-2.61))
+		path.append(Vector3(side*CAFE_AISLE,0,pos.z-CAFE_ENDFACE))
+		path.append(Vector3(pos.x+sin(chair.rotation.y)*.84,0,pos.z-CAFE_ENDFACE))
+	else:
+		path.append(Vector3(-1.66,0,INN_UPPER))
+		if pos.z<-1:
+			path.append(Vector3(pos.x+sin(chair.rotation.y)*.55,0,INN_UPPER))
+		else:
+			path.append(Vector3(INN_EAST,0,INN_UPPER))
+			path.append(Vector3(INN_EAST,0,INN_LOWER))
+			path.append(Vector3(pos.x+sin(chair.rotation.y)*.55,0,INN_LOWER))
+	return path
+
+func _send(to: Node3D, phase: Phase) -> void:
+	focus = to
+	state = phase
+	trail = route(to)
+	step = 1
+	if phase==Phase.BRING:
+		to_deliver = visits[to].order
+
+func _return() -> void:
+	state = Phase.RETURN
+	to_deliver = ""
+	focus = null
+	# Retrace only the part of the aisle already reached.
+	step = clampi(step-1,0,trail.size()-1)
+
+func _walk(delta: float) -> bool:
+	var actor := set_piece.staff
+	var from := actor.position
+	var left := WALK*delta
+	var direction := -1 if state==Phase.RETURN else 1
+	while left>0 and step>=0 and step<trail.size():
+		var distance := actor.position.distance_to(trail[step])
+		actor.position = actor.position.move_toward(trail[step],left)
+		if distance>left:
+			break
+		left -= distance
+		step += direction
+	var move := actor.position-from
+	if move.length_squared()>.00001:
+		actor.rotation.y = rotate_toward(actor.rotation.y,atan2(move.x,move.z),TURN*delta)
+	speed = move.length()/delta
+	return step<0 or step>=trail.size()
+
+func _look(delta: float) -> void:
+	var heading := PI if state==Phase.PREPARE else 0.0
+	if focus and state in [Phase.ASK,Phase.THANK]:
+		var gap := set_piece.root.to_local(focus.global_position)-set_piece.staff.position
+		heading = atan2(gap.x,gap.z)
+	set_piece.staff.rotation.y = rotate_toward(set_piece.staff.rotation.y,heading,TURN*delta)
+
+func _choose() -> void:
+	# Take the oldest kitchen ticket first. Seating order decides greetings.
+	var first: Node3D
+	var number := 2147483647
+	for chair in visits:
+		var visit: Dictionary = visits[chair]
+		if visit.order and visit.ticket<number:
+			first = chair
+			number = visit.ticket
+	if first:
+		focus = first
+		pause = PREP
+		state = Phase.PREPARE
+		return
+	for chair in visits:
+		if not visits[chair].greeted and not visits[chair].served:
+			_send(chair,Phase.GREET)
+			return
+
+func join(chair: Node3D, body) -> void:
+	if chair in visits and visits[chair].body==body:
+		return
+	visits[chair] = {body=body,order="",greeted=false,served="",ticket=0}
+
+func queue(body, story, dish: String) -> bool:
+	var chair: Node3D = body.occupied
+	if not chair or chair not in visits or visits[chair].body!=body:
+		return false
+	if not Meals.can_order(story,site,dish) or visits[chair].order or visits[chair].served:
+		return false
+	arrivals += 1
+	visits[chair].order = dish
+	visits[chair].ticket = arrivals
+	_set_code(chairs.find(chair),-Meals.IDS.find(dish))
+	if focus==chair and state in [Phase.ASK,Phase.GREET]:
+		_return()
+	return true
+
+func _set_code(index: int, code: int) -> void:
+	if code!=codes[index]:
+		codes[index] = code
+		set_piece.show_plate(chairs[index],Meals.IDS[maxi(code,0)])
+
+func forget(chair: Node3D) -> void:
+	if chair==focus:
+		if state==Phase.PREPARE:
+			focus = null
+			state = Phase.HOME
+		else:
+			_return()
+	if chair in visits:
+		visits.erase(chair)
+	_set_code(chairs.find(chair),0)
+
+func advance(delta: float, service) -> void:
+	for chair in visits.keys():
+		var body = visits[chair].body
+		if not is_instance_valid(body) or service.seat(body)!=chair:
+			forget(chair)
+	speed = 0.0
+	pause = maxf(0,pause-delta)
+	match state:
+		Phase.HOME:
+			_look(delta)
+			_choose()
+		Phase.PREPARE:
+			_look(delta)
+			if not pause:
+				_send(focus,Phase.BRING)
+		Phase.GREET:
+			if _walk(delta):
+				visits[focus].greeted = true
+				state = Phase.ASK
+				pause = PAUSE
+				service.greet(self)
+		Phase.ASK,Phase.THANK:
+			_look(delta)
+			if not pause:
+				_return()
+		Phase.BRING:
+			if _walk(delta):
+				var visit: Dictionary = visits[focus]
+				if service.deliver(visit.body,site,visit.order):
+					visit.served = visit.order
+				_set_code(chairs.find(focus),Meals.IDS.find(visit.served))
+				visit.greeted = true
+				visit.order = ""
+				to_deliver = ""
+				state = Phase.THANK
+				pause = HANDOVER
+		Phase.RETURN:
+			if _walk(delta):
+				state = Phase.HOME
+	if set_piece.root.is_visible_in_tree() and (state!=Phase.HOME or set_piece.tray.visible or set_piece.staff._walk>0.01):
+		set_piece.pose(delta,speed,state in [Phase.ASK,Phase.THANK],to_deliver)
+
+func pack() -> PackedFloat32Array:
+	var actor := set_piece.staff
+	var data := PackedFloat32Array([actor.position.x,actor.position.z,actor.rotation.y,speed,state,chairs.find(focus)])
+	for code in codes:
+		data.append(code)
+	return data
+
+func receive(data: PackedFloat32Array, start: int, service) -> void:
+	var previous := state
+	var current := focus
+	next_place = Vector3(data[start+Field.X],0,data[start+Field.Z])
+	turn_to = data[start+Field.YAW]
+	speed = data[start+Field.SPEED]
+	state = int(data[start+Field.PHASE]) as Phase
+	var number := int(data[start+Field.CHAIR])
+	focus = chairs[number] if number>=0 and number<chairs.size() else null
+	for i in chairs.size():
+		_set_code(i,int(data[start+Field.COUNT+i]))
+	to_deliver = Meals.IDS[absi(codes[number])] if state==Phase.BRING and focus else ""
+	if state==Phase.ASK and (state!=previous or current!=focus):
+		service.greet(self)
+	if not _ready:
+		set_piece.staff.position = next_place
+		set_piece.staff.rotation.y = turn_to
+		_ready = true
+
+func follow(delta: float) -> void:
+	var actor := set_piece.staff
+	var t := 1.0-exp(-SMOOTH*delta)
+	actor.position = actor.position.lerp(next_place,t)
+	actor.rotation.y = lerp_angle(actor.rotation.y,turn_to,t)
+	if set_piece.root.is_visible_in_tree():
+		set_piece.pose(delta,speed,state in [Phase.ASK,Phase.THANK],to_deliver)

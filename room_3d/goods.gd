@@ -2,9 +2,9 @@ extends RefCounted
 ## Stable IDs are shared by saves and party offers. A zero buy price excludes an item from market stock.
 const STACK_LIMIT := 99
 const MAX_COIN := 2147483647
-const GATHERABLE := ["apple","lavender","shell"]
+const GATHERABLE := ["apple","lavender","shell","pear","orange"]
 const ITEMS := {
-	"apple": {name="Orchard apple",detail="A crisp apple from Willowbank.",buy=0,sell=1,
+	"apple": {name="Orchard apple",detail="A crisp apple grown at Windmill Farm.",buy=0,sell=1,
 		vendor="mara",wearable=false,colour=Color("e56e57")},
 	"lavender": {name="Lavender",detail="A fragrant sprig with soft violet buds.",buy=0,sell=2,
 		vendor="toma",wearable=false,colour=Color("b49aea")},
@@ -24,6 +24,10 @@ const ITEMS := {
 		vendor="",wearable=false,colour=Color("ffbc55")},
 	"print": {name="Flower print",detail="A pressed garden on thick paper. Each petal left its own little mark.",buy=0,sell=6,
 		vendor="",wearable=false,colour=Color("87dabb")},
+	"pear": {name="Golden pear",detail="A buttery pear with a narrow neck. Pick it just before it turns gold.",buy=0,sell=1,
+		vendor="mara",wearable=false,colour=Color("caeb57")},
+	"orange": {name="Sun orange",detail="Thin skin, sweet juice. The millers save the peel for their bread.",buy=0,sell=1,
+		vendor="mara",wearable=false,colour=Color("ffa441")},
 }
 
 

@@ -37,6 +37,10 @@ var _guild: Vector2
 var _target: Vector2
 var _chart := Node2D.new()
 var _pins := Node2D.new()
+var _trail := Node2D.new()
+var _line := PackedVector2Array()
+var _last_from := Vector2.INF
+var _last_goal := Vector2.INF
 var _party := {}
 
 func build(edge: int) -> void:
@@ -53,6 +57,8 @@ func build(edge: int) -> void:
 	mask.draw.connect(func(): mask.draw_circle(CENTRE,FACE,Color.WHITE))
 	mask.add_child(_chart)
 	_chart.scale = Vector2.ONE * SCALE
+	_chart.add_child(_trail)
+	_trail.draw.connect(_draw_trail)
 	add_child(_pins)
 	_pins.draw.connect(_draw_pins)
 
@@ -85,6 +91,19 @@ func set_party(points: Dictionary) -> void:
 	if points != _party:
 		_party = points.duplicate()
 		_pins.queue_redraw()
+
+func trail(route, enabled: bool) -> void:
+	_trail.visible = enabled
+	if enabled and (_last_from!=route._last or _last_goal!=route.goal):
+		_last_goal = route.goal
+		_last_from = route._last
+		_line = route.remaining()
+		_trail.queue_redraw()
+
+func _draw_trail() -> void:
+	if _line.size()>1:
+		_trail.draw_polyline(_line,INK,1.2,true)
+		_trail.draw_polyline(_line,MINT,.65,true)
 
 func _draw_chart(layout, fountain: Vector2) -> void:
 	# Draw once in metres. Reuse the terrain paths and collider footprints
@@ -154,7 +173,7 @@ func _draw_pins() -> void:
 		beam.append(CENTRE+view_direction.rotated(CONE_HALF_ANGLE*(i/8.0-1.0))*FACE)
 		colors.append(Color("96f7e12a"))
 	_pins.draw_polygon(beam,colors)
-	var shop := _marker(_home)
+	var shop := _marker(_target if objective=="door" else _home)
 	var goal := _marker(_target)
 	var guild_goal := objective=="guild"
 	var show_goal := not objective.is_empty() and objective!="door" and not guild_goal

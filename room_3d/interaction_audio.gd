@@ -7,6 +7,10 @@ const GREETING_DB := -11.0
 const GREETING_COOLDOWN_MS := 12000
 var _next_greeting := {}
 const CLIPS := {
+	"duck":preload("res://room_3d/audio/duck.res"),
+	"beat":preload("res://room_3d/audio/beat.res"),
+	"clop":preload("res://room_3d/audio/clop.res"),
+	"turf":preload("res://room_3d/audio/turf.res"),
 	"forge":preload("res://room_3d/audio/anvil.res"),
 	"alto":preload("res://room_3d/audio/alto.res"),
 	"tenor":preload("res://room_3d/audio/tenor.res"),
@@ -24,11 +28,11 @@ const CLIPS := {
 	"pour":preload("res://room_3d/audio/pour.res"),
 	"strike":preload("res://room_3d/audio/strike.res")
 }
-const GAINS_DB := {"forge":-13.0,"hinge":-13.0,"shut":-10.0,"seat":-15.0,"locked":-14.0,
+const GAINS_DB := {"duck":-18.0,"beat":-12.0,"turf":-15.0,"clop":-14.0,"forge":-13.0,"hinge":-13.0,"shut":-10.0,"seat":-15.0,"locked":-14.0,
 	"lid":-13.0,"coins":-16.0,"keys":-16.0,"bell":-20.0,"paper":-14.0,"pour":-12.0,"strike":-16.0}
-const ACTIONS := {"anvil":"forge","bouquet":"paper","easel":"paper","loom":"paper",
-	"key":"keys","stay":"keys","return":"keys","bell":"bell",
-	"locked":"locked","candle":"strike","plant":"pour","book":"paper","shelf":"paper","service":"pour","press":"paper"}
+const ACTIONS := {"duck":"duck","beat":"beat","anvil":"forge","bouquet":"paper","easel":"paper","loom":"paper",
+	"key":"keys","stay":"keys","change_room":"keys","return":"keys","bell":"bell",
+	"locked":"locked","light_beacon":"strike","candle":"strike","plant":"pour","book":"paper","shelf":"paper","service":"pour","press":"paper"}
 const LIMIT := 6
 const WEIGHT_ON_SEAT := .58
 const NEAR := 1.8
@@ -39,7 +43,7 @@ var _voices: Array[AudioStreamPlayer] = []
 var _rng := RandomNumberGenerator.new()
 var _story
 var _coins := 0
-var _hall := false
+var _public_swing := 0.0
 var _door := 0.0
 var _angles := PackedFloat32Array()
 var _loaded := {}
@@ -82,6 +86,12 @@ func action(which: String) -> void:
 			play("bell",1.0,_near(_room.Lodging.BELL))
 	elif ACTIONS.has(which):
 		play(ACTIONS[which])
+
+func encore(choice: String) -> void:
+	if choice.is_empty() or Time.get_ticks_msec()<_next_greeting.get("encore",0):
+		return
+	play(choice,.92,.82)
+	_next_greeting.encore = Time.get_ticks_msec()+GREETING_COOLDOWN_MS
 
 func greet(who: String) -> void:
 	var now := Time.get_ticks_msec()
@@ -131,9 +141,8 @@ func advance() -> void:
 	if not first:
 		if _room.story.coins!=_coins:
 			play("coins",1.04 if _room.story.coins>_coins else .92)
-		if _hall!=_room.in_guild:
-			play("hinge",.81)
-		elif not _hall:
+		_swing(_public_swing,_room.portal.swing,_room.actor.position,.93)
+		if not _room.in_guild and not _room.shop_id and not _room.in_tavern:
 			var wall: Vector3 = _room.Passage.OUTSIDE if _room.outside else _room.Passage.INSIDE
 			if _room.outside or is_zero_approx(_room.actor.position.y):
 				_swing(_door,amount,wall,.94)
@@ -145,7 +154,7 @@ func advance() -> void:
 	_story = _room.story
 	_coins = _story.coins
 	_door = amount
-	_hall = _room.in_guild
+	_public_swing = _room.portal.swing
 	if _angles!=angles:
 		_angles = angles.duplicate()
 	var loaded := {}

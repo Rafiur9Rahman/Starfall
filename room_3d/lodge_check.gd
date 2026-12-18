@@ -90,10 +90,12 @@ func _ready() -> void:
 	await press_choice(KEY_2)
 	verify(not guest.hud.panel.visible,"leave the conversation")
 	verify(guest.story.room_key==KeyState.CARRIED,"keep key")
+	guest.welcomed = false
 	await walk_to(Set.DESK.x,Set.FOOT+1)
 	await walk_to(Set.STAIR_X,Set.FOOT+1)
 	await walk_to(Set.STAIR_X,Set.HALL_Z)
 	verify(guest.lodge.upstairs(guest.actor.position),"return upstairs")
+	verify(not guest.welcomed,"no check-out reminder on the way upstairs")
 	await walk_to(Set.FIRST_X,Set.HALL_Z)
 	await walk_to(Set.FIRST_X,Set.ENTRY.z+.84)
 	await use()
@@ -117,6 +119,7 @@ func _ready() -> void:
 	await walk_to(Set.FIRST_X,Set.ENTRY.z+.84)
 	await use()
 	verify(guest.open_room==-1 and "Locked" in guest.hud.toast.text,"former room stays locked")
+	await bookings()
 	await check_common_room()
 	await check_bedrooms()
 	print("LODGE failures: ",errors)
@@ -132,6 +135,32 @@ func checkpoint() -> void:
 	var saved := Vector3(point[0],point[1],point[2])
 	verify(saved.is_equal_approx(guest.actor.position) and guest.lodge.safe_point(guest,loaded,saved),"restore on stair tread")
 	DirAccess.remove_absolute(path)
+
+func bookings() -> void:
+	var s = guest.story
+	var old: int = s.room_id
+	var before: int = s.coins
+	guest.lodge.place(guest,s,Set.BAGGAGE_STAND)
+	s.chest = {"shell":2}
+	verify(guest.lodge.transfer(guest,s,"take","shell")!="" and s.chest.shell==1,"checked out guests collect existing luggage")
+	guest.lodge.place(guest,s,Vector3(Set.DESK.x,0,COUNTER_Z))
+	await use()
+	await shot("returning")
+	verify("Oak" in guest.hud.speech.text and "1 Coin" in guest.hud.speech.text,"named offer with price")
+	await press_choice(KEY_ESCAPE)
+	verify(s.room_key==KeyState.RETURNED and s.coins==before,"decline without charge")
+	s.coins=0
+	verify(guest.lodge.answer(s,"desk","stay").is_empty() and guest.lodge.answer(s,"desk","change_room").is_empty() and s.coins==0,"no debt for a room")
+	s.coins=before
+	await use()
+	await press_choice(KEY_2)
+	verify(s.room_key==KeyState.CARRIED and s.room_id!=old and s.coins==before-1,"another room for one Coin")
+	verify(s.chest.shell==1 and s.bag.shell>=1,"luggage follows traveller")
+	verify(guest.lodge.answer(s,"desk","stay").is_empty() and s.coins==before-1,"second click cannot charge twice")
+	await use()
+	await press_choice(KEY_1)
+	verify(s.room_key==KeyState.RETURNED,"return second room")
+	s.room_id = old
 
 func check_common_room() -> void:
 	var points := {
@@ -170,6 +199,23 @@ func check_bedrooms() -> void:
 		await walk_to(point.x,point.z)
 		await use()
 		verify(guest.open_room==id,"open own door "+str(id))
+		var hinge: Node3D = guest.lodge.house.leaves[id]
+		var opened := hinge.rotation.y
+		verify(is_equal_approx(opened,PI*.5),"door finished opening "+str(id))
+		var seat_size: Vector3 = preload("res://room_3d/furniture.gd").READING_SIZE
+		var seat_radius := Vector2(seat_size.x,seat_size.z).length()*.5
+		var clearance := INF
+		# Sweep the whole leaf across the chair's footprint, including its armrests.
+		for step in DOOR_WAIT+1:
+			hinge.rotation.y = opened*step/DOOR_WAIT
+			var start := room.to_local(hinge.global_position)
+			var end := room.to_local(hinge.to_global(Vector3.RIGHT*Set.DOOR_HALF*2.0))
+			var nearest := Geometry3D.get_closest_point_to_segment(Set.DESK_CHAIR,start,end)
+			clearance = minf(clearance,nearest.distance_to(Set.DESK_CHAIR)-seat_radius)
+		hinge.rotation.y = opened
+		verify(clearance>.10,"full swing clears writing chair "+str(id))
+		if id==0:
+			await shot("door")
 		await walk_to(point.x,Set.HALL_Z)
 		verify(guest.lodge.bedroom(guest.actor.position)<0,"walk out "+str(id))
 
@@ -183,14 +229,10 @@ func furniture() -> void:
 	await use()
 	verify(guest.rest_left==0 and guest.actor.position.is_equal_approx(guest.rest_origin),"wake beside bed")
 	guest.lodge.place(guest,guest.story,room.to_global(Vector3(-.91,0,1.3)))
-	guest.story.bag["apple"] = 1
-	await use()
-	verify(guest.lodge.focus=="chest","open trunk")
-	await press_choice(KEY_1)
-	verify(guest.story.chest.get("apple",0)==1 and guest.story.bag.is_empty(),"store one apple")
-	await use()
-	await press_choice(KEY_2)
-	verify(guest.story.chest.is_empty() and guest.story.bag.get("apple",0)==1,"take one apple")
+	verify(guest.lodge.target(guest,guest.story)!="chest" and not room.has_node("Travel trunk"),"no trunk in the guest room")
+	guest.lodge.place(guest,guest.story,Set.BAGGAGE_STAND)
+	verify(guest.lodge.target(guest,guest.story)=="chest","reception keeps the luggage")
+	await check_storage()
 	guest.lodge.place(guest,guest.story,room.to_global(Vector3(1,0,.45)))
 	await use()
 	for frame in 75:
@@ -201,6 +243,89 @@ func furniture() -> void:
 	for frame in 75:
 		await move(Vector3.ZERO)
 	verify(not guest.occupied,"stand up in bedroom")
+
+func storage_pad(key: JoyButton) -> void:
+	for pressed in [true,false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = key
+		event.pressed = pressed
+		get_viewport().push_input(event,true)
+		await get_tree().process_frame
+
+func click_storage(button: Button) -> void:
+	var at := button.get_global_rect().get_center()
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.pressed = down
+		get_viewport().push_input(event,true)
+		await get_tree().process_frame
+
+func check_storage() -> void:
+	var bag = guest.bag
+	var story = guest.story
+	await use()
+	verify(bag.storage!=null and bag.is_open() and not guest.hud.panel.visible,"storage replaces dialogue")
+	verify(bag.storage.one.disabled and bag.storage.leave.has_focus(),"empty chest has a focused exit")
+	await storage_pad(JOY_BUTTON_B)
+	verify(not bag.is_open() and not guest.interact_queued,"close without reopening")
+	story.bag = {"apple":8,"lavender":3,"shell":1,"biscuit":2}
+	story.chest = {"apple":4,"journal":1,"clasp":3}
+	await use()
+	verify(bag.storage.selected=="apple" and bag.storage.cards[0].size()==4 and bag.storage.cards[1].size()==3,"only owned stacks")
+	await shot("chest")
+	await storage_pad(JOY_BUTTON_DPAD_RIGHT)
+	verify(bag.storage.selected=="lavender","D-pad browses nearby stack")
+	await storage_pad(JOY_BUTTON_DPAD_LEFT)
+	await storage_pad(JOY_BUTTON_A)
+	verify(story.chest.apple==5 and story.bag.apple==7 and bag.is_open(),"deposit one without closing")
+	await storage_pad(JOY_BUTTON_Y)
+	verify(bag.storage.taking and bag.storage.selected=="apple","switch to matching stack")
+	await storage_pad(JOY_BUTTON_X)
+	verify(not story.chest.has("apple") and story.bag.apple==12,"take entire stack")
+	await press_choice(KEY_ESCAPE)
+	story.bag = {"apple":4}
+	story.chest = {"apple":98}
+	await use()
+	await press_choice(KEY_SPACE)
+	verify(story.chest.apple==99 and story.bag.apple==3 and bag.storage.one.disabled,"stack fills remaining capacity only")
+	await press_choice(KEY_TAB)
+	await press_choice(KEY_ENTER)
+	verify(story.chest.apple==98 and story.bag.apple==4,"take one with keyboard")
+	await storage_pad(JOY_BUTTON_B)
+	story.bag = {"pin":2}
+	story.chest = {}
+	story.equipped = "pin"
+	await use()
+	await storage_pad(JOY_BUTTON_X)
+	verify(story.bag.pin==1 and story.chest.pin==1 and story.equipped=="pin" and bag.storage.one.disabled,"worn copy stays equipped")
+	verify(guest.lodge.transfer(guest,story,"store","pin").is_empty(),"server also protects worn items")
+	verify(guest.lodge.transfer(guest,story,"store","roll").is_empty(),"delivery cannot be stored")
+	var reception: Vector3 = guest.actor.position
+	guest.actor.position = guest.lodge.house.rooms[story.room_id].to_global(Vector3(-.91,0,1.3))
+	verify(guest.lodge.transfer(guest,story,"take","pin").is_empty(),"bedrooms cannot move stored property")
+	guest.actor.position = reception
+	bag.close()
+	story.equipped = ""
+	story.chest = {}
+	for id in guest.Story.Goods.ITEMS:
+		story.bag[id] = 1
+	await use()
+	verify(bag.storage.cards[0].size()==guest.Story.Goods.ITEMS.size(),"all goods fit in dense storage view")
+	await click_storage(bag.storage.cards[0].print)
+	await click_storage(bag.storage.stack)
+	verify(story.chest.has("print") and not story.bag.has("print"),"click to store a selected stack")
+	await click_storage(bag.storage.leave)
+	verify(not bag.is_open(),"mouse exits storage")
+	story.chest = {}
+	story.bag = {"apple":1}
+	await use()
+	await press_choice(KEY_ENTER)
+	verify(bag.storage.taking and bag.storage.selected=="apple" and story.bag.is_empty(),"last stack moves focus to chest")
+	await press_choice(KEY_ENTER)
+	verify(not bag.storage.taking and story.chest.is_empty() and story.bag.apple==1,"retrieve last stack")
+	bag.close()
 
 func walk_to(x: float, z: float) -> void:
 	for frame in STEP_LIMIT:

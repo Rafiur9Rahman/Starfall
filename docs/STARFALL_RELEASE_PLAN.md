@@ -1,0 +1,140 @@
+# Starfall 1.0 · Four playable releases
+
+Agreed 18 December 2026 · Godot 4.7.2 · Solo or one host and up to three friends
+
+Starfall is a place where four friends can lead different lives and come home
+to the same town. A cook can pack supper, a merchant can arrange a delivery
+and two explorers can bring back a story. A player who stays home should
+have as much to tell at supper as the person who went underground.
+
+This is the release order. The [earlier roadmap](STARFALL_ROADMAP.md) and
+[design book](../ideas.txt) retain their original numbering for reference.
+Earlier phases 11–20 describe features, not the four releases below.
+Look in [the development log](STARFALL_DEV_LOG.md) for what actually shipped
+in source and [the handoff](../HANDOFF.md) for what still needs checking.
+
+## Original starting point
+
+The Godot game already has a 300 × 210 m capital, The Sleeping Stag with
+four private rooms, the guild's apple order, shops, the harbour and Artisan
+Row. It has six starting looks, inventory and trading, Toma's first friendship,
+resident routines, music, a shared clock and weather, local scenery streaming
+and separate solo and hosted saves. The Northern Road ends at a broken bridge.
+The older desktop downloads predate much of this work.
+
+## 1 · A Living Capital — Alpha
+
+**18 December 2026 · 0.12.0 candidate.** The playable town now runs from
+choosing a background through four stories on the lodge tablecloth.
+Explore the routes in the [player guide](../room_3d/README.md). The current
+scope includes table service, public doors, map pins, personal and group
+jobs, a stable, gardens, the hospital and the Observatory Museum. Before
+opening the Northern Road, review the controller route with a player and
+check a visit on two separate computers. The remaining release order
+stands.
+
+**The first evening.** Choose an Adventurer or Citizen background. Find your
+room, meet somebody, earn Coin and come back to a person who remembers you.
+The choice changes how you begin. A Citizen can join the guild later and an
+Adventurer can earn a living without fighting. Keep returning lives intact.
+
+- Make both openings playable with a controller, keyboard and mouse. Give
+  each a clear first lead, a useful payoff and room to ignore the suggestion.
+- Refine locomotion, animations, doors, seating, collision, camera, legible
+  dialogue and inventory. Preserve manual zoom and the town's soundscape.
+- Extend the cast beyond Toma. Try Pella and Kit, then Juno's third chair.
+  Add jobs, guild contracts, quiet discoveries and small shared events.
+  Let friends see public changes while keeping personal conversations private.
+- Settle the town's visual style, improve joining and reconnecting, and test
+  the same activities at different times of day and in rain.
+
+**Ready when** a new player can find their way unaided and four friends can
+spend an evening doing different things, meet up, quit and return to the
+right rooms, friendships, possessions and job progress.
+
+## 2 · The Adventure Begins — Adventure Alpha
+
+**The first journey.** Repair the bridge. Walk the Northern Road to Suncrest
+past Kip's sheep gate, a safe lane and a stalled cart. Meet Bess by the oven.
+A delivery can bring breakfast back to the lodge the following morning.
+
+- Build the countryside in streamed sections. Check the roughly 360 m route
+  on foot, at a sprint, in rain and at night. Keep a peaceful route open.
+- Introduce creatures and goblins, melee weapons, ranged attacks, spells,
+  dodging, blocking, health, stamina, equipment, armour and skill growth.
+- Give gatherers, farmers, merchants and escorts useful parts in the same
+  job. Remember each contribution and pay it once. Keep the town safe.
+
+**Ready when** a solo player and a split party can make the round trip, choose
+different routes and find the same result at breakfast after a host restart.
+
+## 3 · The Way Home — Beta
+
+**The first expedition.** Prove one complete trip to the first Mine floor and
+back by cart before building the remaining eight. Open the connecting roads
+and settlements as the story needs them.
+
+| Dungeon | Floors | The adventure |
+| --- | --- | --- |
+| Orchard Mine | 1–3 | Settle Cradleback's runaway carts, conduct a moth choir and cross a flooded town. |
+| Root Library | 4–6 | Follow a living road through the forest archive and find a programme that ends at sea. |
+| Rain Theatre | 7–9 | Turn the tide wheel, rescue a mechanical show and bring it to Festival Green. |
+
+- Build distinct bosses, puzzles, shortcuts, loot, recipes and collectibles.
+  Support revivals, checkpoints, late arrivals and a solo solution to every
+  required challenge. Let clues enrich a visit without locking friends out.
+- Introduce independent NPC adventuring parties and bring their discoveries
+  back to the market. Grow towards level 15 through exploration, professions,
+  repeat challenges or a mixture. Let people change jobs freely.
+
+**Ready when** the campaign can be completed solo or in co-op, the final show
+changes the capital, and people have reasons to revisit after the finale.
+
+## 4 · A World of Your Own — Starfall 1.0
+
+**A life after the story.** Finish the connected atlas one inhabited route at
+a time. Give every place a workplace, people to visit and a reason to return.
+
+| Settlement | Role |
+| --- | --- |
+| Starfall | Home capital and social centre |
+| Suncrest | Farms, grain and food production |
+| Mossbell | Woodland settlement |
+| Cinderstep | Mining and industry |
+| Cairnwatch | Mountain stronghold |
+| Crownmere | Restoration and development |
+| Tideglass | Coastal trade |
+| Driftlight | Island exploration |
+
+- Progress from renting to furnishing and owning homes. Run shops, farms,
+  taverns and workshops. Support shared ownership, ledgers, staff and
+  permissions that protect other players' rooms, stock and belongings.
+- Add Merchant, Farmhand, Scholar, Artisan and Wanderer starts when their
+  work is playable. Develop regional supply and demand, mounts, transport,
+  festivals, local reputation and lasting relationships.
+- Finish balance, accessibility, performance and matching Windows and Mac
+  builds. Test real controllers, separate computers and native Mac launch.
+
+**Ready when** the world supports a continuing peaceful life and repeatable
+expeditions after the story, with a stable install, upgrade and rejoin path.
+
+## At every release
+
+1. Preserve the previous playable source and local changes before editing.
+   Keep private saves and guest identities out of Git and distributed builds.
+2. Work in small playable steps. Record decisions, benchmarks and failures.
+   Check the game in motion as well as running automated tests.
+3. Keep solo and hosted worlds separate. Test old saves, four players, full
+   rooms, reconnects, a host restart and private progress in disposable profiles.
+4. Review movement and text on a controller and keyboard. Measure streamed
+   routes on Low, Medium and High before making the world larger.
+5. Give players matching, versioned builds and document the remaining gaps.
+
+Twenty-player communities are a post-launch goal. Prove the four-player
+experience on separate machines first. The original story, stylised 3D look
+and player-hosted town remain the focus.
+
+### Design references
+
+- [Friendships](STARFALL_NPC_LIVES_AND_FRIENDSHIPS.txt) · [Everyday stories](STARFALL_EVERYDAY_TOWN_STORIES.txt) · [Town secrets](STARFALL_TOWN_SECRETS.txt)
+- [Other parties and loot](STARFALL_ADVENTURING_PARTIES_AND_LOOT.txt) · [The Way Home](STARFALL_DUNGEONS/00_START_HERE.txt) · [Levels and skills](STARFALL_DUNGEONS/04_LEVELS_AND_SKILLS.txt)

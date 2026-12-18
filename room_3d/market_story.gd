@@ -14,15 +14,27 @@ const MARA := "mara"
 const TOMA := "toma"
 const BOARD := "board"
 const STALL := "stall"
-const NAMES := {"guild":"Adventurers’ Guild","bridge":"Bridge repairs",MARA:"Mara Venn", TOMA:"Toma", BOARD:"Market notices", STALL:"The Honey Loaf"}
-const ROLES := {"guild":"Central Square","bridge":"Northern Road",MARA:"Baker", TOMA:"Scrivener", BOARD:"Central Square", STALL:"Mara’s stall"}
+const Mill := preload("res://room_3d/mill_yard.gd")
+const NAMES := {"sorrel":"Sorrel","fen":"Fen","guild":"Adventurers’ Guild","bridge":"Bridge repairs",MARA:"Mara Venn", TOMA:"Toma", BOARD:"Market notices", STALL:"The Honey Loaf"}
+const ROLES := {"sorrel":"Miller","fen":"Mill kitchen","guild":"Central Square","bridge":"Northern Road",MARA:"Baker", TOMA:"Scrivener", BOARD:"Central Square", STALL:"Stall 7"}
 const FIRST := "first"
 const READING := "reading"
 const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 8
+const VERSION := 16
+const Apron := preload("res://room_3d/apron_cloth.gd")
+var apron := Apron.new()
+const Ward := preload("res://room_3d/window_story.gd")
+var ward := Ward.new()
+const After := preload("res://room_3d/after_hours.gd")
+var after := After.new()
+const Ties := preload("res://room_3d/town_ties.gd")
+var ties := Ties.new()
+const Meals := preload("res://room_3d/meal_plan.gd")
+const Evening := preload("res://room_3d/first_evening.gd")
+var evening := Evening.new()
 const Shops := preload("res://room_3d/shop_catalog.gd")
 var shop_id := ""
 var tea_order := ""
@@ -53,6 +65,8 @@ var permit := FIRST
 var method := ""
 var gifted := false
 var found_notice := false
+var satiety := Meals.START
+var appetite_clock := 0.0
 var seeking_witness := false
 var met_toma := false
 var delayed_once := false
@@ -75,6 +89,8 @@ func inventory_action(kind: String, item: String, who: String = "") -> String:
 	var entry: Dictionary = Goods.ITEMS[item]
 	var count: int = bag.get(item,0)
 	match kind:
+		"eat":
+			return Meals.snack(self,item)
 		"gather":
 			if item not in Goods.GATHERABLE or count >= Goods.STACK_LIMIT:
 				return ""
@@ -111,12 +127,14 @@ func _lunch_invitation() -> bool:
 	return deliveries > 0 and not toma.shared_lunch() and not toma.postponed
 
 func objective() -> String:
+	if evening.pinned:
+		return evening.objective(bag)
 	if order.active():
 		return "Mara’s apples   %d/%d   ·   Bag %d"%[order.delivered,order.REQUIRED,bag.get("apple",0)]
 	match permit:
 		FIRST: return "Meet Mara outside the bakery"
 		READING: return "Copy the names from the board" if seeking_witness else "Find Toma or visit Ink & Quill"
-		FILED: return "Take the decision to Mara"
+		FILED: return "Bring the seal to Mara"
 		DELAYED: return "See Toma again" if found_notice else "Check the square’s notice board"
 		OPEN:
 			if carrying_roll:
@@ -124,11 +142,13 @@ func objective() -> String:
 			if _lunch_invitation():
 				return "Optional   ·   Join Toma for lunch"
 			if deliveries:
-				return "Market open   ·   Way home"
-			return "Buy a honey roll for Toma"
+				return "Visit the lodge table to sew a square" if apron.waiting(self)>=0 else "Explore   ·   Read the market board"
+			return "Stall 7   ·   Buy Toma a honey roll"
 	return ""
 
 func target() -> String:
+	if evening.pinned:
+		return evening.target(bag)
 	if order.active():
 		return MARA
 	match permit:
@@ -137,15 +157,23 @@ func target() -> String:
 		OPEN:
 			if carrying_roll or _lunch_invitation():
 				return TOMA
-			return "door" if deliveries > 0 else STALL
+			return ("door" if apron.waiting(self)>=0 else BOARD) if deliveries>0 else STALL
 	return MARA
 
 func _page(line: String, options: Array = []) -> Dictionary:
 	return {"line":line, "options":options}
 
 func page(who: String) -> Dictionary:
+	if who in Ward.PAGES:
+		return ward.page(self,who)
+	if who in After.PAGES:
+		return after.page(self,who)
+	if who in Ties.PAIR:
+		return ties.page(self,who)
+	if who in Mill.WORK:
+		return Mill.page(self,who)
 	if who in Shops.SUPPLIES:
-		return Shops.lesson(self,who)
+		return order.contracts.at_counter(self,who,Shops.lesson(self,who))
 	if who=="signboard":
 		return _page("Mara asked how to spell ‘irresistible’. Kit asked how big the board was. Choose the sample to hang in Honey Loaf.",[
 			["warm","WARM"],["still","STILL WARM"]])
@@ -160,7 +188,14 @@ func page(who: String) -> Dictionary:
 	if who in Shops.RECIPES:
 		return Shops.recipe_page(self,who)
 	if who=="nia":
-		return _page("Mara’s minding the street counter. You can bake at the brick oven on the left. Bring an apple and I’ll supply the rest.",[
+		var hello := "Can I get you a biscuit to take out? If you’re staying, take a seat and we’ll bring the menu over."
+		if evening.ready_to_serve(bag):
+			hello = "I’ll wrap it for you. If anyone asks, that extra bit of honey in the middle was an accident. Straight back to the lodge now!"
+		elif evening.pinned==Evening.TRAY:
+			hello = "You’re helping with supper? Leave an apple by the oven on the left. I’ll put a biscuit in for the late shift."
+		elif evening.tray==Evening.Stage.PAID:
+			hello = "Someone came in asking for ‘the biscuit from the lodge’. Looks like you’ve got a regular."
+		return _page(hello,[
 			["biscuit","Honey biscuit   −%d Coin"%BISCUIT_PRICE,coins>=BISCUIT_PRICE and bag.get("biscuit",0)<Goods.STACK_LIMIT]])
 	if who == "bar":
 		return _page("Mara’s honey biscuits for the road? Water’s on the house.",[
@@ -168,14 +203,22 @@ func page(who: String) -> Dictionary:
 			["water","Glass of water"]])
 	if who == "scribe":
 		var desk := _market_page(TOMA)
-		desk.line = "Ink & Quill   ·   Leave your papers in the register. The clerk on duty handles deliveries and permits."
+		desk.line = "I’m Orin. Looking for a book? I keep the town register when Toma steps out."
 		if carrying_roll:
-			desk.line = "The clerk can take Toma’s roll and pay you from his envelope."
-		if permit==FIRST:
+			desk.line = "Toma left three coins in this envelope. I can pass the roll along if you like."
+		elif permit==FIRST:
 			desk.options = []
+		elif permit in [READING,DELAYED]:
+			desk.line = "Mara’s permit? I can issue a copy for two coins, or stamp it for free if you have the two names from the notice board."
 		return desk
+	if who=="bridge":
+		if evening.pinned==Evening.WATCH and evening.watch==Evening.Stage.OPEN:
+			return evening.bridge_page()
+		if evening.beacon:
+			return _page("The lamp burns blue above the road. The missing boards are marked for repair. The crossing is still closed.")
 	if who in Order.PAGES:
-		return order.page(self,who)
+		var sheet := order.page(self,who)
+		return evening.report_page(self,sheet) if who==Order.DESK else sheet
 	var result := _market_page(who)
 	if who == TOMA:
 		return toma.page(self,result)
@@ -190,27 +233,26 @@ func page(who: String) -> Dictionary:
 func _market_page(who: String) -> Dictionary:
 	match who:
 		"guild":
-			return _page("Welcome to the Adventurers’ Guild. Visitors are welcome inside. For the Northern Road, follow the teal banners around the east end of the hall.", [
-				["enter","Enter guild"],["find_bridge","Show me the road"]])
+			return _page("The north bridge is closed. Nell needs someone to check the light on this side of the river. Ask at the front desk inside.",[["find_bridge","Mark the bridge on my map"]])
 		"bridge":
 			return _page("Crossing closed. The middle span needs new boards. Please turn back at the barrier and take the Northern Road to Central Square.")
 		MARA:
 			match permit:
 				FIRST:
-					return _page("See that shuttered stall? It was Mum’s. The ink’s washed off my permit and the bell’s due any minute. Could you help me get a fresh copy?", [
-						["charge","Accept the tip   +%d Coin"%READING_FEE,coins <= Goods.MAX_COIN - READING_FEE],
-						["gift","Help for free"]])
+					return _page("Mum sold her first roll at Stall 7, just across the lane. Now it’s mine, but the rain ruined my permit. Can you take it to Toma?", [
+						["charge","I’ll go   +%d Coin"%READING_FEE,coins <= Goods.MAX_COIN - READING_FEE],
+						["gift","Keep the coin. I’ll help."]])
 				READING:
-					return _page("Toma keeps a copy of every permit. If he’s out, the clerk at Ink & Quill can help.")
+					return _page("Toma keeps a copy at Ink & Quill, past the notice board. Ask Orin at the desk if he’s out.")
 				FILED:
 					if method == "original":
 						return _page("They can’t make out my name. I suppose the shutters stay down. Unless… did anyone else see me sign the book?",[["delay","Look for a witness"]])
 					var proof := "Toma’s copy" if method == "copy" else "the witness list"
-					return _page("They accepted %s! Come on, help me lift the shutters. I can almost smell Mum’s honey rolls already."%proof,[["open","Open the stall together"]])
+					return _page("They accepted %s! Is that the seal? Look, my name’s right below Mum’s. We can sell her rolls at Stall 7 again."%proof,[["open","Give Mara the stamped permit"]])
 				DELAYED:
 					return _page("Even one name would do. Have a look on the notice board by the square, then take it back to Toma.")
 				OPEN:
-					var welcome := "You helped me for free. You get the family price." if gifted else "Best coin I ever spent. Thank you!"
+					var welcome := "You wouldn’t take my coin. Let me give you the family price." if gifted else "See the rolls across the lane? Same recipe as Mum’s. Thank you."
 					if delayed_once:
 						welcome += " Thanks for coming back."
 					return _bread(welcome)
@@ -221,8 +263,8 @@ func _market_page(who: String) -> Dictionary:
 			match permit:
 				FIRST:
 					if met_toma:
-						return _page("Still looking? Follow the smell of warm bread. Mara’s just outside the bakery.")
-					return _page("Toma, at your service. I’m copying out the market register. Poor Mara’s name is hardly a smudge. Have you seen her outside the bakery?",[["meet","I’ll look for her"]])
+						return _page("Still looking? Follow the smell of warm bread. Try Honey Loaf. When it rains Mara helps Nia at the counter.")
+					return _page("I’m Toma. Here, have a look. There should be a name beside Stall 7. Have you met Mara at the bakery?",[["meet","I’ll look for her"]])
 				READING, DELAYED:
 					var intro := "Back about that smudge?" if met_toma else "Mara’s stall, is it?"
 					var actions := [["copy","Pay for a copy   −%d Coin"%COPY_FEE, coins >= COPY_FEE]]
@@ -232,12 +274,12 @@ func _market_page(who: String) -> Dictionary:
 						actions.append(["original","Risk the faded original"])
 					if not found_notice:
 						actions.append(["seek","Look for witnesses"])
-					var detail := "I can file the witness list for free." if found_notice else "A witness would do for free. Try the notice board."
+					var detail := "Or I can use the names you found for free." if found_notice else "Find two witnesses on the board outside and I’ll do it for free."
 					return _page("%s I can rush a certified copy for %d Coin. %s"%[intro,COPY_FEE,detail], actions)
 				FILED:
 					return _page("Decision’s in that envelope. Let Mara break the seal herself, will you?")
 				OPEN:
-					return _page("If you pass the stall, bring me another honey roll. Three coins, just like last time." if deliveries else "One more thing. Bring me a honey roll from Mara’s stall and I’ll pay you three coins.")
+					return _page("If you pass the stall, bring me another honey roll. Three coins, just like last time." if deliveries else "I’ve spent all morning writing ‘honey rolls’. Think you could bring me one from Stall 7? Three coins, including the walk.")
 		BOARD:
 			if permit == OPEN:
 				return _page("STALL 7   ·   Permit granted to Mara Venn, baker. Trading from the first bell. Fresh rolls until the tray runs out.")
@@ -245,8 +287,8 @@ func _market_page(who: String) -> Dictionary:
 				[] if found_notice else [["notice","Copy the witnesses’ names"]])
 		STALL:
 			if permit == OPEN:
-				return _bread("Fresh from Mara’s oven. Leave your coins in the little brass dish.")
-			return _page("The shutters are locked. A floury hand has written “Back soon, I hope.   — Mara”")
+				return _bread("The sign reads ‘Mara Venn, Stall 7’. Below it is a tray of warm rolls and a little brass dish for coins.")
+			return _page("A note on the shutter reads ‘Waiting on my permit. Find me at Honey Loaf across the lane. — Mara’")
 	return _page("")
 
 func _bread(line: String) -> Dictionary:
@@ -262,6 +304,16 @@ func act(who: String, action: String) -> String:
 			break
 	if not allowed:
 		return ""
+	if who in Ward.PAGES:
+		return ward.act(self,action)
+	if who in After.PAGES:
+		return after.act(self,action)
+	if who in Ties.PAIR:
+		return ties.act(self,action)
+	if who in Mill.WORK:
+		return Mill.serve(self,action)
+	if action.begins_with(Order.Contracts.TAKE) or action.begins_with(Order.Contracts.GIVE) or action.begins_with(Order.Contracts.DROP):
+		return order.contracts.act(self,who,action)
 	if who=="signboard" and action in Shops.SIGNS:
 		bread_sign = action
 		return "Your sign in Honey Loaf   ·   "+Shops.SIGNS[action]
@@ -277,14 +329,21 @@ func act(who: String, action: String) -> String:
 	if action in ["register","sign","apples","collect"]:
 		return order.act(self,who,action)
 	match action:
-		"make": return Shops.make(self,who)
+		Evening.LIGHT: return evening.light_beacon()
+		Evening.REPORT: return evening.finish(self,action)
+		"make":
+			var result := Shops.make(self,who)
+			if who=="oven" and result and evening.pinned==Evening.TRAY:
+				evening.baked()
+				return "Warm honey biscuit   ·   Bring it to the lodge table"
+			return result
 		"biscuit":
 			return inventory_action("buy","biscuit",MARA)
 		"water":
 			return "Pip sets out a cool glass of water.   ·   On the house"
 		"meet":
 			met_toma = true
-			return "Mara is waiting by the bakery"
+			return "Find Mara at Honey Loaf"
 		"charge", "gift":
 			gifted = action == "gift"
 			permit = READING
@@ -314,7 +373,7 @@ func act(who: String, action: String) -> String:
 			return "Permit delayed   ·   A witness can help"
 		"open":
 			permit = OPEN
-			return "The Honey Loaf is open!"
+			return "Stall 7 is open across the lane   ·   Mara can sell her rolls again"
 		"buy":
 			coins -= price()
 			carrying_roll = true
@@ -329,7 +388,7 @@ func act(who: String, action: String) -> String:
 	return ""
 
 func snapshot() -> Dictionary:
-	return {"version":VERSION,"coins":coins,"permit":permit,"method":method,
+	return {"version":VERSION,"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,"evening":evening.snapshot(),"coins":coins,"permit":permit,"method":method,
 		"toma":toma.snapshot(),"late_table":late_table,"bee_bags":bee_bags,
 		"guild":order.snapshot(),"in_guild":in_guild,"in_tavern":in_tavern,"shop_id":shop_id,"tea_order":tea_order,"bread_sign":bread_sign,
 		"bag":bag.duplicate(),"equipped":equipped,
@@ -371,10 +430,41 @@ static func upgrade(data: Dictionary) -> void:
 		data.shop_id = ""
 		data.tea_order = ""
 	if data.get("version")==7:
-		data.version = VERSION
+		data.version = 8
 		data.bread_sign = ""
+	if data.get("version")==8:
+		data.version = 9
+		data.evening = Evening.new().snapshot()
+	if data.get("version")==9:
+		data.version = 10
+		if data.get("guild") is Dictionary:
+			data.guild.contracts = Order.Contracts.new().snapshot()
+
+	if data.get("version")==10:
+		data.version = 11
+		data.satiety = Meals.START
+	if data.get("version")==11:
+		data.version = 12
+		data.ties = Ties.new().snapshot()
+	if data.get("version")==12:
+		data.version = 13
+		data.after = After.new().snapshot()
+	if data.get("version")==13:
+		data.version = 14
+		data.ward = Ward.new().snapshot()
+	if data.get("version")==14:
+		data.version = 15
+		if data.get("ward") is Dictionary:
+			data.ward.projection = ""
+			data.ward.charted = false
+			data.ward.memory = ""
+	if data.get("version")==15:
+		data.version = VERSION
+		data.apron = Apron.new().snapshot()
 
 func _valid(data: Dictionary) -> bool:
+	if not Goods.valid_count(data.get("satiety"),Meals.CAP):
+		return false
 	var shape := snapshot()
 	for key in shape:
 		if not data.has(key):
@@ -393,7 +483,11 @@ func _valid(data: Dictionary) -> bool:
 		return false
 	if data.in_tavern and (data.in_guild or data.outside):
 		return false
-	if not Toma.valid(data.toma):
+	if not Evening.valid(data.evening) or not Ward.valid(data.ward):
+		return false
+	if not Apron.valid(data):
+		return false
+	if not Toma.valid(data.toma) or not Ties.valid(data.ties) or not After.valid(data.after):
 		return false
 	if data.permit != OPEN and (data.late_table or data.bee_bags):
 		return false
@@ -421,7 +515,12 @@ func _valid(data: Dictionary) -> bool:
 func _restore_bag(data: Dictionary) -> void:
 	tea_order = data.tea_order
 	bread_sign = data.bread_sign
+	evening.restore(data.evening)
 	toma.restore(data.toma)
+	ties.restore(data.ties)
+	after.restore(data.after)
+	ward.restore(data.ward)
+	apron.restore(data.apron)
 	order.restore(data.guild)
 	room_id = int(data.room_id)
 	room_key = int(data.room_key)
@@ -461,7 +560,7 @@ func restore(path: String) -> String:
 		saved_time = data.get("world",{})
 		var shape := snapshot()
 		for key in shape:
-			if key not in ["version","guild","toma","bag","equipped","chest","room_id","room_key","candle_lit"]:
+			if key not in ["version","evening","guild","toma","ties","after","ward","apron","bag","equipped","chest","room_id","room_key","candle_lit"]:
 				set(key, int(data[key]) if shape[key] is int else data[key])
 		_restore_bag(data)
 		save_locked = false

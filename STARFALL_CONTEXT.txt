@@ -1,11 +1,69 @@
-STARFALL  |  New chat handoff  |  17 December 2026
+STARFALL  |  Part 1, A Living Capital  |  18 December 2026
 
-WHERE WE STOPPED
-Phases 12A–C are playable in source, ahead of origins. The Sleeping
-Stag replaces the starter shop in solo and co-op. Run Starfall.exe or F5.
-The separate F6 preview and Phase 9 exports predate this integration.
-Read ideas.txt sections 1 and 3 for the live game and proposed next steps.
-The 2D campaign and 2.5D prototype were intentionally removed with approval.
+CURRENT SOURCE
+The main game lives at D:\Programs\Starfall. Use the Godot 4.7.2 project.
+The earlier Unity and Unreal experiments are separate. Leave Oracle inc alone.
+Run with the Starfall shortcut or F5. Read AGENTS.md and HANDOFF.md before
+working. Part 1 is a playable release of the capital. Follow the four-part
+plan in docs/STARFALL_RELEASE_PLAN.md. Finish the town before the bridge.
+
+Town 1 candidate 0.12.0. Solo schema 16, hosted save 15, party protocol 22.
+The starting backup and a checked ZIP for each development stage are in
+D:\Programs\Starfall Backups. Build outputs remain outside source backups.
+The player asked for local work despite connection issues. No cloud move.
+The 0.12.0 desktop builds are from checkpoint 27. The next checkpoint
+contains the closing log and a whitespace-only shader cleanup. Build ZIPs,
+the offline gallery, a digest manifest and QA logs are kept separately in
+D:\Programs\Starfall Backups\Starfall-0.12.0-Release-20261218.
+See docs/STARFALL_DEV_LOG.md for decisions, checks and anything outstanding.
+
+HOW TO WORK
+The owner gave standing authority for Starfall work across files and systems.
+Use small, tested changes. Explain important choices. Keep the log current.
+Continue through the agreed scope, pause when asked and respect the current
+release plan. No new round of approval for routine edits. Protect uncommitted
+work, earlier games, saves and private files. Never use a live player profile
+in tests. Use the isolated tools in tools/astra/README.md. Save local backups.
+Start in D:\Programs\Starfall. Read AGENTS.md and check git status.
+Use the current branch and upstream shown by git status -sb. The remote
+repository is https://github.com/Rafiur9Rahman/Starfall.
+The last checkpoint with the retired games is 4cf2cc2. Keep drafts in
+docs/STARFALL_DUNGEONS/ and docs/STARFALL_TOWN_SECRETS.txt. Do not put
+private saves, keys, Godot caches or packaged builds into Git.
+
+TOWN 1 CHANGES
+- The title by the lodge fire shows the actual local character. A fresh
+  Play solo says Wake up at The Sleeping Stag. The menu recognises a saved
+  visit or previous copy. Settings includes Fullscreen and Reduce motion.
+  Start / F2 opens the pause menu. Leave the game to reach Quit on the title.
+- Both backgrounds start upstairs in the Sleeping Stag with 5 Coin in a
+  new life. One free supply pack per background choice. F2 / Start opens
+  Journal. Tend the beacon, report to Nell, or exchange an apple at the
+  Honey Loaf oven and bring supper home. Both jobs earn 4 Coin once.
+- A / E opens all public doors. Move to cross. X / F reads the guild note.
+  The camera follows halls and stairs. Outside, solid objects bring the
+  camera closer or to one side. Zoom recovers when the view clears. Manual
+  stick and mouse control remain. Use LB / RB to zoom and R3 to recenter.
+- Reception looks after private luggage, including prior room chest contents.
+  Keep your key or check out. The next stay costs 1 Coin. Choose another
+  available room if you prefer. Free breakfast and luggage after checkout.
+- Ledger and speech bubbles for long and short dialogue. Coin and fullness
+  stay in the upper right during play. Sit at Honey Loaf or the lodge and
+  press X / F to order. Staff walk over to serve you. Eat fruit from the bag.
+- Full map on View / M, minimap path, personal pins, paper boards and jobs.
+  Use Tab / LB or RB on the market board for Around town. Mara shelters in
+  Honey Loaf and Wren takes tea breaks. There are three terrace designs
+  and 64 cottages. Curved approaches on foot, stepping stones at the farm.
+- Four loan horses at Orchard Stables, 14.7 m/s gallop, 7.35 m/s sprint.
+  Sorrel and Fen at the mill. Pella and Kit at the garden. Zella and Lyra
+  at the late supper. Lantern Hospital and an Observatory Museum with three
+  exhibits, stairs and a playable star wheel. Give Nico a chart. Look for
+  the ferry lights at night. River current, rain and fountain effects.
+- Willow Bridge in the west rises 1.32 m. Ride up the middle or climb the
+  steps to the inlaid star. Market Bridge in the east stays level.
+- Four patches on the lodge tablecloth tie both jobs, Toma and Nico together.
+  Each player sees their own letters. The cloth is shared. A saved town
+  remembers public changes even when the guest who made them is absent.
 
 Audio phases 1–6 are in the main game. See room_3d/README.md for the
 mix controls, sound sources, offline bakes and recording checks. Phase 5
@@ -19,20 +77,13 @@ and wilderness with day, evening, night and rain changes. Music has its
 own device volume. See room_3d/town_music.gd for timing and levels.
 Credits and rebuild details are in room_3d/audio/SOURCES.md.
 
-Start in D:\Programs\Starfall. Read AGENTS.md and check git status.
-Use the current branch and upstream shown by git status -sb. The remote
-repository is https://github.com/Rafiur9Rahman/Starfall.
-The last checkpoint with the retired games is 4cf2cc2. Keep drafts in
-docs/STARFALL_DUNGEONS/ and docs/STARFALL_TOWN_SECRETS.txt. Do not put
-private saves, keys, Godot caches or packaged builds into Git.
-
 WHAT WE ARE MAKING
 A relaxed, fully 3D co-op RPG in Godot 4.7.2. Keep Town 1 as the capital
 and home base. Start small and make it worth spending time here before
 expanding. Friends should be able to run businesses, learn professions,
 explore and eventually tackle dungeons together or solo. Fortune-telling
-is retired. Toma is the first playable friendship. The wider cast’s
-friendship scenes remain design notes. Daily routines are playable.
+is retired. Toma was the first friendship. New short stories now connect
+several neighbours. Daily routines are playable.
 
 PLAYABLE TODAY
 - A four-room lodge and 300 x 210 m town with a minimap, market, river,
@@ -48,7 +99,7 @@ PLAYABLE TODAY
   See scribe_day.gd, neighbour_day.gd, starling.gd and town_check.gd.
 - Honey Loaf and Ink & Quill are enterable in F5. Press E or A on either
   star of the entry mat beside Mara or Toma. Nia and Orin handle shop
-  service indoors. Bake with an apple or bind a journal with lavender
+  service indoors. Give Nia an apple or bind a journal with lavender
   and a shell. See shop_catalog.gd and market_shops.gd. Test with --shops.
 - Tide & Tea at Starfall Harbour is enterable from the terrace. Juno
   serves indoors at 06–10, 12–14, 18–21 and in rain. Pick one of three
@@ -65,20 +116,16 @@ PLAYABLE TODAY
   Enter the hall or follow the Northern Road to the closed bridge.
   Talk to Nell, sit at the table, read field notes or pin a route.
   Joining costs 1 Coin once. Look in the bag for the guild card.
-- The board offers one beginner order. Each friend signs up there.
+- The board has a shared apple order. Each friend signs up there.
   Deliver five apples total to Mara in any split for 5 Coin each.
   Tarts appear in the window. The permit errand stays independent.
-  Origins, more contracts, ranks and countryside remain future work.
-- Pick up your key beside the book. Sit, rest, store items, walk downstairs,
-  talk to the innkeeper and step out through the market door. Preserve
-  controller support and manual outdoor camera control. Objects can hide
-  the player. Keep zoom stable through doors. LB/RB zoom, R3 recentres.
+
 - Scenery streams locally by view distance. Collision and shared NPCs stay
   active. Sprint is 7.35 m/s. Profile before expanding the map.
 - The host saves the town, player progress, 24-minute days and weather.
-  Solo saves are separate. One host plus three guests, protocol 10.
+  Solo saves are separate. One host plus three guests, protocol 22.
   First load of a pre-lodge world starts upstairs and keeps progress.
-  Later visits restore the indoor floor, key, candle and private chest.
+  Later visits restore the indoor floor, key, candle and private luggage.
   The host must be online. Twenty-player worlds are a longer-term goal.
 
 RUN AND SHARE
@@ -89,32 +136,30 @@ The original save directory is deliberate for returning players.
 %APPDATA%\Godot\app_userdata\Oracle Inc
 Use disposable test profiles. Never share player keys or real saves.
 
-The Phase 9 archives use protocol 4. Build fresh Windows and macOS ZIPs
-from matching source before sharing. See HANDOFF.md for commands.
+Use the matching 0.12.0 ZIPs in build/ for Windows and macOS. The old
+Phase 9 archives use protocol 4. See HANDOFF.md for rebuild commands.
 The Windows builds are unsigned. Mac builds need native launch testing.
 Use a trusted private network. Host a game, press F2 or Start for the
 private IPv4 address, then friends use Join a game. No public ports.
 
-VERIFIED AND NEXT
-See the end of docs/STARFALL_DEV_LOG.md for current test results.
-Artisan Row is in the main game. Story version 8 and co-op version 7
-read older saves. The four-player test uses separate Windows profiles
-on one computer. Still open are a real two-computer visit and a native
-Mac launch. Check joining, weather, trading, host restart and guest
-progress. Discuss the next feature with the user before building.
-
-HOW TO WORK TOGETHER
-Give a short plan and wait for agreement before changing multiple files
-or systems. Keep changes small, explain non-obvious choices, flag risks
-and use named tuning values. Record decisions, tests and benchmarks in
-docs/STARFALL_DEV_LOG.md. The user values GitHub checkpoints and efficient
-use of context. Prefer focused checks and short results.
+VERIFICATION
+Run node tools/astra/check.mjs all and node room_3d/party_check.mjs.
+For a release build, use test_desktop.py with --party as in HANDOFF.md.
+It tests both data packs in Windows Godot and can verify a 0.11.1 upgrade.
+Check the end of docs/STARFALL_DEV_LOG.md for the latest actual results.
+Controller input is scripted. Four-player checks use four local Windows
+profiles. Still useful to try the player’s own pad, two separate computers
+and the native Mac app. PC distribution is unsigned. The universal Mac
+bundle is ad-hoc signed. Earlier builds use different protocols. Open
+build/Town-1-Part1/index.html to review actual gameplay captures.
+Part 2 starts at the closed bridge after the Town 1 review.
 
 LOOK UP ONLY AS NEEDED
 HANDOFF.md, Commands section     Rebuild and verify the desktop ZIPs
 room_3d/README.md                3D file map, controls and focused tests
 tools/astra/README.md            oracle_godot MCP and controller playtests
-docs/STARFALL_ROADMAP.md         Phase order and world expansion
+docs/STARFALL_RELEASE_PLAN.md    Current four-phase release plan
+docs/STARFALL_ROADMAP.md         Original feature milestones
 ideas.txt and docs/STARFALL_*    Design ideas and notebooks
 docs/STARFALL_DEV_LOG.md         Latest results are at the end
 

@@ -37,6 +37,14 @@ const LAP_DIRECTION := Vector3(-0.78, 0.22, 0.62)
 const SEATED_LEAN := -0.073
 const SEATED_COAT_DROP := 0.37
 const SEATED_CAPE_DROP := 0.47
+# Forearm directions in local torso space for a seated guest taking a bite.
+const BITE_TIME := 2.43
+const BITES := 3
+const REACH_PLATE := Vector3(-.36,.57,.75)
+const TO_FACE := Vector3(-.72,.64,.31)
+var dining := false
+var _elapsed_food := 0.0
+
 const DANGLE_AMOUNT := 0.049
 const DANGLE_SECONDS := 2.73
 
@@ -487,17 +495,28 @@ func pose(delta: float, speed: float, sitting: float, steering := 0.0) -> void:
 		blink = 0.0
 	_eyes.scale.y = 1.0 - 0.95 * sin(PI * minf(blink, 1.0))
 
+	if dining and sitting>.95:
+		_elapsed_food = minf(_elapsed_food+delta,BITE_TIME*BITES)
+	else:
+		_elapsed_food = 0.0
+	var progress := fposmod(_elapsed_food,BITE_TIME)/BITE_TIME
+	var dip := (smoothstep(.02,.24,progress)-smoothstep(.42,.68,progress))*sitting
+	var taste := (smoothstep(.32,.57,progress)-smoothstep(.69,.94,progress))*sitting
+	if Settings.reduced_motion:
+		dip = 0.0
+		taste = 0.0
 	var standing := Vector3.UP * hip_height
 	_hips.position = standing.lerp(SEAT_OFFSET, sitting)
 	# Sway the torso only, keeping the support foot still in world space.
 	_body.position.x = -HIP_SWAY * passing * moving
 	_body.position.y = BREATH_RISE * breath
-	_body.rotation.x = RUN_LEAN * running + SEATED_LEAN * sitting
+	_body.rotation.x = RUN_LEAN * running + SEATED_LEAN * sitting + dip*.13 + taste*.04
 	_body.rotation.y = lerpf(SHOULDER_TURN,RUN_TWIST,_run_mix) * sin(step_angle + SHOULDER_LEAD) * moving
 	_body.rotation.z = WEIGHT_ROLL * passing * moving - TURN_BANK * corner
 	_head.rotation = Vector3(HEAD_TILT - _body.rotation.x * HEAD_STABILIZATION + HEAD_NOD * breath,
 			TURN_LOOK * corner - _body.rotation.y * HEAD_STABILIZATION,
 			HEAD_ROLL * passing * moving - _body.rotation.z * HEAD_STABILIZATION)
+	_head.rotation.x += dip*.23+taste*.10
 	if _garment.trailing_back:
 		var flare := (moving + running) * 0.5
 		var wave := sin(2.0 * step_angle - CLOAK_LAG)
@@ -522,6 +541,12 @@ func pose(delta: float, speed: float, sitting: float, steering := 0.0) -> void:
 		var flex := lerpf(WALK_ELBOW + WALK_PUMP * pump, RUN_ELBOW + RUN_PUMP * pump, _run_mix)
 		var bend := Quaternion(Vector3.RIGHT, flex * moving)
 		_elbows[i].quaternion = bend.slerp(_lap_poses[i], sitting)
+		if i==1 and (dip>0.0 or taste>0.0):
+			_arms[i].rotation.x -= .94*dip+.82*taste
+			_arms[i].rotation.z -= .23*taste
+			var direction := REACH_PLATE.lerp(TO_FACE,taste).normalized()
+			var lift := Quaternion(Vector3.DOWN,_arms[i].basis.inverse()*direction)
+			_elbows[i].quaternion = _elbows[i].quaternion.slerp(lift,clampf(dip+taste,0,1))
 		var phase := fposmod(_stride + i * 0.5, 1.0)
 		var step := _foot_path(phase,stance,reach) * moving
 		# Apply the pivot after blending. Interpolating already-rolled
@@ -612,3 +637,46 @@ func _step(i: int, forward: float, down: float, sitting: float, pitch: float) ->
 	_thighs[i].rotation.x = -lerpf(flex, PI * 0.5, sitting)
 	_shins[i].rotation.x = lerpf(bend, SEATED_KNEE + dangle, sitting)
 	_boots[i].rotation.x = lerpf(flex - bend + pitch, SEATED_TOE, sitting)
+
+# A saddle pose uses the joints and clothes of the player's current look.
+# Keep the weight in the pelvis and absorb the horse's rise in the knees.
+func ride_pose(delta: float, horse, amount: float, step: Vector3, side: float) -> void:
+	pose(delta,0.0,0.0)
+	var fast: float = horse._fast
+	var sway: float = horse.lean
+	var post: float = 0.0 if Settings.reduced_motion else horse.surge
+	var level: Vector3 = horse.saddle()+Vector3.UP*(.052-.02*post)
+	_hips.position = _hips.position.lerp(level,amount)+step
+	_body.rotation.x = lerpf(_body.rotation.x,.105+fast*.176-.04*post,amount)
+	_body.rotation.z = -.112*sway*amount
+	_head.rotation.x = -.091*amount-fast*.14*amount
+	_head.rotation.y = .19*sway*amount
+	var swing := sin(PI*amount)
+	if _garment.trailing_back:
+		_cape.rotation.x = (.55+fast*.415+post*.036)*amount
+		_cape.rotation.y = -.21*sway*amount
+		_cape.scale.y = 1-.32*amount
+	for i in 2:
+		var sign_x := -1.0 if i==0 else 1.0
+		var thigh := Basis(Quaternion(Vector3.DOWN,Vector3(.201*sign_x,-.192,.153).normalized()))
+		var shin := Basis(Quaternion(Vector3.DOWN,Vector3(.025*sign_x,-.23,-.047).normalized()))
+		_thighs[i].rotation.z = 0.0
+		_shins[i].rotation = Vector3(_shins[i].rotation.x,0,0)
+		_thighs[i].quaternion = _thighs[i].quaternion.slerp(thigh.get_rotation_quaternion(),amount)
+		_thighs[i].rotation.z += sign_x*swing*(.15 if side==sign_x else .52)
+		_shins[i].quaternion = _shins[i].quaternion.slerp((thigh.inverse()*shin).get_rotation_quaternion(),amount)
+		_boots[i].rotation = Vector3(_boots[i].rotation.x,0,0)
+		_boots[i].quaternion = _boots[i].quaternion.slerp(shin.inverse().get_rotation_quaternion(),amount)
+		_arms[i].rotation = _arms[i].rotation.lerp(Vector3(-.597,0,sign_x*.116),amount)
+		_elbows[i].rotation = _elbows[i].rotation.lerp(Vector3(-.973,0,-sign_x*.357),amount)
+		if amount>.9:
+			var hand := _elbows[i].to_global(Vector3.DOWN*WRIST)
+			horse.hold_rein(i,horse.body.to_local(hand))
+		_tails[i].rotation.y = sign_x*.536*amount
+		_tails[i].scale.y = 1.0-.56*amount
+
+func leave_saddle() -> void:
+	for i in 2:
+		_thighs[i].rotation = Vector3.ZERO
+		_shins[i].rotation = Vector3.ZERO
+		_boots[i].rotation = Vector3.ZERO

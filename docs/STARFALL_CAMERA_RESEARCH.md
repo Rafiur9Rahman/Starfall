@@ -2,6 +2,8 @@
 
 16 December 2026 · Lantern Market and Riverside Walk
 
+**18 December follow-up.** See [A Living Capital](STARFALL_PHASE1_PLAYTEST.md) for the Sleeping Stag camera, measured vibration, a map of cottage approaches and three alternative street treatments. The outdoor orbit still uses manual controls.
+
 ## Decision for Phase 3
 
 Keep the [manual camera](../room_3d/README.md#playing), solid outdoor scenery and indoor wall cutaway. Leave the current map alone while improving the character’s movement. For future streets, reserve space for the camera to turn around corners before placing stalls, trees and lamps.

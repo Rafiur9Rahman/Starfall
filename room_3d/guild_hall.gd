@@ -25,6 +25,8 @@ const DARK := Color("183953")
 const GOLD := Color("ffbb4e")
 const PAPER := Color("ffde9f")
 const VIEW := 11.5
+# Remember only the local player’s street lens. Guests can enter other shops.
+var _street_lens := Vector2.INF
 const PITCH := 25.0
 const DESK_VIEW := Vector3(2.35,2.42,3.44)
 const SEATING := Vector2(1.65,.9)
@@ -52,7 +54,7 @@ func build(host) -> void:
 	var entrance := Inn.Architecture.new()
 	entrance.k = k
 	entrance._door(front)
-	inn._block(front,Vector3(2*Inn.DOOR_HALF,Inn.DOOR_HEIGHT,.24),Vector3.ZERO,true)
+	game.town.entries.room_door("guild",inn,front,entrance)
 	_mark(front,"CENTRAL SQUARE",Vector3(0,3.58,.24),3.23)
 	for side in [-1,1]:
 		var wall := inn._wall(root,Vector3.RIGHT*side*SIZE.x*.5,-side*PI*.5,SIZE.y,Inn.INDIGO)
@@ -204,6 +206,8 @@ func target(body) -> String:
 	return ""
 
 func guide(story) -> Array:
+	if story.evening.pinned==story.Evening.WATCH and story.evening.watch==story.Evening.Stage.RETURN:
+		return ["Adventurers’ Guild","Report to Nell",ORIGIN+DESK]
 	var dest := "registrar" if not story.order.member else ("square" if story.order.active() or story.order.signed_sheet==Order.PAID else "requests")
 	return ["Adventurers’ Guild",PROMPTS[dest],ORIGIN+POINTS[dest]]
 
@@ -217,9 +221,12 @@ func show_page(which: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	game.actor.velocity = Vector3.ZERO
 	game.hints.hide()
+	if which==Order.BOARD:
+		game.hud.show_board(true)
+		return
 	var page: Dictionary = game.story.page(which)
 	if which=="archives":
-		page = {line="Field journal, first bell. Look for a sparkling apple basket east of the Sleeping Stag. Another sits at Windmill Farm. The fruit returns after a short wait.",options=[]}
+		page = {line="Field journal, first bell. Look for a sparkling apple basket east of the Sleeping Stag. At Windmill Farm you can pick them straight off the trees. Look for red apples.",options=[]}
 	elif which=="table":
 		var names := PackedStringArray()
 		if game.party and game.party.active:
@@ -251,6 +258,12 @@ func update_view(delta: float) -> void:
 
 func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, shop := "") -> void:
 	# Keep public-room transitions identical for solo, guests and restored saves.
+	if body==game and entering and body.outside:
+		var tilt: float = game.orbit.pitch
+		if body.portal.id and is_finite(body.portal.saved_pitch) and is_equal_approx(tilt,deg_to_rad(body.portal.DOOR_PITCH)):
+			tilt = body.portal.saved_pitch
+		_street_lens = Vector2(game.orbit.desired_distance,tilt)
+	body.portal.reset(body)
 	var size := SIZE
 	var entry := ENTRY
 	var origin: Vector3 = game.tavern.ORIGIN if tavern else ORIGIN
@@ -276,7 +289,7 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	var point := origin+entry if entering else street
 	if entering and saved.is_finite():
 		var p := saved-origin
-		if absf(p.x)<size.x*.5 and absf(p.z)<size.y*.5 and is_zero_approx(p.y) and body._free(saved):
+		if absf(p.x)<size.x*.5 and absf(p.z)<size.y*.5 and is_equal_approx(p.y,game.Shops.floor_y(shop,p.z)) and body._free(saved):
 			point = saved
 	body.actor.position = point
 	body.actor.rotation.y = PI if entering or tavern or shop in game.Shops.NORTH_FACING else 0
@@ -286,7 +299,7 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	game.exit_input = Vector2.ZERO
 	game.town.north.route = ""
 	if not entering and not tavern and not shop:
-		if story.order.active() and story.order.quantity(story)==0 and not game.town.north.pending_pin:
+		if not story.evening.pinned and story.order.active() and story.order.quantity(story)==0 and not game.town.north.pending_pin:
 			game.town.north.pin("orchard")
 		game.town.north.depart(game.town,game.forage)
 	game.town.visible = not entering
@@ -302,7 +315,11 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	game.orbit.pan_time = game.orbit.PAN_TIME
 	game.orbit.yaw = 0 if entering or tavern or shop in game.Shops.NORTH_FACING else deg_to_rad(game.EXIT_YAW)
 	game.orbit.pitch = deg_to_rad(PITCH if entering else game.STREET_PITCH)
-	game.orbit.distance = VIEW if entering else game.orbit.START_DISTANCE
+	game.orbit.distance = minf(VIEW,game.orbit.desired_distance) if entering else game.orbit.START_DISTANCE
+	if not entering and _street_lens.is_finite():
+		game.orbit.distance = _street_lens.x
+		game.orbit.pitch = _street_lens.y
+		_street_lens = Vector2.INF
 	game.orbit.desired_distance = game.orbit.distance
 	game.orbit._frame(1)
 	game._refresh()

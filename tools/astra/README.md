@@ -11,12 +11,31 @@ A fresh Codex thread in this checkout loads them. The commands below also work i
 | Co-op save recovery | `godot_checks {"scope":"saves"}` | `node tools/astra/check.mjs saves` |
 | Character creation | `godot_checks {"scope":"character"}` | `node tools/astra/check.mjs character` |
 | Bag, trading and restart | `godot_checks {"scope":"bag"}` | `node tools/astra/check.mjs bag` |
+| Lodge, bedrooms and stairs | `godot_checks {"scope":"lodge"}` | `node tools/astra/check.mjs lodge` |
+| Door, stair, Coin and 120 Hz camera checks | `godot_checks {"scope":"camera"}` | `node tools/astra/check.mjs camera` |
+| First evening, both jobs and restart | `godot_checks {"scope":"evening"}` | `node tools/astra/check.mjs evening` |
+| Follow the minimap on foot | `godot_checks {"scope":"routes"}` | `node tools/astra/check.mjs routes` |
+| View distance, lamps and scenery | `godot_checks {"scope":"scenery"}` | `node tools/astra/check.mjs scenery` |
 | Full regression | `godot_checks {"scope":"all"}` | `node tools/astra/check.mjs all` |
 | Walk, run, turn | `godot_playtest {"route":"controller"}` | `node tools/astra/play.mjs controller` |
-| Open the shop and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
+| Open the lodge door and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
 | Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
 
-`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all six suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the Windows temporary directory. The bag suite starts Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 27 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the Windows temporary directory. The bag and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+
+Additional Part 1 scopes work in both `godot_checks` and the CLI.
+
+| Check | Scopes |
+| --- | --- |
+| Occlusion, crossings and street survey | `sight`, `doors`, `walks` |
+| Speech, map and paper boards | `hearth`, `atlas`, `postings` |
+| Orders, weather routines and harvests | `dining`, `shifts`, `farm` |
+| Pella and Kit, third chair and horses | `garden`, `supper`, `stable` |
+| Hospital, charts, river and shared tablecloth | `ward`, `museum`, `water`, `apron` |
+
+For example, run `node tools/astra/check.mjs sight` after a camera change.
+This measures default and overview sweeps in addition to checking manual control.
+For package checks, use the [desktop commands](../../HANDOFF.md#commands).
 
 A passing run returns counts. Failures include the first relevant errors. For a particular subsystem, see the [3D file map](../../room_3d/README.md#development-notes). Use `godot_reference` for the installed engine version. It caches the API outside the project and returns up to 1,000 characters.
 

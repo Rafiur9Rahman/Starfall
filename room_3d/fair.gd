@@ -27,6 +27,7 @@ const WHEEL_PEAK := 6.53
 const HORSES := 6
 const PANELS := 24
 const STAGE := Vector2(87,1.8)
+const WEST_SEAT := 7.65 # keep the florist approach clear for a pair walking out
 const GRAMOPHONE := Vector3(0,0,2.12)
 const MUSIC_RADIUS := 3.1
 const CABLE_SECTIONS := 12
@@ -84,7 +85,7 @@ func build(town) -> void:
 	gramophone.position = Vector3(STAGE.x,0,STAGE.y)+GRAMOPHONE
 	town.stream.detail(STAGE,"Buskers' mosaic",_music_circle)
 	for side in [-1,1]:
-		town._bench(STAGE+Vector2(side*5,0),-side*PI*.5)
+		town._bench(STAGE+Vector2(-WEST_SEAT if side<0 else 5,0),-side*PI*.5)
 
 func _booth_site(town, label: String, at: Vector2, yaw: float, tint: Color, stock: Callable,
 		tie := Vector3.ZERO) -> void:

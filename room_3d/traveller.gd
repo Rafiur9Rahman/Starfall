@@ -38,8 +38,11 @@ const FURNITURE_LAYER := 1
 var town: Town
 var kit := Kit.new()
 var actor := CharacterBody3D.new()
+var ride := preload("res://room_3d/riding.gd").new()
+var collider := CollisionShape3D.new()
 var body_shape := CapsuleShape3D.new()
 var passage := Passage.new()
+var portal := preload("res://room_3d/public_door.gd").new()
 var model := Model.new()
 var look: Dictionary
 var worn := ""
@@ -59,10 +62,11 @@ var in_guild := false
 var in_tavern := false
 var shop_id := ""
 var open_room := -1
+var room_swing_left := 0.0
+var _door_facing := INF
 var rest_left := 0.0
 var rest_origin := Vector3.ZERO
 var welcomed := false
-var chest_index := 0
 
 func _player(slot := 0, appearance: Dictionary = {}) -> void:
 	look = appearance.duplicate() if Looks.valid(appearance) else Looks.fallback(slot)
@@ -74,7 +78,6 @@ func _player(slot := 0, appearance: Dictionary = {}) -> void:
 	actor.axis_lock_linear_y = true
 	body_shape.height = BODY_HEIGHT
 	body_shape.radius = FOOT_RADIUS
-	var collider := CollisionShape3D.new()
 	collider.position.y = BODY_HEIGHT*.5
 	collider.shape = body_shape
 	actor.add_child(collider)
@@ -85,7 +88,7 @@ func _player(slot := 0, appearance: Dictionary = {}) -> void:
 	model.pose(0.0,0.0,0.0)
 
 func rain_gear() -> void:
-	var wet := outside and town.raining and not sitting and sit_amount==0 and not passage.crossing
+	var wet := outside and not ride.mounted and town.raining and not sitting and sit_amount==0 and not passage.crossing
 	if wet==model.umbrella.open:
 		return
 	model.umbrella.set_open(model,kit,wet,look.dye)
@@ -118,8 +121,21 @@ func apply_look(appearance: Dictionary) -> void:
 	_accessories.mount(kit,model,worn)
 	model.pose(0.0,0.0,smoothstep(0.0,1.0,sit_amount))
 
+# Only the guest who opened the door turns with it. The host evaluates
+# the same short turn for guests as for solo. A step cancels it at once.
+func face_door(door_z: float) -> void:
+	_door_facing = 0.0 if door_z>actor.position.z else PI
+
 func move_body(delta: float, motion: Vector3, run: bool) -> float:
-	if passage.opening:
+	if ride.mounted:
+		var pace := ride.travel(self,delta,motion,run)
+		actor.position.y = Town.Layout.street_y(actor.position)
+		return pace
+	if ride.grace>0.0:
+		return 0.0
+	if portal.opening:
+		motion = portal.guide(self,motion)
+	elif passage.opening:
 		motion = passage.through_door(self,motion)
 	var target := motion * (Model.RUN if run else Model.WALK)
 	if outside and run and target.length() > Model.WALK:
@@ -137,9 +153,19 @@ func move_body(delta: float, motion: Vector3, run: bool) -> float:
 	actor.velocity = actor.velocity.move_toward(target,(braking if slowing or reversing else acceleration)*delta)
 	var before := actor.position
 	actor.move_and_slide()
+	if outside:
+		actor.position.y = Town.Layout.street_y(actor.position)
 	var moved := actor.position-before
 	if not motion.is_zero_approx():
+		_door_facing = INF
 		_face_travel(delta, moved, target, acceleration)
+	elif is_finite(_door_facing):
+		if open_room<0 and not passage.opening and not portal.opening:
+			_door_facing = INF
+		else:
+			actor.rotation.y = rotate_toward(actor.rotation.y,_door_facing,TURN_RATE*delta)
+			if is_zero_approx(angle_difference(actor.rotation.y,_door_facing)):
+				_door_facing = INF
 	# Use distance on the floor, never the requested speed, for foot contact.
 	return moved.length()/delta
 
@@ -165,6 +191,8 @@ func nearest_chair() -> Node3D:
 	var best: Node3D
 	var reach := REACH
 	for chair in (town.benches if outside else chairs):
+		if chair.get_meta(&"reserved",false):
+			continue
 		if outside and chair.to_local(actor.position).z < Town.BENCH_APPROACH_Z:
 			continue
 		var d := actor.position.distance_to(chair.global_position)

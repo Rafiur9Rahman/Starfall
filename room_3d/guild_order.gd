@@ -2,6 +2,7 @@ extends RefCounted
 ## One open bakery order at a time. Each adventurer signs a single sheet.
 ## Advancing the sheet number also records completion for absent signers.
 const Goods := preload("res://room_3d/goods.gd")
+const Contracts := preload("res://room_3d/town_contracts.gd")
 const FEE := 1
 const REWARD := 5
 const REQUIRED := 5
@@ -20,6 +21,7 @@ const ROUTES := ["bakery","orchard","road"]
 const TITLE := "Fresh Apples for Mara"
 
 # The first two fields travel with a character. The rest belong to the town.
+var contracts := Contracts.new()
 var member := false
 var signed_sheet := AVAILABLE
 var sheet := FIRST
@@ -27,10 +29,10 @@ var delivered := 0
 var signers := 0
 
 func snapshot() -> Dictionary:
-	return {member=member,signed_sheet=signed_sheet,sheet=sheet,delivered=delivered,signers=signers}
+	return {member=member,signed_sheet=signed_sheet,sheet=sheet,delivered=delivered,signers=signers,contracts=contracts.snapshot()}
 
 static func valid(d: Dictionary) -> bool:
-	if d.size()!=5 or not d.has_all(["member","signed_sheet","sheet","delivered","signers"]):
+	if d.size()!=6 or not d.has_all(["member","signed_sheet","sheet","delivered","signers"]):
 		return false
 	if not d.member is bool or not Goods.valid_count(d.sheet,MAX_SHEET) or d.sheet<FIRST:
 		return false
@@ -42,10 +44,13 @@ static func valid(d: Dictionary) -> bool:
 		return false
 	if d.signed_sheet==PAID and d.sheet==FIRST:
 		return false
+	if not Contracts.valid(d.get("contracts"),d.member):
+		return false
 	return d.signers>0 or (d.signed_sheet!=d.sheet and d.delivered==0)
 
 func restore(d: Dictionary) -> void:
 	member = d.member
+	contracts.restore(d.contracts)
 	signed_sheet = int(d.signed_sheet)
 	share(d)
 
@@ -92,7 +97,7 @@ func page(story, who: String) -> Dictionary:
 					line = "Short of Coin? Sell a basket apple to Mara or Toma. A guild card costs %d Coin and lets you sign up for work."%FEE
 			options.append(["","Maybe later" if not member else "Thanks"])
 		BOARD:
-			line = "%s  ·  Bring %d apples to Mara outside the Honey Loaf. Each signer earns %d Coin. "%[TITLE,REQUIRED,REWARD]
+			line = "%s  ·  Bring %d apples to Mara at Honey Loaf. Each signer earns %d Coin. "%[TITLE,REQUIRED,REWARD]
 			if not member:
 				line += "Ask Nell at reception for a guild card."
 			elif signed_sheet==AVAILABLE:
@@ -100,6 +105,7 @@ func page(story, who: String) -> Dictionary:
 				options.append(["sign","Join order" if signers else "Take order",signers<LIMIT and sheet<MAX_SHEET])
 			else:
 				line += status()
+			options.append_array(contracts.options(story))
 		MAP:
 			line = "Pin a destination on your compass. The town apple basket is just east of the lodge. The Northern Road ends at a broken bridge."
 			options = [["bakery","Honey Loaf"],["orchard","Apple basket"],["road","Northern Road"]]

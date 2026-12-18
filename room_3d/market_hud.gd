@@ -9,7 +9,15 @@ const MINT := Color("90e4d0")
 const INK := Color("19132af5")
 const BORDER := Color("ad7448")
 const EDGE := 19
-const TALK_WIDTH := 856
+const Hints := preload("res://room_3d/hints.gd")
+const TEXT_SIZE := 17
+const SPEECH_SIZE := 23
+const REPLY_SIZE := 20
+const REPLY_RADIUS := 20
+const CHOICE_GUTTER := 54
+const BADGE_SIZE := 27
+const COMPACT_VIEW := 1080
+const WALLET_GAP := 9
 const NOTICE_TIME := 3.4
 const SUNRISE_HOUR := 6.0
 const SUNSET_HOUR := 18.0
@@ -29,10 +37,20 @@ var compass := Control.new()
 var minimap := Minimap.new()
 var distance := Label.new()
 var panel := PanelContainer.new()
+var cloth := preload("res://room_3d/apron_view.gd").new()
+var sky_dial := preload("res://room_3d/star_wheel.gd").new()
+var papers := preload("res://room_3d/notice_board.gd").new()
+var replies := VBoxContainer.new()
+var hearth := preload("res://room_3d/hearthside.gd").new()
 var nameplate := Label.new()
 var role := Label.new()
 var speech := Label.new()
-var options := HBoxContainer.new()
+var options := VBoxContainer.new()
+var wallet := PanelContainer.new()
+var bag_hint := Label.new()
+var coin_rule := ColorRect.new()
+var _pad := false
+var _cancel_label := ""
 var toast := Label.new()
 var toast_time := 0.0
 var direction := 0.0
@@ -41,6 +59,7 @@ var choices: Array[Button] = []
 var cancel := Button.new()
 var shop := Button.new()
 var coin_icon := Control.new()
+var food := preload("res://room_3d/food_meter.gd").new()
 var day_label := Label.new()
 var clock_label := Label.new()
 var weather_label := Label.new()
@@ -89,22 +108,23 @@ func build() -> void:
 	var stack := VBoxContainer.new()
 	row.add_child(stack)
 	stack.add_theme_constant_override("separation",0)
-	_label(stack,location,19,GOLD,true)
-	_label(stack,goal,15,PAPER)
-	_label(row,distance,15,MINT)
+	_label(stack,location,21,GOLD,true)
+	_label(stack,goal,TEXT_SIZE,PAPER)
+	_label(row,distance,TEXT_SIZE,MINT)
 	add_child(minimap)
 	minimap.build(EDGE)
-	var wallet := PanelContainer.new()
-	_panel(self,wallet,15,9)
-	wallet.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	wallet.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	wallet.offset_right = -EDGE
-	wallet.offset_left = -EDGE
-	wallet.offset_top = EDGE
+	var right := HBoxContainer.new()
+	add_child(right)
+	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	right.offset_right = -EDGE
+	right.offset_top = EDGE
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.alignment = BoxContainer.ALIGNMENT_END
+	_panel(right,wallet,15,9)
 	var money := HBoxContainer.new()
 	wallet.add_child(money)
-	money.add_theme_constant_override("separation",9)
-	_label(money,day_label,15,MINT)
+	money.add_theme_constant_override("separation",WALLET_GAP)
+	_label(money,day_label,TEXT_SIZE,MINT)
 	_label(money,clock_label,17,PAPER)
 	# Keep the day and clock still when Cloudy changes to Rain.
 	clock_label.custom_minimum_size.x = CLOCK_WIDTH
@@ -113,36 +133,75 @@ func build() -> void:
 	weather_icon.custom_minimum_size = Vector2.ONE*WEATHER_ICON_SIZE
 	weather_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	weather_icon.draw.connect(_weather_symbol)
-	_label(money,weather_label,15,PAPER)
+	_label(money,weather_label,TEXT_SIZE,PAPER)
 	weather_label.custom_minimum_size.x = WEATHER_WIDTH
-	var rule := ColorRect.new()
-	money.add_child(rule)
-	rule.custom_minimum_size = Vector2(1,20)
-	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	rule.color = BORDER
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	money.add_child(coin_rule)
+	coin_rule.custom_minimum_size = Vector2(1,20)
+	coin_rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin_rule.color = BORDER
+	coin_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	money.add_child(coin_icon)
 	coin_icon.custom_minimum_size = Vector2(28,28)
 	coin_icon.draw.connect(_coin)
 	_label(money,balance,20,GOLD,true)
-	var bag_hint := Label.new()
-	_label(money,bag_hint,14,MINT)
-	bag_hint.text = "   I / Y   Bag"
+	_label(money,bag_hint,TEXT_SIZE,MINT)
+	add_child(food)
+	food.build(EDGE)
 	var notices := CenterContainer.new()
 	add_child(notices)
 	notices.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	notices.offset_bottom = -95
+	notices.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	notices.offset_top = -144
 	notices.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label(notices,toast,17,PAPER)
+	_label(notices,toast,TEXT_SIZE,PAPER)
+	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_theme_stylebox_override("normal",_frame(INK,BORDER,20,9))
 	toast.hide()
 	_dialogue()
+	var hints: Hints = get_parent().hints
+	hints.device_changed.connect(_device)
+	_device(hints.using_pad)
+	top.minimum_size_changed.connect(_fit_day)
+	wallet.minimum_size_changed.connect(_fit_day)
+	get_viewport().size_changed.connect(_resize)
+	_resize()
 	fade.color = Color("130d22")
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fade)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.hide()
+
+func _resize() -> void:
+	if cloth.visible:
+		cloth.resize_to_fit()
+	if sky_dial.visible:
+		sky_dial.resize_to_fit()
+	if papers.visible:
+		papers.resize_to_fit()
+	var compact := get_viewport().get_visible_rect().size.x < COMPACT_VIEW
+	# Keep one stable price reference across exploration and conversations.
+	# Only the wallet survives the switch to a dialogue or a checkout.
+	var exploring := not panel.visible
+	food.visible = exploring
+	clock_label.visible = exploring
+	weather_icon.visible = exploring
+	coin_rule.visible = exploring
+	weather_label.visible = exploring and not compact
+	bag_hint.visible = exploring and not compact
+	_fit_day()
+	if toast.visible:
+		Hints.fit_line(toast,42)
+
+func _fit_day() -> void:
+	# Always budget for the day, even when hidden. Otherwise the row can
+	# repeatedly expand and contract when the wallet has ten digits.
+	var width := wallet.get_combined_minimum_size().x + top.get_combined_minimum_size().x
+	if not day_label.visible:
+		width += day_label.get_combined_minimum_size().x + WALLET_GAP
+	# One inset at each edge and a matching gap between panels.
+	day_label.visible = not panel.visible and width+3*EDGE <= get_viewport().get_visible_rect().size.x
 
 func set_world_time(day: int, hour: float, weather: String) -> void:
 	day_label.text = "Day %d"%day
@@ -210,88 +269,159 @@ func _compass() -> void:
 func _button(button: Button, msg: String, small := false) -> void:
 	button.text = msg
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size",15 if small else 16)
+	button.add_theme_font_size_override("font_size",TEXT_SIZE if small else REPLY_SIZE)
 	button.add_theme_color_override("font_color",PAPER)
-	button.add_theme_color_override("font_focus_color",GOLD)
-	button.add_theme_color_override("font_hover_color",GOLD)
-	button.add_theme_color_override("font_disabled_color",Color("988e9f"))
+	button.add_theme_color_override("font_focus_color",INK)
+	button.add_theme_color_override("font_hover_color",INK)
+	button.add_theme_color_override("font_pressed_color",INK)
+	button.add_theme_color_override("font_disabled_color",Color("bdb4cc"))
+	if not small:
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.custom_minimum_size.y = 48
 	for state in ["normal","hover","pressed","focus","disabled"]:
 		var lit: bool = state in ["hover","focus","pressed"]
-		var bg := Color("403152") if lit else Color("29223d")
+		var bg := Color("ffe5ab") if lit else Color("291b34f5")
+		if state=="disabled":
+			bg = Color("211c31")
+		var box := _frame(bg,Color("fff3d4") if lit else BORDER,18,8 if small else 9,REPLY_RADIUS)
+		box.shadow_size = 4
+		if not small:
+			box.content_margin_left = CHOICE_GUTTER
 		if state=="focus":
-			bg = Color.TRANSPARENT
-		var box := _frame(bg,GOLD if lit else Color("664866"),10,6 if small else 11,7)
-		box.shadow_size = 0
+			box.set_border_width_all(2)
 		button.add_theme_stylebox_override(state,box)
 
 func _dialogue() -> void:
-	var dock := VBoxContainer.new()
-	add_child(dock)
-	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dock.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dock.offset_bottom = -32
-	dock.alignment = BoxContainer.ALIGNMENT_END
-	_panel(dock,panel,24,18)
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	panel.custom_minimum_size.x = TALK_WIDTH
-	var rows := VBoxContainer.new()
+	hearth.build(self)
+	add_child(panel)
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	var rows := replies
 	panel.add_child(rows)
-	rows.add_theme_constant_override("separation",11)
-	var title := HBoxContainer.new()
-	rows.add_child(title)
-	title.add_theme_constant_override("separation",14)
-	_label(title,nameplate,26,GOLD,true)
-	_label(title,role,16,MINT)
-	role.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_child(shop)
-	_button(shop,"Shop   I / Y",true)
-	shop.pressed.connect(shop_requested.emit)
-	title.add_child(cancel)
-	_button(cancel,"Leave   Esc",true)
-	cancel.pressed.connect(func(): chosen.emit(""))
-	_label(rows,speech,19,PAPER)
-	speech.custom_minimum_size.x = TALK_WIDTH-48
-	speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	speech.add_theme_constant_override("line_spacing",4)
+	papers.build(self)
+	sky_dial.build(self)
+	cloth.build(self)
+	wallet.z_index = 1
+	rows.add_theme_constant_override("separation",10)
 	rows.add_child(options)
-	options.add_theme_constant_override("separation",10)
+	options.add_theme_constant_override("separation",7)
+	var actions := HBoxContainer.new()
+	rows.add_child(actions)
+	actions.add_theme_constant_override("separation",12)
+	actions.add_child(cancel)
+	_button(cancel,"",true)
+	cancel.pressed.connect(func(): chosen.emit(""))
+	actions.add_child(shop)
+	_button(shop,"",true)
+	shop.pressed.connect(shop_requested.emit)
 	panel.hide()
+	panel.visibility_changed.connect(_dialogue_visibility)
+
+func _dialogue_visibility() -> void:
+	if not panel.visible:
+		papers.put_away()
+		sky_dial.put_away()
+		cloth.put_away()
+		replies.show()
+	top.visible = not panel.visible
+	hearth.hide()
+	_resize()
+	if panel.visible:
+		toast.hide()
+		minimap.hide()
+
+# Button contents and focus stay in place when the input device changes.
+func _device(gamepad: bool) -> void:
+	_pad = gamepad
+	papers.device(_pad)
+	sky_dial.device(_pad)
+	cloth.device(_pad)
+	bag_hint.text = "   Y   Bag     View   Map" if _pad else "   I   Bag     M   Map"
+	shop.text = "Y   Shop" if _pad else "I   Shop"
+	cancel.text = ("B" if _pad else "Esc")+"   "+(_cancel_label if _cancel_label else "Leave" if options.visible else "Close")
+	for i in choices.size():
+		_update_badge(choices[i],i)
+
+func _update_badge(button: Button, index: int) -> void:
+	var badge := button.get_node("Shortcut") as Label
+	badge.text = "A" if _pad else str(index+1)
+	badge.visible = not _pad or button.has_focus()
+	var circle: StyleBoxFlat = badge.get_theme_stylebox("normal")
+	circle.bg_color = Color("15554e") if button.has_focus() else Color("523852")
+	badge.add_theme_color_override("font_color",PAPER)
+	badge.modulate.a = 1.0 if button.has_focus() else .86
+
+func _add_choice(choice: Array) -> void:
+	var button := Button.new()
+	options.add_child(button)
+	_button(button,choice[1])
+	button.disabled = choice.size()>=3 and not choice[2]
+	button.set_meta("action",choice[0])
+	button.pressed.connect(chosen.emit.bind(choice[0]))
+	var mark := Label.new()
+	mark.name = "Shortcut"
+	_label(button,mark,TEXT_SIZE,INK)
+	mark.anchor_top = .5
+	mark.anchor_bottom = .5
+	mark.offset_left = (CHOICE_GUTTER-BADGE_SIZE)*.5
+	mark.offset_right = mark.offset_left+BADGE_SIZE
+	mark.offset_top = -BADGE_SIZE*.5
+	mark.offset_bottom = BADGE_SIZE*.5
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var circle := StyleBoxFlat.new()
+	circle.bg_color = PAPER
+	circle.set_corner_radius_all(14)
+	circle.corner_detail = 8
+	mark.add_theme_stylebox_override("normal",circle)
+	button.focus_entered.connect(_update_badge.bind(button,choices.size()))
+	button.focus_exited.connect(_update_badge.bind(button,choices.size()))
+	choices.append(button)
+
+func show_board(guild: bool) -> void:
+	choices.clear()
+	replies.hide()
+	papers.pin_up(guild)
 
 func show_page(who: String, page: Dictionary) -> void:
-	minimap.hide()
 	nameplate.text = Story.NAMES[who]
 	role.text = Story.ROLES[who]
 	shop.visible = who in [Story.MARA,Story.TOMA]
+	_cancel_label = page.get("cancel","")
 	speech.text = page.line
 	choices.clear()
 	for child in options.get_children():
 		options.remove_child(child)
 		child.queue_free()
-	var i := 0
 	for choice in page.options:
-		i += 1
-		var button := Button.new()
-		options.add_child(button)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_button(button,"%d    %s"%[i,choice[1]])
-		button.disabled = choice.size()>=3 and not choice[2]
-		button.set_meta("action",choice[0])
-		button.pressed.connect(chosen.emit.bind(choice[0]))
-		choices.append(button)
+		_add_choice(choice)
 	options.visible = not choices.is_empty()
-	cancel.text = "Leave   Esc" if options.visible else "Close   E"
-	toast.hide()
 	panel.show()
-	cancel.grab_focus()
-	for choice in choices:
-		if not choice.disabled:
-			choice.grab_focus()
-			break
+	_device(_pad)
+	var enabled := choices.filter(func(button: Button): return not button.disabled)
+	if enabled.is_empty():
+		cancel.grab_focus()
+		return
+	# Keep the reply list navigable when a purchase is unavailable.
+	for i in enabled.size():
+		var button: Button = enabled[i]
+		button.focus_neighbor_top = button.get_path_to(enabled[i-1])
+		button.focus_neighbor_bottom = button.get_path_to(enabled[(i+1)%enabled.size()])
+	enabled[0].grab_focus()
 
 func key(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if cloth.visible:
+		cloth.handle(event)
+		return
+	if sky_dial.visible:
+		sky_dial.handle(event)
+		return
+	if papers.visible:
+		papers.handle(event)
+		return
+	if event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B):
 		chosen.emit("")
-	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_3:
+	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_9:
 		var i: int = event.keycode-KEY_1
 		if i<choices.size() and not choices[i].disabled:
 			chosen.emit(choices[i].get_meta("action"))
@@ -299,6 +429,8 @@ func key(event: InputEvent) -> void:
 		var current := get_viewport().gui_get_focus_owner()
 		if current in choices:
 			chosen.emit(current.get_meta("action"))
+		elif current==shop and shop.visible:
+			shop_requested.emit()
 		else:
 			chosen.emit("")
 
@@ -316,13 +448,31 @@ func guide(room) -> void:
 		indoor = room.lodge.guide(room.story,room.actor.position)
 	var place: String = town.district() if outside else indoor[0]
 	var mission: String = room.story.objective() if outside else indoor[1]
+	if not outside and room.dining.seat(room):
+		var meal: int = room.dining.code(room.occupied)
+		mission = "Enjoy your meal" if meal>0 else ("Order on its way" if meal<0 else "Table service")
 	if outside and town.target=="toma" and town.schedule.indoors:
 		mission = "Toma is inside The Starling"
+	if outside and town.target=="mara" and town.bakery.inside:
+		mission = "Find Mara inside Honey Loaf"
 	var waypoint := Vector2.INF
 	if outside and town.north.route:
 		waypoint = town.north.waypoint(room.actor.position)
 		if waypoint.is_finite():
 			mission = town.north.mission()
+	elif outside and room.story.evening.pinned:
+		waypoint = town.north.evening_turn(room.actor.position,town.target)
+	var route = room.atlas.routes
+	var pinned := false
+	if outside and route.goal.is_finite():
+		var next: Vector2 = route.follow(Vector2(room.actor.position.x,room.actor.position.z))
+		if next.is_finite():
+			waypoint = next
+			mission = route.label
+			pinned = true
+		var arrival: String = route.take_arrival()
+		if arrival:
+			notify("Arrived at "+arrival if arrival!="My waypoint" else "Waypoint reached")
 	var by_door: bool = room.passage.opening and room.passage.in_reach(room)
 	if by_door:
 		mission = "Walk through to the lodge" if outside else "Walk through to Lantern Market"
@@ -334,12 +484,17 @@ func guide(room) -> void:
 	if outside and by_door:
 		destination = "door"
 		waypoint = Vector2.INF
-	elif waypoint.is_finite():
+	elif pinned:
+		destination = "pin"
+	elif waypoint.is_finite() and town.north.route:
 		destination = town.north.route
 	minimap.visible = outside and not panel.visible
 	if minimap.visible:
-		minimap.follow(town,room.actor,room.orbit.yaw,destination,waypoint)
-	guiding = not destination.is_empty()
+		minimap.trail(route,pinned)
+		minimap.follow(town,room.actor,room.orbit.yaw,destination,route.goal if destination=="pin" else waypoint)
+	# A seated visitor or a sleeping guest has already arrived. The
+	# navigation target here belongs to the next walk, not to the meal.
+	guiding = not destination.is_empty() and not room.occupied and room.rest_left<=0
 	distance.visible = guiding
 	if guiding:
 		var point: Vector3
@@ -348,12 +503,13 @@ func guide(room) -> void:
 		else:
 			point = town.marker(destination) if outside else indoor[2]
 		var delta: Vector3 = (point-room.actor.position).rotated(Vector3.UP,-room.orbit.yaw)
-		distance.text = "%d m"%ceili(delta.length())
+		distance.text = "%d m"%ceili(route.meters if destination=="pin" else delta.length())
 		direction = atan2(delta.x,-delta.z)
 	compass.queue_redraw()
 
 func notify(message: String) -> void:
 	toast.text = message
+	Hints.fit_line(toast,42)
 	toast.reset_size()
 	toast.show()
 	toast_time = NOTICE_TIME

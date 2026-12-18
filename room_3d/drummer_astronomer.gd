@@ -2,6 +2,7 @@ extends "res://room_3d/district_resident.gd"
 ## The festival drummer and the observatory's stargazer.
 signal drum_hit(accent: bool)
 const HITS_PER_BAR := 4
+var at_supper := false
 var _last_beat := -1
 const HONEY := Color("ffae29")
 const PLUM := Color("503058")
@@ -44,12 +45,14 @@ func _dress(k) -> void:
 	if identity == "zella":
 		_curls(k)
 		_uniform(k)
-		_snare(k)
+		if not at_supper:
+			_snare(k)
 	else:
 		_shoulder = _arms[0].position
 		_waves(k)
 		_mantle(k)
-		_telescope(k)
+		if not at_supper:
+			_telescope(k)
 	k.batch(_hem)
 
 
@@ -184,6 +187,8 @@ func _telescope(k) -> void:
 
 
 func _perform(amount: float, time: float) -> void:
+	if at_supper:
+		return
 	if identity == "zella":
 		_drum(amount,time)
 	else:

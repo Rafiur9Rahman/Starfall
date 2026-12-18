@@ -1,16 +1,54 @@
-STARFALL
-Friends playtest  •  {version}  •  Protocol 10
+STARFALL    /    PART 1
+A Living Capital    •    {version}    •    Protocol {protocol}
 
-Meet at The Sleeping Stag
-New characters start upstairs. Pick up your room key, go down the stairs
-and meet the innkeeper. Ask for directions to the Adventurers’ Guild.
+YOUR FIRST FIVE MINUTES
 
-FIRST LAUNCH
-
-1. Extract the whole ZIP to a folder you own. No Godot install is needed.
+1. Extract the whole ZIP into a new folder. Godot is included in the game.
 2. {launch}
-3. Choose Character to pick your name, outfit and colours. Save your look,
-   then choose Play solo, Host a game or Join a game.
+3. Choose Character to save a name, outfit and colours. Choose Play solo,
+   Host a game or Join a game. Use the same version as your friends.
+4. Pick a free background, or Decide later. Use the D-pad or arrows, then
+   A or Enter. A new traveller wakes at The Sleeping Stag with 5 Coin.
+   Returning travellers keep their own balance, shown in the top right.
+5. Take the brass key beside the book. Face the door and press A or E.
+   You can look through the open door before walking forward. Follow the
+   hall to the stairs. Use the right stick or mouse to take over the view.
+
+On the title screen or pause menu, open Settings to choose Fullscreen,
+Reduce motion, view distance and sound. F11 also switches fullscreen.
+Your display preferences stay on this device. Quit is on the title screen.
+
+Two ways to spend your first evening
+
+   Adventurer    Follow the teal banners to the closed bridge. Tend the
+                 beacon and report to Nell at the guild in Central Square.
+   Citizen       Bring your apple to Honey Loaf. Pick up Nia’s biscuit.
+                 Set out supper at the lodge table by the fire.
+
+Each job earns you 4 Coin once. You can do both. Start / F2 opens the menu.
+Choose Journal to change jobs. Return to the cloth at the lodge table after
+a job. Look under the new stitches for a note.
+
+FIND YOUR WAY
+
+Press View / M for the map. Choose a place with the D-pad or arrow keys.
+Press A / Enter to mark it. Follow the route on the minimap. Use LB / RB
+or - / + to zoom. On the map, Y centres the view and X clears your pin.
+At the guild entrance X / F reads the note. A / E opens the door.
+
+• At the market board, use LB or RB / Tab to browse Around town. Open a
+  notice and press X / M to mark its destination before you accept a job.
+• At the lodge, keep the key for your stay. After checking out, book the
+  same room or another available room for 1 Coin. Reception looks after
+  your belongings for free, including anything left in a former room chest.
+• For a meal, take a seat at the lodge or Honey Loaf and press X / F.
+  Wait for your server. Breakfast at the lodge is free. Fruit travels well.
+  Look inside Honey Loaf for Mara when it rains.
+• Find Orchard Stables by Windmill Farm. A / E borrows a horse or lets you
+  dismount. Hold B / Shift to gallop. Walk to the waiting horse and press
+  X / F to send it home. Mounts return on their own when you leave the game.
+• Find Safi at the Observatory Museum and try the star wheel upstairs.
+  Take a chart to Nico at Lantern Hospital. Visit the window after dark.
 
 {signing}
 
@@ -48,6 +86,8 @@ Run             Hold Shift                Hold B
 Interact        E                         A
 Zoom            Mouse wheel               LB / RB
 Centre camera   Middle mouse              Press right stick
+Second action   F                         X
+Map             M                         View / Select
 Bag or shop     I                         Y
 Game menu       F2                        Start
 Back            Esc                       B
@@ -56,4 +96,4 @@ Fullscreen      F11                       Keyboard
 Trouble joining? Check that the host has the game open, everyone has
 version {version} and the private address is current. Starfall uses UDP 24736.
 Public matchmaking, automatic host migration and offline visits are not
-available in this playtest.
+available in this release.

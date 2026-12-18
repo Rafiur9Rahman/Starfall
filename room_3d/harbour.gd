@@ -5,6 +5,7 @@ const Kit := preload("res://room_3d/kit.gd")
 const HARBOUR_START := 51.0
 const HARBOUR_END := 100.0
 const PIER_LENGTHS := [6.8,9.2,7.5,10.2]
+const HULL_SIZE := Vector2(3.21,1.15)
 const JIB_COLOURS := [Color("d04b47"),Color("168584"),Color("824188"),Color("d05c33")]
 const HALF_WIDTH := 1.18
 const BERTH_GAP := 1.62
@@ -37,6 +38,9 @@ func build(town) -> void:
 		# The river bakes its reflections once, before any pier is loaded.
 		for side: float in [-HALF_WIDTH,HALF_WIDTH]:
 			town.reflect_lantern(town.to_global(placement*_glow(length,side)))
+		var axis := Basis(Vector3.UP,yaw-PI*.5)
+		var mooring := Transform3D(axis,placement.origin+placement.basis.x*(length+BERTH_GAP))
+		town.shadow_hull(mooring,HULL_SIZE)
 		var colour: Color = JIB_COLOURS[berth%JIB_COLOURS.size()]
 		town.stream.detail(p,"Berth",_berth.bind(town,placement,length,colour))
 		berth += 1
@@ -78,7 +82,7 @@ func _pontoon(town, pier: Node3D, length: float) -> void:
 func _boat(boat: Node3D, colour: Color) -> void:
 	# Extend the keel through the waterline at both ends of the tide cycle.
 	var hull := k.cyl(boat,Vector3(0,.23,0),.64,1.0,.98,k.DARK,12)
-	hull.scale = Vector3(3.21,1,1.15)
+	hull.scale = Vector3(HULL_SIZE.x,1,HULL_SIZE.y)
 	k.cyl(boat,Vector3.UP*DECK_Y,1.,1.,.16,k.BRASS,12).scale = hull.scale
 	k.cyl(boat,Vector3.UP*(DECK_Y+.09),.94,.94,.07,CEDAR,12).scale = hull.scale
 	for x in [-1.72,1.35]:

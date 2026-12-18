@@ -36,6 +36,8 @@ func _ready() -> void:
 		await rendered_visibility()
 	elif "--capture" in OS.get_cmdline_user_args():
 		await town_visuals()
+	elif "--evening-walk" in OS.get_cmdline_user_args():
+		await evening_walk()
 	elif "--expedition" in OS.get_cmdline_user_args():
 		await expedition()
 	elif "--routines" in OS.get_cmdline_user_args():
@@ -45,6 +47,10 @@ func _ready() -> void:
 		await pedestrian_checks()
 		await northern_visit(false)
 		await guild_visit(false)
+	# Release the scene before quitting. The audio server can still hold a
+	# positional bird call when a fast route ends on the last interaction.
+	room.queue_free()
+	await frames(SETTLE_TICKS)
 	for path in [temp_path,temp_path+".bak"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
@@ -192,6 +198,9 @@ func talk(who: String, key: Key) -> void:
 		verify(not room.hud.minimap.visible,"conversation hides minimap")
 		verify(get_viewport().gui_get_focus_owner()!=null,"choice focused")
 		await press(key)
+		if who=="board" and key==KEY_1:
+			verify(room.hud.papers.detail,"read before copying witnesses")
+			await press(KEY_ENTER)
 		verify(not room.hud.panel.visible,"exit conversation")
 		verify(room.hud.minimap.visible and room.hud.minimap.objective==room.story.target(),
 			"minimap resumes with current objective")
@@ -268,13 +277,15 @@ func camera_sweep() -> void:
 	var old_pitch: float = orbit.pitch
 	var old_yaw: float = orbit.yaw
 	# Compare the same input at the door, beside the bakery, under trees
-	# and next to the riverside corner. Obstacles must never steer the orbit.
+	# and next to the riverside corner. Only the lens may move to clear a sightline.
+	var helped := 0
+	var clear := 0
 	for zoom: float in [orbit.MIN_DISTANCE,orbit.START_DISTANCE,orbit.MAX_DISTANCE]:
 		orbit.desired_distance=zoom
 		for tilt: float in [orbit.MIN_PITCH,orbit.START_PITCH,orbit.MAX_PITCH]:
 			orbit.pitch=deg_to_rad(tilt)
 			orbit._frame(1.)
-			var expected: float = orbit.lens.rotation.x
+			var expected := INF
 			for point in [Vector3(0,0,-5),Vector3(8,0,-5),Vector3(18,0,-3),Vector3(16,0,6.4),
 					Vector3(32,0,13),Vector3(0,0,15),Vector3(-17,0,12),BY_NOTICES,RIVER_LANE]:
 				room.actor.position=point
@@ -282,9 +293,17 @@ func camera_sweep() -> void:
 					var heading := TAU*step/ANGLES
 					orbit.yaw=heading
 					orbit._frame(1.)
-					stable = stable and stable_view(zoom,expected)
-					stable = stable and absf(angle_difference(orbit.lens.rotation.y,heading)) < EPS
-	verify(stable,"camera keeps the chosen distance, tilt and heading through full orbits across town")
+					if room.town.sight.blocked:
+						helped += 1
+						stable = stable and room.town.sight.arm>=room.town.sight.MIN_ARM
+					else:
+						clear += 1
+						if not is_finite(expected): expected = orbit.lens.rotation.x
+						stable = stable and stable_view(zoom,expected)
+						stable = stable and absf(angle_difference(orbit.lens.rotation.y,heading)) < EPS
+					stable = stable and is_equal_approx(zoom,orbit.desired_distance)
+					stable = stable and is_equal_approx(orbit.pitch,deg_to_rad(tilt)) and orbit.yaw==heading
+	verify(stable and helped>0 and clear>0,"safe sightlines, %d shortened, %d clear, orbit and input retained"%[helped,clear])
 	room.actor.position=home
 	orbit.desired_distance=old_zoom
 	orbit.pitch=old_pitch
@@ -371,7 +390,10 @@ func traverse() -> void:
 	verify(not room.outside and not room.town.visible and room.actor.position.z>room.SPAWN.z,"back inside near entrance")
 	var loaded := Story.new()
 	loaded.restore(temp_path)
-	verify(loaded.snapshot()==room.story.snapshot() and not loaded.outside,"home checkpoint")
+	var home := loaded.snapshot()
+	verify(home.satiety>=room.story.satiety and home.satiety-room.story.satiety<=2,"saved hunger within the doorway transition")
+	home.satiety = room.story.satiety
+	verify(home==room.story.snapshot() and not loaded.outside,"home checkpoint")
 	await doorway()
 	verify(room.town.bakery_open.visible and room.outside,"revisit open stall")
 	room.orbit.yaw=0
@@ -448,12 +470,14 @@ func route_checks() -> void:
 		if walker is Town.DistrictWalk:
 			var who: String = walker.actor.identity
 			names[who] = true
-			var clear := true
+			var blocked := ""
 			for i in walker.path.size():
 				var a: Vector3 = walker.path[i-1]
 				var b: Vector3 = walker.path[i]
-				clear = clear and sweep(query,Vector2(a.x,a.z),Vector2(b.x,b.z))==1.0
-			verify(clear,"clear full walking circuit for "+who)
+				if sweep(query,Vector2(a.x,a.z),Vector2(b.x,b.z))<1.0:
+					blocked = " from %s to %s"%[a,b]
+					break
+			verify(blocked.is_empty(),"clear full walking circuit for "+who+blocked)
 	verify(names.size()==Town.DistrictWalk.MODELS.size() and room.town.walkers.size()==names.size()+Town.WAYPOINTS.size(),
 		"one resident per routine alongside all market walkers")
 	var west: float = layout.BRIDGE_X.front()
@@ -580,8 +604,7 @@ func guild_visit(capture: bool) -> void:
 	room.actor.position = hall.STREET
 	room.actor.velocity = Vector3.ZERO
 	await frames(6)
-	await press(KEY_E)
-	await press(KEY_1)
+	await through_public_door()
 	await frames(26)
 	verify(room.in_guild and hall.root.visible and not room.town.visible,"enter guild from square")
 	if not room.in_guild:
@@ -608,6 +631,8 @@ func guild_visit(capture: bool) -> void:
 	if capture:
 		await view(0,19,7,"request")
 	await press(KEY_1)
+	verify(not order.active() and room.hud.papers.detail,"read request before signing")
+	await press(KEY_ENTER)
 	verify(order.active() and order.signers==1,"accept order")
 	var checkpoint := Story.new()
 	checkpoint.restore(temp_path)
@@ -644,7 +669,7 @@ func guild_visit(capture: bool) -> void:
 		await shot("atlas")
 	await press(KEY_2)
 	await guild_spot(hall.DOOR+Vector3.FORWARD*1.4)
-	await press(KEY_E)
+	await through_public_door()
 	await frames(23)
 	verify(room.outside and not room.in_guild and room.town.north.route=="apple","exit with apple route")
 	if not room.outside:
@@ -690,9 +715,9 @@ func northern_visit(capture: bool) -> void:
 		return
 	if capture:
 		await view(0,16,16,"guild")
-	await press(KEY_E)
+	await press(KEY_F)
 	verify(room.town.chatting=="guild","guild door notice")
-	await press(KEY_2)
+	await press(KEY_1)
 	if not await follow_markers("bridge",capture):
 		return
 	verify(room.town.district()=="Northern Road","road has a district")
@@ -701,6 +726,8 @@ func northern_visit(capture: bool) -> void:
 	await talk("bridge",KEY_E)
 	await hold(&"move_up",48)
 	verify(room.actor.position.z>Town.North.BRIDGE.z and room.town.nearest()=="bridge","repairs block the crossing")
+	verify(room.story.satiety<previous.satiety,"walking to the broken bridge builds an appetite")
+	previous.satiety = room.story.satiety
 	verify(room.story.snapshot()==previous and room.town.north.route.is_empty(),"directions preserve existing errand")
 
 func follow_markers(goal: String, capture: bool) -> bool:
@@ -727,6 +754,63 @@ func follow_markers(goal: String, capture: bool) -> bool:
 	var arrived: bool = room.forage.nearest(room)==goal if goal=="apple" else room.town.nearest()==goal
 	verify(arrived,"controller reaches %s at %s, target %s"%[goal,room.actor.position,map._target])
 	return arrived
+
+# Use only the player's compass targets from the lodge to each destination.
+# Exercise both directions through the market and around the guild building.
+func evening_walk() -> void:
+	room.story = Story.new()
+	var s: Story = room.story
+	var start := s.evening
+	room._travel(true,false)
+	room.actor.position = room.passage.landing(0,true)
+	start.choose(s,Story.Evening.CITIZEN)
+	room._refresh()
+	if not await walk_to_evening_goal("loaf"):
+		return
+	await through_public_door()
+	verify(room.shop_id=="loaf","reach the kitchen, not Mara's counter")
+	if room.shop_id!="loaf":
+		return
+	room.actor.position = room.Shops.ORIGINS.loaf+room.Shops.WORK+Vector3.BACK*1.84
+	await press(KEY_E)
+	await press(KEY_1)
+	room.actor.position = room.Shops.ORIGINS.loaf+room.Shops.EXIT+Vector3.FORWARD*1.45
+	await through_public_door()
+	if not await walk_to_evening_goal("door"):
+		return
+	start.choose(s,Story.Evening.WATCH)
+	room._refresh()
+	if not await walk_to_evening_goal("bridge"):
+		return
+	await press(KEY_E)
+	await press(KEY_1)
+	verify(start.beacon,"lit the signal on foot")
+	if await walk_to_evening_goal("guild"):
+		await through_public_door()
+		verify(room.in_guild,"come back to the hall")
+
+func walk_to_evening_goal(goal: String) -> bool:
+	const WALK_LIMIT := 27
+	room.orbit.yaw = 0
+	room.orbit.pan_time = room.orbit.PAN_TIME
+	await frames(3)
+	var map = room.hud.minimap
+	verify(map.objective==goal,"journal follows "+goal)
+	await pad_button(JOY_BUTTON_B,true)
+	var steps := 0
+	for tick in WALK_LIMIT*Engine.physics_ticks_per_second:
+		var near: bool = room.passage.in_reach(room) if goal=="door" else room.town.nearest()==goal
+		if near:
+			break
+		steer(map.centre_world.direction_to(map._target))
+		steps += 1
+		await frames(1)
+	steer(Vector2.ZERO)
+	await pad_button(JOY_BUTTON_B,false)
+	await frames(SETTLE_TICKS)
+	var reached: bool = room.passage.in_reach(room) if goal=="door" else room.town.nearest()==goal
+	verify(reached,"controller route to %s in %d frames at %s heading for %s"%[goal,steps,room.actor.position,map._target])
+	return reached
 
 # Optional full-length controller run. No repositioning between the shop,
 # Market Bridge, Festival Green, Willow Bridge and the door home.
@@ -1017,14 +1101,17 @@ func marker_pixel(color: Color) -> bool:
 
 func rendered_visibility() -> void:
 	# Compare each view with a scenery-free reference at the same angle.
-	# The actor stays put. Only a manual turn should reveal them again.
+	# Both the assisted view and the manual clear view must show the actor.
 	const PIXEL_STRIDE := 3
-	const MAX_BLOCKED_FRACTION := .30
 	const MIN_CLEAR_FRACTION := .95
 	room._travel(true,false)
 	room.hints.hide()
 	room.hud.hide()
-	room.process_mode = Node.PROCESS_MODE_DISABLED
+	# Disable movement and automatic orbit only. Disabling the entire
+	# branch removes static obstacles from Godot's physics world.
+	room.set_process(false)
+	room.set_physics_process(false)
+	room.orbit.set_process(false)
 	for walker in room.town.walkers:
 		walker.npc.hide()
 	for npc in room.town.speakers.values():
@@ -1046,6 +1133,7 @@ func rendered_visibility() -> void:
 			["fountain",Town.SQUARE+Vector3.FORWARD*2.8,orbit.MIN_PITCH,5.,0.,180.],
 			["shop exit",landing,orbit.START_PITCH,orbit.START_DISTANCE,180.,room.EXIT_YAW]]:
 		room.actor.position = pose[1]
+		room.actor.reset_physics_interpolation()
 		orbit.pitch = deg_to_rad(pose[2])
 		orbit.desired_distance = pose[3]
 		for blocked in [true,false]:
@@ -1057,6 +1145,8 @@ func rendered_visibility() -> void:
 			room.town.show()
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()
+			if "--capture" in OS.get_cmdline_user_args() and blocked:
+				img.save_png("user://"+pose[0]+".png")
 			var samples := 0
 			var seen := 0
 			for y in range(0,img.get_height(),PIXEL_STRIDE):
@@ -1065,9 +1155,11 @@ func rendered_visibility() -> void:
 						samples += 1
 						seen += int(marker_pixel(img.get_pixel(x,y)))
 			var fraction := float(seen)/maxi(samples,1)
-			var expected := fraction <= MAX_BLOCKED_FRACTION if blocked else fraction >= MIN_CLEAR_FRACTION
+			var occupancy := float(samples*PIXEL_STRIDE*PIXEL_STRIDE)/(img.get_width()*img.get_height())
+			var expected := fraction>=MIN_CLEAR_FRACTION and occupancy<.46
+			print("TRACE ",pose[0]," arm ",orbit.lens.position.distance_to(room.actor.position)," screen % ",occupancy*100)
 			verify(samples > 0 and expected,"%s %s, %.1f%% visible" %
-					[pose[0],"obstructed" if blocked else "clear",fraction*100])
+					[pose[0],"assisted" if blocked else "clear",fraction*100])
 
 func set_shift(hour: float, rain := false) -> void:
 	# Hold a deterministic forecast during this visit, leaving movement live.
@@ -1108,7 +1200,7 @@ func artisan_visit(capture: bool) -> void:
 		await hold(&"move_up",37)
 		await frames(6)
 		verify(room.town.nearest()==id,"reach "+id+" at "+str(room.actor.position))
-		await press(KEY_E)
+		await through_public_door()
 		await frames(24)
 		verify(room.shop_id==id and room.shops.roots[id].visible,"enter "+id)
 		if room.shop_id!=id:
@@ -1179,7 +1271,7 @@ func artisan_visit(capture: bool) -> void:
 			verify(not room.occupied and room._free(room.actor.position),"stand at "+id)
 		room.actor.position = origin+plan.EXIT+Vector3.FORWARD*1.45
 		await frames(9)
-		await press(KEY_E)
+		await through_public_door()
 		verify(room.outside and room.town.nearest()==id and room._free(room.actor.position),"exit "+id)
 	room.guild.place(room,s,true,Vector3.INF,false,"loaf")
 	await frames(8)
@@ -1204,7 +1296,7 @@ func tea_visit(capture: bool) -> void:
 	await hold(&"move_up",39)
 	await frames(7)
 	verify(room.town.nearest()=="tea","reach harbour door at "+str(room.actor.position))
-	await press(KEY_E)
+	await through_public_door()
 	await frames(34)
 	verify(room.shop_id=="tea" and tea.keeper.visible and not room.town.locals.juno.npc.visible,"one Juno for breakfast")
 	if room.shop_id!="tea":
@@ -1266,7 +1358,7 @@ func tea_visit(capture: bool) -> void:
 	await frames(12)
 	if capture:
 		await view(0,22,12,"tea_night")
-	await press(KEY_E)
+	await through_public_door()
 	verify(room.outside and room.town.nearest()=="tea" and room._free(room.actor.position),"back on terrace")
 
 func shop_visit(capture: bool) -> void:
@@ -1279,7 +1371,7 @@ func shop_visit(capture: bool) -> void:
 		var counter := "nia" if id=="loaf" else "scribe"
 		var station := "oven" if id=="loaf" else "press"
 		var display := "recipe" if id=="loaf" else "orrery"
-		room.actor.position = Story.Shops.DOORS[id]+Vector3(1.14,0,3.35)
+		room.actor.position = Story.Shops.DOORS[id]+Vector3(.32,0,3.35)
 		room.orbit.yaw = 0
 		if capture:
 			await view(10,22,7.2,id+"_door")
@@ -1287,7 +1379,7 @@ func shop_visit(capture: bool) -> void:
 		await hold(&"move_up",37)
 		await frames(6)
 		verify(room.town.nearest()==id,"walk to "+id+" at "+str(room.actor.position))
-		await press(KEY_E)
+		await through_public_door()
 		verify(room.shop_id==id and room.shops.roots[id].visible and not room.outside,"enter "+id)
 		if room.shop_id!=id:
 			return
@@ -1347,7 +1439,7 @@ func shop_visit(capture: bool) -> void:
 			verify(not room.occupied and room._free(room.actor.position),"stand at "+id)
 		room.actor.position = origin+Story.Shops.EXIT+Vector3.FORWARD*1.45
 		await frames(9)
-		await press(KEY_E)
+		await through_public_door()
 		verify(room.outside and not room.shop_id and room.town.nearest()==id and room._free(room.actor.position),"exit "+id)
 		s.coins = 8
 
@@ -1365,7 +1457,7 @@ func starling_visit(capture: bool) -> void:
 	await frames(6)
 	if capture:
 		await view(-24,21,6.5,"breakfast")
-	room.actor.position = Vector3(6.45,0,-2.43)
+	room.actor.position = day.PAVEMENT[day.Stop.BAKER]+Vector3.BACK*1.46
 	await frames(4)
 	await press(KEY_E)
 	verify(room.town.chatting=="toma","talk to Toma by the bakery")
@@ -1373,7 +1465,7 @@ func starling_visit(capture: bool) -> void:
 	await frames(15)
 	verify(day.at(day.Stop.BAKER),"conversation holds the scheduled departure")
 	await press(KEY_ESCAPE)
-	room.actor.position = Vector3(24,0,-2.75)
+	room.actor.position = Town.TOMA+Vector3.BACK*1.37
 	await wait_stop(day.Stop.FOUNTAIN)
 	await frames(3)
 	verify(day.walker.model.bread.visible and not day.walker.model.ledger.visible,"Toma sets aside his book for lunch")
@@ -1403,13 +1495,13 @@ func starling_visit(capture: bool) -> void:
 	await frames(4)
 	verify(day.caption.visible and "preliminary bee" in day.caption.text,"Toma remembers the bee bags")
 	room.town.bee_bags.visible = s.bee_bags
-	room.actor.position = Vector3(24,0,-2.75)
+	room.actor.position = Town.TOMA+Vector3.BACK*1.37
 	set_shift(12.5,true)
 	await wait_stop(day.Stop.PUB)
 	verify(day.indoors and pub.visitor.visible and not day.walker.npc.visible,"rain moves lunch under cover")
 	room.actor.position = Town.PUB_DOOR+Vector3.FORWARD*1.44
 	await frames(12)
-	await press(KEY_E)
+	await through_public_door()
 	verify(room.in_tavern and pub.root.visible and not room.outside and not room.in_guild,"enter The Starling")
 	if not room.in_tavern:
 		return
@@ -1455,7 +1547,10 @@ func starling_visit(capture: bool) -> void:
 	for place in ["fire","songs","street"]:
 		room.actor.position = pub.ORIGIN+pub.POINTS[place]+Vector3.BACK*(-1.4 if place=="street" else 1.55)
 		await frames(8)
-		await press(KEY_E)
+		if place=="street":
+			await through_public_door()
+		else:
+			await press(KEY_E)
 		if place!="street":
 			verify(room.town.chatting==place,"inspect "+place)
 			await press(KEY_ESCAPE)
@@ -1476,7 +1571,7 @@ func toma_visit(capture: bool) -> void:
 	s.act("mara","open")
 	s.act("stall","buy")
 	room._travel(true,false)
-	room.actor.position = Vector3(23.35,0,-2.83)
+	room.actor.position = Town.TOMA+Vector3.BACK*1.29
 	await frames(20)
 	await talk("toma",KEY_1)
 	verify(not room.town.lunch_notice.visible and not room.town.bee_bags.visible,"no lunch props before choices")
@@ -1574,3 +1669,18 @@ func town_visuals() -> void:
 	await view(0,18,6.5,"return")
 	await doorway(true)
 	print("TOWN draw calls ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+
+func through_public_door() -> void:
+	var street: bool = room.outside
+	var start: Vector3 = room.actor.position
+	await press(KEY_E)
+	await frames(DOOR_TICKS)
+	verify(room.portal.opening and room.portal.swing==1 and room.outside==street and room.actor.position.distance_to(start)<EPS,"latch without travel at "+str(start))
+	Input.action_press(&"move_up")
+	for step in 110:
+		await frames(1)
+		if room.outside!=street:
+			break
+	Input.action_release(&"move_up")
+	await frames(4)
+	verify(room.outside!=street,"walk over public sill at "+str(room.actor.position))

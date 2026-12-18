@@ -1,5 +1,7 @@
 extends RefCounted
 ## Shared shop entrances, interaction prompts and camera dispatch.
+var museum := preload("res://room_3d/observatory.gd").new()
+var ward := preload("res://room_3d/hospital.gd").new()
 var artisan := preload("res://room_3d/artisan_shops.gd").new()
 var bread_label: Label3D
 const Plan := preload("res://room_3d/shop_catalog.gd")
@@ -19,7 +21,9 @@ const TABLE_X := 4.75
 const TABLE_Z := 1.46
 const CHAIR_GAP := 1.66
 const TURN := 7.0
-const PROMPTS := {"nia":"Talk to Nia","scribe":"Talk to Orin","oven":"Bake at the oven","recipe":"Open the cookbook","press":"Bind a journal","orrery":"Study the stars"}
+const OVEN_VIEW := Vector3(4.5,3.8,6.3)
+const OVEN_AIM := Vector3(.2,.52,1.20)
+const PROMPTS := {"mara":"Talk to Mara","wren":"Join Wren for a chat","nia":"Talk to Nia","scribe":"Talk to Orin","oven":"Ask for an apple biscuit","recipe":"Open the cookbook","press":"Bind a journal","orrery":"Study the stars"}
 var tearoom := preload("res://room_3d/tearoom.gd").new()
 var game
 var inn: Inn
@@ -40,7 +44,11 @@ func build(room) -> void:
 		var root := k.group(game,Plan.NAMES[id],Plan.ORIGINS[id])
 		roots[id] = root
 		chairs[id] = []
-		if id in Plan.ROW:
+		if id=="museum":
+			museum.build(self,root)
+		elif id=="hospital":
+			ward.build(self,root)
+		elif id in Plan.ROW:
 			artisan.build(self,root,id)
 		elif id=="tea":
 			tearoom.build(self,root)
@@ -60,7 +68,7 @@ func _build_room(root: Node3D, id: String) -> void:
 	var arch := Inn.Architecture.new()
 	arch.k = k
 	arch._door(front)
-	inn._block(front,Vector3(2*Inn.DOOR_HALF,Inn.DOOR_HEIGHT,.24),Vector3.ZERO,true)
+	game.town.entries.room_door(id,inn,front,arch)
 	game.guild._mark(front,"LANTERN MARKET",Vector3(0,3.53,.24),3.17)
 	for side in [-1,1]:
 		var wall := inn._wall(root,Vector3.RIGHT*side*half.x,-side*PI*.5,Plan.SIZE.y,trim)
@@ -135,7 +143,7 @@ func _table(root: Node3D, id: String, side: int) -> void:
 	var centre := Vector3(TABLE_X*side,0,TABLE_Z)
 	if id=="loaf":
 		for row in [-1,1]:
-			_cafe_table(root,centre+Vector3(row*side*.31,0,row*1.94),side*row)
+			_cafe_table(root,centre+Vector3(row*side*.31,0,row*1.94))
 		return
 	inn._rug(root,centre,Vector2(5.38,5.22),NIGHT)
 	var top := inn._table(root,centre,Vector3(1.81,.92,3.63))
@@ -158,10 +166,12 @@ func _chair(root: Node3D, id: String, at: Vector3, across: int) -> void:
 	k.batch(seat)
 	inn._shade(seat,Vector2(1.47,1.36))
 	seat.set_meta(&"lodge_chair",true)
+	if id=="loaf":
+		seat.set_meta(&"meal_table","loaf")
 	chairs[id].append(seat)
 	game.chairs.append(seat)
 
-func _cafe_table(root: Node3D, centre: Vector3, special: int) -> void:
+func _cafe_table(root: Node3D, centre: Vector3) -> void:
 	var table := k.group(root,"Tea for two",centre)
 	var top := k.group(table,"Linen",Vector3.UP*.92)
 	inn._block(table,Vector3(1.72,.92,1.72))
@@ -178,15 +188,6 @@ func _cafe_table(root: Node3D, centre: Vector3, special: int) -> void:
 		k.rod(top,Vector3.UP*.44,tip,.014,Inn.MOSS)
 		k.ball(top,tip,Vector3.ONE*.108,ROSE if i%2 else FOIL,8)
 	for side in [-1,1]:
-		var at := Vector3(.64*side,.04,0)
-		k.cyl(top,at,.31,.32,.04,Inn.OAK,14)
-		if side==special:
-			_bread(top,at+Vector3.UP*.027,.88)
-		else:
-			k.cyl(top,at+Vector3.UP*.12,.19,.218,.16,CRUST,12)
-			k.cyl(top,at+Vector3.UP*.224,.226,.21,.068,PAGE,12)
-			k.ball(top,at+Vector3.UP*.287,Vector3.ONE*.084,ROSE,8)
-		game.tavern._mug(top,at+Vector3(-side*.21,0,side*.51))
 		_chair(root,"loaf",centre+Vector3.RIGHT*side*CHAIR_GAP,side)
 	k.batch(table)
 
@@ -252,7 +253,7 @@ func _bakery(root: Node3D, rear: Node3D) -> void:
 		var h := .19+.15*absf(sin(i*4.2+.5))
 		k.ball(oven,Vector3(i*.19,1.27,.957),Vector3(.14,h,.074),glow,9)
 	k.box(oven,Vector3(0,1.02,.86),Vector3(2.41,.15,.65),Inn.WALNUT,.04)
-	game.guild._mark(oven,"BAKE",Vector3(0,.61,.823),1.25)
+	game.guild._mark(oven,"ORDERS",Vector3(0,.61,.823),1.25)
 	k.batch(oven)
 	inn._lamp(root,Plan.WORK+Vector3(0,1.51,1.49),3.4,5.52,Color("ff8025"))
 	for i in 4:
@@ -323,15 +324,29 @@ func _library(root: Node3D, rear: Node3D) -> void:
 func target(body) -> String:
 	var id: String = body.shop_id
 	var p: Vector3 = body.actor.position-Plan.ORIGINS[id]
+	var closest := REACH
+	var focus := ""
 	for key in Plan.POINTS[id]:
-		if p.distance_to(Plan.POINTS[id][key])<REACH:
-			return key
+		if id=="loaf" and not game.town.bakery.available(key):
+			continue
+		var distance := p.distance_to(Plan.POINTS[id][key])
+		if key=="wren" and distance>game.town.bakery.CHAT_RANGE:
+			continue
+		if distance<closest:
+			closest = distance
+			focus = key
+	if focus:
+		return focus
 	return "seat" if body.nearest_chair() else ""
 
 func prompt(body) -> String:
 	var key := target(body)
 	if key=="street":
 		return "Leave "+Plan.NAMES[body.shop_id]
+	if body.shop_id=="museum":
+		return museum.PROMPT.get(key,"")
+	if body.shop_id=="hospital":
+		return ward.PROMPT.get(key,"")
 	if body.shop_id in Plan.ROW:
 		return artisan.prompt(body.shop_id,key)
 	if body.shop_id=="tea":
@@ -342,18 +357,44 @@ func prompt(body) -> String:
 
 func guide(body) -> Array:
 	var id: String = body.shop_id
+	var story = game.story
+	if id=="museum":
+		return museum.guide(story)
+	if id=="hospital":
+		return ward.guide(story)
+	if id=="loaf" and story.evening.pinned==story.Evening.TRAY:
+		if story.evening.ready_to_serve(story.bag):
+			return [Plan.NAMES.loaf,"Return to the lodge",Plan.ORIGINS.loaf+Plan.EXIT]
+		if story.evening.needs_apple(story.bag):
+			return [Plan.NAMES.loaf,"Go outside for an apple",Plan.ORIGINS.loaf+Plan.EXIT]
+		return [Plan.NAMES.loaf,"Give Nia an apple at the oven",Plan.ORIGINS.loaf+Plan.WORK]
+	if id=="loaf" and game.town.bakery.inside and story.target()=="mara":
+		return [Plan.NAMES.loaf,"Mara’s on the left",Plan.ORIGINS.loaf+Plan.POINTS.loaf.mara]
 	if id in Plan.ROW:
 		return [Plan.NAMES[id],"Meet "+Plan.MASTERS[id].capitalize()+" at the counter",Plan.ORIGINS[id]+Plan.DESK]
 	if id=="tea":
+		if game.town.supper.table>=0:
+			return [Plan.NAMES.tea,"Join Lyra and Zella",Plan.ORIGINS.tea+game.town.supper.center()]
 		return [Plan.NAMES.tea,"Join Juno for tea" if game.town.juno_inside else "Help yourself to tea",Plan.ORIGINS.tea+Plan.POINTS.tea.service]
-	return [Plan.NAMES[id],"Visit Nia or bake at the oven" if id=="loaf" else "Visit Orin or bind a journal",Plan.ORIGINS[id]+Plan.DESK]
+	return [Plan.NAMES[id],"Take a seat or talk to Nia" if id=="loaf" else "Browse books or talk to Orin",Plan.ORIGINS[id]+Plan.DESK]
 
 func show_page(who: String) -> void:
+	if game.shop_id=="museum":
+		museum.show_page(who,game)
+		return
+	if game.shop_id=="hospital":
+		ward.show_page(who,game)
+		return
 	if game.shop_id in Plan.ROW:
 		artisan.show_page(who)
 		return
 	if game.shop_id=="tea":
 		tearoom.show_page(who)
+		return
+	if who=="wren":
+		game.hud.show_page("board",game.story._page("I put the clock above the oven five minutes fast. It’s the only way I ever get a hot bun. Sit with me?"))
+		game.hud.nameplate.text = "Wren"
+		game.hud.role.text = "Mechanic   ·   Tea break"
 		return
 	var page: Dictionary = game.story.page(who)
 	match who:
@@ -375,19 +416,27 @@ func show_page(who: String) -> void:
 
 func update_view(delta: float) -> void:
 	var id: String = game.shop_id
+	if id=="museum":
+		museum.update_view(self,delta)
+		return
+	if id=="hospital":
+		ward.update_view(self,delta)
+		return
 	if id in Plan.ROW:
 		artisan.update_view(delta)
 		return
 	if id=="loaf":
+		game.town.bakery.present(delta,game.town.chatting)
 		bread_label.text = Plan.SIGNS.get(game.story.bread_sign,"")
 	if id=="tea":
 		tearoom.update_view(delta)
+		game.town.supper.present(delta)
 		return
 	var actor: Resident = staff[id]
 	var who: String = game.town.chatting
 	var toward: Vector3 = game.actor.position-actor.global_position
 	actor.rotation.y = lerp_angle(actor.rotation.y,atan2(toward.x,toward.z),1.0-exp(-TURN*delta))
-	actor.pose(delta,0,who in Plan.VENDORS)
+	actor.pose(delta,0,who in ["scribe","nia"])
 	fruit_tray.visible = game.story.order.sheet>game.story.Order.FIRST
 	if not Settings.reduced_motion:
 		clock += delta
@@ -406,10 +455,19 @@ func update_view(delta: float) -> void:
 	var offset := Vector3(2.32,2.74,3.57)
 	if who=="orrery" or who=="press":
 		offset = Vector3(2.57,3.56,4.93)
-	if game.actor.position.x>p.x:
+	var aim := Vector3.UP*(1.87 if who in ["orrery","press"] else 1.16)
+	if who=="wren":
+		offset = Vector3(-4.08,2.98,1.64 if game.actor.position.z<p.z else -1.64)
+	elif who=="mara":
+		offset = Vector3(-2.56,2.54,3.34)
+	elif who=="oven":
+		# Look diagonally from the shop floor. Leave the bottom third for replies.
+		offset = OVEN_VIEW
+		aim = OVEN_AIM
+	elif game.actor.position.x>p.x:
 		offset.x = -offset.x
 	lens.position = p+offset
-	lens.look_at(p+Vector3.UP*(1.87 if who in ["orrery","press"] else 1.16))
+	lens.look_at(p+aim)
 	for wall in inn.walls:
 		wall.visible = wall.to_local(lens.position).z>game.orbit.CUT_DISTANCE
 	game.orbit._clear_view()

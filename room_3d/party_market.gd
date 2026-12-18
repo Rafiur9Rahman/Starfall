@@ -4,6 +4,10 @@ extends "res://room_3d/market_story.gd"
 
 func copy_town(source) -> void:
 	# The permit, evidence and current errand belong to the whole party.
+	evening.share(source.evening)
+	ties.share(source.ties)
+	ward.share(source.ward)
+	apron.share(source.apron)
 	order.share(source.guild if source is Dictionary else source.order)
 	permit = source.permit
 	method = source.method
@@ -20,6 +24,7 @@ func apply_personal(data: Dictionary) -> void:
 		return
 	copy_town(data)
 	coins = int(data.coins)
+	satiety = int(data.satiety)
 	_restore_bag(data)
 	gifted = data.gifted
 	met_toma = data.met_toma
@@ -29,10 +34,6 @@ func apply_personal(data: Dictionary) -> void:
 func _market_page(who: String) -> Dictionary:
 	if who == MARA:
 		match permit:
-			FIRST:
-				return _page("That was Mum’s stall. The rain washed my name off the permit and the market bell’s due any minute. Can you help me get it sorted? I can spare a coin.", [
-					["charge","Help and accept the tip   +%d Coin"%READING_FEE,coins <= Goods.MAX_COIN - READING_FEE],
-					["gift","Help for free"]])
 			DELAYED:
 				if found_notice:
 					return _page("Two witnesses! Take those names to Toma or leave them at Ink & Quill.")

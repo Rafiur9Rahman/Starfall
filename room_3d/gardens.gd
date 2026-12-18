@@ -23,6 +23,10 @@ const FENCE := Color("ffe5af")
 const FRUIT_RADIUS := .33
 const WILLOW_RADIUS := .63
 const ORCHARD := Vector2(-112,-5)
+const VARIETIES := ["apple","orange","pear"]
+const PEAR_GOLD := Color("ceea54")
+const PEAR_TOP := Color("b0d743")
+var harvest: Array[Dictionary] = []
 const TREE_STEP := Vector2(5.25,4.5)
 const BEDS := [Vector2(-134,-51),Vector2(-134,-39),Vector2(-120,-17)]
 const FIELD_DEPTH := 9.0
@@ -97,7 +101,7 @@ func _orchard(town) -> void:
 	const ROWS := 3
 	const COLS := 5
 	town.reserve_plot(Rect2(ORCHARD,Vector2(COLS-1,ROWS-1)*TREE_STEP).grow(1.9))
-	var poses := [[],[]]
+	var poses := [[],[],[]]
 	for i in COLS:
 		for j in ROWS:
 			# The riverside road bends through this corner of the orchard.
@@ -105,7 +109,9 @@ func _orchard(town) -> void:
 				continue
 			var pos := ORCHARD + Vector2(i,j)*TREE_STEP
 			town.meadow.source(Vector3(pos.x,0,pos.y),ORCHARD_RISE,ORCHARD_SPREAD*.76,LIME)
-			poses[(i+j)%2].append(_pose(pos,rng.randf()*TAU,rng.randf_range(.89,1.13)))
+			var variety := (i+j)%VARIETIES.size()
+			harvest.append({item=VARIETIES[variety],position=Vector3(pos.x,0,pos.y),stand=Vector3(pos.x,0,pos.y+1.33),tree=true})
+			poses[variety].append(_pose(pos,rng.randf()*TAU,rng.randf_range(.89,1.13)))
 			var trunk: StaticBody3D = town._block(town,Vector3(FRUIT_RADIUS*2,2.4,FRUIT_RADIUS*2),true)
 			trunk.position = Vector3(pos.x,0,pos.y)
 	for variety in poses.size():
@@ -125,7 +131,11 @@ func _orchard(town) -> void:
 				var pos := branch+radial*(.63+.107*j)+Vector3.UP*(-.45+.19*j)
 				var point := pos+Vector3.UP*.245-radial*.08
 				crown.limb(point+Vector3.UP*.17-radial*.22,pos,.028,.019,BARK,4)
-				k.ball(tree,pos,Vector3(.188,.21,.188),PEACH if variety else CORAL,7).set_meta(&"wind",true)
+				if VARIETIES[variety]=="pear":
+					k.ball(tree,pos-Vector3.UP*.044,Vector3(.174,.17,.174),PEAR_GOLD,8).set_meta(&"wind",true)
+					k.ball(tree,pos+Vector3.UP*.091,Vector3(.113,.145,.113),PEAR_TOP,8).set_meta(&"wind",true)
+				else:
+					k.ball(tree,pos,Vector3(.188,.21,.188),PEACH if variety else CORAL,8).set_meta(&"wind",true)
 				crown.leaf(point,point+Foliage.direction(angle+1.28)*.27+Vector3.UP*.09,.102,LIME)
 		crown.plant(k,tree)
 		town.stream.prepare(k,tree,poses[variety])
@@ -133,24 +143,18 @@ func _orchard(town) -> void:
 func _cottages(town) -> void:
 	# Gardens stop before the kerb, with a clear path from the street to
 	# the door. One solid bed per side avoids snagging on every picket.
-	var homes := {
-		0.0:[Vector2(-102,59),Vector2(-92,57),Vector2(-100,-22),Vector2(-91,-30)],
-		PI:[Vector2(-99,-44),Vector2(-65,110),Vector2(-55,110)],
-		PI*.5:[Vector2(-123,57),Vector2(-123,67)]
-	}
 	var poses := []
-	for yaw: float in homes:
-		for point: Vector2 in homes[yaw]:
-			var pose := _pose(point,yaw).translated_local(Vector3.BACK*YARD_OFFSET)
-			poses.append(pose)
-			town.reserve_plot(Rect2(point,Vector2.ZERO).grow(YARD_OFFSET+GARDEN_DEPTH))
-			for side in [-1,1]:
-				var bed: StaticBody3D = town._block(town,Vector3(BORDER_WIDTH,.93,GARDEN_DEPTH))
-				var centre := Vector3(side*(PATH_WIDTH+BORDER_WIDTH)*.5,0,GARDEN_DEPTH*.5)
-				bed.transform = pose.translated_local(centre)
+	for lot in town.layout.neighbourhood.cottages:
+		if not lot.garden:
+			continue
+		var pose := _pose(lot.centre,lot.yaw).translated_local(Vector3.BACK*YARD_OFFSET)
+		poses.append(pose)
+		town.reserve_plot(Rect2(lot.centre,Vector2.ZERO).grow(YARD_OFFSET+GARDEN_DEPTH))
+		for side in [-1,1]:
+			var bed: StaticBody3D = town._block(town,Vector3(BORDER_WIDTH,.93,GARDEN_DEPTH))
+			var centre := Vector3(side*(PATH_WIDTH+BORDER_WIDTH)*.5,0,GARDEN_DEPTH*.5)
+			bed.transform = pose.translated_local(centre)
 	var garden := k.group(town,"Cottage garden")
-	for i in 4:
-		k.box(garden,Vector3(0,.025,.37+i*.68),Vector3(1.58,.073,.54),Color("b68c72"),.03)
 	for side in [-1,1]:
 		var x: float = side*(PATH_WIDTH+BORDER_WIDTH)*.5
 		k.box(garden,Vector3(x,.12,1.3),Vector3(BORDER_WIDTH,.24,2.49),EARTH)

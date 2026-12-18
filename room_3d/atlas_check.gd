@@ -1,0 +1,115 @@
+extends "res://room_3d/town_check.gd"
+
+func _ready() -> void:
+	room.save_path = temp_path
+	add_child(room)
+	await frames(10)
+	var atlas = room.atlas
+	var routes = atlas.routes
+	var capture := "--capture" in OS.get_cmdline_user_args()
+	verify(not atlas.visible and routes.grid==null,"no routing work before first pin")
+	var time := Time.get_ticks_usec()
+	await press(KEY_M)
+	verify(atlas.visible and atlas.cursor==atlas.places["Sleeping Stag"],"map in lodge locates its own door")
+	print("MEASURE open and draw over 4 ticks (ms) ",(Time.get_ticks_usec()-time)*.001)
+	if capture:
+		await shot("atlas")
+	await press(KEY_ESCAPE)
+	room._travel(true,false)
+	await frames(8)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room.body_shape
+	query.collision_mask = Town.STREET
+	var ignored: Array[RID] = [room.actor.get_rid()]
+	for n in room.town.find_children("*","CollisionObject3D",true,false):
+		if not n is StaticBody3D:
+			ignored.append(n.get_rid())
+	query.exclude = ignored
+	var count := 0
+	var start: Vector2 = atlas.location(room)
+	time = Time.get_ticks_usec()
+	for label in atlas.titles:
+		var path: PackedVector2Array = routes.route(start,atlas.places[label])
+		var issue := "no path" if path.is_empty() else ""
+		if not path.is_empty() and path[-1].distance_to(atlas.places[label])>1.65:
+			issue = "displaced to "+str(path[-1])
+		for j in range(1,path.size()):
+			if sweep(query,path[j-1],path[j])<1:
+				issue = "blocked between %s and %s"%[path[j-1],path[j]]
+				break
+			count += 1
+		verify(issue=="","way to "+label+" "+issue)
+	print("MEASURE %d real capsule sweeps across %d routes in %.1f ms"%[count,atlas.titles.size(),(Time.get_ticks_usec()-time)*.001])
+	var pairs := 0
+	time = Time.get_ticks_usec()
+	for i in atlas.titles.size():
+		for j in range(i+1,atlas.titles.size()):
+			var path: PackedVector2Array = routes.route(atlas.places[atlas.titles[i]],atlas.places[atlas.titles[j]])
+			if path.is_empty():
+				verify(false,"no connection from %s to %s"%[atlas.titles[i],atlas.titles[j]])
+			for k in range(1,path.size()):
+				if sweep(query,path[k-1],path[k])<1:
+					verify(false,"pair %s to %s at %s"%[atlas.titles[i],atlas.titles[j],path[k]])
+					break
+			pairs += 1
+	verify(pairs==atlas.titles.size()*(atlas.titles.size()-1)/2,"swept %d different pairs in %.1f ms"%[pairs,(Time.get_ticks_usec()-time)*.001])
+	var river: Vector2 = routes.nearest(Vector2(0,32))
+	verify(river.y<=21 or river.y>=43,"water redirects to a walkable bank")
+	await pad_button(JOY_BUTTON_BACK,true)
+	await pad_button(JOY_BUTTON_BACK,false)
+	var before: Vector3 = room.actor.position
+	var desired: float = room.orbit.desired_distance
+	await pad_button(JOY_BUTTON_RIGHT_SHOULDER,true)
+	await pad_button(JOY_BUTTON_RIGHT_SHOULDER,false)
+	verify(atlas.visible and atlas.zoom==1 and desired==room.orbit.desired_distance,"View opens and RB zooms only the chart")
+	key_event(KEY_D,true)
+	await frames(15)
+	key_event(KEY_D,false)
+	verify(atlas.cursor.distance_to(start)>5 and room.actor.position==before,"cursor moves without walking")
+	await press(KEY_Y)
+	verify(atlas.cursor==start,"find me")
+	await pad_button(JOY_BUTTON_DPAD_DOWN,true)
+	await pad_button(JOY_BUTTON_DPAD_DOWN,false)
+	for i in atlas.titles.find("Starfall Harbour"):
+		await press(KEY_DOWN)
+	verify(atlas.titles[atlas.selected]=="Starfall Harbour","scroll places with pad and arrows")
+	await pad_button(JOY_BUTTON_A,true)
+	await pad_button(JOY_BUTTON_A,false)
+	verify(not atlas.visible and routes.label=="Starfall Harbour" and room.hud.minimap.objective=="pin" and routes._markers.visible,"pin on map, HUD and pavement")
+	var crossed := 0
+	for p in routes.path:
+		if p.y==32 and absf(p.x-22.5)<4:
+			crossed += 1
+	verify(crossed==1,"harbour over east bridge")
+	room.orbit.yaw = PI
+	room.orbit._frame(1.0)
+	await frames(35)
+	if capture:
+		await shot("wayfinding")
+	await press(KEY_M)
+	if capture:
+		await shot("harbour")
+	await press(KEY_Y)
+	await press(KEY_EQUAL)
+	await press(KEY_EQUAL)
+	if capture:
+		await shot("lanes")
+	await pad_button(JOY_BUTTON_B,true)
+	await pad_button(JOY_BUTTON_B,false)
+	verify(not atlas.visible and routes.goal.is_finite(),"B resumes with route intact")
+	var end: Vector2 = routes.goal
+	var detour := Vector2(-40,17)
+	var next: Vector2 = routes.follow(detour)
+	verify(next.is_finite() and routes.path[0].distance_to(detour)<1.0,"rejoin along a new course")
+	routes.follow(end)
+	verify(routes.take_arrival()=="Starfall Harbour" and routes.path.is_empty() and not routes._markers.visible,"arrival clears pin and gives back the story")
+	atlas.mark(Vector2(-55,4),"Other side")
+	await press(KEY_M)
+	await press(KEY_X)
+	verify(atlas.visible and not routes.goal.is_finite(),"clear without closing")
+	await press(KEY_M)
+	verify(not atlas.visible and not room.hud.minimap._trail.visible,"clear removes minimap trail")
+	room.queue_free()
+	await frames(SETTLE_TICKS)
+	print("ATLAS failures: ",errors)
+	get_tree().quit(int(errors>0))

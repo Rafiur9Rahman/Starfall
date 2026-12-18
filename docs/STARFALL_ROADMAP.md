@@ -1,5 +1,9 @@
 # Starfall
 
+Follow the [four-phase release plan](STARFALL_RELEASE_PLAN.md) for the
+current order of work. This roadmap keeps the original feature numbers
+so older notes and test results remain easy to find.
+
 ## A town to share with friends
 
 Starfall is a cooperative roleplaying game. Today you can explore Town 1
@@ -51,7 +55,7 @@ game supports four people in one saved town while its owner is hosting.
 | After 8 | Living world and saved co-op | Share a sunset and rain in Town 1. Reopen the same world and rejoin with personal progress intact. |
 | 9 | Desktop playtest | Package standalone Windows and Mac ZIPs. Test the same release on separate computers over a trusted network. Tailscale setup is deferred. |
 | 10 | Lodge and capital | Start upstairs at The Sleeping Stag, cross the market and follow the Northern Road to the closed bridge. |
-| 11 | Origins | Planned. Let friends choose different starting circumstances without locking them into a class. |
+| 11 | Origins | The first two are playable in 0.11.0. Adventurers and Citizens start with different supplies and can both help the watch and the late shift. |
 | 12A–C | Guild | Join for 1 Coin and help deliver five apples together. Each participant can claim 5 Coin. |
 | NPCs and shops | Town life | Toma remembers lunch. Residents follow weather and work routines. The tavern, market shops, tearoom and four Artisan Row workshops are open. |
 

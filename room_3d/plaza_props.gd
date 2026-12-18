@@ -10,7 +10,6 @@ const SLATE := Color("756a85")
 const LAPIS := Color("304679")
 const VERDIGRIS := Color("207374")
 const LAMPLIGHT := Color("ffb343")
-const POOL := Color("199cca")
 const SPRAY := Color("6ce3ff")
 const DROPLET := Color("baffff")
 const MAPLE := [Color("ad4538"), Color("db5a30"), Color("ed8537"), Color("feb854")]
@@ -43,12 +42,20 @@ class FountainSpray extends MultiMeshInstance3D:
 	## Group beads into one draw call and keep them out of the static batch.
 	const JETS := 8
 	const SECTIONS := 12
-	const BEADS := 5
+	const BEADS := 4
+	const SPLASHES := 3
+	const PER_JET := BEADS+SPLASHES
+	const ORBIT_SECONDS := 36.
+	const SPLASH_HEIGHT := .19
+	const SPLASH_RADIUS := .22
 	const START := Vector3(0, 1.52, 0.74)
 	const END := Vector3(0, 0.548, 1.69)
 	const ARC := 1.6
 	const TRAVEL_SECONDS := 0.58
 	var phase := 0.0
+	var pool := ShaderMaterial.new()
+	var orbit: Node3D
+	var elapsed := 0.0
 
 	func _point(t: float) -> Vector3:
 		return START.lerp(END, t) + Vector3.UP * (ARC * t * (1.0 - t))
@@ -56,7 +63,10 @@ class FountainSpray extends MultiMeshInstance3D:
 	func build(k, parent: Node3D) -> void:
 		set_meta(&"animated", true)
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var water: Material = k.mat(SPRAY, 0.0, 0.52)
+		pool.shader = preload("res://room_3d/fountain.gdshader")
+		pool.set_shader_parameter("jets",float(JETS))
+		pool.set_shader_parameter("splash_radius",END.z)
+		var water: Material = k.mat(SPRAY, 0.0, 0.35)
 		var pearl := SphereMesh.new()
 		pearl.radius = 0.035
 		pearl.height = 0.07
@@ -65,7 +75,7 @@ class FountainSpray extends MultiMeshInstance3D:
 		multimesh = MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = pearl
-		multimesh.instance_count = JETS * BEADS
+		multimesh.instance_count = JETS * PER_JET
 		material_override = k.mat(DROPLET, 0.0, 1.0)
 		for i in JETS:
 			var outlet: Node3D = k.group(parent, "Spout")
@@ -81,6 +91,10 @@ class FountainSpray extends MultiMeshInstance3D:
 	func _process(delta: float) -> void:
 		if Settings.reduced_motion and delta > 0.0:
 			return
+		elapsed += delta
+		pool.set_shader_parameter("seconds",elapsed)
+		if orbit:
+			orbit.rotation.z = fmod(elapsed/ORBIT_SECONDS,1.0)*TAU
 		phase = fposmod(phase + delta / TRAVEL_SECONDS, 1.0)
 		for i in JETS:
 			var yaw := i * TAU / JETS
@@ -90,12 +104,24 @@ class FountainSpray extends MultiMeshInstance3D:
 				point.x += sin(i * 2 + j * 4) * 0.068 * t
 				point.y += sin(t * PI) * 0.048 * cos(j)
 				var pos := point.rotated(Vector3.UP, yaw)
-				multimesh.set_instance_transform(i * BEADS + j, Transform3D(Basis.IDENTITY, pos))
+				var scale_drop := Vector3(.72,1.18,.72)*lerpf(.8,1.22,t)
+				multimesh.set_instance_transform(i*PER_JET+j,Transform3D(Basis.from_scale(scale_drop),pos))
+			for j in SPLASHES:
+				var cycle := fposmod(phase+float(j)/SPLASHES+.18*i,1.)
+				var reach := SPLASH_RADIUS*cycle
+				var spray := END+Vector3(sin(j*2.),0,cos(j*2.))*reach
+				spray.y += SPLASH_HEIGHT*sin(cycle*PI)*(1.-.21*j)
+				var size := Vector3.ONE*lerpf(.83,.16,cycle)
+				var bead := Transform3D(Basis.from_scale(size),spray.rotated(Vector3.UP,yaw))
+				multimesh.set_instance_transform(i*PER_JET+BEADS+j,bead)
 
 
 func fountain(k, parent: Node3D) -> FountainSpray:
 	var gilded: Material = k.mat(k.GOLD, 0.36, 0.12)
-	var blue: Material = k.mat(POOL, 0.16, 0.38)
+	var streams := FountainSpray.new()
+	parent.add_child(streams)
+	streams.build(k, parent)
+	var blue := streams.pool
 	k.cyl(parent, Vector3.UP * 0.075, POOL_RADIUS, 2.06, 0.15, SLATE, RIM_BLOCKS)
 	k.cyl(parent, Vector3.UP * 0.196, 2.06, 1.97, 0.092, LIMESTONE, RIM_BLOCKS)
 	k.cyl(parent, Vector3.UP * 0.36, 1.97, 2.015, 0.24, LAPIS, RIM_BLOCKS)
@@ -116,9 +142,6 @@ func fountain(k, parent: Node3D) -> FountainSpray:
 		[1.695, 0.285, 0.12, 0.33, VERDIGRIS], [1.88, 0.135, 0.135, 0.075, gilded],
 	]:
 		k.cyl(parent, Vector3.UP * band[0], band[1], band[2], band[3], band[4], 16)
-	var streams := FountainSpray.new()
-	parent.add_child(streams)
-	streams.build(k, parent)
 	# The inclined orbital rings read from both street level and overhead.
 	for ring in [Vector2(0.7, 0.0), Vector2(0.58, 1.04)]:
 		var orbit: Node3D = k.group(parent, "Orbit", ORRERY_CENTER)
@@ -129,6 +152,11 @@ func fountain(k, parent: Node3D) -> FountainSpray:
 			k.rod(orbit, a * ring.x, b * ring.x, 0.026, gilded, 6)
 			if i % 7 == 0:
 				k.ball(orbit, a * ring.x, Vector3.ONE * 0.078, gilded, 8)
+		if ring.y>0:
+			# Rotate within the inclined plane. Batch the moving pieces once.
+			streams.orbit = orbit
+			orbit.set_meta(&"animated",true)
+			k.batch_town(orbit)
 	var sun: Material = k.mat(Color("ffcf51"), 0.0, 0.68)
 	k.ball(parent, ORRERY_CENTER, Vector3.ONE * 0.218, sun, 12)
 	for i in 3:

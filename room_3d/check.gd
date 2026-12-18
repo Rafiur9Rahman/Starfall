@@ -23,6 +23,17 @@ func frames(ticks: int) -> void:
 	for i in ticks:
 		await get_tree().process_frame
 
+# The headless tests run at a fixed simulation rate, sometimes completing
+# hundreds of ticks between real audio mixes. Tests that play sounds
+# directly also need time to release their final playback references.
+func finish_audio_check() -> void:
+	const MIX_BLOCK_MS := 16
+	room.town.sound.enabled = false
+	room.queue_free()
+	for i in SETTLE_TICKS:
+		await get_tree().process_frame
+		OS.delay_msec(MIX_BLOCK_MS)
+
 func verify(condition: bool,label: String) -> void:
 	if condition:
 		print("PASS ",label)
@@ -330,7 +341,14 @@ func exercise() -> void:
 	await hold(&"move_up",24)
 	verify(room.actor.position.x < -1 and absf(room.actor.position.z-room.SPAWN.z)<EPS,"camera-relative movement")
 	room.orbit.yaw = 0
-	for dir in [[&"move_up",Vector3(-3.45,0,-4.25),2,-1],[&"move_down",Vector3(0,0,4),2,1],
+	# The old empty wall bay is now Bea's kitchen counter. Check its
+	# front edge independently of the clear bay to the right of the hearth.
+	var counter: Vector3 = room.dining.staff.inn.set_piece.COUNTER
+	room.actor.position = Vector3(-3.45,0,-3.51)
+	await hold(&"move_up",73)
+	var counter_face: float = counter.z+room.dining.staff.inn.set_piece.COUNTER_SIZE.z*.5
+	verify(absf(room.actor.position.z-counter_face-room.FOOT_RADIUS)<EPS,"kitchen stops feet")
+	for dir in [[&"move_up",Vector3(2.13,0,-4.25),2,-1],[&"move_down",Vector3(0,0,4),2,1],
 			[&"move_right",Vector3(5,0,4.1),0,1],[&"move_left",Vector3(-5,0,3.6),0,-1]]:
 		room.actor.position = dir[1]
 		await hold(dir[0],73)

@@ -1,4 +1,5 @@
 extends RefCounted
+const Entry := preload("res://room_3d/architecture.gd")
 ## Exterior landmarks. The ground-level footprint also drives the minimap.
 const Kit := preload("res://room_3d/kit.gd")
 const SLATE := Color("514563")
@@ -49,7 +50,7 @@ func _site(town, label: String, builder: Callable, radius := 0.0) -> void:
 	# Collision and the map must exist even when only a distant guest is here.
 	var pos: Vector2 = town.layout.LANDMARKS[label]
 	var size := Vector3(radius*2,HALL.y,radius*2) if radius>0 else HALL
-	var body: StaticBody3D = town._block(town,size,radius>0)
+	var body: Node3D = town.kit.group(town,"Gallery plot") if label=="Artisan Row" else town._block(town,size,radius>0)
 	body.position = Vector3(pos.x,0,pos.y)
 	town._footprint(body,size)
 	town.stream.detail(pos,label,_visual.bind(label,body.position,builder))
@@ -150,7 +151,7 @@ func _observatory(root: Node3D) -> void:
 		k.cyl(wall,Vector3(0,3.7,DOME_RADIUS-.42).rotated(Vector3.UP,PI/16),.22,.2,7.3,k.INDIGO)
 		k.star(wall,Vector3(0,3.72,DOME_RADIUS-.02),.29,trim)
 	_windows(root,windows)
-	_entry(root,DOME_RADIUS-.08,k.PURPLE)
+	# The portico and playable door stay loaded with their collision shell.
 	# Shared latitudes keep the copper ribs on the same arc as the dome.
 	var last := Vector3(0,DOME_Y,DOME_RADIUS-.14)
 	for i in range(1,DOME_SECTIONS+1):
@@ -199,15 +200,17 @@ func _lamp(plinth: Node3D, town, side: int) -> void:
 	town._halo(plinth,centre,4.9,ORBIT_LIGHT)
 
 func _hall(root: Node3D) -> void:
-	k.box(root,Vector3.UP*HALL.y*.5,HALL-Vector3(.38,0,.38),Color("f39866"))
+	Entry.wall_course(k,root,Vector3.UP*HALL.y*.5,HALL-Vector3(.38,0,.38),Color("f39866"),Entry.INSIDE_LINTEL)
+	k.box(root,Vector3(0,1.5,-2),Vector3(2,3,3.8),k.WINE)
 	for y in [.3,3.36,HALL.y]:
-		k.box(root,Vector3.UP*y,Vector3(HALL.x,.47,HALL.z),k.DARK)
+		Entry.wall_course(k,root,Vector3.UP*y,Vector3(HALL.x,.47,HALL.z),k.DARK,Entry.INSIDE_LINTEL)
 	var windows: Array[Transform3D] = []
 	for side in [-1,1]:
 		var facing := Basis(Vector3.UP,0.0 if side>0 else PI)
 		for i in range(-3,4):
 			var x := float(i*2)
-			k.box(root,Vector3(x,3.26,3.86*side),Vector3(.17,HALL.y,.25),k.WINE)
+			if i!=0 or side<0:
+				k.box(root,Vector3(x,3.26,3.86*side),Vector3(.17,HALL.y,.25),k.WINE)
 			if abs(i)<3:
 				windows.append(Transform3D(facing,Vector3(x,5.0,3.86*side)))
 			if abs(i)>0:
@@ -217,7 +220,6 @@ func _hall(root: Node3D) -> void:
 			for y in [1.83,5.0]:
 				windows.append(Transform3D(end_facing,Vector3(6.84*side,y,z)))
 	_windows(root,windows)
-	_entry(root,HALL.z*.5-.08,k.WINE)
 	for i in range(-11,12):
 		var tint := RED if i%2 else LINEN
 		k.box(root,Vector3(.6*i,3.35,4.47),Vector3(.6,.14,1.49),tint).rotation.x=.36

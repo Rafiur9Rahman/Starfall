@@ -1,6 +1,5 @@
 extends Node3D
-## Only the indoor set uses a cutaway. Outdoors, foreground objects can
-## cover the character until the player changes the view.
+## Indoor walls cut away. Outside the lens moves in front of solid scenery.
 const START_DISTANCE := 13.0
 const START_PITCH := 30.0
 const START_YAW := -12.0
@@ -21,10 +20,12 @@ const RADIANS_PER_PIXEL := .004
 const TURN_SPEED := 2.2
 const RESPONSE := 13.0
 const STREET_LAG := .11
+const INDOOR_LAG := .18
 const PAN_TIME := .48
 const HEAD := 1.25
 const TARGET_Y := .87
 const COMPOSITION := 7.3
+const CLOSE_COMPOSITION := 4.7
 const CUT_DISTANCE := .36
 const FADE_ALPHA := .22
 const SEAT_SIDE := 64.0
@@ -33,7 +34,10 @@ const TALK_RANGE := 3.95
 const TALK_PITCH := 13.0
 const TALK_YAW := .94
 const TALK_HEIGHT := .62
+const TALK_CENTRE := .32
 
+var lodge_camera := preload("res://room_3d/lodge_camera.gd").new()
+var _guide_lodge := false
 var room
 var lens: Camera3D
 var yaw := deg_to_rad(START_YAW)
@@ -50,19 +54,24 @@ var seat_yaw := 0.0
 var pan_start := Vector2.ZERO
 var pan_goal := Vector2.ZERO
 var pan_time := PAN_TIME
+var _opening_market_door := false
 var stick_pad := 0
 var stick_velocity := Vector2.ZERO
 var zoom_pad := 0
 var zoom_button := JOY_BUTTON_INVALID
 var zoom_delay := 0.0
 
-func build(host, camera: Camera3D) -> void:
+func build(host, camera: Camera3D, guide_lodge := false) -> void:
+	# The stand-alone F6 art preview has no game, room keys or guest data.
+	_guide_lodge = guide_lodge
 	room = host
 	lens = camera
-	focus = room.actor.position
+	# Prime the interpolation pump before the first room/teleport reset.
+	focus = room.to_local(room.actor.get_global_transform_interpolated().origin)
 	_frame(1.0)
 
 func reset() -> void:
+	lodge_camera.take_control()
 	reveal = false
 	pan_time = PAN_TIME
 	stick_velocity = Vector2.ZERO
@@ -78,6 +87,7 @@ func handle(event: InputEvent) -> void:
 	elif event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
 			JOY_BUTTON_RIGHT_STICK:
+				lodge_camera.take_control()
 				# The model faces +Z. The camera sits on the opposite side.
 				var tilt := deg_to_rad(room.STREET_PITCH if room.outside else START_PITCH)
 				_pan_to(room.actor.rotation.y+PI,tilt)
@@ -109,6 +119,9 @@ func handle(event: InputEvent) -> void:
 
 func turn(motion: Vector2) -> void:
 	if not motion.is_zero_approx():
+		if room.outside:
+			room.town.sight.take_control()
+		lodge_camera.take_control()
 		reveal = false
 		pan_time = PAN_TIME
 	yaw = wrapf(yaw-motion.x,-PI,PI)
@@ -150,12 +163,27 @@ func show_seat(seat: Node3D) -> void:
 		seat_yaw = seat.global_rotation.y + signf(separation)*deg_to_rad(SEAT_SIDE)
 		reveal = true
 
+func walk_yaw(axis: Vector2) -> float:
+	# Resolve the same stick direction before either solo motion or a co-op
+	# input packet. Never create input, alter its magnitude or steer strafing.
+	if not room.exit_input.is_zero_approx():
+		return room.exit_walk_yaw
+	if axis.normalized().dot(Vector2.UP)<room.Passage.STRAIGHT_AHEAD:
+		return yaw
+	if room.portal.opening and pan_time<PAN_TIME:
+		return room.portal.heading
+	if _opening_market_door and room.passage.opening and pan_time<PAN_TIME:
+		return pan_goal.x
+	return lodge_camera.walk_yaw(room,yaw)
+
 func show_door(outside: bool) -> void:
 	# Approaching backwards can leave the indoor door on a cut-away wall.
 	# Show its swing, then let normal forward movement cross the threshold.
 	_pan_to(0.0 if outside else PI,pitch)
+	_opening_market_door = true
 
 func _pan_to(heading: float, tilt: float) -> void:
+	_opening_market_door = false
 	reveal = false
 	pan_start = Vector2(yaw,pitch)
 	pan_goal = Vector2(wrapf(heading,-PI,PI),tilt)
@@ -166,10 +194,12 @@ func _pan_to(heading: float, tilt: float) -> void:
 		pan_time = PAN_TIME
 
 func _process(delta: float) -> void:
-	if room.hud.panel.visible or room.bag.is_open():
+	if room.hud.panel.visible or room.bag.is_open() or (_guide_lodge and room.atlas.visible):
 		zoom_button = JOY_BUTTON_INVALID
 		stick_velocity = Vector2.ZERO
 		return
+	if _guide_lodge:
+		lodge_camera.advance(room,delta)
 	var axes := Vector2(float(Input.is_key_pressed(KEY_R))-float(Input.is_key_pressed(KEY_Q)),
 			float(Input.is_key_pressed(KEY_PAGEUP))-float(Input.is_key_pressed(KEY_PAGEDOWN)))
 	var pad := _read_pad(delta)
@@ -185,28 +215,46 @@ func _process(delta: float) -> void:
 	elif reveal:
 		yaw = lerp_angle(yaw,seat_yaw,1.0-exp(-SEAT_TURN_RATE*delta))
 		reveal = room.sitting and absf(angle_difference(yaw,seat_yaw)) > .002
-	_frame(1.0 if Settings.reduced_motion else 1.0-exp(-RESPONSE*delta))
+	_frame(1.0 if Settings.reduced_motion else 1.0-exp(-RESPONSE*delta),true,delta)
 
 func conversation(who: String) -> void:
 	var mark: Vector3 = room.town.marker(who)
-	var side := -1.0 if room.actor.position.x > mark.x else 1.0
+	var here: Vector3 = room.actor.position
+	var side := -1.0 if here.x>mark.x else 1.0
 	var angle := deg_to_rad(TALK_PITCH)
 	var facing := TALK_YAW*side
-	if room.town.speakers.has(who) or who in room.town.locals:
-		var toward: Vector3 = room.actor.position-mark
-		facing += atan2(toward.x,toward.z)
+	var speaker: bool = room.town.speakers.has(who) or who in room.town.locals or who=="toma"
+	if speaker:
+		facing += atan2(here.x-mark.x,here.z-mark.z)
+	if who in room.town.mill.WORK:
+		speaker = true
+		facing = -.62 if who=="sorrel" else .62
+		angle = deg_to_rad(20)
 	if who == "stall":
 		facing += PI
-	var centre := mark.lerp(room.actor.position,.32)+Vector3.UP*TALK_HEIGHT
+	var centre := mark.lerp(here,TALK_CENTRE)+Vector3.UP*TALK_HEIGHT
+	var previous := lens.transform
 	var heading := Vector3.BACK.rotated(Vector3.UP,facing)
 	lens.position = centre+(heading*cos(angle)+Vector3.UP*sin(angle))*TALK_RANGE
 	lens.rotation = Vector3(-angle,facing,0)
+	if speaker and not room.town.sight.frame_pair(lens,room.to_global(centre),room.to_global(here),
+			room.to_global(mark),side):
+		# A conversation in an unusually tight corner can keep the previous
+		# walking view rather than placing the camera in a solid object.
+		lens.transform = previous
 
-func _frame(weight: float) -> void:
-	distance = lerpf(distance,desired_distance,weight)
-	focus = focus.lerp(room.actor.position,weight)
+func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
+	# Snap calls at a spawn or a crossing use the new physics position.
+	# Between ticks, follow the identical pose that Godot is drawing.
+	var target: Vector3 = room.actor.position
+	if render_frame:
+		target = room.to_local(room.actor.get_global_transform_interpolated().origin)
 	if room.outside:
-		focus = room.actor.position+(focus-room.actor.position).limit_length(STREET_LAG)
+		target.y += room.ride.blend*room.ride.CAMERA_LIFT
+	distance = lerpf(distance,desired_distance,weight)
+	focus = focus.lerp(target,weight)
+	# Avoid a large sideways swing as a sprint reverses in a tight room.
+	focus = target+(focus-target).limit_length(STREET_LAG if room.outside else INDOOR_LAG)
 	# Raise the lens to show more floor at long range. Taper the extra
 	# tilt near vertical so the final degrees of mouse input still work.
 	var overview := smoothstep(START_DISTANCE,MAX_DISTANCE,distance)
@@ -216,9 +264,14 @@ func _frame(weight: float) -> void:
 	var heading := Vector3.BACK.rotated(Vector3.UP,yaw)
 	var aim := focus+Vector3.UP*TARGET_Y
 	lens.position = aim+(heading*cos(angle)+Vector3.UP*sin(angle))*distance
-	var look_ahead := deg_to_rad(COMPOSITION) * smoothstep(MIN_DISTANCE,START_DISTANCE,distance)
+	# Frame room numbers above the door and keep the hero clear of the hints.
+	# Both sides of a threshold use the same curve, even mid-zoom.
+	var close := smoothstep(MIN_DISTANCE,lodge_camera.DISTANCE,distance)
+	var wide := smoothstep(lodge_camera.DISTANCE,START_DISTANCE,distance)
+	var look_ahead := deg_to_rad(lerpf(CLOSE_COMPOSITION*close,COMPOSITION,wide))
 	lens.rotation = Vector3(-angle+look_ahead,yaw,0)
 	if room.outside:
+		room.town.sight.frame(lens,room.to_global(target),yaw,angle,look_ahead,dt,dt<=0.0)
 		return
 	for wall: Node3D in room.walls:
 		wall.visible = wall.to_local(lens.global_position).z > CUT_DISTANCE
@@ -268,7 +321,9 @@ func _clear_view() -> void:
 func fullscreen() -> void:
 	var window := get_window()
 	if window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
-		window.mode = previous_mode
+		Settings.set_fullscreen(false)
+		if previous_mode != Window.MODE_WINDOWED:
+			window.mode = previous_mode
 		if last_size != Vector2i.ZERO and previous_mode == Window.MODE_WINDOWED:
 			window.size = last_size
 			window.position = last_pos
@@ -276,4 +331,4 @@ func fullscreen() -> void:
 		previous_mode = window.mode
 		last_size = window.size
 		last_pos = window.position
-		window.mode = Window.MODE_FULLSCREEN
+		Settings.set_fullscreen(true)

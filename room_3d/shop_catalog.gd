@@ -1,7 +1,7 @@
 extends RefCounted
 ## Append to IDS only. The host sends the index in each movement frame.
 const Quay := preload("res://room_3d/quayside.gd")
-const IDS := ["","loaf","quill","tea","florist","smith","tailor","studio"]
+const IDS := ["","loaf","quill","tea","florist","smith","tailor","studio","hospital","museum"]
 const ROW := ["florist","smith","tailor","studio"]
 const NORTH_FACING := ["tea","florist","tailor"]
 const ROW_LANDING := 1.66
@@ -25,15 +25,17 @@ const TEAS := {"lemon":"Lemon & honey","mint":"Garden mint","spice":"Spiced harb
 const TEA_DOOR := Quay.SITE+Vector3.FORWARD*Quay.SHELL.z*.5
 const TEA_LANDING := Vector3.FORWARD*1.99
 const NAMES := {"loaf":"Honey Loaf","quill":"Ink & Quill","tea":"Tide & Tea",
-	"florist":"Briar & Bloom","smith":"Cinderbell Forge","tailor":"Silk & Thimble","studio":"Skyglass Studio"}
+	"florist":"Briar & Bloom","smith":"Cinderbell Forge","tailor":"Silk & Thimble","studio":"Skyglass Studio",
+	"hospital":"Lantern Hospital","museum":"Observatory Museum"}
 const DOORS := {"loaf":Vector3(8,0,-6),"quill":Vector3(24,0,-6),"tea":TEA_DOOR,
-	"florist":Vector3(82,0,6),"tailor":Vector3(94,0,7),"smith":Vector3(105,0,-12),"studio":Vector3(89,0,-17)}
-const LANDING := Vector3(1.13,0,1.65)
+	"florist":Vector3(82,0,6),"tailor":Vector3(94,0,7),"smith":Vector3(105,0,-12),"studio":Vector3(89,0,-17),
+	"hospital":Vector3(-33,0,-6),"museum":Vector3(0,0,-54)}
+const LANDING := Vector3(0,0,1.65)
 const DOOR_DEPTH := 2.19
 const DOOR_WIDTH := 1.73
-const PASS_SIDE := .82
 const ORIGINS := {"loaf":Vector3(-110,0,0),"quill":Vector3(-142,0,0),"tea":Vector3(-176,0,0),
-	"florist":Vector3(-208,0,0),"smith":Vector3(-240,0,0),"tailor":Vector3(-272,0,0),"studio":Vector3(-304,0,0)}
+	"florist":Vector3(-208,0,0),"smith":Vector3(-240,0,0),"tailor":Vector3(-272,0,0),"studio":Vector3(-304,0,0),
+	"hospital":Vector3(-336,0,0),"museum":Vector3(-368,0,0)}
 const SIZE := Vector2(18,15)
 const EXIT := Vector3.BACK*SIZE.y*.5
 const ENTRY := EXIT+Vector3.FORWARD*2.24
@@ -42,25 +44,39 @@ const WORK := Vector3(-6.14,0,-6.56)
 const DISPLAY := Vector3(6.1,0,-5.83)
 const BENCH := Vector3(-5.26,0,-4.67)
 const SAMPLE := Vector3(5.26,0,-4.67)
+const DECK := .87
+const STAIR_LOW := -.86
+const STAIR_HIGH := -3.02
+const STAIR_COUNT := 7
 const POINTS := {
+	"museum":{"street":EXIT,"safi":Vector3(5.01,0,1.37),"glass":Vector3(-5.16,0,1.58),
+		"wheel":Vector3(0,DECK,-5.75),"oar":Vector3(-5.62,DECK,-5.94),"north_lens":Vector3(5.62,DECK,-5.94)},
+	"hospital":{"street":EXIT,"alma":DESK,"nico":Vector3(4.86,0,-3.94),"kettle":Vector3(-5.93,0,-4.87)},
 	"florist":{"street":EXIT,"iris":DESK,"bouquet":BENCH,"seed_book":SAMPLE},
 	"smith":{"street":EXIT,"dain":DESK,"anvil":BENCH,"armour":SAMPLE},
 	"tailor":{"street":EXIT,"sela":DESK,"loom":BENCH,"pattern":SAMPLE},
 	"studio":{"street":EXIT,"oriel":DESK,"easel":BENCH,"signboard":SAMPLE},
-	"loaf":{"street":EXIT,"nia":DESK,"oven":WORK,"recipe":DISPLAY},
+	"loaf":{"street":EXIT,"nia":DESK,"mara":DESK+Vector3.LEFT*1.93,"wren":Vector3(6.1,0,-.48),"oven":WORK,"recipe":DISPLAY},
 	"quill":{"street":EXIT,"scribe":DESK,"press":WORK,"orrery":DISPLAY},
 	"tea":{"street":EXIT,"service":Vector3(0,0,-3.84),"logbook":Vector3(-6.58,0,-5.48),"spyglass":Vector3(6.58,0,-5.48)}}
-const VENDORS := {"nia":"mara","scribe":"toma"}
-const LABELS := {"nia":"Nia","scribe":"Orin","oven":"Honey oven","recipe":"Mara’s cookbook","press":"Binding press","orrery":"The wandering stars","service":"Juno","logbook":"Harbour book","spyglass":"Look out to sea"}
+const VENDORS := {"mara":"mara","nia":"mara","scribe":"toma"}
+const LABELS := {"wren":"Wren","mara":"Mara","nia":"Nia","scribe":"Orin","oven":"Honey oven","recipe":"Mara’s cookbook","press":"Binding press","orrery":"The wandering stars","service":"Juno","logbook":"Harbour book","spyglass":"Look out to sea"}
 const RECIPES := {
 	"bouquet":{cost=["lavender","apple"],product="posy",label="Tie a posy",line="Curl the apple peel into a rose. Nestle it in the lavender, wrap the stems in green paper and tie with ribbon."},
 	"anvil":{cost=["shell"],fee=1,product="clasp",label="Forge a clasp",line="Dain charges one Coin for a brass blank. Hammer it into a clasp and set the polished shell in the centre."},
 	"loom":{cost=["clasp","lavender"],product="satchel",label="Weave a courier bag",line="Weave lavender through the linen and attach a shell clasp from Cinderbell Forge. Equip the bag when you’re done."},
 	"easel":{cost=["posy","journal"],product="print",label="Pull a flower print",line="Press a fresh posy from Briar & Bloom between journal leaves. Lift the top sheet slowly to keep the veins intact."},
-	"oven":{cost=["apple"],product="biscuit",label="Bake a honey biscuit",
-		line="Nia supplies the honey and dough. Grate an orchard apple into the mix for a sweet, crisp centre."},
+	"oven":{cost=["apple"],product="biscuit",label="Give Nia an apple",
+		line="Nia trades one freshly baked honey biscuit for an orchard apple. Leave the apple on the board by the oven."},
 	"press":{cost=["lavender","shell"],product="journal",label="Bind a pocket journal",
 		line="Press lavender into the paper and polish the spine with a sea shell. Orin will show you how."}}
+
+# The gallery is one continuous flight, with no rail gaps. The body
+# follows the average height of the treads, avoiding seven camera kicks.
+static func floor_y(shop: String, local_z: float) -> float:
+	if shop!="museum":
+		return 0.0
+	return DECK*clampf(inverse_lerp(STAIR_LOW,STAIR_HIGH,local_z),0.0,1.0)
 
 static func landing(id: String) -> Vector3:
 	if id=="tea":
@@ -70,7 +86,7 @@ static func landing(id: String) -> Vector3:
 	return LANDING
 
 static func entrance(p: Vector3) -> String:
-	# Keep the street conversation directly in front of each merchant.
+	# The doorway and merchant have separate approach lanes.
 	for id in DOORS:
 		var d: Vector3 = p-DOORS[id]
 		if id in ROW:
@@ -82,7 +98,7 @@ static func entrance(p: Vector3) -> String:
 			if d.z<=0 and d.z>=-DOOR_DEPTH and absf(d.x)<.95:
 				return id
 			continue
-		if d.z>=0 and d.z<=DOOR_DEPTH and absf(d.x)<DOOR_WIDTH and (absf(d.x)>=PASS_SIDE or d.z<1.2):
+		if d.z>=0 and d.z<=DOOR_DEPTH and absf(d.x)<(DOOR_WIDTH if d.z<1.27 else .93):
 			return id
 	return ""
 

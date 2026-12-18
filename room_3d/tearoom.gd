@@ -38,7 +38,7 @@ func build(manager, root: Node3D) -> void:
 	var entrance := Inn.Architecture.new()
 	entrance.k = k
 	entrance._door(front)
-	inn._block(front,Vector3(2*Inn.DOOR_HALF,Inn.DOOR_HEIGHT,.24),Vector3.ZERO,true)
+	game.town.entries.room_door("tea",inn,front,entrance)
 	game.guild._mark(front,"STARFALL HARBOUR",Vector3(0,3.51,.24),3.43)
 	var rear := inn._wall(root,-Plan.EXIT,0,Plan.SIZE.x,Quay.JADE)
 	_sea(rear)
@@ -200,6 +200,8 @@ func show_page(who: String) -> void:
 			if not game.town.juno_inside:
 				label = "House pot"
 				page.line = "‘I’m serving the terrace. Take a cup and a seat by the water. No charge.’   — Juno"
+			elif game.town.supper.table>=0:
+				page.line = "Welcome. Lyra and Zella are in the corner. Take any free chair at their table. I’ll put the kettle back on."
 			elif game.town.raining:
 				page.line = "Leave your wet coat by the door. "+page.line
 		"logbook":

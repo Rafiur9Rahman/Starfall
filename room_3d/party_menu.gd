@@ -6,13 +6,17 @@ signal join_requested(address: String)
 signal leave_requested
 signal resume_requested
 signal cancel_requested
+signal display_requested
 signal distance_selected(index: int)
 signal ambience_selected(level: int)
 signal effects_selected(level: int)
 signal music_selected(level: int)
 signal character_saved(look: Dictionary)
+signal journal_requested
+signal journal_decided(action: String)
 
 const Creator := preload("res://room_3d/character_creator.gd")
+const Journal := preload("res://room_3d/first_evening_view.gd")
 const PORT := 24736
 const CAPACITY := 4
 const COLOURS := [Color("ffcf78"),Color("78f0d6"),Color("ff9aab"),Color("a4caff")]
@@ -26,9 +30,13 @@ const EDGE := 19
 const BELOW_WALLET := 78
 const MENU_WIDTH := 400
 const LEFT_INSET := .085
+const GRADIENT_END := .635
+const GRADIENT_MIN_WIDTH := 90.
+const SHADE := Color("110e24fb")
+const HOME_BRAND := "P A R T   1   ·   A   L I V I N G   C A P I T A L"
 const ROW_GAP := 12
-const COMPACT_HEIGHT := 580
-const COMPACT_ROW_GAP := 5
+const COMPACT_HEIGHT := 610
+const COMPACT_ROW_GAP := 4
 const IP_MAX_LENGTH := 15
 const LOOPBACK := "127.0.0.1"
 const PAD_KEYS := ["1","2","3","4","5","6","7","8","9",".","0","Del"]
@@ -43,10 +51,11 @@ var _effects: Button
 var _music: Button
 var music_level := DEFAULT_AMBIENCE
 var effects := DEFAULT_AMBIENCE
-enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER }
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL }
 
 var character: Dictionary
 var creator: Creator
+var journal: Journal
 var _page := Page.HOME
 var _veil := MarginContainer.new()
 var _chip := Label.new()
@@ -57,6 +66,9 @@ var _settings_return: Callable
 var _distance := DEFAULT_DISTANCE
 var _distance_buttons: Array[Button] = []
 var _has_world := false
+var _has_solo := false
+var _display: Button
+var _motion: Button
 var _last_host := ""
 var _address := LOOPBACK
 var _field: LineEdit
@@ -80,6 +92,7 @@ func build() -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	_veil.draw.connect(_backdrop)
 	_veil.resized.connect(_resize)
+	get_window().size_changed.connect(_sync_display)
 	_resize()
 	_veil.hide()
 
@@ -91,11 +104,14 @@ func _backdrop() -> void:
 	# The left side stays legible while the room remains visible on the right.
 	var size := _veil.size
 	var edge := minf(size.x*LEFT_INSET+MENU_WIDTH,size.x)
-	_veil.draw_rect(Rect2(0,0,edge,size.y),Color("100c22ef"))
+	_veil.draw_rect(Rect2(0,0,edge,size.y),SHADE)
 	if edge >= size.x:
 		return
-	_veil.draw_polygon(PackedVector2Array([Vector2(edge,0),Vector2(size.x,0),size,Vector2(edge,size.y)]),
-			PackedColorArray([Color("100c22ef"),Color("100c221c"),Color("100c221c"),Color("100c22ef")]))
+	# Fall away before the character's face, even with larger interface text.
+	var end := minf(size.x,maxf(size.x*GRADIENT_END,edge+GRADIENT_MIN_WIDTH))
+	var clear := Color(SHADE,0.)
+	_veil.draw_polygon(PackedVector2Array([Vector2(edge,0),Vector2(end,0),Vector2(end,size.y),Vector2(edge,size.y)]),
+			PackedColorArray([SHADE,clear,clear,SHADE]))
 
 func _box(bg: Color, rim: Color, x: int, y: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -135,7 +151,7 @@ func _crest(canvas: Control) -> void:
 	_spark(canvas,star+Vector2(23,9),6,MINT)
 	_spark(canvas,star+Vector2(52,1),4,PAPER)
 
-func _screen(page: Page, caption: String, title: String) -> void:
+func _screen(page: Page, caption: String, title: String, warning := false) -> void:
 	_page = page
 	_distance_buttons.clear()
 	_chip.hide()
@@ -156,6 +172,7 @@ func _screen(page: Page, caption: String, title: String) -> void:
 	brand.custom_minimum_size.y = 38
 	brand.add_theme_stylebox_override("normal",_box(Color.TRANSPARENT,Color.TRANSPARENT,97,0))
 	brand.draw.connect(_crest.bind(brand))
+	brand.visible = not compact or (not warning and page not in [Page.SETTINGS,Page.JOIN])
 	var heading := _label(title,66 if page == Page.HOME and not compact else 39,PAPER)
 	heading.add_theme_font_override("font",SERIF)
 
@@ -204,35 +221,48 @@ func _gamepad_select(event: InputEvent, button: Button) -> void:
 		button.accept_event()
 		button.pressed.emit()
 
-func set_saved_world(has_world: bool, last_address: String) -> void:
+func set_saved_world(has_world: bool, last_address: String, has_solo: bool) -> void:
+	_has_solo = has_solo
 	_has_world = has_world
 	_last_host = last_address if last_address.is_valid_ip_address() and not last_address.contains(":") else ""
 	_address = _last_host if not _last_host.is_empty() else LOOPBACK
 
 func show_home(message: String = "") -> void:
-	_screen(Page.HOME,"L A N T E R N   M A R K E T","Starfall")
+	_screen(Page.HOME,HOME_BRAND,"Starfall",not message.is_empty())
 	if not message.is_empty():
 		_label(message,16,COLOURS[2])
 	var edit := _button(_column,"Character   ·   "+character.name,_open_character)
 	edit.add_theme_color_override("font_color",MINT)
 	edit.clip_text = true
-	var solo := _button(_column,"Play solo",solo_requested.emit,"Continue your own save")
+	var detail := "Continue your own save" if _has_solo else "Wake up at The Sleeping Stag"
+	var solo := _button(_column,"Play solo",solo_requested.emit,detail)
 	var host_detail := "Resume your town" if _has_world else "Start a shared town"
 	_button(_column,"Continue hosting" if _has_world else "Host a game",host_requested.emit,
 			host_detail+"   ·   Up to %d players"%CAPACITY)
-	var actions: Container = _column
+	var actions := HBoxContainer.new()
+	var join: Button
 	if _last_host.is_empty():
-		_button(_column,"Join a game",_join_screen,"Connect with the host’s IP address")
+		join = _button(_column,"Join a game",_join_screen,"Connect with the host’s IP address")
 	else:
-		_button(_column,"Rejoin last host",join_requested.emit.bind(_last_host),
+		join = _button(_column,"Rejoin last host",join_requested.emit.bind(_last_host),
 				"Connect to "+_last_host)
-		actions = HBoxContainer.new()
-		_column.add_child(actions)
+	_column.add_child(actions)
+	if not _last_host.is_empty():
 		_button(actions,"Other host",_join_screen)
-	_button(actions,"Settings",_show_settings.bind(show_home.bind(message)))
+	var settings := _button(actions,"Settings",_show_settings.bind(show_home.bind(message)))
+	var leave := _button(actions,"Quit",_quit)
+	# Down from Join always lands on Settings, clear of Quit.
+	join.focus_neighbor_bottom = join.get_path_to(settings)
+	leave.focus_neighbor_top = leave.get_path_to(join)
 	_label("Co-op saves on the host’s PC. Trusted network only.",15,MUTED)
-	_label("F2  /  Start    ·    Game menu",15,MUTED)
+	if message.is_empty() or get_viewport().get_visible_rect().size.y>=COMPACT_HEIGHT:
+		_label("F2  /  Start    ·    Game menu        v"+str(ProjectSettings.get_setting("application/config/version")),15,MUTED)
 	solo.grab_focus()
+
+func _quit() -> void:
+	# Only the title can quit. The pause page always saves or leaves first.
+	if _page == Page.HOME and _veil.visible:
+		get_tree().quit()
 
 func _open_character() -> void:
 	_page = Page.CHARACTER
@@ -333,6 +363,7 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 		_label("When you stop hosting, the town saves and pauses for everyone." if is_host
 				else "The host saves your progress. Rejoin while they’re hosting.",16,MUTED)
 	_button(_column,"Resume",resume_requested.emit).grab_focus()
+	_button(_column,"Journal",journal_requested.emit)
 	var leave := "Main menu" if solo else "Leave game"
 	_button(_column,"Save and stop hosting" if is_host else leave,leave_requested.emit)
 	# Friends can arrive or leave while Settings is open. Read the live count on return.
@@ -342,7 +373,7 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 func _show_settings(return_to: Callable) -> void:
 	_settings_return = return_to
 	_screen(Page.SETTINGS,"S E T T I N G S","View & sound")
-	_label("Shorter views load fewer trees and cottages on this device.",16,MUTED)
+	_label("A shorter view loads fewer trees and cottages.",16,MUTED)
 	for i in DISTANCES.size():
 		var option := _button(_column,DISTANCES[i],_select_distance.bind(i),DISTANCE_DETAILS[i])
 		_distance_buttons.append(option)
@@ -355,10 +386,31 @@ func _show_settings(return_to: Callable) -> void:
 	var bottom := HBoxContainer.new()
 	_column.add_child(bottom)
 	_music = _button(bottom,"Music   ·   "+AMBIENCE[music_level],_cycle_music)
-	_button(bottom,"Back",back)
+	_display = _button(bottom,"Fullscreen",_toggle_display)
+	_sync_display()
+	var actions := HBoxContainer.new()
+	_column.add_child(actions)
+	_motion = _button(actions,_motion_label(),_toggle_motion)
+	_button(actions,"Back",back)
 	_effects.focus_neighbor_bottom = _effects.get_path_to(_music)
 	set_distance(_distance)
 	_distance_buttons[_distance].grab_focus()
+
+func _sync_display() -> void:
+	if _page == Page.SETTINGS and is_instance_valid(_display):
+		var active := get_window().mode in [Window.MODE_FULLSCREEN,Window.MODE_EXCLUSIVE_FULLSCREEN]
+		_display.text = "Fullscreen   ·   "+("On" if active else "Off")
+
+func _toggle_display() -> void:
+	display_requested.emit()
+	_sync_display()
+
+func _motion_label() -> String:
+	return "Reduce motion   ·   "+("On" if Settings.reduced_motion else "Off")
+
+func _toggle_motion() -> void:
+	Settings.set_reduced_motion(not Settings.reduced_motion)
+	_motion.text = _motion_label()
 
 func _cycle_music() -> void:
 	music_level = (music_level+1)%AMBIENCE.size()
@@ -402,12 +454,27 @@ func clear_party() -> void:
 	_chip.hide()
 	_chip.text = ""
 
+func show_journal(look: Dictionary, story, bedroom: String) -> void:
+	if journal:
+		return
+	_veil.hide()
+	_chip.hide()
+	_page = Page.JOURNAL
+	journal = Journal.new()
+	add_child(journal)
+	journal.decided.connect(journal_decided.emit)
+	journal.build(look,story,bedroom)
+
 func close_menu() -> void:
+	if journal:
+		journal.hide()
+		journal.queue_free()
+		journal = null
 	_veil.hide()
 	_chip.visible = not _chip.text.is_empty()
 
 func is_open() -> bool:
-	return _veil.visible or creator != null
+	return _veil.visible or creator != null or journal != null
 
 func back() -> void:
 	match _page:
@@ -416,3 +483,4 @@ func back() -> void:
 		Page.PAUSE: resume_requested.emit()
 		Page.SETTINGS: _settings_return.call()
 		Page.CHARACTER: creator.back()
+		Page.JOURNAL: journal.back()

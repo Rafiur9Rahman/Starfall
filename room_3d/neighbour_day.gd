@@ -12,7 +12,7 @@ const PLANS := {
 	"wren":["Mechanic",8,18,0,"The squeak’s in the left hinge. Or my right boot.","I’m taking the long way home to hear if it still squeaks.","Water in the gears. I’ll oil them under the eaves."],
 	"edie":["Seamstress",7,18,1,"That hem will last a season. Two if you stop climbing fences.","Hal’s got a story about a hook. Don’t encourage him.","Bring me that wet sleeve before the dye runs."],
 	"juno":["Tide & Tea",6,21,0,"Tea for the terrace. Mind the pot.","Bram saves the bruised apples for our supper.","I’ve brought the cups in. Hot tea at the counter."],
-	"kit":["Painter",8,19,1,"Hold still. It’s your shadow I want.","I promised Pella a sign. She never said how big.","I can paint the rain or save the paper. Today I’m saving the paper."],
+	"kit":["Painter",8,19,1,"Hold still. It’s your shadow I want.","Off to see the exhibition. I left a frame empty.","I can paint the rain or save the paper. Today I’m saving the paper."],
 	"bram":["Orchard grower",5,18,4,"The ones with crooked stems are sweeter. Test one.","Juno’s waiting for pears. I’ve got apples. Wish me luck.","The path down to the orchard lift is all mud."],
 	"zella":["Drummer",14,22,2,"Tap twice if you know the next bit.","Some days it’s nice to hear the square without me in it.","Keeping the drum skin dry until the clouds pass."],
 	"otis":["Animal carer",6,19,0,"Walk slowly. They’ll come to you.","I like this corner when the lane goes quiet.","I’ve left dry straw under the little roof."],

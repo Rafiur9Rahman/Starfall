@@ -32,6 +32,14 @@ const BAY_LENGTH := 3.0
 const BOARDS := 6
 const FAR_BANK_DEPTH := 23.0
 const FAR_BANK_WIDTH := 66.0
+const BEACON_COLOUR := Color("62dfff")
+const BEACON_RANGE := 5.4
+const BEACON_ENERGY := 1.45
+const BEACON_POINT := BRIDGE+Vector3(0,2.71,0)
+const GLOW_OFFSET := Vector3.BACK*.60
+var _glow: OmniLight3D
+var _beacon: Node3D
+var _lit := false
 var k: Kit
 var route := ""
 var stops: Array = []
@@ -91,8 +99,46 @@ func waypoint(at: Vector3) -> Vector2:
 func _at(point: Vector2) -> Vector3:
 	return Vector3(point.x,0,point.y)
 
+# Door-to-door paths stay on the market paving and round the east end of
+# the guild. Project onto the path on every approach so a detour or a
+# reconnect can skip turns without replaying a stale sequence of markers.
+var _evening_paths := {}
+
+func _evening_routes(town) -> void:
+	var mat: Vector3 = town.marker("loaf")
+	var lane: float = GUILD_ROUTE[0].y
+	var home := Vector2(town.DOOR.x,town.DOOR.z)
+	var corner := Vector2(home.x,lane)
+	var bakery := [home,corner,Vector2(mat.x,lane),Vector2(mat.x,mat.z)]
+	_evening_paths.loaf = bakery
+	_evening_paths.door = bakery.duplicate()
+	_evening_paths.door.reverse()
+	var road := AROUND_BLOCK+Layout.NORTH_ROUTE+[Vector2(BRIDGE.x,BRIDGE.z)]
+	_evening_paths.bridge = [home,corner,GUILD_ROUTE[0]]+road
+	road.reverse()
+	_evening_paths.guild = road+[Vector2(GUILD.x,GUILD.z)]
+
+func evening_turn(position: Vector3, goal: String) -> Vector2:
+	if not _evening_paths.has(goal):
+		return Vector2.INF
+	var here := Vector2(position.x,position.z)
+	var path: Array = _evening_paths[goal]
+	var nearest := INF
+	var next := 1
+	for i in range(1,path.size()):
+		var point := Geometry2D.get_closest_point_to_segment(here,path[i-1],path[i])
+		var gap := here.distance_squared_to(point)
+		if gap<=nearest:
+			nearest = gap
+			next = i
+	if here.distance_to(path[next])<=REACHED:
+		next += 1
+	# In the final stretch use the destination's exact interaction point.
+	return path[next] if next<path.size()-1 else Vector2.INF
+
 func build(town) -> void:
 	k = town.kit
+	_evening_routes(town)
 	var gate := _at(Layout.NORTH_GATE)
 	for side: int in [-1,1]:
 		var post := gate+Vector3.RIGHT*GATE_HALF*side
@@ -102,6 +148,17 @@ func build(town) -> void:
 	town.reserve_plot(Rect2(Layout.NORTH_END-Vector2(6,4),Vector2(12,8)))
 	# Overlap both parapet end posts so players cannot slip around the boards.
 	town._block(town,Vector3(BRIDGE_WIDTH+.24,2,.5)).position = BRIDGE
+	# Keep the light with the permanent lamps. It fades before the Low
+	# view limit, even when another guest lights it from across town.
+	_glow = OmniLight3D.new()
+	_glow.name = "North bridge light"
+	_glow.light_color = BEACON_COLOUR
+	_glow.light_energy = BEACON_ENERGY
+	_glow.omni_range = BEACON_RANGE
+	_glow.position = BEACON_POINT+GLOW_OFFSET
+	_glow.visible = _lit
+	town._fade_light(_glow)
+	town.add_child(_glow)
 	town.stream.detail(Layout.NORTH_GATE,"Northern gate",_arch)
 	town.stream.detail(Layout.NORTH_END,"Bridge repairs",_crossing.bind(town))
 	for point: Vector2 in [Vector2(28.35,-22),Vector2(27.8,-42.5),Vector2(44.7,-54),Vector2(32.3,-70.5)]:
@@ -181,6 +238,31 @@ func _crossing(root: Node3D, town) -> void:
 	town._text(root,"BRIDGE CLOSED",BRIDGE+Vector3(0,1.62,.28),.007,false)
 	_far_bank(root,shore+Vector3.FORWARD*BAY_LENGTH*BAY_COUNT)
 	k.batch_town(root)
+
+	_build_beacon(root)
+
+func set_beacon(lit: bool) -> void:
+	_lit = lit
+	if is_instance_valid(_glow):
+		_glow.visible = lit
+	# The guest who lit the lamp may be outside the host's streaming radius.
+	if is_instance_valid(_beacon):
+		_beacon.visible = lit
+
+func _build_beacon(root: Node3D) -> void:
+	var housing := k.group(root,"North light",BEACON_POINT)
+	k.cyl(housing,Vector3.DOWN*.54,.25,.34,.39,FRAME,8)
+	for side in [-1,1]:
+		k.cyl(housing,Vector3.UP*.39*side,.45,.45,.1,k.BRASS,8)
+		for z in [-1,1]:
+			k.cyl(housing,Vector3(side*.25,0,z*.25),.034,.034,.78,k.GOLD,6)
+	k.cyl(housing,Vector3.UP*.62,.55,.08,.37,TILE,8)
+	k.ball(housing,Vector3.UP*.84,Vector3.ONE*.1,k.GOLD)
+	k.batch(housing)
+	_beacon = k.group(housing,"Wick")
+	k.ball(_beacon,Vector3.ZERO,Vector3(.25,.36,.25),k.lantern(BEACON_COLOUR,2.4))
+	k.star(_beacon,Vector3.BACK*.37,.36,k.lantern(Color("d1ffff"),2.1))
+	_beacon.visible = _lit
 
 func _far_bank(root: Node3D, edge: Vector3) -> void:
 	var middle := edge+Vector3.FORWARD*FAR_BANK_DEPTH*.5

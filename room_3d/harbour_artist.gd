@@ -200,6 +200,10 @@ func _reach_grip(index: int, grip: Vector3) -> void:
 	_elbows[index].rotation = Vector3(-bend, 0, 0)
 
 
+func painting_tools(show: bool) -> void:
+	_board.visible = show
+	_brush.visible = show
+
 func _perform(amount: float, time: float) -> void:
 	if _vessel:
 		var tip := amount * smoothstep(0.12, 0.83, 0.5 - 0.5 * cos(TAU * time / POUR_PERIOD))
@@ -219,7 +223,7 @@ func _perform(amount: float, time: float) -> void:
 			_stream.scale = Vector3(flow, pour.length(), flow)
 		_head.rotation.y += 0.28 * tip
 		_head.rotation.x += 0.16 * tip
-	elif _board:
+	elif _board and _board.visible:
 		var dip := 0.5 - 0.5 * cos(TAU * time / DAB_PERIOD)
 		_board.position = Vector3(0.269 - amount * 0.053, 0.085 + amount * 0.032, 0.301)
 		_board.rotation = Vector3(-0.54 - 0.21 * amount, -0.19, 0.24)

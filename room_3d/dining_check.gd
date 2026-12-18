@@ -1,0 +1,226 @@
+extends "res://room_3d/town_check.gd"
+const Meals := preload("res://room_3d/meal_plan.gd")
+const Waiter := preload("res://room_3d/waiter.gd")
+const Kitchen := preload("res://room_3d/table_service.gd")
+var receipts := []
+class Diner:
+	var occupied: Node3D
+	var id: int
+	var wallet := Story.new()
+const TICK_LIMIT := 900
+var capture := false
+
+func _ready() -> void:
+	capture = "--capture" in OS.get_cmdline_user_args()
+	room.save_path = temp_path
+	add_child(room)
+	await frames(20)
+	_records()
+	_walks()
+	_waitlist()
+	var server: Waiter = room.dining.staff.inn
+	room.story.coins = 0
+	room._refresh()
+	room.story.satiety = Meals.LOW
+	room.actor.position = Vector3(-1.36,0,.90)
+	room.actor.reset_physics_interpolation()
+	room.orbit.yaw = 0
+	room.orbit.desired_distance = 10
+	room.orbit._frame(1.0)
+	await frames(25)
+	if capture:
+		await shot("breakfast")
+	await press(KEY_E)
+	await frames(83)
+	verify(room.dining.seat(room) in server.chairs,"sat at a covered place")
+	verify(not room.hud.guiding and not room.hud.distance.visible,"no reception distance over breakfast")
+	await ask(server)
+	if capture:
+		await shot("bea")
+	await pad(JOY_BUTTON_X)
+	verify(room.hud.panel.visible and room.hud.choices.size()==3,"controller dinner menu")
+	if room.hud.panel.visible:
+		verify(not room.hud.choices[0].disabled and room.hud.choices[1].disabled,"free option when broke")
+		if capture:
+			await shot("inn_menu")
+		await pad(JOY_BUTTON_A)
+	await wait_for_food(server,"bread")
+	verify(room.story.coins==0 and room.story.satiety>Meals.LOW,"free breakfast fills up")
+	await press(KEY_E)
+	await frames(70)
+	verify(not room.occupied and server.visits.is_empty(),"release chair on leaving")
+	verify(room.hud.guiding and room.hud.distance.visible,"standing restores directions")
+	room.guild.place(room,room.story,true,Vector3.INF,false,"loaf")
+	room.story.coins = 5
+	room._refresh()
+	room.story.satiety = 5*Meals.POINT
+	var chair: Node3D = room.shops.chairs.loaf[2]
+	server = room.dining.staff.loaf
+	for id in server.chairs:
+		var bare := true
+		for plate in server.set_piece.settings[id].values():
+			bare = bare and not plate.visible
+		verify(bare,"flowers only at "+str(id.position))
+	room.actor.position = chair.global_position+Vector3.BACK*1.15
+	room.actor.reset_physics_interpolation()
+	room.orbit.yaw = .32
+	room.orbit.pitch = .40
+	room.orbit._frame(1.0)
+	await frames(40)
+	if capture:
+		await shot("cafe")
+	await press(KEY_E)
+	await frames(96)
+	verify(room.occupied==chair,"sat at café")
+	verify(not room.hud.distance.visible,"the order does not show the distance to the baker")
+	await ask(server)
+	if capture:
+		await shot("mina")
+	await press(KEY_F)
+	if capture:
+		await shot("loaf_menu")
+	await press(KEY_2)
+	verify(room.story.coins==5 and room.dining.code(chair)<0,"reserve pancakes, no advance charge")
+	verify("Check" in room.dining.request(room,room.story,"tart"),"one ticket per diner")
+	await wait_for_food(server,"stack")
+	verify(room.story.coins==3 and room.story.satiety>Meals.LOW,"pay correct price and refill")
+	verify(server.set_piece.settings[chair].stack.visible and not server.set_piece.tray.visible,"handover from tray to the table")
+	var saved := Story.new()
+	saved.restore(temp_path)
+	verify(saved.coins==3 and absi(saved.satiety-room.story.satiety)<3,"save paid once")
+	await press(KEY_E)
+	await frames(70)
+	verify(not server.set_piece.settings[chair].stack.visible,"empty after leaving")
+	room.actor.position = chair.global_position+Vector3.BACK*1.16
+	await frames(8)
+	await press(KEY_E)
+	await frames(94)
+	await press(KEY_F)
+	await press(KEY_3)
+	verify(room.dining.code(chair)<0,"second visit")
+	await press(KEY_E)
+	await frames(140)
+	verify(room.story.coins==3 and room.dining.code(chair)==0,"stand and cancel before delivery")
+	verify(room.dining.pack().size()==room.dining.packet_size,"fixed-width service update")
+	room.queue_free()
+	await frames(SETTLE_TICKS)
+	print("DINING failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func pad(key: JoyButton) -> void:
+	await pad_button(key,true)
+	await pad_button(key,false)
+
+func ask(server: Waiter) -> void:
+	for i in TICK_LIMIT:
+		if server.state==Waiter.Phase.ASK or not room.occupied:
+			break
+		await frames(1)
+	await frames(26)
+	verify(server.focus==room.occupied and server.state==Waiter.Phase.ASK,"server comes to the chair at "+server.site)
+
+func wait_for_food(server: Waiter, dish: String) -> void:
+	var tray := false
+	for i in TICK_LIMIT:
+		if server.state==Waiter.Phase.BRING and not tray:
+			await frames(40)
+			tray = server.set_piece.tray.visible and server.to_deliver==dish
+			if capture:
+				await shot("tray_"+dish)
+		if not room.occupied or room.dining.code(room.occupied)>0:
+			break
+		await frames(1)
+	await frames(22)
+	if capture:
+		await shot("served_"+dish)
+		await frames(62)
+		await shot("bite_"+dish)
+	verify(room.model.dining and room.model._elapsed_food>0,"seated diner takes a bite")
+	verify(tray,"carry "+dish+" to diner")
+	verify(room.occupied!=null and room.dining.code(room.occupied)==Meals.IDS.find(dish),"serve "+dish)
+
+func _walks() -> void:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = .36
+	shape.height = 1.42
+	query.shape = shape
+	query.collision_mask = room.FURNITURE_LAYER|room.PERIMETER_LAYER
+	query.exclude = [room.actor.get_rid()]
+	for server: Waiter in room.dining.staff.values():
+		for chair in server.chairs:
+			var points := server.route(chair)
+			var result := ""
+			for i in range(1,points.size()):
+				var a: Vector3 = server.set_piece.root.to_global(points[i-1])
+				var b: Vector3 = server.set_piece.root.to_global(points[i])
+				if sweep(query,Vector2(a.x,a.z),Vector2(b.x,b.z))<1:
+					result = str(a)+" to "+str(b)
+					break
+			verify(result.is_empty(),"server aisle "+str(chair.position)+" "+result)
+
+func _records() -> void:
+	var s := Story.new()
+	var d := s.snapshot()
+	d.version = 10
+	d.erase("satiety")
+	Story.upgrade(d)
+	verify(s._valid(d) and d.satiety==Meals.START,"fullness migration")
+	d.satiety = Meals.CAP+1
+	verify(not s._valid(d),"reject impossible fullness")
+	s.satiety = Meals.LOW+1
+	verify(Meals.tick(s,.8,true) and s.satiety==Meals.LOW,"running hunger and boundary")
+	Meals.tick(s,900,false)
+	verify(s.satiety==0,"floor on hunger")
+	s.bag.apple = 1
+	verify(s.inventory_action("eat","apple")!="" and s.bag.is_empty() and Meals.percent(s)==15,"eat one apple")
+	verify(s.inventory_action("eat","apple")=="" and s.inventory_action("eat","satchel")=="","cannot eat missing or inedible items")
+	s.bag.biscuit = 2
+	s.satiety = Meals.CAP
+	verify(s.inventory_action("eat","biscuit")=="" and s.bag.biscuit==2,"full diner keeps food")
+	s.satiety = 1
+	for venue in Meals.MENU:
+		for id in Meals.MENU[venue]:
+			s.coins = 20
+			s.satiety = 0
+			verify(Meals.serve(s,venue,id)!="" and s.coins==20-Meals.FARE[id].price and Meals.percent(s)==Meals.FARE[id].points,"priced portion "+id)
+	verify(Meals.serve(s,Meals.CAFE,"barley")=="" and Meals.serve(s,Meals.LODGE,"stack")=="","menu limited to the kitchen")
+
+# A deterministic kitchen, in addition to the actual P4 loopback order
+# tested in party_check. Seat four guests at once and interrupt a delivery.
+func _waitlist() -> void:
+	var server: Waiter = room.dining.staff.inn
+	var diners := []
+	for i in server.chairs.size():
+		var guest := Diner.new()
+		guest.occupied = server.chairs[i]
+		guest.id = i
+		diners.append(guest)
+		server.join(guest.occupied,guest)
+		verify(server.queue(guest,guest.wallet,"barley"),"join kitchen queue "+str(i+1))
+		verify(not server.queue(guest,guest.wallet,"pie"),"no second ticket "+str(i+1))
+	var broke_off := false
+	for i in 2900:
+		server.advance(1.0/60.0,self)
+		if server.focus==diners[1].occupied and server.state==Waiter.Phase.BRING and server.step==2:
+			server.forget(diners[1].occupied)
+			broke_off = true
+		if server.state==Waiter.Phase.HOME and receipts.size()==3:
+			break
+	verify(broke_off and receipts==[0,2,3],"one cook, cancelled soup, next ticket in order")
+	for guest in diners:
+		verify(guest.wallet.coins==(5 if guest.id==1 else 4),"only served diner pays "+str(guest.id+1))
+		server.forget(guest.occupied)
+	verify(server.visits.is_empty() and server.state==Waiter.Phase.HOME,"clear tables and return to kitchen")
+
+func greet(_server) -> void:
+	pass
+
+func seat(guest) -> Node3D:
+	return guest.occupied
+
+func deliver(guest, site: String, dish: String) -> bool:
+	if Meals.serve(guest.wallet,site,dish):
+		receipts.append(guest.id)
+		return true
+	return false

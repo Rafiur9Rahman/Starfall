@@ -45,7 +45,7 @@ func build(room) -> void:
 	var entrance := Inn.Architecture.new()
 	entrance.k = k
 	entrance._door(front)
-	inn._block(front,Vector3(2*Inn.DOOR_HALF,Inn.DOOR_HEIGHT,.24),Vector3.ZERO,true)
+	game.town.entries.room_door("starling",inn,front,entrance)
 	room.guild._mark(front,"LANTERN MARKET",Vector3(0,3.58,.24),3.23)
 	room.guild._mark(rear,"THE STARLING",Vector3(0,3.78,.24),3.35)
 	for side in [-1,1]:

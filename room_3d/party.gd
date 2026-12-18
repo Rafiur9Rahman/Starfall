@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 10
+const PROTOCOL := 22
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -50,11 +50,15 @@ func build(scene) -> void:
 	trades.session = self
 	add_child(menu)
 	menu.build()
-	menu.set_saved_world(progress.exists(),Visitor.last_host())
+	var has_solo := FileAccess.file_exists(room.Story.SAVE) or FileAccess.file_exists(room.Story.SAVE+".bak")
+	menu.set_saved_world(progress.exists(),Visitor.last_host(),has_solo)
+	menu.display_requested.connect(room.orbit.fullscreen)
 	menu.solo_requested.connect(_solo)
 	menu.host_requested.connect(host)
 	menu.join_requested.connect(join)
 	menu.resume_requested.connect(_resume)
+	menu.journal_requested.connect(_open_journal)
+	menu.journal_decided.connect(_close_journal)
 	menu.leave_requested.connect(leave)
 	menu.cancel_requested.connect(_cancel)
 	multiplayer.peer_connected.connect(_connected)
@@ -93,9 +97,54 @@ func _resume() -> void:
 func _solo() -> void:
 	_resume()
 	room.begin_solo()
+	_offer_register()
+
+func _offer_register() -> void:
+	if room.story.evening.origin=="" and not room.story.save_locked:
+		_open_journal()
+
+func _open_journal() -> void:
+	if room.story.save_locked:
+		_resume()
+		room.hud.notify("The save could not be loaded. The journal is unavailable.")
+		return
+	_overlay(true)
+	menu.show_journal(room.look,room.story,room.lodge._name(room.story.room_id))
+
+func _close_journal(action: String) -> void:
+	_resume()
+	if action.is_empty():
+		return
+	room.town.north.route = ""
+	room.town.north.pending_pin = ""
+	if not active:
+		var message: String = room.story.evening.choose(room.story,action)
+		if message:
+			room._refresh()
+			room.hud.notify(message)
+			room._save()
+	elif hosting:
+		_record_choice(slot,action)
+	else:
+		_journal.rpc_id(SERVER,action)
+
+@rpc("any_peer","call_remote","reliable")
+func _journal(action: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and active and not _leaving and _slots.has(id):
+		_record_choice(_slots[id],action)
+
+func _record_choice(number: int, action: String) -> void:
+	var story = play.members[number].story
+	var message: String = story.evening.choose(story,action)
+	if not message:
+		send_market(number,"Your journal changed. Check your bag and reopen the journal.")
+		return
+	send_market(number,message)
+	progress.request_save()
 
 func handle_menu(event: InputEvent) -> bool:
-	if room.hud.panel.visible or room.bag.is_open():
+	if room.hud.panel.visible or room.bag.is_open() or room.atlas.visible:
 		return false
 	var toggle: bool = (event is InputEventKey and event.pressed and event.keycode == KEY_F2) or (
 			event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START)
@@ -159,6 +208,7 @@ func host(bind_ip := "*") -> void:
 	var notice := progress.store.warning
 	if progress.save(self) == OK:
 		room.hud.notify(notice if notice else "Hosting for four   ·   F2 or Start shows your address")
+	_offer_register()
 
 func join(ip: String) -> void:
 	if _peer or active:
@@ -288,6 +338,7 @@ func _welcome(number: int, others: Dictionary, market: Dictionary, world: Dictio
 	if Visitor.remember(address) != OK:
 		room.hud.notify("Joined, but couldn’t remember this address.")
 	_count()
+	_offer_register()
 
 @rpc("authority","call_remote","reliable")
 func _sync_world(world: Dictionary) -> void:
@@ -334,9 +385,9 @@ func tick(delta: float) -> void:
 			if _waiting <= 0.0:
 				_failed()
 		return
-	var blocked: bool = menu.is_open() or room.hud.panel.visible or room.bag.is_open()
+	var blocked: bool = menu.is_open() or room.hud.panel.visible or room.bag.is_open() or room.atlas.visible
 	var axis: Vector2 = Vector2.ZERO if blocked else room.read_axis()
-	var yaw: float = room.orbit.yaw if room.exit_input.is_zero_approx() else room.exit_walk_yaw
+	var yaw: float = room.orbit.walk_yaw(axis)
 	var direction := axis.rotated(-yaw)
 	var run := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_B)
 	if blocked:
@@ -359,6 +410,7 @@ func tick(delta: float) -> void:
 				_peer.disconnect_peer(id)
 		play.controls(slot,direction,run)
 		play.simulate(delta)
+		room.dining.host(delta,play.members)
 		trades.tick(delta)
 		progress.tick(self,delta)
 		_sync_in -= delta
@@ -370,13 +422,15 @@ func tick(delta: float) -> void:
 		if send and _slots.size() > 1:
 			var data := play.pack_players()
 			var walkers: PackedFloat32Array = room.town.pack_walkers()
+			var service: PackedFloat32Array = room.dining.pack()
 			for id in _slots:
 				if id != SERVER:
-					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening)
+					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening,service)
 	else:
 		if send:
 			_steer.rpc_id(SERVER,direction,run)
 		play.follow(delta)
+		room.dining.follow(delta)
 	play.present()
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
@@ -392,12 +446,67 @@ func _interact() -> void:
 		play.members[_slots[id]].interact = true
 
 @rpc("authority","call_remote","unreliable_ordered",1)
-func _frame(data: PackedFloat32Array, walkers: PackedFloat32Array, door: float, opening: bool) -> void:
+func _frame(data: PackedFloat32Array, walkers: PackedFloat32Array, door: float, opening: bool, service: PackedFloat32Array) -> void:
 	if active:
 		play.receive(data)
 		room.town.receive_walkers(walkers)
+		room.dining.receive(service)
 		room.passage.opening = opening
 		room.passage.set_amount(room,door)
+
+func dine(dish: String) -> void:
+	if hosting:
+		_serve(slot,dish)
+	else:
+		_dine.rpc_id(SERVER,dish)
+
+@rpc("any_peer","call_remote","reliable")
+func _dine(dish: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id):
+		_serve(_slots[id],dish)
+
+func _serve(number: int, dish: String) -> void:
+	var guest = play.members[number]
+	if guest.speaker or trades.busy(number) or dish not in room.dining.Meals.FARE:
+		return
+	cue(number,"notice",room.dining.request(guest.body,guest.story,dish))
+
+func return_ride() -> void:
+	if hosting:
+		play.return_ride(slot)
+	else:
+		_return_ride.rpc_id(SERVER)
+
+@rpc("any_peer","call_remote","reliable")
+func _return_ride() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id):
+		play.return_ride(_slots[id])
+
+func join_table() -> void:
+	if hosting:
+		play.join_table(slot)
+	else:
+		_join_table.rpc_id(SERVER)
+
+@rpc("any_peer","call_remote","reliable")
+func _join_table() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id):
+		play.join_table(_slots[id])
+
+func read_note() -> void:
+	if hosting:
+		play.read_note(slot)
+	else:
+		_read_note.rpc_id(SERVER)
+
+@rpc("any_peer","call_remote","reliable")
+func _read_note() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id):
+		play.read_note(_slots[id])
 
 func respond(action: String) -> void:
 	if hosting:
@@ -493,18 +602,17 @@ func _cue(kind: String, detail: String) -> void:
 		"sound": room.fx.action(detail)
 		"door": room.orbit.show_door(room.outside)
 		"hall":
-			if menu.is_open() or room.bag.is_open():
+			if menu.is_open() or room.bag.is_open() or room.atlas.visible:
 				respond("")
 			else:
 				room.guild.show_page(detail)
 		"lodge":
-			if menu.is_open() or room.bag.is_open():
+			if menu.is_open() or room.bag.is_open() or room.atlas.visible:
 				respond("")
 			else:
-				var parts := detail.split("|")
-				room.lodge.show_page(parts[0],int(parts[1]))
+				room.lodge.show_page(detail)
 		"talk","toma_start","toma_reply":
-			if menu.is_open() or room.bag.is_open():
+			if menu.is_open() or room.bag.is_open() or room.atlas.visible:
 				respond("")
 			elif kind == "toma_start":
 				room._talk("toma","",int(detail))

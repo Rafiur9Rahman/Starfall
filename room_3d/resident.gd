@@ -104,9 +104,11 @@ var _phase := 0.0
 var _speech := 0.0
 var _walk := 0.0
 var _carrying := false
+var carrying_tray := false
 var ledger: Node3D
 var bread: Node3D
 var _role := Role.SPEAKER
+var _curator := false
 var _registrar := false
 
 
@@ -124,6 +126,7 @@ func build(k, who: String, variant := 0) -> void:
 		skin = look.skin
 		hair = look.hair
 	# Nell shares the curled hair and rolled sleeves, with a guild uniform.
+	_curator = who=="safi"
 	_registrar = who=="nell"
 	if _registrar:
 		coat = TEAL
@@ -134,6 +137,26 @@ func build(k, who: String, variant := 0) -> void:
 	elif who=="nia":
 		coat = BERRY
 		hair = Color("983f27")
+	elif who=="safi":
+		coat = Color("354694")
+		hair = Color("c97b52")
+		skin = Color("af6251")
+	elif who=="alma":
+		coat = Color("52bfa9")
+		hair = Color("ffe7c2")
+		skin = Color("9e573e")
+	elif who=="nico":
+		coat = Color("6869ab")
+		hair = Color("412036")
+		skin = Color("e6a469")
+	elif who=="sorrel":
+		coat = Color("345c66")
+		hair = Color("c87045")
+		skin = Color("dc8954")
+	elif who=="fen":
+		coat = Color("ce7b2d")
+		hair = Color("713633")
+		skin = Color("c97846")
 	elif who=="iris":
 		coat = Color("ee6180")
 		hair = Color("692445")
@@ -147,6 +170,14 @@ func build(k, who: String, variant := 0) -> void:
 	elif who=="oriel":
 		coat = Color("198e92")
 		hair = Color("dd8244")
+	elif who=="mina":
+		coat = Color("2a7973")
+		hair = Color("533139")
+		skin = Color("bc6f4e")
+	elif who=="bea":
+		coat = Color("c45742")
+		hair = Color("522738")
+		skin = PEACH
 	elif who=="orin":
 		coat = TEAL
 		hair = Color("bdc9dc")
@@ -165,7 +196,15 @@ func build(k, who: String, variant := 0) -> void:
 		_torso.scale = Vector3(LOOKS[_role].width, LOOKS[_role].height, 1.0)
 		_neighbour_hair(k, hair, coat)
 		_outfit(k, skin, coat)
-		if who=="nia":
+		if _curator:
+			var cap: Node3D = k.group(_head,"Navigation cap",Vector3(.025,.366,-.036))
+			cap.rotation.z = -.22
+			k.ball(cap,Vector3(.032,.118,0),Vector3(.412,.175,.39),coat,20)
+			k.cyl(cap,Vector3.UP*.065,.365,.388,.065,k.GOLD,24)
+			k.cyl(cap,Vector3.UP*.082,.369,.393,.037,NAVY,24)
+			k.star(cap,Vector3(.121,.116,.386),.093,k.GOLD,7)
+			k.ball(cap,Vector3(.121,.116,.409),Vector3.ONE*.03,CREAM)
+		elif who=="nia":
 			k.cyl(_head,Vector3.UP*.46,.358,.38,.13,CREAM,18)
 			for i in 7:
 				var arc := TAU*i/7
@@ -191,7 +230,7 @@ func _face(k, skin: Color, hair: Color, baker: bool, scribe: bool) -> void:
 	var glint = k.mat(Color("fff8df"), 0.0, 0.8)
 	var rim = k.mat(k.GOLD, 0.44, 0.15)
 	var lens: TorusMesh
-	var glasses := scribe or _role == Role.SEAMSTRESS
+	var glasses := scribe or _curator or _role == Role.SEAMSTRESS
 	var smiling := _role in [Role.FLORIST, Role.FISHERMAN]
 	if glasses:
 		lens = TorusMesh.new()
@@ -716,7 +755,10 @@ func _apply_pose(delta: float, speed: float, talking: bool) -> void:
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var carry := _carrying and i == 1
-		if carry:
+		if carrying_tray:
+			_arms[i].rotation = Vector3(-.53,0,side*.028)
+			_elbows[i].rotation.x = -1.08
+		elif carry:
 			_arms[i].rotation = Vector3(CARRY_SHOULDER + swing * 0.059, 0, 0.18)
 			_elbows[i].rotation.x = CARRY_ELBOW - emphasis * 0.066
 		else:
@@ -740,3 +782,36 @@ func _step(i: int, phase: float) -> void:
 	_thighs[i].rotation.x = -flex
 	_knees[i].rotation.x = bend
 	_feet[i].rotation.x = flex - bend
+
+func bandage(k) -> void:
+	for band in 4:
+		var ring: MeshInstance3D = k.cyl(_knees[0],Vector3.DOWN*(.109+band*.038),.103,.103,.046,CREAM if band%2 else Color("e1cba4"))
+		ring.rotation.z = .072 if band%2 else -.072
+
+func rest_ankle(delta: float, talking: bool) -> void:
+	cafe_pose(delta,talking)
+	_thighs[0].rotation.x = -1.47
+	_knees[0].rotation.x = .52
+	_feet[0].rotation.x = .38
+	for i in 2:
+		_arms[i].rotation.x += .28
+		_elbows[i].rotation.x += .29
+
+func cafe_pose(delta: float, talking: bool) -> void:
+	pose(delta,0,talking)
+	_hips.position.y = .68
+	_torso.rotation.x = .13
+	for i in 2:
+		_thighs[i].rotation.x = -1.42
+		_knees[i].rotation.x = 1.55
+		_feet[i].rotation.x = -.13
+		_arms[i].rotation.x -= .38
+		_elbows[i].rotation.x -= .88
+func counter_work(phase: float) -> void:
+	var reach := .5+.5*sin(phase*1.62)
+	_torso.rotation.x += reach*.11
+	_head.rotation.x -= .16
+	_arms[0].rotation.x -= .45+.18*reach
+	_arms[1].rotation.x -= .64-.16*reach
+	_elbows[0].rotation.x -= .57
+	_elbows[1].rotation.x -= .73

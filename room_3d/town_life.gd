@@ -18,6 +18,14 @@ const CHIMES := {6:1,12:3,18:2,21:1}
 const MAX_CLOCK_STEP := .05
 const STRIKE_INTERVAL := 1.62
 const BELL_DB := -13.0
+const Ferry := preload("res://room_3d/river_ferry.gd")
+const SHIP_BELL := preload("res://room_3d/audio/bell.res")
+const RIVER_DB := -16.0
+const WARD_GAIN := .47
+const SHIP_PITCH := .67
+const SHIP_RANGE := Vector2(8.,32.)
+var ship: AudioStreamPlayer
+var _previous_pass := -Ferry.HOUR
 const INDOOR_LOSS := -13.0
 const DRUM := preload("res://room_3d/audio/drum.res")
 const DRUM_DB := -14.0
@@ -49,7 +57,12 @@ func build(room) -> void:
 	bell = AudioStreamPlayer.new()
 	hammer = AudioStreamPlayer.new()
 	drum = AudioStreamPlayer3D.new()
-	for player in [bell,hammer]:
+	ship = AudioStreamPlayer.new()
+	ship.name = "RiverBell"
+	ship.stream = SHIP_BELL
+	ship.pitch_scale = SHIP_PITCH
+	ship.max_polyphony = 2
+	for player in [bell,hammer,ship]:
 		player.bus = &"Ambience"
 		room.town.add_child(player)
 	drum.bus = &"Ambience"
@@ -99,6 +112,28 @@ func _chime(outdoors: bool, now: float) -> void:
 		_remaining -= 1
 		_next_strike = now+STRIKE_INTERVAL
 
+# The boat gives two rings off the west bridge at a quarter past.
+# A large clock change or a new connection never replays a missed call.
+func _river_call(here: Vector2,outdoors: bool) -> int:
+	var at := Ferry.signal_time(_room.world_time.seconds)
+	var crossed := 0
+	if at>=_previous_pass and at-_previous_pass<=MAX_CLOCK_STEP*Ferry.HOUR:
+		for strike in [0.,Ferry.BELL_GAP]:
+			if _previous_pass<strike and at>=strike:
+				crossed += 1
+	_previous_pass = at
+	if crossed==0:
+		return 0
+	var gain := WARD_GAIN if _room.shop_id=="hospital" else 0.
+	if outdoors:
+		gain = _near(here.distance_to(Ferry.LAST_PASS),SHIP_RANGE)
+	if gain<=0:
+		return 0
+	ship.volume_linear = db_to_linear(RIVER_DB)*gain
+	for i in crossed:
+		ship.play()
+	return crossed
+
 func listen(targets: Dictionary, here: Vector2, outdoors: bool, playing: bool, rain: float, now: float) -> void:
 	targets.market = 0.0
 	targets.tavern = 0.0
@@ -108,9 +143,12 @@ func listen(targets: Dictionary, here: Vector2, outdoors: bool, playing: bool, r
 		_previous = -1.0
 		_remaining = 0
 		bell.stop()
+		ship.stop()
+		_previous_pass = -Ferry.HOUR
 		hammer.stop()
 		return
 	_chime(outdoors,now)
+	_river_call(here,outdoors)
 	var meal := maxf(LUNCH_GAIN*_open(LUNCH),_open(SUPPER))
 	if outdoors:
 		var town = _room.town

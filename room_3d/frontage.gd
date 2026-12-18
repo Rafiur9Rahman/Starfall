@@ -37,6 +37,7 @@ const LANTERN_GLOW := 2.0
 # The second fabric colour also picks out the wooden shutters.
 # Each row is [plaster, tiled roof, dark fabric, light fabric, roof rise].
 const STYLES := {
+	"hospital": [Color("fff1c9"),Color("397073"),Color("127766"),Color("e2f8c6"),1.65],
 	"florist":[Color("ffdfab"),Color("366f63"),Color("cc486f"),Color("ffebbe"),2.17],
 	"smith":[Color("af8a76"),Color("39405a"),Color("ab422d"),Color("ffb148"),2.42],
 	"tailor":[Color("ffcdba"),Color("694283"),Color("7d468d"),Color("ffbb81"),2.19],
@@ -63,6 +64,7 @@ var rise: float
 var amber: StandardMaterial3D
 var honey: StandardMaterial3D
 var gold: StandardMaterial3D
+var public_arch: Entry
 var door_hinge: Node3D
 var door_spill: OmniLight3D
 
@@ -78,7 +80,8 @@ func build(kit, parent: Node3D, kind: String, variant: int) -> void:
 	amber = k.lantern(WARM_GLASS,WINDOW_GLOW,true)
 	honey = k.lantern(PALE_GLASS,WINDOW_GLOW,true)
 	gold = k.mat(k.GOLD, 0.18, 0.34)
-	var opening := ORACLE_LINTEL if kind=="oracle" else 0.0
+	public_arch = null
+	var opening := ORACLE_LINTEL if kind!="home" else 0.0
 	Entry.wall_course(k,parent,Vector3.UP*EAVES*.5,Vector3(WIDTH,EAVES,DEPTH),plaster,opening)
 	if opening>0:
 		# Fill the far end of the building behind the recessed entrance.
@@ -188,6 +191,14 @@ func _door(wall: Node3D, kind: String, variant: int) -> void:
 		leaf = k.group(door_hinge,"Indigo leaf",-Entry.HINGE)
 		k.box(wall,Vector3(0,2.61,.12),Vector3(2.2,.14,.24),timber,.025)
 		k.box(leaf,Vector3(0,1.28,Entry.LEAF_Z),Vector3(1.83,2.49,Entry.LEAF_THICKNESS),fabric,.018)
+	elif kind!="home":
+		public_arch = Entry.new()
+		public_arch.door_spill = Entry.passage(k,wall,ORACLE_LINTEL,true)
+		public_arch.door_hinge = k.group(wall,"Shop hinge",Entry.HINGE)
+		public_arch.door_hinge.set_meta(&"animated",true)
+		leaf = k.group(public_arch.door_hinge,"Shop leaf",-Entry.HINGE)
+		k.box(leaf,Vector3(0,1.27,.064),Vector3(1.82,2.54,.15),timber,.022)
+		k.box(leaf,Vector3(0,1.27,.15),Vector3(1.72,2.49,.066),fabric)
 	else:
 		k.box(wall,Vector3(0,DOOR_HEIGHT*0.5,0.062),Vector3(2.02,DOOR_HEIGHT,0.18),timber,0.035)
 		k.box(wall,Vector3(0,1.27,0.15),Vector3(1.72,2.54,0.066),fabric)
@@ -216,39 +227,43 @@ func _door(wall: Node3D, kind: String, variant: int) -> void:
 			for i in 4:
 				k.box(leaf,note+Vector3(0,.22-.10*i,.023),Vector3(.51 if i<3 else .33,.026,.012),OAK)
 			_disk(leaf,note+Vector3(0,-.29,.05),.107,Color("bc3446"))
+		"hospital":
+			_disk(leaf,eye,.62,gold)
+			_disk(leaf,eye+Vector3.BACK*.044,.56,fabric)
+			_linden(leaf,eye+Vector3.BACK*.1,.78)
 		"bakery":
 			# Round oven window with a sheaf of wheat painted in gold.
-			_disk(wall,eye,0.61,BUTTER)
-			_disk(wall,eye+Vector3.BACK*0.044,0.532,timber)
+			_disk(leaf,eye,0.61,BUTTER)
+			_disk(leaf,eye+Vector3.BACK*0.044,0.532,timber)
 			for s in [-1,1]:
-				k.rod(wall,eye+Vector3(-0.09*s,-0.36,0.089),eye+Vector3(0.225*s,0.31,0.089),0.019,gold)
+				k.rod(leaf,eye+Vector3(-0.09*s,-0.36,0.089),eye+Vector3(0.225*s,0.31,0.089),0.019,gold)
 				for i in 3:
 					var grain := eye+Vector3(s*(0.107+i*0.073),0.042+i*0.148,0.096)
-					k.ball(wall,grain+Vector3.RIGHT*s*0.074,Vector3(0.053,0.109,0.027),gold,6).rotation.z=-s*1.07
-					k.ball(wall,grain+Vector3(-s*0.047,0.066,0),Vector3(0.058,0.108,0.027),BUTTER,6)
+					k.ball(leaf,grain+Vector3.RIGHT*s*0.074,Vector3(0.053,0.109,0.027),gold,6).rotation.z=-s*1.07
+					k.ball(leaf,grain+Vector3(-s*0.047,0.066,0),Vector3(0.058,0.108,0.027),BUTTER,6)
 		"scribe":
 			for i in [-1,0,1]:
 				var pane := eye+Vector3(0.399*i,0.124,0)
-				k.box(wall,pane,Vector3(0.387,0.99,0.053),timber)
-				k.box(wall,pane+Vector3.BACK*0.031,Vector3(0.302,0.89,0.03),honey)
+				k.box(leaf,pane,Vector3(0.387,0.99,0.053),timber)
+				k.box(leaf,pane+Vector3.BACK*0.031,Vector3(0.302,0.89,0.03),honey)
 				for s in [-1,1]:
-					k.box(wall,pane+Vector3(0,0.267*s,0.055),Vector3(0.372,0.045,0.025),timber)
-			k.box(wall,Vector3(0,1.132,0.202),Vector3(0.658,0.182,0.077),gold,0.027)
-			k.box(wall,Vector3(0,1.132,0.249),Vector3(0.53,0.062,0.021),INK)
+					k.box(leaf,pane+Vector3(0,0.267*s,0.055),Vector3(0.372,0.045,0.025),timber)
+			k.box(leaf,Vector3(0,1.132,0.202),Vector3(0.658,0.182,0.077),gold,0.027)
+			k.box(leaf,Vector3(0,1.132,0.249),Vector3(0.53,0.062,0.021),INK)
 		"inn":
-			k.box(wall,Vector3(0,1.27,0.195),Vector3(0.069,2.54,0.054),timber)
+			k.box(leaf,Vector3(0,1.27,0.195),Vector3(0.069,2.54,0.054),timber)
 			for s in [-1,1]:
 				var pane := eye+Vector3(0.421*s,0.025,0)
-				k.box(wall,pane,Vector3(0.619,1.096,0.068),timber,0.022)
-				k.box(wall,pane+Vector3.BACK*0.042,Vector3(0.495,0.985,0.038),amber)
+				k.box(leaf,pane,Vector3(0.619,1.096,0.068),timber,0.022)
+				k.box(leaf,pane+Vector3.BACK*0.042,Vector3(0.495,0.985,0.038),amber)
 				for t in [-1,1]:
-					k.box(wall,pane+Vector3.BACK*(0.079+0.006*t),Vector3(0.047,1.173,0.029),timber).rotation.z=t*0.454
+					k.box(leaf,pane+Vector3.BACK*(0.079+0.006*t),Vector3(0.047,1.173,0.029),timber).rotation.z=t*0.454
 		_:
 			for s in [-1,1]:
 				var panel := eye+Vector3(0.394*s,0.023,0)
-				k.box(wall,panel,Vector3(0.642,1.179,0.063),timber)
-				k.box(wall,panel+Vector3.BACK*0.023,Vector3(0.523,1.018,0.044),amber if variant%2 else fabric)
-				k.box(wall,panel+Vector3.BACK*0.059,Vector3(0.597,0.077,0.04),timber)
+				k.box(leaf,panel,Vector3(0.642,1.179,0.063),timber)
+				k.box(leaf,panel+Vector3.BACK*0.023,Vector3(0.523,1.018,0.044),amber if variant%2 else fabric)
+				k.box(leaf,panel+Vector3.BACK*0.059,Vector3(0.597,0.077,0.04),timber)
 			var lintel := Vector3(0,2.827,0.249)
 			k.box(wall,lintel,Vector3(2.48,0.116,0.71),tiles).rotation.x=0.23
 			k.box(wall,lintel+Vector3(0,-0.101,0.348),Vector3(2.499,0.124,0.104),timber)
@@ -256,6 +271,8 @@ func _door(wall: Node3D, kind: String, variant: int) -> void:
 	k.ball(leaf,Vector3(-0.645,1.13,0.278),Vector3.ONE*0.093,gold,8)
 	if kind=="oracle":
 		k.batch(door_hinge)
+	elif public_arch:
+		k.batch(public_arch.door_hinge)
 
 func _shop_sign(wall: Node3D) -> void:
 	var sign_centre := SIGN-Vector3.BACK*(DEPTH*0.5)
@@ -277,7 +294,7 @@ func _lantern(wall: Node3D, x: float) -> void:
 		k.cyl(wall,hook+Vector3.UP*y,0.173,0.173,0.037,gold,6)
 
 func _sill(wall: Node3D, x: float, kind: String, variant: int) -> void:
-	if kind in ["bakery","guild","florist"] or (kind == "home" and variant%3 == 1):
+	if kind in ["bakery","guild","florist","hospital"] or (kind == "home" and variant%3 == 1):
 		_flowers(wall,x,0.46 if kind=="bakery" else 0.62)
 	elif kind == "home":
 		# Some houses have juliet balconies, others just small potted herbs.
@@ -346,6 +363,10 @@ func _display(wall: Node3D, x: float, kind: String) -> void:
 		var p := base+Vector3.RIGHT*i*0.36
 		var h := 0.09 * posmod(i,3)
 		match kind:
+			"hospital":
+				k.cyl(wall,p+Vector3.UP*(.19+h*.5),.108,.117,.3+h,stripe if i%2 else fabric)
+				k.cyl(wall,p+Vector3.UP*(.35+h),.091,.091,.1,gold)
+				k.cyl(wall,p+Vector3.UP*.21,.114,.119,.08,BUTTER)
 			"florist":
 				k.cyl(wall,p+Vector3.UP*.16,.083,.13,.29,COPPER)
 				k.cyl(wall,p+Vector3.UP*.36,.019,.019,.31,LEAVES)
@@ -405,6 +426,12 @@ func _guild_banner(wall: Node3D, x: float) -> void:
 		k.box(cloth,Vector3(.305*s,-.82,0),Vector3(.43,.43,.055),fabric).rotation.z=PI*.25
 	k.star(cloth,Vector3(0,.32,.057),.45,gold).scale.y=1.5
 
+func _linden(parent: Node3D, p: Vector3, size: float) -> void:
+	k.rod(parent,p+Vector3.DOWN*.54*size,p+Vector3.UP*.36*size,.034*size,gold)
+	for side in [-1,1]:
+		k.ball(parent,p+Vector3(side*.249,-.103,0)*size,Vector3(.154,.344,.059)*size,stripe,10).rotation.z = -.86*side
+	k.ball(parent,p+Vector3.UP*.345*size,Vector3(.176,.26,.06)*size,gold,12)
+
 func _crest(wall: Node3D, kind: String, upper: float) -> void:
 	var disc := Vector3(0,upper,0.21)
 	_disk(wall,disc,0.99,timber)
@@ -412,6 +439,8 @@ func _crest(wall: Node3D, kind: String, upper: float) -> void:
 	_disk(wall,disc+Vector3.BACK*0.096,0.838,fabric)
 	var motif := disc+Vector3.BACK*0.178
 	match kind:
+		"hospital":
+			_linden(wall,motif,1.1)
 		"florist":
 			for i in 8:
 				var a := i*TAU/8

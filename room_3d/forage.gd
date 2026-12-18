@@ -1,11 +1,13 @@
 extends Node3D
-## The host can validate any traveller against the six fixed locations even
+## The host can validate any traveller against fixed baskets and fruit trees even
 ## when the host's own camera is indoors or the destination is unloaded.
 const Kit := preload("res://room_3d/kit.gd")
 const Traveller := preload("res://room_3d/traveller.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const DIRECTIONS := {
 	"apple": "East of the lodge door or at Windmill Farm’s orchard",
+	"pear": "Yellow-green fruit at Windmill Farm. Pick one near a tree trunk.",
+	"orange": "Orchard Lane, just south of the mill. Look for orange branches.",
 	"lavender": "By the west flower stall or at Festival Green",
 	"shell": "South on Riverside Walk or at Starfall Harbour",
 }
@@ -44,6 +46,7 @@ var _kit: Kit
 func build(room: Traveller) -> void:
 	_local = room
 	_kit = room.kit
+	spots.append_array(room.town.gardens.harvest)
 	var glint := _sparkles()
 	for item in Goods.GATHERABLE:
 		var points := _kit.group(self,item.capitalize()+" ready")
@@ -55,11 +58,18 @@ func build(room: Traveller) -> void:
 			var facing: Vector3 = spot.stand-spot.position
 			# Like other street props, keep the small physical footprint on the
 			# host even when only a distant guest can see the basket.
-			room.town._block(self,BASKET_SIZE,true).position = spot.position
-			poses.append(Transform3D(Basis(Vector3.UP,atan2(facing.x,facing.z)),spot.position))
-			var star := _kit._piece(points,spot.position+Vector3.UP*SPARKLE_HEIGHT,glint,null)
+			var at: Vector3 = spot.position+Vector3.UP*SPARKLE_HEIGHT
+			if spot.get("tree",false):
+				# The orchard survey already placed a solid trunk and fruit.
+				at += facing*.53
+			else:
+				room.town._block(self,BASKET_SIZE,true).position = spot.position
+				poses.append(Transform3D(Basis(Vector3.UP,atan2(facing.x,facing.z)),spot.position))
+			var star := _kit._piece(points,at,glint,null)
 			star.visibility_range_end = SPARKLE_RANGE
 			star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if poses.is_empty():
+			continue
 		var prototype := _kit.group(self,item.capitalize())
 		_basket(prototype,item)
 		# Stream the meshes in the same 32-m cells as trees and stalls.
@@ -85,7 +95,7 @@ func take(body: Traveller, item: String) -> bool:
 	return true
 
 # Also called on the guest after a successful host response. A personal
-# cooldown applies to both sources of the same item. Other players can pick
+# cooldown applies to every source of the same item. Other players can pick
 # immediately, and a late response still works if the guest has moved.
 func mark(body: Traveller, item: String, remaining_ms := COOLDOWN_MS) -> void:
 	if item not in Goods.GATHERABLE or remaining_ms <= 0 or remaining_ms > COOLDOWN_MS:

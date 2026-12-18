@@ -1,0 +1,166 @@
+extends "res://room_3d/check.gd"
+## Test sustained obstruction, controller takeover, recovery and a lateral
+## run across the view. Rendering in town_check also verifies actual pixels.
+const Town := preload("res://room_3d/town.gd")
+const HZ := [30,60,120,144]
+const MARK := Vector3(11,0,.5)
+const OPEN := Vector3(1,0,0)
+const COTTAGE := Vector3(-5,0,-20.25)
+const MAX_HOP := 3.0
+var orbit
+var eye
+
+func _ready() -> void:
+	room.save_path = "user://sight_test.json"
+	add_child(room)
+	await frames(7)
+	room._travel(true,false)
+	await frames(6)
+	orbit = room.orbit
+	eye = room.town.sight
+	orbit.set_process(false)
+	room.set_process(false)
+	room.set_physics_process(false)
+	for sample in [[MARK,0,25,"striped canvas"],[COTTAGE,180,31,"green roof"],
+			[Vector3(Town.GARDEN_TREE.x,0,.6),180,29,"market maple"]]:
+		_at(sample[0],sample[1],sample[2],15)
+		verify(eye.blocked and eye.arm<10 and eye.arm>1.6,sample[3]+" clears with a readable view")
+		verify(is_equal_approx(orbit.distance,15) and is_equal_approx(orbit.desired_distance,15),"keeps the zoom setting")
+	for hz: int in HZ:
+		_test_recovery(hz)
+		_walk(hz)
+	_at(MARK,0,25,13)
+	orbit.zoom(1.25)
+	orbit.turn(Vector2(PI*.5,0))
+	for i in 150:
+		orbit._frame(.19,false,1.0/60.0)
+	verify(is_equal_approx(orbit.yaw,-PI*.5) and is_zero_approx(eye.shoulder) and absf(orbit.distance-16.25)<EPS,
+			"stick owns the orbit and a new zoom wins during recovery")
+	_at(OPEN,90,24,13)
+	verify(not eye.blocked and not eye.recovering, "cut clears stale obstruction")
+	_streets()
+	room.queue_free()
+	await frames(SETTLE_TICKS)
+	print("SIGHT failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func _at(p: Vector3, yaw: float, tilt: float, zoom: float) -> void:
+	room.actor.position = p
+	room.actor.reset_physics_interpolation()
+	orbit.desired_distance = zoom
+	orbit.pitch = deg_to_rad(tilt)
+	orbit.yaw = deg_to_rad(yaw)
+	orbit._frame(1.0)
+
+func _test_recovery(hz: int) -> void:
+	var dt := 1.0/hz
+	_at(COTTAGE,180,30,14)
+	var prev: float = eye.arm
+	var shortest := prev
+	var smooth := true
+	orbit.turn(Vector2(PI*.5,0))
+	for i in hz*2:
+		orbit._frame(1.0,false,dt)
+		smooth = smooth and eye.arm>=prev-.001 and eye.arm-prev<MAX_HOP
+		prev = eye.arm
+	var real_zoom: float = orbit.lens.position.distance_to(COTTAGE+Vector3.UP*orbit.TARGET_Y)
+	verify(shortest<7 and smooth and absf(real_zoom-14)<EPS,"%d Hz monotone return to 14 m, got %.3f"%[hz,real_zoom])
+
+func _walk(hz: int) -> void:
+	var dt := 1.0/hz
+	var start := MARK+Vector3.LEFT*4
+	_at(start,0,25,14)
+	var shortest := INF
+	var peak := 0.0
+	var last: float = eye.arm
+	for i in range(1,hz+1):
+		room.actor.position = start+Vector3.RIGHT*i*dt*room.Model.RUN
+		room.actor.reset_physics_interpolation()
+		orbit._frame(1.0,false,dt)
+		peak = maxf(peak,absf(eye.arm-last))
+		last = eye.arm
+		shortest = minf(eye.arm,shortest)
+	verify(shortest<5 and shortest>1.75 and peak<MAX_HOP*60/hz,
+			"%d Hz awning pass, nearest %.2f m, largest boom step %.2f m"%[hz,shortest,peak])
+
+# Start at speed for the default view. Return from rest at full zoom.
+# The gap between the tree and the cottage is a pedestrian cut-through.
+# The sign at the back of the stalls needs a wider line on horseback.
+# Columns are name, first x, last x, foot z, saddle z, yaw and pitch.
+const PASSES := [
+	["awning",6.,16.,.5,.5,0.,25.],
+	["market maple",14.,25.,-1.86,-1.86,180.,30.],
+	["cottage",-12.,1.,-20.25,-20.25,180.,26.],
+	["cut-through",44.,67.,-10.22,INF,180.,22.],
+	["east corner",39.,63.,-6.4,-6.4,180.,22.],
+	["lamp",46.,60.,-3.6,-3.6,180.,23.],
+	["plaza",-37.,18.,1.,1.,0.,27.],
+	["back lane",-35.,34.,-15.45,-16.4,0.,22.]
+]
+const MIN_FRAME := 1.52
+const MAX_TURN := 280. # degrees per second
+const SCALE_RATE := 9.5 # bound on change in projected height per second
+const SCALE_EPS := .025
+
+func _streets() -> void:
+	var solid := PhysicsShapeQueryParameters3D.new()
+	solid.shape = room.body_shape.duplicate()
+	solid.collision_mask = Town.STREET
+	var ignore: Array[RID] = [room.actor.get_rid()]
+	for walker in room.town.walkers:
+		ignore.append(walker.npc.get_rid())
+	solid.exclude = ignore
+	var space: PhysicsDirectSpaceState3D = room.actor.get_world_3d().direct_space_state
+	for entry in PASSES:
+		for riding in [false,true]:
+			var lane: float = entry[4 if riding else 3]
+			if not is_finite(lane):
+				continue
+			var start := Vector3(entry[1],0,lane)
+			var reach: float = entry[2]-entry[1]
+			solid.shape.radius = room.ride.RADIUS if riding else room.FOOT_RADIUS
+			solid.shape.height = room.ride.HEIGHT if riding else room.BODY_HEIGHT
+			solid.transform.origin = start+Vector3.UP*solid.shape.height*.5
+			solid.motion = Vector3.ZERO
+			var clear := space.intersect_shape(solid,1).is_empty()
+			solid.motion = Vector3.RIGHT*reach
+			var label: String = entry[0]+(" gallop" if riding else " sprint")
+			verify(clear and space.cast_motion(solid)[0]==1.,label+" is passable without cuts")
+			room.ride.blend = 1. if riding else 0.
+			for hz in HZ:
+				_pass(label,hz,start,reach,entry[5],entry[6],riding,false)
+				_pass(label,hz,start,reach,entry[5],entry[6],riding,true)
+	room.ride.blend = 0.
+
+func _pass(label: String, hz: int, start: Vector3, reach: float, yaw: float,
+		tilt: float, riding: bool, returning: bool) -> void:
+	var dt := 1./hz
+	var top: float = room.ride.GALLOP if riding else room.Model.RUN
+	var accel: float = room.ride.ACCEL if riding else room.ACCELERATION
+	var speed := 0. if returning else top
+	var zoom: float = orbit.MAX_DISTANCE if returning else orbit.START_DISTANCE
+	var direction := Vector3.LEFT if returning else Vector3.RIGHT
+	if returning:
+		start.x += reach
+	_at(start,yaw,tilt,zoom)
+	var arm: float = eye.arm
+	var forward: Vector3 = orbit.lens.basis.z
+	var nearest := arm
+	var ratio := 0.
+	var turn := 0.
+	var travelled := 0.
+	while travelled<reach-top*dt:
+		speed = move_toward(speed,top,accel*dt)
+		travelled += speed*dt
+		room.actor.position = start+direction*travelled
+		orbit._frame(1.-exp(-orbit.RESPONSE*dt) if returning else 1.,false,dt)
+		var now: float = eye.arm
+		nearest = minf(nearest,now)
+		ratio = maxf(ratio,absf(now-arm)/minf(now,arm))
+		turn = maxf(turn,rad_to_deg(orbit.lens.basis.z.angle_to(forward)))
+		forward = orbit.lens.basis.z
+		arm = now
+	var stable := turn<MAX_TURN*dt and ratio<exp(SCALE_RATE*dt)-1.+SCALE_EPS
+	verify(stable and nearest>MIN_FRAME and orbit.desired_distance==zoom,
+			"%d Hz %s %d m, closest %.2f, peak scale %.1f%%, turn %.2f deg"%[
+				hz,label,zoom,nearest,ratio*100.,turn])

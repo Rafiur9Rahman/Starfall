@@ -25,10 +25,10 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	if not capture:
 		await Motion.run(room,verify)
+	room.lodge.frame_title()
 	room.setup_menu()
 	menu = room.party.menu
-	await get_tree().process_frame
-	await shot("home")
+	await _title()
 	await pad(JOY_BUTTON_DPAD_UP)
 	await pad(JOY_BUTTON_A)
 	verify(menu.creator != null,"controller opened creator")
@@ -116,6 +116,10 @@ func _ready() -> void:
 		await pad(JOY_BUTTON_DPAD_DOWN)
 	await pad(JOY_BUTTON_A)
 	verify(menu.creator == null and room.look == chosen and Looks.load_player() == chosen,"saved and applied hoodie")
+	await _settle_menu()
+	verify(room.actor.position.is_equal_approx(room.lodge.TITLE_MARK) and room.model.is_visible_in_tree(),
+			"new outfit returns to a live portrait")
+	await shot("new-look")
 	verify(Looks.save(Looks.preset(4)) == OK and Looks.load_player() == Looks.preset(4),"replace existing profile")
 	var bad := Looks.preset(1)
 	bad.dye = -1
@@ -129,6 +133,84 @@ func _ready() -> void:
 	verify(Looks.valid_name("Amélie") and Looks.valid_name("نور") and not Looks.valid_name("A".repeat(Looks.MAX_NAME+1)),"name alphabet and length")
 	print("CHARACTER failures: ",int(failed))
 	get_tree().quit(int(failed))
+
+func _title() -> void:
+	var clock: float = room.world_time.seconds
+	await _settle_menu()
+	var solo := get_viewport().gui_get_focus_owner() as Button
+	verify(solo!=null and solo.text=="Play solo" and "Wake up" in solo.get_child(0).text,
+			"new local player sees the lodge invitation")
+	var lens: Camera3D = room.orbit.lens
+	var face := lens.unproject_position(room.actor.position+Vector3.UP*room.orbit.HEAD)
+	verify(face.x > menu._column.get_global_rect().end.x and get_viewport().get_visible_rect().has_point(face),
+			"traveller is beside the title buttons")
+	await shot("home")
+	await _title_options()
+	var window := get_window()
+	var scale := window.content_scale_factor
+	window.content_scale_factor = 1.5
+	await _settle_menu()
+	menu.set_saved_world(true,"192.168.1.17",true)
+	menu.show_home("Couldn't read the co-op world or its backup. Both files have been preserved.")
+	await _settle_menu()
+	solo = get_viewport().gui_get_focus_owner() as Button
+	verify(solo.text=="Play solo" and "Continue" in solo.get_child(0).text,
+			"returning solo sees Continue even with a hosting warning")
+	_menu_fits("return and connection message")
+	await shot("return-large")
+	await _title_options()
+	window.content_scale_factor = scale
+	await _settle_menu()
+	menu.set_saved_world(false,"",false)
+	menu.show_home()
+	await _settle_menu()
+	verify(room.world_time.seconds==clock and not FileAccess.file_exists(room.Story.SAVE),
+			"the title neither advances time nor writes a game")
+
+func _settle_menu() -> void:
+	for frame in 4:
+		await get_tree().process_frame
+
+func _menu_fits(label: String) -> void:
+	verify(get_viewport().get_visible_rect().grow(1).encloses(menu._column.get_global_rect()),label+" fits")
+
+func _title_options() -> void:
+	for step in 3:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	var focus := get_viewport().gui_get_focus_owner() as Button
+	verify(focus.text=="Settings","D-pad down keeps Quit out of the join path")
+	await pad(JOY_BUTTON_DPAD_RIGHT)
+	verify(get_viewport().gui_get_focus_owner().text=="Quit","right selects Quit on the title")
+	await pad(JOY_BUTTON_DPAD_LEFT)
+	await pad(JOY_BUTTON_A)
+	await _settle_menu()
+	_menu_fits("view and sound")
+	for step in 3:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_DPAD_RIGHT)
+	verify(get_viewport().gui_get_focus_owner()==menu._display,"pad reaches fullscreen")
+	if capture:
+		var size := get_window().size
+		await pad(JOY_BUTTON_A)
+		await _settle_menu()
+		verify(get_window().mode==Window.MODE_FULLSCREEN and Settings.fullscreen and menu._display.text.ends_with("On"),
+				"controller enters fullscreen")
+		await shot("settings-full")
+		await key(KEY_F11,0)
+		await _settle_menu()
+		verify(get_window().mode==Window.MODE_WINDOWED and get_window().size==size and not Settings.fullscreen and
+				menu._display.text.ends_with("Off"),"F11 restores the original window and updates the button")
+	await pad(JOY_BUTTON_DPAD_LEFT)
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	verify(get_viewport().gui_get_focus_owner()==menu._motion,"pad reaches Reduce motion")
+	await pad(JOY_BUTTON_A)
+	verify(Settings.reduced_motion and room.town.weather._river.get_shader_parameter("flow")==0.0,
+			"turning on Reduce motion updates the paused town")
+	await pad(JOY_BUTTON_A)
+	verify(not Settings.reduced_motion and room.town.weather._river.get_shader_parameter("flow")==1.0,
+			"turning motion back on restores water")
+	await pad(JOY_BUTTON_B)
+	await _settle_menu()
 
 func click(button: Button) -> void:
 	for down in [true,false]:

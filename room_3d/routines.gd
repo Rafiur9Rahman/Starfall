@@ -76,13 +76,14 @@ static func routes() -> Dictionary:
 			Stop.new(Vector2(-104.2,73.55))
 		],
 		"lyra": [
-			Stop.new(Vector2(2.2,-51.7),Vector2(4,-49),8.25),
+			# Pause either side of the museum, not in the new portico.
+			Stop.new(Vector2(2.45,-51.2),Vector2(4,-49),8.25),
 			Stop.new(Vector2(7.75,-53)),
 			Stop.new(Vector2(11.5,-53.6),Vector2(17,-50.7),5.5),
 			Stop.new(Vector2(6.7,-51.95)),
 			Stop.new(Vector2(0,-48.4)),
 			Stop.new(Vector2(-7.2,-49.7),Vector2(-10,-47),7.25),
-			Stop.new(Vector2(-5.7,-53.25)),
-			Stop.new(Vector2(-1,-54.35),Vector2(-3,-51),6.25)
+			Stop.new(Vector2(-5.7,-52.3)),
+			Stop.new(Vector2(-2.5,-51.2),Vector2(-2,-54),6.25)
 		]
 	}

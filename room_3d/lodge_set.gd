@@ -59,6 +59,7 @@ var room: Node3D
 var hall: Node3D
 var downstairs: Node3D
 var stairs: Node3D
+var hall_end: Node3D
 var flights: Array[Node3D] = []
 var landing: Node3D
 var door: Node3D
@@ -68,10 +69,13 @@ var doors: Array[Vector3] = []
 var walls: Array[Node3D] = []
 var returned_key: Node3D
 var room_key: Node3D
+var supper_tray: Node3D
+var runner := preload("res://room_3d/lodge_runner.gd").new()
 const FIRST_LOCK_LAYER := 16 # layers 1 and 2 are furniture and walls, 4 and 8 belong to town
 const BED_AT := Vector3(-2.10,0,-.86)
 const DESK_CHAIR := Vector3(1.04,0,-.95)
-const CHEST_AT := Vector3(-2.1,0,1.25)
+const BAGGAGE := DESK+Vector3.RIGHT*1.26
+const BAGGAGE_STAND := BAGGAGE+Vector3.BACK*1.42
 const JOURNAL_AT := Vector3(1.94,0,-2.08)
 var live := false
 var rugs: Array[AABB] = []
@@ -220,7 +224,7 @@ func _window(wall: Node3D, x: float) -> void:
 
 # Each wall faces local +Z. Orbit can cut away the whole wall with its fittings.
 func _wall(parent: Node3D, at: Vector3, yaw: float, width: float, tint: Color,
-		opening := false) -> Node3D:
+		opening := false, scenery_only := false) -> Node3D:
 	var wall := kit.group(parent,"Wall",at)
 	wall.rotation.y = yaw
 	walls.append(wall)
@@ -230,7 +234,8 @@ func _wall(parent: Node3D, at: Vector3, yaw: float, width: float, tint: Color,
 		var centre: float = side*(gap+span*.5)
 		kit.box(wall,Vector3(centre,RISE*.5,-.11),Vector3(span,RISE,.22),tint)
 		kit.box(wall,Vector3(centre,.57,.01),Vector3(span,1.14,.10),TIMBER)
-		_block(wall,Vector3(span,RISE,WALL_DEPTH),Vector3(centre,0,WALL_OFFSET),true)
+		if not scenery_only:
+			_block(wall,Vector3(span,RISE,WALL_DEPTH),Vector3(centre,0,WALL_OFFSET),true)
 		var count := maxi(1,roundi(span/.68))
 		var step := span/count
 		for i in count:
@@ -317,12 +322,6 @@ func _bedroom() -> void:
 	kit.box(bed,Vector3(0,.855,-.60),Vector3(1.81,.17,.33),LINEN,.075)
 	kit.batch(bed)
 	_shade(bed,Vector2(2.32,3.8))
-	var chest := kit.group(room,"Travel trunk",CHEST_AT)
-	var lid := kit.group(chest,"Lid")
-	lid.scale = Vector3.ONE*3.25
-	furniture._coffer(kit,lid,kit.mat(kit.BRASS,.45))
-	_block(chest,Vector3(1.14,.81,.84))
-	kit.batch(chest)
 	var top := _table(room,JOURNAL_AT,Vector3(2.13,1.02,1.03))
 	flames.append(_ledger(top))
 	room_key = _key(top,Vector3(.60,.043,.26))
@@ -359,8 +358,9 @@ func _door_face(wall: Node3D, index: int, inside := false) -> void:
 
 func _door(wall: Node3D, index: int) -> void:
 	_door_face(wall,index)
-	var hinge := kit.group(wall,"Hinge",Vector3(DOOR_HALF,0,-.11))
-	var leaf := kit.group(hinge,DOOR_NAMES[index],Vector3.LEFT*DOOR_HALF)
+	# Hang the door opposite the desk so the entire sweep clears the chair.
+	var hinge := kit.group(wall,"Hinge",Vector3(-DOOR_HALF,0,-.11))
+	var leaf := kit.group(hinge,DOOR_NAMES[index],Vector3.RIGHT*DOOR_HALF)
 	const PLANKS := 9
 	var width := DOOR_HALF*2/PLANKS
 	for i in PLANKS:
@@ -371,7 +371,7 @@ func _door(wall: Node3D, index: int) -> void:
 			kit.box(leaf,Vector3(0,h,side*.077),Vector3(1.82,.15,.065),WALNUT,.016)
 			for x in [-.76,.76]:
 				kit.ball(leaf,Vector3(x,h,side*.116),Vector3.ONE*.037,GOLD)
-		kit.ball(leaf,Vector3(-.68,1.04,side*.15),Vector3.ONE*.092,GOLD)
+		kit.ball(leaf,Vector3(.68,1.04,side*.15),Vector3.ONE*.092,GOLD)
 		if index==0:
 			for j in range(-1,2):
 				for x in [-1,1]:
@@ -415,6 +415,7 @@ func _hall() -> void:
 	for side in [-1,1]:
 		var wall := _wall(hall,Vector3.RIGHT*HALF_WIDTH*side,-side*PI*.5,HALL_DEPTH,INDIGO)
 		if side>0:
+			hall_end = wall
 			kit.box(wall,Vector3(0,2.49,.06),Vector3(2.24,.67,.14),kit.BRASS,.035)
 			kit.box(wall,Vector3(0,2.49,.14),Vector3(2.16,.59,.06),MOSS,.023)
 			var signpost := Label3D.new()
@@ -439,6 +440,10 @@ func _hall() -> void:
 	# Unlike the other doors the occupied doorway is shared by both sets.
 	portal = door.get_parent()
 	if live:
+		# Keep the reception end wall when the hall floor cuts away over
+		# the player's head. Its visibility is shared with the staircase.
+		hall_end.reparent(room.get_parent())
+		walls.erase(hall_end)
 		for frame in gates:
 			frame.reparent(room.get_parent())
 			walls.erase(frame)
@@ -448,6 +453,14 @@ func _hall() -> void:
 
 func _stairs() -> void:
 	const RUN := FOOT-TOP
+	if live:
+		# The rear view can see above the common-room wall beside the
+		# flight. Finish its upper face without adding a gameplay collider.
+		const SPAN := HALF_DEPTH-TOP
+		var upper := _wall(stairs,Vector3(HALF_WIDTH,RISE,TOP+SPAN*.5),-PI*.5,SPAN,INDIGO,false,true)
+		_window(upper,-SPAN*.24)
+		_window(upper,SPAN*.24)
+		kit.batch(upper)
 	# Keep the landing lip when looking up from the hearth, without drawing
 	# the full upper floor through the ground-floor camera.
 	landing = kit.group(stairs,"Top landing",Vector3(STAIR_X,RISE,HALL_Z))
@@ -495,10 +508,31 @@ func reveal_stairs(p: Vector3, lens: Vector3) -> void:
 	var cut := false
 	if looking_down:
 		var slope := (lens.y-p.y)/(p.z-lens.z)
-		cut = p.y + slope*(p.z-TOP) < RISE+RAIL_HEIGHT
+		# A centred rear camera looks *between* the rails. Keep every
+		# tread in view when the sightline already clears the stair slope.
+		var between := maxf(absf(lens.x-STAIR_X),absf(p.x-STAIR_X))<STAIR_WIDTH*.5-WALL_DEPTH
+		var clearance := HIGH if between else RAIL_HEIGHT
+		cut = p.y + slope*(p.z-TOP) < RISE+clearance
 	for i in flights.size():
 		flights[i].visible = not cut or i*POST_INTERVAL*HIGH <= p.y+HIGH
 	landing.visible = not hall.visible and not cut
+
+# A shared supper remains visible when the cook leaves the lodge.
+func _supper(table: Node3D) -> void:
+	supper_tray = kit.group(table,"Late shift",Vector3.UP*.026)
+	kit.cyl(supper_tray,Vector3.UP*.035,.31,.37,.06,GOLD,16)
+	kit.cyl(supper_tray,Vector3.UP*.07,.35,.33,.028,MOSS,16)
+	for i in 6:
+		var biscuit := Vector3(.19,.115,0).rotated(Vector3.UP,i*TAU/6)
+		kit.cyl(supper_tray,biscuit,.098,.09,.062,Color("b75829"),9)
+		kit.cyl(supper_tray,biscuit+Vector3.UP*.036,.09,.081,.02,Color("f9b453"),9)
+		kit.ball(supper_tray,biscuit+Vector3.UP*.05,Vector3(.038,.012,.038),Color("ad3841"))
+	var pot := Vector3.UP*.14
+	kit.cyl(supper_tray,pot,.069,.08,.11,LINEN)
+	kit.cyl(supper_tray,pot+Vector3.UP*.068,.096,.066,.03,GOLD)
+	kit.ball(supper_tray,pot+Vector3.UP*.1,Vector3.ONE*.035,kit.BRASS)
+	kit.batch(supper_tray)
+	supper_tray.hide()
 
 func _common(host) -> void:
 	_floor(downstairs,Vector2(Architecture.WIDTH,Architecture.DEPTH))
@@ -507,7 +541,8 @@ func _common(host) -> void:
 	_rug(downstairs,Vector3(-4.3,0,2.5),Vector2(3.45,1.66),Color("8a373b"))
 	var back := _wall(downstairs,Vector3.FORWARD*HALF_DEPTH,0,Architecture.WIDTH,PLASTER)
 	for side in [-1,1]:
-		_window(back,side*3.47)
+		if side>0:
+			_window(back,side*3.47)
 		architecture._lantern(back,side*1.89,2.63)
 		var wall := _wall(downstairs,Vector3.RIGHT*HALF_WIDTH*side,-PI*.5*side,Architecture.DEPTH,PLASTER)
 		# The right wall borders the flight. Keep fittings away from its rail.
@@ -539,7 +574,7 @@ func _common(host) -> void:
 	fixtures.bookcase(kit,library,1)
 	_block(library,Vector3(2.45,3.15,.6))
 	kit.batch(library)
-	for point in [Vector3(-5.95,0,4.74),Vector3(-2.13,0,-5.02),Vector3(3.13,0,-5.02)]:
+	for point in [Vector3(-5.95,0,4.74),Vector3(3.13,0,-5.02)]:
 		var pot := kit.group(downstairs,"Fern",point)
 		fixtures.plant(kit,pot)
 		_block(pot,Vector3(.73,1.55,.73))
@@ -549,16 +584,16 @@ func _common(host) -> void:
 	for z in [-.94,.94]:
 		furniture._candle(kit,table,Vector3(0,0,z),.47,kit.mat(GOLD,.38))
 		for side in [-1,1]:
-			var plate := Vector3(side*.54,.023,z*.79)
-			kit.cyl(table,plate,.22,.24,.035,LINEN)
-			kit.ball(table,plate+Vector3.UP*.071,Vector3(.147,.09,.132),Color("d1823b"))
 			var chair := kit.group(host,"Dining chair",DINING+Vector3(1.58*side,0,z*.79))
+			chair.set_meta(&"meal_table","inn")
 			chair.rotation.y = -side*PI*.5
 			furniture.chair(kit,chair,false)
 			_block(chair,Furniture.READING_SIZE)
 			kit.batch(chair)
 			_shade(chair,Vector2(1.45,1.34))
 			host.chairs.append(chair)
+	_supper(table)
+	runner.build(kit,table)
 	_lamp(downstairs,DINING+Vector3.UP*2.38,1.45,5.1)
 	var desk := _table(downstairs,DESK,Vector3(3.42,COUNTER_HEIGHT,1.16))
 	kit.box(desk,Vector3(0,-.50,0),Vector3(3.13,.72,.94),WALNUT,.03)
@@ -567,6 +602,7 @@ func _common(host) -> void:
 		kit.star(desk,Vector3(x,-.50,.51),.19,GOLD,8)
 	kit.box(desk,Vector3(.05,.008,0),Vector3(1.53,.012,1.16),MOSS)
 	_ledger(desk)
+	_luggage(desk)
 	kit.cyl(desk,Vector3(-1.10,.053,0),.17,.16,.106,WALNUT)
 	kit.ball(desk,Vector3(-1.1,.118,0),Vector3(.14,.125,.14),GOLD)
 	kit.ball(desk,Vector3(-1.10,.253,0),Vector3.ONE*.046,kit.BRASS)
@@ -591,3 +627,18 @@ func _common(host) -> void:
 			returned_key = key
 			key.hide()
 	_lamp(downstairs,DESK+Vector3(0,2.67,.18),1.34)
+
+func _luggage(desk: Node3D) -> void:
+	# A strapped case and brass tag identify the right side of reception.
+	# A player's actual goods are independent of the room number.
+	var case := kit.group(desk,"Left luggage",BAGGAGE-DESK+Vector3.BACK*.14)
+	kit.box(case,Vector3(0,.165,0),Vector3(.66,.33,.39),Color("784330"),.042)
+	kit.box(case,Vector3(0,.294,0),Vector3(.675,.093,.41),Color("954b32"),.039)
+	for x in [-.214,.214]:
+		kit.box(case,Vector3(x,.176,0),Vector3(.063,.353,.418),WALNUT,.016)
+		kit.box(case,Vector3(x,.23,.21),Vector3(.085,.092,.023),GOLD,.006)
+		kit.rod(case,Vector3(.46*x,.31,0),Vector3(.46*x,.435,0),.021,GOLD,5)
+	kit.rod(case,Vector3(-.12,.435,0),Vector3(.12,.435,0),.033,WALNUT,7)
+	kit.box(case,Vector3(0,.15,.204),Vector3(.185,.13,.032),LINEN,.013)
+	kit.star(case,Vector3(0,.15,.224),.056,kit.BRASS,6)
+	kit.batch(case)

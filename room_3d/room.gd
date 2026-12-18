@@ -44,6 +44,8 @@ var restore_mouse := false
 var interact_queued := false
 var party: Party
 var bag := Bag.new()
+var dining := preload("res://room_3d/table_service.gd").new()
+var atlas := preload("res://room_3d/town_atlas.gd").new()
 var forage := Forage.new()
 var world_time := WorldTime.new()
 var _next_sky := 0.0
@@ -51,6 +53,10 @@ var _solo_running := false
 var _next_save := SOLO_SAVE_INTERVAL
 
 func _init() -> void:
+	# Interpolate the local traveller only. The camera, streamed sets and
+	# network visitors already have their own render or snapshot timing.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	actor.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	town = Town.new()
 
 func _ready() -> void:
@@ -69,7 +75,7 @@ func _ready() -> void:
 	light.soft_circle = lodge.house.shadow
 	light.set_process(false)
 	add_child(orbit)
-	orbit.build(self,$Orbit)
+	orbit.build(self,$Orbit,true)
 	process_priority = orbit.process_priority + 1
 	add_child(hints)
 	hints.build()
@@ -86,10 +92,15 @@ func _ready() -> void:
 	guild.build(self)
 	tavern.build(self)
 	shops.build(self)
+	dining.build(self)
+	town.bakery.build(self)
+	town.supper.build(self)
 	fx.build(self)
 	town.add_child(forage)
 	forage.build(self)
 	passage.build(self)
+	add_child(atlas)
+	atlas.build(self)
 	var config := ConfigFile.new()
 	if get_tree().current_scene == self and FileAccess.file_exists(VIEW_SETTINGS):
 		config.load(VIEW_SETTINGS)
@@ -101,10 +112,12 @@ func _ready() -> void:
 	set_effects(sfx if sfx is int else Party.Menu.DEFAULT_AMBIENCE,false)
 	var music = config.get_value("audio","music",Party.Menu.DEFAULT_AMBIENCE)
 	set_music(music if music is int else Party.Menu.DEFAULT_AMBIENCE,false)
+	# Update rain, water and panes immediately, including on the paused title.
+	EventBus.reduced_motion_changed.connect(refresh_weather.unbind(1))
 	refresh_weather()
 	# The controller probe runs in a private copy and goes straight to solo.
 	if launch_menu:
-		lodge.place(self,story)
+		lodge.frame_title()
 		setup_menu(false)
 	else:
 		begin_solo()
@@ -118,6 +131,9 @@ func _process(delta: float) -> void:
 		guild.update_view(delta)
 	else:
 		lodge.update_view(delta)
+	hud.food.sync(story)
+	town.entries.present(self)
+	hud.hearth.update(self,hud,delta)
 	fx.advance()
 	if party and party.active:
 		for member in party.play.members.values():
@@ -231,7 +247,7 @@ func _block(root: Node3D, size: Vector3, round_base := false) -> StaticBody3D:
 	return body
 
 func _walk(delta: float, axis: Vector2) -> float:
-	var heading_yaw: float = orbit.yaw if exit_input.is_zero_approx() else exit_walk_yaw
+	var heading_yaw: float = orbit.walk_yaw(axis)
 	var run := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_B)
 	var motion := Vector3(axis.x,0,axis.y).rotated(Vector3.UP,heading_yaw)
 	return move_body(delta,motion,run)
@@ -248,6 +264,8 @@ func _physics_process(delta: float) -> void:
 	# Loading and the title screen must never advance a saved world.
 	if (party and party.active) or (_solo_running and not (party and party.menu.is_open())):
 		world_time.advance(delta)
+		if not (party and party.active):
+			dining.solo(delta)
 		_next_sky -= delta
 		if _next_sky <= 0.0:
 			refresh_weather()
@@ -256,21 +274,24 @@ func _physics_process(delta: float) -> void:
 			if _next_save <= 0.0:
 				_save()
 	if party and (party.active or party.menu.is_open()):
+		if not party.active and not _solo_running and not Settings.reduced_motion:
+			model.pose(delta,0,0)
 		party.tick(delta)
 		return
-	if bag.is_open():
-		model.pose(delta,0.0,0.0)
+	if bag.is_open() or atlas.visible:
+		ride.pose(self,delta,0.0,smoothstep(0,1,sit_amount),0)
 		return
 	# Seat clearance is a physics query. Resolve the key press here.
 	if interact_queued:
 		interact_queued = false
 		interact()
+	portal.step(self,delta)
 	passage.advance(self,delta)
 	var axis := read_axis()
 	if passage.crossing:
 		return
 	if hud.panel.visible:
-		model.pose(delta,0.0,0.0)
+		ride.pose(self,delta,0.0,smoothstep(0,1,sit_amount),0)
 		return
 	var speed := 0.0
 	var steering := 0.0
@@ -283,12 +304,17 @@ func _physics_process(delta: float) -> void:
 		speed = _walk(delta,axis)
 		lodge.step(self,delta)
 		steering = angle_difference(previous_yaw, actor.rotation.y) / (TURN_RATE * delta)
+		if portal.crossed(self):
+			portal.arrive(self,self,story)
+			_save()
+			update_prompts()
+			return
 		passage.check_crossing(self)
 		if passage.crossing and not outside:
 			exit_input = axis.normalized()
 			exit_walk_yaw = orbit.yaw
 		nearby = nearest_chair()
-	model.pose(delta,speed,smoothstep(0,1,sit_amount),steering)
+	ride.pose(self,delta,speed,smoothstep(0,1,sit_amount),steering)
 	update_prompts()
 
 func read_axis() -> Vector2:
@@ -301,12 +327,28 @@ func read_axis() -> Vector2:
 
 func update_prompts() -> void:
 	var prompt := ""
-	if not occupied and passage.in_reach(self):
+	if outside and not occupied:
+		prompt = ride.prompt(self,hints.using_pad)
+	if prompt:
+		hints.update_hint(false,false,prompt)
+		if ride.mounted and actor.velocity.length()>ride.TROT*.55 and not hints.pinned:
+			hints.bar.hide()
+		hud.guide(self)
+		return
+	if portal.opening and actor.position.distance_to(portal.origin)<=portal.HANDLE:
+		prompt = portal.prompt()
+	elif not occupied and passage.in_reach(self):
 		prompt = passage.prompt()
 	elif outside:
 		var who := town.nearest()
 		prompt = Town.PROMPTS.get(who,"")
-		if who in Shops.NAMES:
+		if who=="bridge" and story.target()=="bridge":
+			prompt = "Inspect the beacon"
+		if who=="guild":
+			prompt = "Enter the guild   ·   %s   Read note"%("X" if hints.using_pad else "F")
+		elif who in town.workers:
+			prompt = "Talk to "+who.capitalize()
+		elif who in Shops.NAMES:
 			prompt = "Enter "+Shops.NAMES[who]
 		elif who=="starling":
 			prompt = "Enter The Starling"
@@ -317,7 +359,7 @@ func update_prompts() -> void:
 		elif prompt == "":
 			var item := forage.nearest(self)
 			if item:
-				prompt = "Gather "+Story.Goods.ITEMS[item].name.to_lower()
+				prompt = ("Pick " if item in Story.Meals.RESTORE else "Gather ")+Story.Goods.ITEMS[item].name.to_lower()
 			elif not nearby:
 				var neighbour := town.neighbour_at(actor.position)
 				if neighbour:
@@ -330,11 +372,16 @@ func update_prompts() -> void:
 		prompt = Guild.PROMPTS.get(guild.target(self),"")
 	elif not occupied:
 		prompt = lodge.prompt(self,story)
+	if occupied:
+		prompt = (("X" if hints.using_pad else "F")+"   Join the conversation") if town.supper.invited(self) else dining.hint()
 	hints.update_hint(sitting and sit_amount==1.0,occupied == null and nearby != null,prompt)
 	hud.guide(self)
 
 func _refresh() -> void:
 	town.refresh(story)
+	lodge.house.supper_tray.visible = story.evening.supper
+	lodge.house.runner.refresh(story.apron)
+	hud.cloth.refresh()
 	guild.seal.visible = story.order.signed_sheet==Story.Order.PAID
 	hud.balance.text = "%d Coin"%story.coins
 	hud.guide(self)
@@ -355,6 +402,7 @@ func _save() -> void:
 func _travel(to_street: bool, checkpoint := true) -> void:
 	# Keeping the same player preserves the model, controls and camera zoom.
 	# Each side of the door has a safe landing, also used when reloading.
+	portal.reset(self)
 	outside = to_street
 	story.outside = outside
 	nearby = null
@@ -388,6 +436,8 @@ func _travel(to_street: bool, checkpoint := true) -> void:
 		_save()
 
 func interaction_point(body, who: String) -> Vector3:
+	if who==Story.After.TABLE:
+		return Shops.ORIGINS.tea+town.supper.center()
 	if body.shop_id:
 		return Shops.ORIGINS[body.shop_id]+Shops.POINTS[body.shop_id][who]
 	return town.marker(who) if body.outside else tavern.ORIGIN+(tavern.GUEST if who=="toma" else tavern.POINTS[who])
@@ -406,12 +456,26 @@ func _talk(who: String, step := "", host_day := 0) -> void:
 	actor.velocity = Vector3.ZERO
 	var point := interaction_point(self,who)
 	var to: Vector3 = point-actor.position
-	actor.rotation.y = atan2(to.x,to.z)
+	if not occupied:
+		actor.rotation.y = atan2(to.x,to.z)
+	if who in Story.After.PAGES:
+		story.after.context(self,self)
 	hints.hide()
-	if shop_id:
+	if who==Story.BOARD:
+		fx.play("paper")
+		hud.show_board(false)
+	elif who==Story.After.TABLE:
+		if not story.after.supper:
+			fx.encore(story.after.rehearsal)
+		hud.show_page("board",story.page(who))
+		hud.nameplate.text = story.after.speaker().capitalize()
+		hud.role.text = "After hours"
+	elif shop_id:
 		shops.show_page(who)
 	elif who in town.locals:
-		hud.show_page("board",Town.Neighbours.greeting(who,world_time.hour(),town.raining))
+		story.ties.context(self)
+		var response := story.page(who) if who in Story.Ties.PAIR or who in Story.After.PAGES else Town.Neighbours.greeting(who,world_time.hour(),town.raining)
+		hud.show_page("board",response)
 		hud.nameplate.text = who.capitalize()
 		hud.role.text = Town.Neighbours.PLANS[who][0]
 	elif who=="scribe":
@@ -437,12 +501,16 @@ func _talk(who: String, step := "", host_day := 0) -> void:
 func _respond(action: String) -> void:
 	if not hud.panel.visible:
 		return
+	if action==Story.Apron.VIEW and lodge.focus=="breakfast":
+		hud.cloth.unfold(story)
+		return
 	var who := town.chatting
+	if who==dining.ORDER:
+		dining.choose(action)
+		return
 	var station := guild.focus
 	guild.focus = ""
 	var furnishing := lodge.focus
-	if furnishing=="chest" and action!="next":
-		fx.close_chest()
 	lodge.focus = ""
 	town.chatting = ""
 	hud.panel.hide()
@@ -468,10 +536,6 @@ func _respond(action: String) -> void:
 		return
 	if action.is_empty():
 		return
-	if who=="guild" and action=="enter" and outside and town.nearest()=="guild":
-		guild.place(self,story,true)
-		_save()
-		return
 	if station:
 		if not in_guild or guild.target(self)!=station:
 			return
@@ -479,27 +543,32 @@ func _respond(action: String) -> void:
 	if furnishing:
 		if lodge.target(self,story)!=furnishing:
 			return
-		if action=="next" and furnishing=="chest":
-			chest_index = (chest_index+1)%Story.Goods.ITEMS.size()
-			lodge.show_page(furnishing,chest_index)
-			return
-		var notice := lodge.answer(story,furnishing,action,chest_index)
+		var notice := lodge.answer(story,furnishing,action)
 		if notice:
-			fx.action(action)
+			fx.action("book" if action.begins_with(Story.Apron.SEW) else action)
+			_refresh()
 			hud.notify(notice)
 			_save()
 		return
+	if who in Story.Ties.PAIR:
+		story.ties.context(self)
+	if who in Story.After.PAGES:
+		story.after.context(self,self)
 	var balance_before := story.coins
 	var result := story.act(who,action)
 	if result.is_empty():
 		return
-	if who in ["service","press","bouquet","anvil","loom","easel"]:
+	if action==Story.Evening.LIGHT or action in Story.After.CHAT:
+		fx.action(action)
+	elif who in ["service","press","bouquet","anvil","loom","easel"]:
 		fx.action(who)
 	story.order.pay(story)
 	_refresh()
 	if story.coins != balance_before and action not in ["register","collect"]:
 		result += "     %s%d Coin"%["+" if story.coins > balance_before else "",story.coins-balance_before]
-	if who == Story.TOMA and action.begins_with("lunch_"):
+	if Story.Ward.keep_talking(who,action) or (who==Story.After.TABLE and action=="route"):
+		_talk(who)
+	elif who == Story.TOMA and action.begins_with("lunch_"):
 		_talk(who,story.toma.step)
 	else:
 		hud.notify(result)
@@ -509,6 +578,8 @@ func vendor_here() -> String:
 	return vendor_for(self)
 
 func vendor_for(body) -> String:
+	if body.ride.mounted:
+		return ""
 	if body.shop_id:
 		return Shops.VENDORS.get(shops.target(body),"")
 	var who := town.nearest_at(body.actor.position) if body.outside else ""
@@ -525,8 +596,15 @@ func inventory_action(kind: String, item: String, who := "") -> void:
 	if party and party.active:
 		party.inventory_action(kind,item,who)
 		return
+	if kind in Lodging.STORAGE_ACTIONS:
+		var receipt := lodge.transfer(self,story,kind,item) if bag.storage else ""
+		if receipt:
+			_refresh()
+			_save()
+		bag_changed(receipt if receipt else "Check your room, item and stack space.")
+		return
 	if (kind in ["buy","sell"] and (who.is_empty() or who != vendor_here())) or (
-			kind == "gather" and forage.nearest(self) != item):
+			kind == "gather" and (ride.mounted or forage.nearest(self) != item)):
 		bag_changed("Move closer and try again.")
 		return
 	var message := story.inventory_action(kind,item,who)
@@ -550,26 +628,45 @@ func trade_changed(state: Dictionary, message: String) -> void:
 		return
 	bag.receive(state,message)
 
+func public_entrance(body) -> String:
+	if body.portal.opening and body.actor.position.distance_to(body.portal.origin)<=body.portal.HANDLE:
+		return body.portal.id
+	if body.outside:
+		var key := town.nearest_at(body.actor.position)
+		return key if key in town.entries.outside else ""
+	if body.in_guild and guild.target(body)==Story.Order.EXIT:
+		return "guild"
+	if body.in_tavern and tavern.target(body)=="street":
+		return "starling"
+	if body.shop_id and shops.target(body)=="street":
+		return body.shop_id
+	return ""
+
 func interact() -> void:
-	if hud.panel.visible or bag.is_open() or passage.crossing:
+	if hud.panel.visible or bag.is_open() or atlas.visible or passage.crossing:
 		return
 	if occupied:
 		if sit_amount == 1.0:
 			_stand()
 		return
+	var riding_note := ride.interact(self)
+	if riding_note:
+		if riding_note!=ride.MOUNTED:
+			hud.notify(riding_note)
+		return
 	if passage.in_reach(self):
 		passage.toggle(self)
 		return
+	var entrance := public_entrance(self)
+	if entrance:
+		if portal.toggle(self,entrance):
+			if portal.opening:
+				portal.look(self)
+		else:
+			hud.notify("Step back to close the door")
+		return
 	if outside:
 		var who := town.nearest()
-		if who in Shops.NAMES:
-			guild.place(self,story,true,Vector3.INF,false,who)
-			_save()
-			return
-		if who=="starling":
-			guild.place(self,story,true,Vector3.INF,true)
-			_save()
-			return
 		if who:
 			_talk(who)
 			return
@@ -583,20 +680,12 @@ func interact() -> void:
 			return
 	elif shop_id:
 		var spot := shops.target(self)
-		if spot=="street":
-			guild.place(self,story,false,Vector3.INF,false,shop_id)
-			_save()
-			return
 		if spot!="seat":
 			if spot:
 				_talk(spot)
 			return
 	elif in_tavern:
 		var spot := tavern.target(self)
-		if spot=="street":
-			guild.place(self,story,false,Vector3.INF,true)
-			_save()
-			return
 		if spot and spot!="seat":
 			_talk(spot)
 			return
@@ -604,10 +693,6 @@ func interact() -> void:
 			return
 	elif in_guild:
 		var station := guild.target(self)
-		if station==Story.Order.EXIT:
-			guild.place(self,story,false)
-			_save()
-			return
 		if station in Guild.NAMES:
 			guild.show_page(station)
 			return
@@ -616,7 +701,7 @@ func interact() -> void:
 	else:
 		var furnishing := lodge.target(self,story)
 		if furnishing in Lodging.DIALOGUES:
-			lodge.show_page(furnishing,chest_index)
+			lodge.show_page(furnishing)
 			return
 		if furnishing!=Lodging.SEAT:
 			var notice := lodge.use(self,story,furnishing)
@@ -644,6 +729,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if party and party.handle_menu(event):
 		return
+	if atlas.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if (event is InputEventKey and event.pressed and event.keycode == KEY_I) or (
 			event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y):
 		if not passage.crossing and not occupied and rest_left==0:
@@ -654,6 +742,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			orbit.fullscreen()
 		else:
 			hud.key(event)
+	elif occupied and ((event is InputEventKey and event.pressed and event.keycode==KEY_F) or
+			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)):
+		if town.supper.invited(self):
+			if party and party.active:
+				party.join_table()
+			else:
+				_talk(Story.After.TABLE)
+		else:
+			dining.menu()
+	elif not ride.mounted and ride.index>=0 and ride.nearby(self)==ride.index and (
+			(event is InputEventKey and event.pressed and event.keycode==KEY_F) or
+			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)):
+		if party and party.active:
+			party.return_ride()
+		else:
+			var reply := ride.give_back(self)
+			if reply:
+				hud.notify(reply)
+	elif outside and not ride.mounted and not occupied and not portal.opening and town.nearest()=="guild" and (
+			(event is InputEventKey and event.pressed and event.keycode==KEY_F) or
+			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)):
+		if party and party.active:
+			party.read_note()
+		else:
+			_talk("guild")
 	elif event.is_action_pressed(&"interact") and not (event is InputEventKey and event.alt_pressed):
 		interact_queued = true
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F1:

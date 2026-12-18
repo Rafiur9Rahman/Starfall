@@ -6,14 +6,15 @@ const Goods := preload("res://room_3d/goods.gd")
 const Guest := preload("res://room_3d/traveller.gd")
 const KEY := Story.KeyState
 const LOCKS := ((1 << Story.ROOMS)-1)*Inn.FIRST_LOCK_LAYER
-const BED_VIEW := 8.3
-const BED_PITCH := 27.0
+const LodgeCamera := preload("res://room_3d/lodge_camera.gd")
 const BED_START := Vector3(0,0,.88)
 const BED_FEET := Vector3(-2.10,0,.04)
 const MATTRESS := .98
 const SLEEP_SECONDS := 10.0
 const REACH := 1.57
-const BED_CHEST_DIVIDE := .52
+const BED_END := .54
+const BAGGAGE_HALF := .56
+const ROOM_PRICE := 1
 const HEARTH_REACH := 1.87
 const SHELF_REACH := 1.89
 const KEY_REACH := 1.83
@@ -25,14 +26,22 @@ const WINDOW_REACH := 1.24
 const BELL_REACH := .4
 const WELCOME_REACH := 1.85
 const DINING_REACH := Vector2(1.18,2.84)
+const SERVING_POINT := Inn.DINING+Vector3.BACK*2.38
 const FLOOR_EPS := .025
 const LANDING_VIEW := 3.4
 const STAIR_END := Vector3(Inn.STAIR_X,0,Inn.FOOT)
-const GREETING := "Thanks for staying with us! Could I have your key back when you’re ready?"
-const COUNTER_VIEW := Vector3(2.85,2.58,4.05)
-const COUNTER_AIM := Vector3(0,.91,-.15)
+const GREETING := "The room’s yours until you hand in the key. Breakfast is by the fire. Need directions?"
+# Both shoulders stay inside the west wall, even at the desk's far end.
+const COUNTER_VIEW := Vector3(2.14,2.55,4.12)
+const COUNTER_AIM := Vector3(0,.99,-.21)
+# A title portrait in the real lodge. The firebox frames the left shoulder.
+# All three positions are relative to the centre of the hearth.
+const TITLE_MARK := Inn.HEARTH + Vector3(.32,0,1.46)
+const TITLE_LENS := Inn.HEARTH + Vector3(-2.74,1.31,2.64)
+const TITLE_AIM := Inn.HEARTH + Vector3(-.49,.90,.49)
+const TITLE_HEADING := -87.0
 const PROMPTS := {
-	"bed":"Lie down", "wake":"Wake up", "chest":"Open your chest", "book":"Read the guest book",
+	"bed":"Lie down", "wake":"Wake up", "chest":"Leave or collect luggage", "book":"Read the guest book",
 	"desk":"Talk to the innkeeper", "key":"Take room key", "hearth":"Warm up by the fire",
 	"shelf":"Browse books", "breakfast":"Have breakfast", "plant":"Water the fern",
 	"bell":"Ring the bell", "window":"Look outside",
@@ -45,12 +54,12 @@ const WINDOW := Vector3(0,0,-Inn.BAY*.5)
 const BOOKCASE := Vector3(-5.46,0,-Inn.HALF_DEPTH+.47)
 const BELL := Inn.DESK+Vector3.LEFT*1.10
 var house := Inn.new()
+var _returning_downstairs := false
 var focus := ""
 var angles := PackedFloat32Array()
 var open := {}
 var ferns: Array[Node3D] = []
 var game
-var page_index := 0
 
 func build(host) -> void:
 	game = host
@@ -80,28 +89,30 @@ func _spawn(story) -> Vector3:
 
 func place(body, story, point: Vector3 = Vector3.INF) -> void:
 	body.open_room = -1
+	body.room_swing_left = 0.0
 	body.actor.collision_mask = Guest.FURNITURE_LAYER | Guest.PERIMETER_LAYER | LOCKS
 	if not safe_point(body,story,point):
 		point = _spawn(story)
 	body.actor.position = point
-	body.actor.rotation.y = house.rooms[story.room_id].rotation.y if bedroom(point)>=0 else PI
+	body.actor.rotation.y = LodgeCamera.door_heading(point,house.doors[story.room_id])+PI if bedroom(point)>=0 else PI
 	body.actor.reset_physics_interpolation()
 	if body == game:
 		frame_entry()
 
+func frame_title() -> void:
+	# This runs only at the title. Solo restore and party admission each place
+	# the body from the guest's own room record before starting the clock.
+	game.actor.position = TITLE_MARK
+	game.actor.rotation.y = deg_to_rad(TITLE_HEADING)
+	game.actor.reset_physics_interpolation()
+	var lens: Camera3D = game.orbit.lens
+	lens.position = TITLE_LENS
+	lens.look_at(game.to_global(TITLE_AIM))
+	for wall in house.walls:
+		wall.visible = wall.to_local(lens.global_position).z > game.orbit.CUT_DISTANCE
+
 func frame_entry() -> void:
-	var id := bedroom(game.actor.position)
-	if id >= 0:
-		game.orbit.yaw = house.rooms[id].rotation.y
-		game.orbit.pitch = deg_to_rad(BED_PITCH)
-		game.orbit.distance = BED_VIEW
-		game.orbit.desired_distance = BED_VIEW
-	elif upstairs(game.actor.position):
-		game.orbit.yaw = -PI*.5
-	else:
-		game.orbit.yaw = deg_to_rad(game.orbit.START_YAW)
-		game.orbit.distance = game.orbit.START_DISTANCE
-		game.orbit.desired_distance = game.orbit.START_DISTANCE
+	game.orbit.lodge_camera.start(game)
 	game.orbit._frame(1.0)
 
 func safe_point(body, story, p: Vector3) -> bool:
@@ -134,6 +145,9 @@ func _height(z: float) -> float:
 	return remap(z,Inn.TOP,Inn.FOOT,Inn.RISE,0.0)
 
 func step(body, delta: float) -> void:
+	if body.shop_id=="museum":
+		body.actor.position.y = Story.Shops.floor_y(body.shop_id,body.actor.position.z-Story.Shops.ORIGINS.museum.z)
+		return
 	if body.outside or body.in_guild or body.in_tavern or body.shop_id:
 		return
 	var p: Vector3 = body.actor.position
@@ -150,12 +164,15 @@ func step(body, delta: float) -> void:
 	if body.open_room>=0 and p.distance_to(house.doors[body.open_room])>DOOR_CLOSE:
 		body.open_room = -1
 	body.actor.collision_mask = Guest.FURNITURE_LAYER | Guest.PERIMETER_LAYER | LOCKS
-	if body.open_room>=0:
+	# Collision is decided on the host, independent of the local render tick.
+	body.room_swing_left = maxf(0,body.room_swing_left-delta)
+	if body.open_room>=0 and body.room_swing_left<=0:
 		body.actor.collision_mask &= ~(Inn.FIRST_LOCK_LAYER<<body.open_room)
 
 func wake(body) -> void:
 	body.rest_left = 0
 	body.actor.position = body.rest_origin
+	body.actor.reset_physics_interpolation()
 	body.actor.velocity = Vector3.ZERO
 	pose(body)
 
@@ -191,12 +208,15 @@ func target(body,story) -> String:
 		var desk_distance := local.distance_to(Inn.JOURNAL_AT)
 		if desk_distance<REACH and local.x>Inn.DESK_CHAIR.x+Guest.Furniture.READING_SIZE.x*.5:
 			return "book"
-		if local.distance_to(Inn.CHEST_AT)<REACH and local.z>=BED_CHEST_DIVIDE:
-			return "chest"
-		if absf(local.x-Inn.BED_AT.x)<REACH and local.z<BED_CHEST_DIVIDE:
+		if absf(local.x-Inn.BED_AT.x)<REACH and local.z<BED_END:
 			return "bed"
 		if local.distance_to(WINDOW)<WINDOW_REACH:
 			return "window"
+		# Inside the aperture the door takes priority over the nearby desk seat.
+		if absf(local.z)<Inn.DOOR_HALF and p.distance_to(house.doors[id])<DOOR_REACH:
+			if body.open_room==id:
+				return ""
+			return DOOR if story.room_key==KEY.CARRIED else LOCKED
 		if body.nearest_chair():
 			return SEAT
 		if desk_distance<REACH:
@@ -206,6 +226,8 @@ func target(body,story) -> String:
 		return DOOR if index==story.room_id and story.room_key==KEY.CARRIED else LOCKED
 	if p.y>FLOOR_EPS:
 		return ""
+	if p.z>Inn.DESK.z and absf(p.x-Inn.BAGGAGE.x)<BAGGAGE_HALF and p.distance_to(Inn.BAGGAGE)<DESK_REACH:
+		return "chest"
 	if p.z>Inn.DESK.z and p.distance_to(Inn.DESK)<DESK_REACH:
 		return "bell" if absf(p.x-BELL.x)<BELL_REACH else "desk"
 	if p.distance_to(Inn.HEARTH)<HEARTH_REACH:
@@ -225,7 +247,16 @@ func prompt(body,story) -> String:
 	var which := target(body,story)
 	if which in [DOOR,LOCKED]:
 		var id := nearest_door(body.actor.position)
-		return ("Open " if which==DOOR else "Try ")+_name(id)
+		if which==DOOR:
+			return "Open "+_name(id)
+		return "Find the desk key" if id==story.room_id and story.room_key==KEY.ON_DESK else "Locked   ·   "+_name(id)
+	if which=="breakfast":
+		if story.evening.ready_to_serve(story.bag):
+			return "Set out supper"
+		if story.apron.waiting(story)>=0:
+			return "Visit the supper table"
+		if story.evening.supper:
+			return "Share supper"
 	return PROMPTS.get(which,"")
 
 func use(body,story,which: String) -> String:
@@ -235,6 +266,8 @@ func use(body,story,which: String) -> String:
 			return "Room key   ·   "+_name(story.room_id)
 		DOOR:
 			body.open_room = story.room_id
+			body.face_door(house.doors[story.room_id].z)
+			body.room_swing_left = SWING_TIME
 			step(body,0.0)
 		LOCKED:
 			if story.room_key==KEY.ON_DESK and bedroom(body.actor.position)>=0:
@@ -247,6 +280,7 @@ func use(body,story,which: String) -> String:
 			var bedroom_node := house.rooms[story.room_id]
 			body.actor.position = bedroom_node.to_global(BED_FEET)
 			body.actor.rotation.y = bedroom_node.rotation.y
+			body.actor.reset_physics_interpolation()
 			pose(body)
 			return "Resting   ·   Wake whenever you like"
 		"wake":
@@ -261,27 +295,91 @@ func use(body,story,which: String) -> String:
 			return "Ding!   ·   “I’m right here. Come to the middle of the counter.”"
 	return ""
 
-func page(story, which: String, index: int) -> Dictionary:
+# Only the solo story or host invokes this transaction. Never accept a
+# client-supplied count, destination, room number or balance.
+const STORAGE_ACTIONS := ["store","store_stack","take","take_stack"]
+
+func transfer(body, story, action: String, id: String) -> String:
+	if action not in STORAGE_ACTIONS or not Goods.ITEMS.has(id):
+		return ""
+	if body.outside or body.in_guild or body.in_tavern or body.shop_id or body.occupied or body.rest_left>0:
+		return ""
+	if target(body,story)!="chest":
+		return ""
+	var taking := action.begins_with("take")
+	var source: Dictionary = story.chest if taking else story.bag
+	var dest: Dictionary = story.bag if taking else story.chest
+	var spare: int = source.get(id,0) if taking else Goods.available(story,id)
+	var count := mini(spare if action.ends_with("_stack") else mini(1,spare),Goods.STACK_LIMIT-dest.get(id,0))
+	if count<=0:
+		return ""
+	source[id] -= count
+	if source[id]==0:
+		source.erase(id)
+	dest[id] = dest.get(id,0)+count
+	return "%s   ·   %s  ×%d"%["Took" if taking else "Stored",Goods.ITEMS[id].name,count]
+
+func _welcome(story) -> String:
+	var jobs = story.evening
+	if jobs.ready_to_serve(story.bag):
+		return "Oh, I know that smell. Leave it at the end of the long table by the fire, would you? The late shift is due any minute."
+	if jobs.pinned==Story.Evening.TRAY:
+		return "The late shift missed supper. Nia will swap an apple for a honey biscuit. Could you bring one back to the table by the fire?"
+	if jobs.pinned==Story.Evening.WATCH:
+		if jobs.watch==Story.Evening.Stage.RETURN:
+			return "There it is, a spot of blue beyond the rooftops. Tell Nell you’ve seen to the lamp. She’s inside the hall by Ink & Quill."
+		return "The north watch needs a hand. Follow the teal banners round the guild to the broken bridge. Mind the loose boards."
+	if story.apron.waiting(story)>=0:
+		return "There’s a thank-you note for you at the long table by the fire. Lift the corner of the cloth. See the stitches? Every one of those used to be somebody’s work apron."
+	if story.apron.patches.size()==Story.Apron.IDS.size():
+		return "Someone asked if they could borrow our good tablecloth for a wedding. Imagine that. Four old work aprons."
+	if jobs.tray==Story.Evening.Stage.PAID:
+		return "I found a plate of crumbs and a thank-you note. That’s high praise from the late shift. Keep the key as long as you like."
+	if jobs.supper:
+		return "There’s a plate of biscuits by the fire. Someone remembered the late shift tonight. Help yourself."
+	if not story.chest.is_empty():
+		return "Your bags are still here. Look for the little leather case on this desk. You can collect them even after you check out."
+	return GREETING
+
+func alternate(story) -> int:
+	# Online guests keep one reserved room apiece. Re-evaluate when the
+	# request reaches the host, since a friend could have joined since.
+	var taken := [story.room_id]
+	if game and game.party and game.party.active:
+		for member in game.party.play.members.values():
+			if member.story!=story:
+				taken.append(member.story.room_id)
+	for offset in range(1,Story.ROOMS):
+		var slot: int = (story.room_id+offset)%Story.ROOMS
+		if slot not in taken:
+			return slot
+	return -1
+
+func page(story, which: String) -> Dictionary:
 	var text := ""
 	var options := []
 	match which:
 		"desk":
 			if story.room_key==KEY.RETURNED:
-				text = "Welcome back! Your room is ready if you’d like to stay."
-				options = [["stay","Take the key"],["","Maybe later"]]
-			else:
-				text = GREETING
-				options = [["return","Here’s my key"],["","I forgot something"]]
-			options.append(["find_guild","Where’s the guild?"])
-		"chest":
-			var item: String = Goods.ITEMS.keys()[index]
-			var held := Goods.available(story,item)
-			var count: int = story.chest.get(item,0)
-			text = "%s    ·    In bag  %d    ·    In chest  %d"%[Goods.ITEMS[item].name,held,count]
-			options = [["put","Store one",held>0 and count<Goods.STACK_LIMIT],
-				["take","Take one",count>0 and story.bag.get(item,0)<Goods.STACK_LIMIT],["next","Next item"]]
+				var same: String = Inn.DOOR_NAMES[story.room_id]
+				var other := alternate(story)
+				var can_pay: bool = story.coins>=ROOM_PRICE
+				text = "Welcome back! Would you like %s again? A stay is %d Coin, breakfast included."%[same,ROOM_PRICE]
+				if not can_pay:
+					text = "Welcome back. A room is %d Coin. You can leave your bags here for free. Have some breakfast before you head out."%ROOM_PRICE
+				elif other<0:
+					text = "I kept %s for you. Your friends have the other rooms. Would you like to stay for %d Coin?"%[same,ROOM_PRICE]
+				options = [["stay","Stay in %s   −%d Coin"%[same,ROOM_PRICE],can_pay]]
+				if other>=0:
+					options.append(["change_room","Try %s instead   −%d Coin"%[Inn.DOOR_NAMES[other],ROOM_PRICE],can_pay])
+				options.append(["find_guild","Where’s the guild?"])
+				return {line=text,options=options,cancel="Not tonight"}
+			text = _welcome(story)
+			options = [["return","Check out of "+Inn.DOOR_NAMES[story.room_id]],["","I’ll keep the key"],["find_guild","Where’s the guild?"]]
 		"book":
-			text = "Room %s. Please leave your key at reception. The breakfast table is by the fire. Ask Mara at the bakery about work."%_name(story.room_id)
+			text = "Room %s. The first stay is on us. Leave bags at the little suitcase on the reception desk, even after check-out. Breakfast is by the fire."%_name(story.room_id)
+			if story.evening.pinned:
+				text = "Room %s. "%_name(story.room_id)+story.evening.instructions(story.evening.pinned,story.bag)
 			options = [["candle","Blow out candle" if story.candle_lit else "Light candle"],["","Close book"]]
 		"window":
 			text = "Lantern Market   ·   %s   ·   %s"%[game.hud.clock_label.text,game.hud.weather_label.text]
@@ -289,34 +387,50 @@ func page(story, which: String, index: int) -> Dictionary:
 			text = "A Walk Through Town  ·  Follow the river south to Starfall Harbour. Look for shells on the bank. Head west from the lodge for Windmill Farm."
 		"breakfast":
 			text = "A warm roll and a cup of tea are included with your stay."
-			options = [["eat","Have breakfast"],["","Later"]]
+			var free := "   ·   Free   +%d%%"%Story.Meals.FARE.bread.points
+			options = [["eat","Breakfast roll"+free,story.satiety<Story.Meals.CAP],["","Later"]]
+			if story.evening.supper:
+				text = "A crumb trail leads to a note under the plate. “Saved you the one with the most honey.  — The late shift”"
+				options[0][1] = "Have a bite"+free
+			var next: int = story.apron.waiting(story)
+			if next>=0:
+				text = "A scrap of an old work apron is tucked under your plate. “One square for every story that brought us home.” There’s a note for you from "+Story.Apron.WRITERS[next]+"."
+			if story.satiety>=Story.Meals.CAP:
+				options[0][1] = "Already full"
+			options.insert(1,[Story.Apron.VIEW,"Read the apron cloth"])
+			if story.evening.ready_to_serve(story.bag):
+				text = "Someone’s left a plate by the fire and a few coins under a saucer. “For whoever remembers the late shift.”"
+				options.push_front([Story.Evening.SERVE,"Set out a biscuit   +%d Coin"%Story.Evening.PAY,story.coins<=Goods.MAX_COIN-Story.Evening.PAY])
 	return {line=text,options=options}
 
-func answer(story, which: String, choice: String, index: int) -> String:
-	for option in page(story,which,index).options:
+func answer(story, which: String, choice: String) -> String:
+	if which=="breakfast" and choice.begins_with(Story.Apron.SEW):
+		return story.apron.stitch(story,choice)
+	for option in page(story,which).options:
 		if option[0]!=choice or (option.size()>2 and not option[2]):
 			continue
 		match choice:
-			"stay":
+			Story.Evening.SERVE:
+				var result: String = story.evening.finish(story,choice)
+				return result+"   ·   +%d Coin"%Story.Evening.PAY if result else ""
+			"stay","change_room":
+				if story.room_key!=KEY.RETURNED or story.coins<ROOM_PRICE:
+					return ""
+				var id: int = story.room_id if choice=="stay" else alternate(story)
+				if id<0:
+					return ""
+				story.coins -= ROOM_PRICE
+				story.room_id = id
 				story.room_key = KEY.CARRIED
-				return "Here’s your key   ·   "+_name(story.room_id)
+				return "Room %s   ·   Key collected   −%d Coin"%[_name(id),ROOM_PRICE]
 			"return":
 				story.room_key = KEY.RETURNED
-				return "Thank you! Your chest is safe. Ask here for another stay."
-			"put","take":
-				var item: String = Goods.ITEMS.keys()[index]
-				var source: Dictionary = story.bag if choice=="put" else story.chest
-				var dest: Dictionary = story.chest if choice=="put" else story.bag
-				source[item] -= 1
-				if source[item]==0:
-					source.erase(item)
-				dest[item] = dest.get(item,0)+1
-				return ("Stored   ·   " if choice=="put" else "Collected   ·   ")+Goods.ITEMS[item].name
+				return "Checked out   ·   Collect bags at the suitcase on the desk"
 			"candle":
 				story.candle_lit = not story.candle_lit
 				return "You light the candle." if story.candle_lit else "You blow out the candle."
 			"eat":
-				return "You finish a hot breakfast by the fire."
+				return Story.Meals.serve(story,Story.Meals.LODGE,"bread")
 	return ""
 
 func guide(story, p: Vector3) -> Array:
@@ -330,26 +444,43 @@ func guide(story, p: Vector3) -> Array:
 			return [place,"Take the key from the writing desk",house.keys[id].global_position]
 		return [place,"Head downstairs",house.doors[id]]
 	if upstairs(p):
-		return [place,"Reception past room 02   ·   "+_name(story.room_id),Vector3(Inn.STAIR_X,Inn.RISE,Inn.TOP)]
+		if game.orbit.lodge_camera.returning and story.room_key!=KEY.RETURNED:
+			return [place,"Your room   ·   "+_name(story.room_id),house.doors[story.room_id]]
+		if p.x>Inn.STAIR_LEFT:
+			return [place,"Downstairs to reception",STAIR_END]
+		return [place,"Follow the hall to reception",Vector3(Inn.STAIR_X,Inn.RISE,Inn.TOP)]
 	if p.y>0:
-		return [place,"Reception downstairs    ·    Rooms upstairs",STAIR_END]
+		if game.orbit.lodge_camera.returning:
+			return [place,"Upstairs to the guest rooms",Vector3(Inn.STAIR_X,Inn.RISE,Inn.HALL_Z)]
+		return [place,"Downstairs to reception",STAIR_END]
 	if game.town.north.route=="guild":
 		return [place,"Leave for Central Square",game.Passage.INSIDE]
+	if story.evening.ready_to_serve(story.bag):
+		return [place,"Set out supper by the fire",SERVING_POINT]
+	if story.evening.pinned:
+		return [place,"Leave through the market door",game.Passage.INSIDE]
+	if story.apron.waiting(story)>=0 and not game.passage.opening:
+		return [place,"Note at the table   ·   Check-out optional",SERVING_POINT]
 	if story.room_key==KEY.CARRIED and not game.passage.opening:
-		return [place,"Return your key at reception",Inn.DESK]
+		return [place,"Room %s   ·   Check-out is optional"%Inn.DOOR_NAMES[story.room_id],Inn.DESK]
 	return [place,"Walk to Lantern Market",game.Passage.INSIDE]
 
-func show_page(which: String, index := 0) -> void:
+func show_page(which: String) -> void:
+	if which=="chest":
+		game.actor.velocity = Vector3.ZERO
+		game.bag.open_storage()
+		return
 	game.fx.page(which)
 	focus = which
-	page_index = index
 	game.restore_mouse = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	game.actor.velocity = Vector3.ZERO
 	game.hints.hide()
-	game.hud.show_page("board",page(game.story,which,index))
-	game.hud.nameplate.text = {"desk":"Innkeeper","chest":"Your chest","book":"Guest book",
+	game.hud.show_page("board",page(game.story,which))
+	game.hud.nameplate.text = {"desk":"Innkeeper","book":"Guest book",
 		"window":"From your window","breakfast":"Breakfast","shelf":"The bookshelf"}[which]
+	if which=="breakfast" and (game.story.evening.ready_to_serve(game.story.bag) or game.story.evening.supper):
+		game.hud.nameplate.text = Story.Evening.TITLES[Story.Evening.TRAY]
 	game.hud.role.text = "The Sleeping Stag"
 	if which=="desk":
 		var toward: Vector3 = Inn.KEEPER-game.actor.position
@@ -396,6 +527,7 @@ func update_view(delta: float) -> void:
 	var landing := upper and inside<0 and p.x>Inn.STAIR_LEFT-LANDING_VIEW
 	house.hall.visible = (upper and inside<0) or game.open_room>=0 or (
 		stairs and lens.z>Inn.TOP and lens.x>Inn.STAIR_LEFT)
+	house.hall_end.visible = (house.hall.visible or stairs) and house.hall_end.to_local(lens).z>orbit.CUT_DISTANCE
 	house.stairs.visible = (not upper or landing)
 	house.downstairs.visible = house.stairs.visible
 	if house.stairs.visible:
@@ -404,9 +536,18 @@ func update_view(delta: float) -> void:
 		if chair.get_parent()==game:
 			chair.visible = house.downstairs.visible
 	house.keeper.pose(delta,0,speaking)
-	if not game.welcomed and p.distance_to(STAIR_END)<WELCOME_REACH and game.story.room_key==KEY.CARRIED:
-		game.welcomed = true
-		game.hud.notify(GREETING)
+	# Arm the greeting upstairs, then deliver it once on an actual descent.
+	# Passing the stair foot immediately after check-in is not a return.
+	if upper:
+		_returning_downstairs = true
+		if game.hud.toast.text==GREETING:
+			game.hud.toast.hide()
+	elif p.y<=FLOOR_EPS:
+		if _returning_downstairs and not game.welcomed and p.distance_to(STAIR_END)<WELCOME_REACH and game.story.room_key==KEY.CARRIED:
+			game.welcomed = true
+			var jobs = game.story.evening
+			game.hud.notify("Keep your key. Follow the compass to the market door." if jobs.pinned else GREETING)
+		_returning_downstairs = false
 	open.clear()
 	for key in house.rack_keys:
 		key.visible = true
@@ -421,11 +562,13 @@ func update_view(delta: float) -> void:
 		var owned: bool = i==game.story.room_id
 		var frame := house.gates[i]
 		var side := frame.to_local(lens).z
-		frame.visible = upper and ((inside==i and side<0) or (inside<0 and side>=0))
+		# Draw the *opposite* side of the corridor through an open door
+		# and the landing wall when looking upstairs from the lower flight.
+		frame.visible = (inside==i and side<0) or (inside!=i and house.hall.visible and side>=0)
 		house.rooms[i].visible = inside==i or (owned and upper and game.open_room==i)
 		house.flames[i].visible = owned and game.story.candle_lit
 		house.keys[i].visible = owned and game.story.room_key==KEY.ON_DESK
 		if owned:
 			house.rack_keys[i].visible = game.story.room_key==KEY.RETURNED
 		angles[i] = move_toward(angles[i],1.0 if open.has(i) else 0.0,delta/SWING_TIME)
-		house.leaves[i].rotation.y = -PI*.5*smoothstep(0,1,angles[i])
+		house.leaves[i].rotation.y = PI*.5*smoothstep(0,1,angles[i])

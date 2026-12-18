@@ -6,6 +6,10 @@ const EAST := 150.0
 const NORTH := -90.0
 const SOUTH := 120.0
 const ROAD_WIDTH := 6.0
+const Shops := preload("res://room_3d/shop_catalog.gd")
+# Streets meet the safe landing. The moving door leaf belongs to the
+# separate walking threshold and needs to stop traffic when closed.
+const MUSEUM_MAT := Shops.DOORS.museum+Shops.LANDING
 const GUILD_X := 32
 const NORTH_TURN := Vector2(GUILD_X,-18)
 const NORTH_MERGE := Vector2(GUILD_X,-39.25)
@@ -17,8 +21,12 @@ const NORTH_END := Vector2(NORTH_BEND.x,NORTH+2.5)
 const NORTH_ROUTE := [NORTH_TURN,NORTH_MERGE,Vector2(35,-43),NORTH_FORK,NORTH_BEND,NORTH_END]
 const QUAY := 22.0
 const SOUTH_QUAY := 42.0
-const BRIDGE_X := [-40.0, 22.5]
 const BRIDGE_WIDTH := 8.0
+const WILLOW_X := -40.0
+const BRIDGE_X := [WILLOW_X,22.5]
+const WILLOW_MIDDLE := (QUAY+SOUTH_QUAY)*.5
+const WILLOW_RISE := 1.32
+const WILLOW_RUN := 8.0
 const RIVER_WALK := 18.5
 const GARDEN_LANE := 16.35
 const WILLOW_LANE := -26.5
@@ -54,7 +62,27 @@ var south_bank := PackedVector2Array([
 	Vector2(-47,SOUTH_QUAY)
 ])
 var buildings: Array[Rect2] = []
+var neighbourhood := preload("res://room_3d/neighbourhood.gd").new()
 var roads: Array[PackedVector2Array] = []
+
+static func willow_y(z: float) -> float:
+	return WILLOW_RISE*smoothstep(0.,WILLOW_RUN,minf(z-QUAY,SOUTH_QUAY-z))
+
+static func street_y(p: Vector3) -> float:
+	if p.z<=QUAY or p.z>=SOUTH_QUAY or absf(p.x-WILLOW_X)>BRIDGE_WIDTH*.5:
+		return 0.
+	return willow_y(p.z)
+
+static func bank(p: Vector3) -> Basis:
+	# The derivative of smoothstep gives zero tilt on both level quays
+	# and at the crown. Only the visible horse tilts, never its capsule.
+	if absf(p.x-WILLOW_X)>BRIDGE_WIDTH*.5:
+		return Basis.IDENTITY
+	var t := minf(p.z-QUAY,SOUTH_QUAY-p.z)/WILLOW_RUN
+	if t<=0. or t>=1.:
+		return Basis.IDENTITY
+	var gradient := signf(WILLOW_MIDDLE-p.z)*WILLOW_RISE*6.*t*(1.-t)/WILLOW_RUN
+	return Basis(Vector3.RIGHT,-atan(gradient))
 
 func _init() -> void:
 	for x: float in BRIDGE_X:
@@ -74,6 +102,7 @@ func _init() -> void:
 	_market()
 	_north_roads()
 	_south_roads()
+	neighbourhood.survey(self)
 
 func _market() -> void:
 	roads.append_array([
@@ -108,7 +137,7 @@ func _north_roads() -> void:
 		PackedVector2Array([Vector2(-56,-69),Vector2(-49,-78),Vector2(-44,NORTH)]),
 		PackedVector2Array([Vector2(-29,-70),Vector2(-30,-53),Vector2(-25,-43),
 			Vector2(-15,-40),Vector2(0,-40),Vector2(10,-39),Vector2(16,-33),Vector2(16,-18)]),
-		PackedVector2Array([Vector2(0,-40),Vector2(0,-54)]),
+		PackedVector2Array([Vector2(0,-40),Vector2(MUSEUM_MAT.x,MUSEUM_MAT.z)]),
 		PackedVector2Array([Vector2(16,-33),Vector2(27,-33),Vector2(35,-43),Vector2(41,-54),
 			Vector2(53,-64),Vector2(78,-67),Vector2(94,-63),Vector2(114,-44),Vector2(EAST,-50)]),
 		PackedVector2Array([Vector2(0,-49),Vector2(12,-53),Vector2(20,-68),Vector2(33,-66),Vector2(41,-54)]),

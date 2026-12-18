@@ -72,7 +72,7 @@ func arrive(session, number: int, key: String) -> Dictionary:
 		if record.story.in_guild or record.story.in_tavern or record.story.shop_id:
 			session.room.guild.place(body,member.story,true,point,record.story.in_tavern,record.story.shop_id)
 		elif body.outside:
-			point.y = 0
+			point.y = Layout.street_y(point)
 			if _safe_point(body,point):
 				body.actor.position = point
 		else:
@@ -114,6 +114,14 @@ func _capture(member) -> Dictionary:
 		point = body.approach[-1] if body.sitting else body.standing_point
 	if body.passage.crossing:
 		point = body.passage.landing(point.x,body.outside)
+	if body.outside:
+		# The livery resets at logout. A person standing on the empty
+		# tie rail should return to the aisle when its horse comes home.
+		var stable = body.town.stable
+		for i in stable.STALLS:
+			if point.distance_to(stable.tie(i))<1.34:
+				point = stable.tie(i)+Vector3.FORWARD*1.76
+				break
 	var data: Dictionary = member.story.snapshot()
 	data.outside = body.outside
 	return {story=data,position=[point.x,point.y,point.z],yaw=body.actor.rotation.y,cooldowns=_cooldowns(body)}
