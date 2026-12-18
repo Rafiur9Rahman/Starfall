@@ -1,0 +1,141 @@
+STARFALL  /  MOMIN'S WEAPON WORKSHOP
+Weapon design and attack animation  |  Godot 4.7.2  |  Branch Momin_copy
+
+MOMIN  /  GET STARTED ON YOUR PC
+
+Give this file to ChatGPT or Codex and say "Build the first preview with
+[your weapon idea]." For the example below, say "Start with the sword."
+
+With Git installed, open PowerShell in a projects folder and run this once.
+
+    git clone --branch Momin_copy https://github.com/Rafiur9Rahman/Starfall.git Starfall-Momin
+    cd Starfall-Momin
+    git status -sb
+
+Open Starfall-Momin in Codex if you want it to edit your local files.
+In Godot 4.7.2, import that folder's project.godot. Wait for the import.
+F5 runs Town 1. Once your preview exists, open preview.tscn and press F6.
+Use F6 for weapon tests. Keep real player saves out of testing.
+
+Without Git, visit https://github.com/Rafiur9Rahman/Starfall/tree/Momin_copy
+and select Code > Download ZIP. Extract it first. Skip the Git commands
+and send the finished momin_weapons folder back as a ZIP.
+
+
+PROMPT FOR CHATGPT  /  START HERE
+
+I am Momin. Help me create original weapons and attack animations for
+Starfall. Follow my weapon idea. If I have no preference, start with the
+practice sword below. Build one attack I can replay in Godot and refine.
+
+If you can edit the project, follow AGENTS.md, check git status -sb in a
+Git checkout and work only on Momin_copy. Preserve existing edits. If you
+only have this text, give me complete files with paths and F6 instructions.
+Ask for individual source files only when needed. Say what you actually ran.
+
+WHAT ALREADY EXISTS
+
+Starfall 0.12.0 (d888210) is a stylised third-person fantasy RPG for solo
+play or four friends. Town 1 stays peaceful. The forge displays decorative
+swords. Playable combat, attack controls, weapon slots and damage are future
+work. Part 2 takes adventurers beyond the bridge.
+
+Keep this preview independent. Put all new files under res://momin_weapons/.
+Leave the main scene, shared scripts, project.godot, saves, inventory and
+multiplayer untouched. Use GDScript and the existing GL Compatibility
+renderer. Work with original or properly licensed assets.
+
+FIRST PREVIEW
+
+1. Make preview.tscn with a Node3D root, preview.gd, Camera3D, light,
+   floor and the real character. Keep the weapon in a separate scene or
+   script. Centre its origin on the handle so we can swap weapons later.
+
+2. Suggested weapon — Cinderbell practice sword. Give it a broad steel
+   blade, clipped tip, brass guard, dark leather wrap and one amber stud.
+   Look for a strong silhouette from the slightly elevated rear game view.
+   Other ideas include a lantern staff with a sweeping arc or a shortbow
+   with a visible draw, hold and release.
+
+3. Bind left click and the controller's right trigger inside this scene.
+   One press gives one diagonal cut. Ignore repeat presses during a swing
+   and require release before another. Add replay at quarter speed and
+   front, side and rear views. Display the preview controls.
+
+4. Try a 0.18 s wind-up, 0.10 s sweep and 0.32 s recovery for the sword.
+   These are suggestions. Use named constants and elapsed seconds. Plant
+   both feet, turn the torso, lead with the shoulder, open the elbow and
+   let the blade follow through before settling back into guard.
+
+5. Place a practice post at the intended reach. Mark the contact moment
+   so I can judge the arc. No enemies, damage or hit detection needed.
+
+CHARACTER STARTER  /  preview.gd
+
+The model uses moving Node3D parts. It faces +Z, with +Y up and its origin
+at floor level. Units are metres. This tested snippet builds Nightfall and
+a grip. Add the camera, lighting, weapon and attack to this starting point.
+
+extends Node3D
+
+const Model := preload("res://room_3d/oracle_model.gd")
+const Kit := preload("res://room_3d/kit.gd")
+const ARM := 1
+var model := Model.new()
+var kit := Kit.new()
+var grip: Node3D
+var speed := 0.0
+
+func _ready() -> void:
+    add_child(model)
+    model.build(kit)
+    grip = kit.group(model._elbows[ARM], "Grip", Vector3.DOWN * Model.WRIST)
+    # Add the weapon under grip with its handle centred at the origin.
+
+func _physics_process(delta: float) -> void:
+    model.pose(delta, speed, 0.0)
+    # Apply the attack pose here, after locomotion.
+
+Index 0 holds the umbrella in rain. Use index 1 for the preview grip.
+Keep joint access in this script and rebuild the grip if the model changes.
+Set speed to Model.WALK or Model.RUN to preview motion in place.
+
+Each tick, pose() writes the base motion. Blend the attack onto the fresh
+pose of model._body, model._arms[ARM] and model._elbows[ARM]. Restore extra
+rotations before the next tick to avoid drift. Keep the handle in the hand
+and move the arm through the cut.
+
+QUICK REFERENCE  /  FILES IN room_3d/
+
+  oracle_model.gd      build(), _arm(), pose(), WRIST and gait constants
+  kit.gd               group(), box(), cyl(), ball() and shared colours
+  character_stage.gd   dress() and _studio() for camera and lighting
+  artisan_shops.gd     _sword() for the decorative forge style
+  rain_umbrella.gd     hold() shows how another prop tracks the hand
+
+Start with the first two. The last three are optional examples.
+
+TEST AND HAND BACK
+
+- Run F6 on momin_weapons/preview.tscn. Check the grip at idle, walk and
+  run. Return to idle. Check a click, a held trigger, release and replay.
+  Watch for wrist, hood, cape and ground clipping at both speeds. Repeat
+  ten swings to check for drift. Try a second outfit.
+- Give me controls, changed files, test results and remaining issues.
+  If possible, show a clip or three frames at wind-up, contact and recovery.
+  This branch is public. Keep captures, .godot, builds and private files out.
+- With my go-ahead and write access, review changes from the project root.
+
+    git status -sb
+    git add -- momin_weapons/
+    git diff --cached --name-only
+    git diff --cached --check
+
+  Only proceed on Momin_copy with the intended files staged and checks clean.
+
+    git commit -m "Add isolated Starfall weapon and attack preview"
+    git push origin HEAD:Momin_copy
+
+Without write access, return the momin_weapons folder as a ZIP including
+source assets and Godot sidecar files. Leave master and merging to the
+project owner. Never force-push.
