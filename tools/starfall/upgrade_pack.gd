@@ -1,12 +1,12 @@
 extends SceneTree
 ## Exercise the previous release's actual save writer and the new pack's
-## loader. Only test_desktop.py supplies an empty, disposable profile.
+## loader. Use test_desktop.py or test_source_upgrade.py in a disposable profile.
 const SOLO := "user://migration-solo.json"
 const HOSTED := "user://migration-hosted.json"
 const CLOCK := {day=11,seconds=65101.75,seed=457}
 const GUESTS := 4
 const BASE_COIN := 17
-const PREVIOUS := ["0.11.1","0.12.0"]
+const PREVIOUS := ["0.11.1","0.12.0","0.13.0"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -55,6 +55,9 @@ func _run() -> void:
 
 func _prepare(story, index: int) -> void:
 	story.coins = BASE_COIN+index if index!=GUESTS-1 else 0
+	if ProjectSettings.get_setting("application/config/version")=="0.13.0":
+		story.horse = ["Honey","Ink","Lark","Bramble"][index]
+		story.box_slots = 20
 	story.room_id = index
 	story.room_key = story.KeyState.CARRIED
 	story.chest = {"lavender":4+index,"journal":1}

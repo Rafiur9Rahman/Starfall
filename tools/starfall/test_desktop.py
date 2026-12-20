@@ -14,16 +14,20 @@ import tempfile
 import zipfile
 
 
-PREVIOUS_NAME = "Starfall-0.12.0-Windows-x64.zip"
+PREVIOUS_NAMES = ("Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
 PREVIOUS = {
     "bf9f5b40263351b07d894a488c5b2d862afbfe39e43773e74cbf5e982d326586": ("0.11.1", [9, 8]),
     "361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc": ("0.12.0", [16, 15]),
+    "88debc92bb8254571b2f15d21976e60c9662d2d811734fb81e74fabde5647077": ("0.13.0", [20, 19]),
 }
-SOLO_SCHEMA, HOST_SCHEMA = 20, 19
+SOLO_SCHEMA, HOST_SCHEMA = 21, 20
+NEW_ORDER = {"stage": 0, "slice": ""}
 COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
+    "suncrest_route.gd", "suncrest_ground.gd", "suncrest.gdshader", "suncrest_pastures.gd",
+    "suncrest_roadside.gd", "suncrest_mill.gd", "suncrest_village.gd", "suncrest_delivery.gd",
     "solo_slots.gd", "money.gd", "meal_plan.gd", "horse_whistle.gd", "route_clock.gd", "horse_follow.gd",
     "home_time.gd", "artisan_shops.gd", "neighbour_chat.gd", "service_lane.gd", "street_glass.gdshader",
     "audio/snort.res", "view_florist.res", "view_hospital.res", "view_loaf.res", "view_quill.res",
@@ -156,7 +160,11 @@ def isolated(root):
     roaming, local = root / "Roaming", root / "Local"
     roaming.mkdir(parents=True, exist_ok=True)
     local.mkdir(parents=True, exist_ok=True)
-    return dict(os.environ, APPDATA=str(roaming), LOCALAPPDATA=str(local)), roaming / PROFILE
+    env = dict(os.environ, APPDATA=str(roaming), LOCALAPPDATA=str(local))
+    if os.name != "nt":
+        env.update(HOME=str(root), XDG_DATA_HOME=str(roaming), XDG_CONFIG_HOME=str(local / "config"),
+                   XDG_CACHE_HOME=str(local / "cache"), XDG_STATE_HOME=str(local / "state"))
+    return env, roaming / PROFILE
 
 
 def launch(command, root, env, mode):
@@ -169,7 +177,7 @@ def launch(command, root, env, mode):
         command.extend(["--", "--seed"])
     child = subprocess.run(command, cwd=root, env=env, timeout=TIMEOUT_SECONDS,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                           creationflags=subprocess.CREATE_NO_WINDOW)
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     output = child.stdout.decode(errors="replace")
     if log.is_file():
         output += "\n" + log.read_text(encoding="utf-8", errors="replace")
@@ -179,7 +187,7 @@ def launch(command, root, env, mode):
     return output
 
 
-def compare_fields(before, after, label):
+def compare_fields(before, after, label, coin_scale):
     # Each schema has its own version. New fields are welcome, but changing or
     # dropping an old player's value must be an explicit migration decision.
     if isinstance(before, dict):
@@ -188,15 +196,15 @@ def compare_fields(before, after, label):
             if field != "version":
                 require(field in after, f"Lost {label}.{field}")
                 # Old Coin had no fractions. Preserve its whole Gold value.
-                expected = value * COPPER_PER_GOLD if field == "coins" else value
-                compare_fields(expected, after[field], f"{label}.{field}")
+                expected = value * coin_scale if field == "coins" else value
+                compare_fields(expected, after[field], f"{label}.{field}", coin_scale)
     else:
         require(before == after and isinstance(before, bool) == isinstance(after, bool),
                 f"Changed {label} during migration")
 
 
 def migrate(root, old, packs, godot):
-    env, profile = isolated(root)
+    root.mkdir(parents=True, exist_ok=True)
     with old.open("rb") as source:
         digest = hashlib.file_digest(source, "sha256").hexdigest()
         require(digest in PREVIOUS, "Only use verified previous releases for this migration check")
@@ -204,10 +212,19 @@ def migrate(root, old, packs, godot):
     previous = root / "previous.pck"
     with zipfile.ZipFile(old) as archive:
         previous.write_bytes(archive.read("Starfall.pck"))
+    check_upgrade(root, [godot, "--main-pack", previous],
+                  [(label, [godot, "--main-pack", pack]) for label, pack in packs], release, schemas)
+
+
+def check_upgrade(root, previous, packs, release, schemas):
+    env, profile = isolated(root)
+    # The 0.13.0 writer already counts Copper. Apply the old Coin conversion
+    # only to the verified earlier writers.
+    coin_scale = 1 if release == "0.13.0" else COPPER_PER_GOLD
     env["STARFALL_MIGRATION_PROFILE"] = str(profile)
 
     def run_pack(pack, mode):
-        output = launch([godot, "--main-pack", pack, "--script", MIGRATION_SCRIPT], root, env, mode)
+        output = launch([*pack, "--script", MIGRATION_SCRIPT], root, env, mode)
         tag = "seed" if mode == "seed" else "read"
         require(f"MIGRATION {tag} OK" in output, f"Missing migration result for {pack}")
         return [json.loads((profile / name).read_text(encoding="utf-8")) for name in MIGRATION]
@@ -221,12 +238,17 @@ def migrate(root, old, packs, godot):
             (profile / name).write_bytes(content)
         upgraded = run_pack(pack, label)
         for name, content, before, now in zip(MIGRATION, source_files, originals, upgraded):
-            compare_fields(before, now, name)
+            compare_fields(before, now, name, coin_scale)
             require((profile / (name + ".bak")).read_bytes() == content, "Previous checkpoint lost")
         require([data["version"] for data in upgraded] == [SOLO_SCHEMA, HOST_SCHEMA], "Unexpected save versions")
         for story in [upgraded[0], upgraded[1]["shared"],
                       *(record["story"] for record in upgraded[1]["players"].values())]:
-            require(story["version"] == SOLO_SCHEMA and story["satiety"] == 900
+            require(story["version"] == SOLO_SCHEMA and story["flour"] == NEW_ORDER,
+                    f"Wrong story version or flour state in {label}")
+            if release == "0.13.0":
+                # All other fields were compared against the writer above.
+                continue
+            require(story["satiety"] == 900
                     and story["horse"] == "" and story["box_slots"] == 12 and story["rest"] == 1440
                     and story["hungry_seconds"] == 0 and story["last_breakfast"] == 0
                     and story["apron"] == {"mine": [], "patches": []}
@@ -248,7 +270,7 @@ def smoke(root, command, label):
             first = json.loads(save.read_text(encoding="utf-8"))
             require(first["world"]["seed"] and first["bag"] == {} and first["evening"]["origin"] == ""
                     and first["coins"] == 5 * COPPER_PER_GOLD and first["version"] == SOLO_SCHEMA
-                    and first["horse"] == "" and first["box_slots"] == 12 and first["rest"] == 1440
+                    and first["flour"] == NEW_ORDER and first["horse"] == "" and first["box_slots"] == 12 and first["rest"] == 1440
                     and first["satiety"] == 900 and first["chest"] == {},
                     "Invalid initial register checkpoint")
             # Solo time pauses in the register. The input suite exercises the
@@ -287,10 +309,10 @@ def main():
                 extract_windows(windows, root / "game")
             smoke(root / "windows", [root / "game/Starfall.exe"], "extracted Windows build")
             smoke(root / "mac", [godot, "--main-pack", mac_pack], "macOS game data in Windows Godot")
-            previous = args.previous or [args.windows_zip.parent / PREVIOUS_NAME]
+            previous = args.previous or [args.windows_zip.parent / name for name in PREVIOUS_NAMES]
             for index, old in enumerate(previous):
                 if not args.previous and not old.is_file():
-                    print("SKIP old-save migration, previous release unavailable")
+                    print("SKIP old-save migration, unavailable", old.name)
                     continue
                 migrate(root / f"migration-{index}", old, [
                     ("Windows", root / "game/Starfall.pck"), ("macOS", mac_pack)

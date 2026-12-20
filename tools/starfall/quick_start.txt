@@ -1,5 +1,5 @@
-STARFALL    /    PART 1
-A Living Capital    •    {version}    •    Protocol {protocol}
+STARFALL    /    PHASE 2
+The road to Suncrest    •    {version}    •    Protocol {protocol}
 
 YOUR FIRST FIVE MINUTES
 
@@ -22,7 +22,7 @@ time. F11 switches fullscreen. Your preferences stay on this device.
 
 Two ways to spend your first evening
 
-   Adventurer    Follow the teal banners to the closed bridge. Tend the
+   Adventurer    Follow the teal banners to North Bridge. Tend the
                  beacon and report to Nell at the guild in Central Square.
    Citizen       Bring your apple to Honey Loaf. Pick up Nia’s biscuit.
                  Set out supper at the lodge table by the fire.
@@ -30,6 +30,16 @@ Two ways to spend your first evening
 Each job earns you 1 Gold once. You can do both. Start / F2 opens the menu.
 Choose Journal to change jobs. Return to the cloth at the lodge table after
 a job. Look under the new stitches for a note.
+
+WALK TO SUNCREST
+
+Head past the guild and walk over North Bridge for free. A / E at the
+notice lets you pin the village oven. Open View / M and zoom out once
+with LB / minus to see both settlements. Beyond Sheep Gate take the
+left fork to the quiet pond or the right fork for the parked cart.
+Both lead to the trough. Walk uphill between the fields to the white
+sails. Bess can send you back with flour for The Sleeping Stag. Give
+it to the innkeeper at reception for 1 Gold once per character.
 
 FIND YOUR WAY
 
