@@ -1,5 +1,22 @@
 extends "res://room_3d/town_check.gd"
 
+# The wide-map labels and roadside stones use the same survey. Allow
+# for a walker staying on the inside of a bend in the gridded route.
+func _check_milestones(routes) -> void:
+	const Road := Town.Layout.Suncrest
+	const TOLERANCE := 2.
+	var distance: float = room.town.layout.suncrest.journey.length
+	var stops := [Road.MOUTH,Road.GATE,Road.FORK,Road.MERGE,Road.COURT]
+	var marks: Array = [0.]+room.town.valley.roadside.MARKS+[distance]
+	for i in stops.size():
+		var back := i==stops.size()-1
+		var goal := Road.MOUTH if back else Road.COURT
+		var expected: float = distance if back else distance-marks[i]
+		var pinned: bool = routes.set_pin(stops[i],goal,"Walk")
+		verify(pinned and absf(routes.meters-expected)<TOLERANCE,
+				"distance from %s to %s reads %d m"%[stops[i],goal,ceili(routes.meters)])
+	routes.clear()
+
 func _ready() -> void:
 	room.save_path = temp_path
 	add_child(room)
@@ -53,6 +70,7 @@ func _ready() -> void:
 					break
 			pairs += 1
 	verify(pairs==atlas.titles.size()*(atlas.titles.size()-1)/2,"swept %d different pairs in %.1f ms"%[pairs,(Time.get_ticks_usec()-time)*.001])
+	_check_milestones(routes)
 	var river: Vector2 = routes.nearest(Vector2(0,32))
 	verify(river.y<=21 or river.y>=43,"water redirects to a walkable bank")
 	await pad_button(JOY_BUTTON_BACK,true)

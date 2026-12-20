@@ -27,6 +27,7 @@ const STONE := .49
 const DOT_HEIGHT := .115
 const DOT_COUNT := 9
 const DOT_SPACE := 1.45
+const SURVEY_RADIUS := 2
 const DOT_RISE := .015
 var grid: AStarGrid2D
 var road_grid: AStarGrid2D
@@ -218,9 +219,19 @@ func _start(steps: PackedVector2Array) -> void:
 	_travelled.resize(steps.size())
 	_travelled[0] = 0.0
 	for i in range(1,steps.size()):
-		_travelled[i] = _travelled[i-1]+steps[i-1].distance_to(steps[i])
+		_travelled[i] = _travelled[i-1]+_step_length(i)
 	meters = _travelled[-1]
 	_next = path[mini(path.size()-1,LOOK_AHEAD)]
+
+# Grid paths alternate cardinal and diagonal steps even on a straight
+# lane. Use a short chord along the grade to estimate walking distance
+# without changing any cells or cutting a corner with a physical marker.
+func _step_length(i: int) -> float:
+	if path[i-1].y>=Layout.NORTH and path[i].y>=Layout.NORTH:
+		return path[i-1].distance_to(path[i])
+	var a := maxi(0,i-1-SURVEY_RADIUS)
+	var b := mini(path.size()-1,i+SURVEY_RADIUS)
+	return Road.ground(path[a]).distance_to(Road.ground(path[b]))/float(b-a)
 
 func clear() -> void:
 	goal = Vector2.INF
