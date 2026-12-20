@@ -149,9 +149,12 @@ func present(camera: Camera3D, here: Vector2, delta: float) -> void:
 		angle = fposmod(angle-TURN*delta,TAU)
 	var eye := camera.position
 	var gap := eye.distance_to(BASE)
-	var horizon := camera.far*VIEW
+	# The eye trails the player by nearly twelve metres on entry. Use
+	# the same fog threshold as the cottages to show the real facade
+	# before the player reaches the stalls, even on Low.
+	var handover := camera.far*FOG_HANDOVER
 	var nearby := is_instance_valid(mill) and not mill.is_queued_for_deletion()
-	var far := gap>horizon or not nearby
+	var far := gap>handover or not nearby
 	if nearby:
 		mill.visible = not far
 		sails.rotation.z = angle
@@ -160,6 +163,9 @@ func present(camera: Camera3D, here: Vector2, delta: float) -> void:
 		# Scaling about the eye preserves the projected outline when the
 		# two models trade places, even at the shortest draw distance.
 		_blend_ridge(gap,camera.far)
+		# Let fog on the silhouette reach the real depth at the handover.
+		var fade := smoothstep(handover,handover+CREST_BLEND,gap)
+		var horizon := lerpf(handover,camera.far*VIEW,fade)
 		var ratio := minf(1.,horizon/maxf(.01,gap))
 		skyline.transform = Transform3D(Basis.from_scale(Vector3.ONE*ratio),eye.lerp(BASE,ratio))
 		silhouette.rotation.z = angle
@@ -170,40 +176,49 @@ func _mill(root: Node3D) -> void:
 	_tower(root,true)
 	sails = _rotor(root,true)
 
-func _tower(root: Node3D, detailed: bool) -> void:
+func _tower(parent: Node3D, detailed: bool) -> void:
+	var root := k.group(parent,"Tower assembly")
 	k.cyl(root,Vector3.UP*HEIGHT*.5,FOOT,2.57,HEIGHT,CREAM,16)
 	k.cyl(root,Vector3.UP*(HEIGHT+1.66),3.56,.48,3.62,RED,12)
 	k.cyl(root,Vector3.UP*HEIGHT,3.7,3.42,.42,RUST,12)
 	k.cyl(root,Vector3.UP*16.96,.48,.05,1.52,k.GOLD,8)
 	k.cyl(root,Vector3.UP*6.38,4.32,4.41,.48,TIMBER,16)
-	if detailed:
-		k.cyl(root,Vector3.UP*.61,4.19,4.,1.22,SLATE,16)
-		k.cyl(root,Vector3.UP*1.23,4.1,4.03,.13,k.BRASS,16)
-		for i in 16:
-			var face := k.group(root,"Mill bay")
-			face.rotation.y = i*TAU/16
+	# Keep the base, door and dark window openings in the distant mesh.
+	# The gallery, braces, glass and lights belong to the streamed model.
+	k.cyl(root,Vector3.UP*.61,4.19,4.,1.22,SLATE,16)
+	k.box(root,Vector3(0,1.29,4.04),Vector3(2.33,2.58,.19),TIMBER)
+	k.box(root,Vector3(0,1.17,4.17),Vector3(2.,2.34,.14),RED)
+	const BAYS := 16
+	for i in range(0,BAYS,1 if detailed else 2):
+		var face := k.group(root,"Mill bay")
+		face.rotation.y = i*TAU/BAYS
+		if detailed:
 			k.box(face,Vector3(0,7,4.21),Vector3(.14,1.35,.14),TIMBER)
 			k.box(face,Vector3(0,7.54,4.21),Vector3(1.79,.13,.14),k.WOOD)
 			k.rod(face,Vector3(0,4.73,3.48),Vector3(0,6.22,4.21),.11,TIMBER,6)
 			k.box(face,Vector3(.09,14.64,1.99),Vector3(.16,4.85,.17),RUST).rotation.x = -.72
-			if i%2==0:
-				for h in [3.56,9.37]:
-					var window := k.group(face,"Mill light",Vector3(0,h,4.1-h*.118))
-					window.rotation.x = -.12
-					k.box(window,Vector3.ZERO,Vector3(1.02,1.82,.19),TIMBER)
+		if i%2==0:
+			for h in [3.56,9.37]:
+				var window := k.group(face,"Mill light",Vector3(0,h,4.1-h*.118))
+				window.rotation.x = -.12
+				k.box(window,Vector3.ZERO,Vector3(1.02,1.82,.19),TIMBER)
+				if detailed:
 					k.box(window,Vector3.BACK*.10,Vector3(.76,1.52,.06),k.lantern(Color("ffc263"),.8,true))
 					k.box(window,Vector3.BACK*.15,Vector3(.09,1.54,.09),TIMBER)
 					k.box(window,Vector3.BACK*.15,Vector3(.79,.096,.09),TIMBER)
-		k.box(root,Vector3(0,1.29,4.04),Vector3(2.33,2.58,.19),TIMBER)
-		k.box(root,Vector3(0,1.17,4.17),Vector3(2.,2.34,.14),RED)
+	if detailed:
+		k.cyl(root,Vector3.UP*1.23,4.1,4.03,.13,k.BRASS,16)
 		for y in [.44,1.96]:
 			k.box(root,Vector3(0,y,4.28),Vector3(2.11,.17,.1),k.WOOD)
 		k.star(root,Vector3(0,1.3,4.28),.44,k.GOLD,8)
 		k.cyl(root,Vector3(0,HUB.y,2.53),.46,.46,3.41,TIMBER).rotation.x=PI*.5
-	k.batch_town(root)
+	# The construction pivots have served their purpose once batched.
+	k._piece(parent,Vector3.ZERO,k.town_mesh(root),null)
+	root.free()
 
 func _rotor(root: Node3D, detailed: bool) -> Node3D:
-	var arms := k.group(root,"Linen sails",HUB)
+	var pivot := k.group(root,"Linen sails",HUB)
+	var arms := k.group(pivot,"Sail assembly")
 	const START := 3.0
 	const SPAN := BLADE-START
 	for i in 4:
@@ -218,6 +233,7 @@ func _rotor(root: Node3D, detailed: bool) -> Node3D:
 		k.box(wing,Vector3(TIP*.5,BLADE-.5,0),Vector3(TIP-.18,.31,.13),RUST)
 	k.cyl(arms,Vector3.BACK*.15,.75,.72,.63,TIMBER).rotation.x=PI*.5
 	k.star(arms,Vector3.BACK*.49,.6,k.GOLD,8)
-	k.batch_town(arms)
-	arms.rotation.z = angle
-	return arms
+	k._piece(pivot,Vector3.ZERO,k.town_mesh(arms),null)
+	arms.free()
+	pivot.rotation.z = angle
+	return pivot

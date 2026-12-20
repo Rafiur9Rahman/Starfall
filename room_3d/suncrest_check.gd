@@ -298,6 +298,9 @@ func _tour() -> void:
 	room.hints.hide()
 	room.town.apply_weather(15.5,.14,0.)
 	var args := OS.get_cmdline_user_args()
+	if "--evening" in args:
+		await _first_night()
+		return
 	if "--hud" in args:
 		await _screens()
 		return
@@ -327,6 +330,35 @@ func _tour() -> void:
 	await _view("sunset",Vector2(42,-429),-9,14,8)
 	room.town.apply_weather(21.,.8,.92)
 	await _view("rain",Vector2(42,-427),-6,12,8)
+
+# Low, normal walking zoom, the real opening forecast. Move the camera
+# between stops for the lighting review. _outbound and _return_to_stag
+# exercise movement and recovery separately.
+func _first_night() -> void:
+	room.hud.show()
+	room.hints.show()
+	room.hud.fade.hide()
+	room.set_view_distance(0,false)
+	room.world_time.day = 1
+	room.atlas.mark(Road.COURT,Road.PIN)
+	await _evening_view(18.54,"sundown",Vector2(36,-98))
+	await _evening_view(19.19,"sheep",Vector2(44,-152))
+	await _evening_view(19.66,"lanes",Vector2(36,-235))
+	await _evening_view(20.31,"shower",Vector2(39,-325),-17.)
+	await _evening_view(20.68,"wheat",Vector2(26,-368),-13.)
+	await _evening_view(21.13,"arrival",Vector2(42,-424))
+	await _evening_view(21.15,"hearth",Road.COURT)
+	room.story.flour.choose(Flour.TAKE)
+	room._refresh()
+	await frames(2)
+	await _evening_view(21.85,"homeward",Vector2(38,-332),180.)
+	await _evening_view(22.14,"pond",Vector2(19,-288),186.)
+	await _evening_view(22.9,"south",Vector2(36,-111),180.)
+
+func _evening_view(hour: float, label: String, p: Vector2, yaw := 0.) -> void:
+	room.world_time.seconds = hour*room.WorldTime.HOUR_SECONDS
+	room.refresh_weather()
+	await _view(label,p,yaw,room.STREET_PITCH,room.orbit.START_DISTANCE)
 
 func _screens() -> void:
 	room.hud.show()

@@ -517,6 +517,16 @@ func _road_stream() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check(is_instance_valid(post) and post.visible,"both directions show on the way home")
+	# The camera trails the traveller. Check the view between the gate
+	# and oven as well as the final position next to the miller.
+	var entrance := Road.STILE.lerp(Road.COURT,.4)
+	_place(Road.ground(entrance),0.)
+	room.set_view_distance(0,false)
+	await _settle()
+	await get_tree().process_frame
+	_check(room.orbit.lens.far==stream.FAR_METRES[0] and is_instance_valid(sails.mill) and
+			sails.mill.visible and not sails.skyline.visible,
+			"Low shows the detailed mill on entering the oven square at walking zoom")
 	# Reverse through both ends of the journey with queued work still pending.
 	for point: Vector2 in [Road.BANK,Road.MOUTH,Road.COURT,Road.GATE]:
 		_place(Road.ground(point),180.)
