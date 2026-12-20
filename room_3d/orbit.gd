@@ -30,6 +30,7 @@ const CLOSE_KIT := 5.2
 const CLOSE_AIM := 4.65
 const AIM_SHOULDER := 1.17
 const AIM_TILT := 14.
+const BLADE_LIFT := 7.
 const AIM_EYE := .125
 const COMPOSITION := 7.3
 const CLOSE_COMPOSITION := 4.7
@@ -64,6 +65,7 @@ var pan_start := Vector2.ZERO
 var pan_goal := Vector2.ZERO
 var pan_time := PAN_TIME
 var practice_focus := 0.
+var practice_blade := 0.
 var practice_zoom := 1.0
 var _opening_market_door := false
 var stick_pad := 0
@@ -268,8 +270,10 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 	# Shoulder notches still work and leaving the yard restores the scale.
 	var trim := 1.
 	var aiming := false
+	var blade := false
 	if _guide_lodge and room.outside and room.training_gear:
 		aiming = room.training.focused()
+		blade = assist_outdoors and not Settings.reduced_motion and room.training.blade_equipped()
 		trim = AIM_ZOOM if aiming else KIT_ZOOM
 		# A menu visit can start at the lodge's much closer bedroom zoom.
 		# Map the two usual baselines to a full-figure and shoulder view.
@@ -279,6 +283,7 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 			var portion := inverse_lerp(START_DISTANCE,lodge_camera.DISTANCE,desired_distance)
 			trim = minf(1.,lerpf(START_DISTANCE*trim,close_view,portion)/desired_distance)
 	practice_focus = lerpf(practice_focus,1. if aiming else 0.,weight) if room.outside else 0.
+	practice_blade = lerpf(practice_blade,1. if blade else 0.,weight) if room.outside else 0.
 	practice_zoom = lerpf(practice_zoom,trim,weight)
 	distance = lerpf(distance,maxf(MIN_DISTANCE,desired_distance*practice_zoom),weight)
 	focus = focus.lerp(target,weight)
@@ -294,6 +299,13 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 		angle = room.town.sight.approach_pitch(target,yaw,angle,distance)
 	var heading := Vector3.BACK.rotated(Vector3.UP,yaw)
 	var aim := focus+Vector3.UP*TARGET_Y
+	if practice_blade>.0001:
+		# A straight approach put the hood over the ready blade. Slide the
+		# lens across without turning the camera or the movement axes.
+		var lift := smoothstep(deg_to_rad(MIN_PITCH),deg_to_rad(START_PITCH),pitch)*(1.-high_pitch)
+		angle += deg_to_rad(BLADE_LIFT)*lift*practice_blade
+		var shoulder := AIM_SHOULDER*minf(1.,distance/CLOSE_KIT)
+		aim += Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder*practice_blade
 	if practice_focus>.0001:
 		# Raise the sight line for the distant lane and move the traveller
 		# left of it. Mouse or stick still drive both axes of the normal orbit.

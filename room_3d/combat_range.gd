@@ -97,6 +97,10 @@ func sight() -> Vector2:
 	var pitch := clampf(AIM_PITCH-rad_to_deg(room.orbit.pitch),MAX_DOWN,MAX_UP)
 	return Vector2(wrapf(room.orbit.yaw+PI,-PI,PI),deg_to_rad(pitch))
 
+func blade_equipped() -> bool:
+	var f := mine()
+	return f!=null and f.gear==Fighter.SWORD
+
 func focused() -> bool:
 	var f := mine()
 	return f!=null and f.focused() and f.gear!=Fighter.SWORD and not blocked()

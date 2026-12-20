@@ -16,6 +16,7 @@ const DOWN := JOY_BUTTON_DPAD_DOWN
 const STOW := JOY_BUTTON_LEFT_STICK
 const RESET := JOY_BUTTON_X
 const LIMIT := 230
+const HOOD_FRACTION := .07 # Projected half-width at the white line, 16:9.
 const Slots := preload("res://room_3d/solo_slots.gd")
 const OLD_SLOT := 2
 const OLD_VERSION := 21
@@ -130,6 +131,29 @@ func _until(test:Callable,limit:=LIMIT) -> bool:
 		await frames(1)
 	return false
 
+func _blade_view() -> void:
+	var orbit = room.orbit
+	var lens:Camera3D = orbit.lens
+	var hood := lens.unproject_position(room.actor.global_position+Vector3.UP*orbit.HEAD)
+	var tip := lens.unproject_position(f.model.to_global(f.rig.tip))
+	var gap := (tip.x-hood.x)/get_viewport().get_visible_rect().size.x
+	verify(gap>HOOD_FRACTION and lens.is_position_in_frustum(field.yard.targets[0]),
+			"straight approach shows the ready sword beyond the hood (%.1f%% of view)"%(gap*100.))
+	verify(is_zero_approx(lens.rotation.y) and is_zero_approx(orbit.yaw) and
+			is_equal_approx(orbit.desired_distance,orbit.lodge_camera.DISTANCE),
+			"blade framing keeps stick forward and zoom unchanged")
+	room.set_camera_assist(false,false)
+	orbit._frame(1.)
+	var manual := lens.transform
+	verify(is_equal_approx(lens.position.x,room.actor.position.x),"Manual leaves the sword view centred")
+	room.set_camera_assist(true,false)
+	var reduced := Settings.reduced_motion
+	Settings.reduced_motion = true
+	orbit._frame(1.)
+	verify(manual.is_equal_approx(lens.transform),"reduced motion skips the blade shift and lift")
+	Settings.reduced_motion = reduced
+	orbit._frame(1.)
+
 func _sword() -> void:
 	var position:Vector3 = room.actor.position
 	var zoom:float = room.orbit.desired_distance
@@ -139,6 +163,7 @@ func _sword() -> void:
 	await frames(24)
 	verify(is_equal_approx(room.orbit.desired_distance,zoom) and room.orbit.distance>=room.orbit.CLOSE_KIT-.1,"quick visit frames the whole kit without replacing the bedroom zoom")
 	await _place(Yard.POSTS[0]+Vector2.DOWN*Yard.LINE,PI,25.,room.orbit.lodge_camera.DISTANCE)
+	_blade_view()
 	await tap()
 	await tap()
 	await tap()

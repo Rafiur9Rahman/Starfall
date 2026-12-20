@@ -9,11 +9,12 @@ YOUR FIRST FIVE MINUTES
    starts a separate solo save. Continue Saved Game lets you pick a journey.
    Changing clothes in a running solo game updates only that character.
 4. New travellers get 5 Gold and a free first stay at The Sleeping Stag.
-   Pick a background or decide later. Press A or Enter to confirm.
+   Press A or Enter to confirm a background or B to decide later.
    Returning players keep their previous balance. Each old Coin becomes
    1 Gold. 10 Copper make 1 Silver and 10 Silver make 1 Gold.
 5. For practice, stand on foot with the register closed. Start or F2 opens
-   the menu. Pick Visit North Bridge training yard. This takes you outside
+   the menu. Pick Visit North Bridge training yard, five steps down in
+   solo or four in co-op. Confirm with A or Enter. This takes you outside
    and saves your new position. If you left your key on the bedroom desk,
    you take it along. No gear, coins or empty slots are needed.
    You can also walk there. Take the brass key beside the book, leave the
@@ -22,7 +23,8 @@ YOUR FIRST FIVE MINUTES
 
 TRY THE LOANERS
 
-Face the red target. Use the white line by its feet for sword practice.
+Face the red target. Walk straight to the short white line. Once there,
+nudge the right stick left for a side view of the cuts. Press it to centre.
 Walk into the ring on the left to spar. The blue shield turns aside a
 frontal cut. Watch for the warning and hold your own guard facing the
 attacker. Wait for Open or get behind the shield to land a hit.
