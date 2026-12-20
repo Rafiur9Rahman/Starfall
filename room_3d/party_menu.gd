@@ -44,6 +44,7 @@ const HOME_BRAND := "P A R T   1   ·   A   L I V I N G   C A P I T A L"
 const ROW_GAP := 12
 const COMPACT_HEIGHT := 610
 const COMPACT_ROW_GAP := 4
+const WARNING_ROW_GAP := 2
 const IP_MAX_LENGTH := 15
 const LOOPBACK := "127.0.0.1"
 const PAD_KEYS := ["1","2","3","4","5","6","7","8","9",".","0","Del"]
@@ -179,7 +180,8 @@ func _screen(page: Page, caption: String, title: String, warning := false) -> vo
 	_column.custom_minimum_size.x = MENU_WIDTH
 	# Leave room for a two-line connection error above the home buttons.
 	var compact := get_viewport().get_visible_rect().size.y < COMPACT_HEIGHT
-	_column.add_theme_constant_override("separation",COMPACT_ROW_GAP if compact else ROW_GAP)
+	var gap := WARNING_ROW_GAP if warning else COMPACT_ROW_GAP
+	_column.add_theme_constant_override("separation",gap if compact else ROW_GAP)
 	var brand := _label(caption,14,MINT)
 	brand.autowrap_mode = TextServer.AUTOWRAP_OFF
 	brand.custom_minimum_size.y = 38
@@ -275,6 +277,8 @@ func show_home(message: String = "") -> void:
 	# Down from Join always lands on Settings, clear of Quit.
 	join.focus_neighbor_bottom = join.get_path_to(settings)
 	leave.focus_neighbor_top = leave.get_path_to(join)
+	settings.focus_neighbor_right = settings.get_path_to(leave)
+	leave.focus_neighbor_left = leave.get_path_to(settings)
 	_label("Co-op saves on the host’s PC. Trusted network only.",15,MUTED)
 	if message.is_empty() or get_viewport().get_visible_rect().size.y>=COMPACT_HEIGHT:
 		_label("F2  /  Start    ·    Game menu        v"+str(ProjectSettings.get_setting("application/config/version")),15,MUTED)
