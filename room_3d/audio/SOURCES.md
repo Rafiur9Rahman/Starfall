@@ -98,3 +98,12 @@ python tools/audio/prepare_town.py $sources $prepared
 # Starfall original synthesis. Rehearsal, supper and hoof impacts on stone or turf.
 & $godot --headless --path . --script res://tools/audio/foley.gd
 ```
+
+## Training yard
+
+The loaner kit uses original Starfall synthesis from Attack Studio v3.
+The ten 48 kHz stereo PCM banks supply the sword and shield variations,
+two bow carries, staff and seamless hold. Offline baking separates swings
+from contacts so the game can choose a hit, a shield or a miss in real time.
+The game reads only the 15 bundled AudioStreamWAV resources in `combat/`.
+Reproduction steps are in `tools/attack_studio_v3/README.md` in the repository.

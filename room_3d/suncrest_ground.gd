@@ -13,6 +13,7 @@ const LIGHTS := [Vector2(33,-125),Vector2(51.6,-156),Vector2(37.8,-189),Vector2(
 	Vector2(31.8,-239),Vector2(54.8,-270),Vector2(18.7,-268),Vector2(22.6,-294),
 	Vector2(55,-300),Vector2(31.4,-329),Vector2(23,-354),Vector2(34.3,-386),
 	Vector2(45.6,-418),Vector2(37,-431),Vector2(49.4,-433),Vector2(39,-450)]
+var yard := preload("res://room_3d/training_yard.gd").new()
 var roadside := preload("res://room_3d/suncrest_roadside.gd").new()
 var village := preload("res://room_3d/suncrest_village.gd").new()
 var windmill := preload("res://room_3d/suncrest_mill.gd").new()
@@ -38,6 +39,7 @@ func build(town, ground: Ground) -> void:
 		for j in range(1,path.size()):
 			ground._paint(mask,path[j-1],path[j],radius*.5,Road.LAND.position,radius*.5)
 	ground._paint(mask,Road.COURT,Road.COURT,Road.COURT_RADIUS,Road.LAND.position)
+	yard.paint(ground,mask)
 	var extent := Vector4(Road.LAND.position.x,Road.LAND.position.y,Road.LAND.size.x,Road.LAND.size.y)
 	var trail := ImageTexture.create_from_image(mask)
 	paint.shader = preload("res://room_3d/suncrest.gdshader")
@@ -62,6 +64,7 @@ func build(town, ground: Ground) -> void:
 	_pool(town,ground.river)
 	preload("res://room_3d/suncrest_pastures.gd").new().build(town)
 	roadside.build(town)
+	yard.build(town)
 	windmill.build(town)
 	village.build(town)
 

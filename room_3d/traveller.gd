@@ -44,6 +44,8 @@ var body_shape := CapsuleShape3D.new()
 var passage := Passage.new()
 var portal := preload("res://room_3d/public_door.gd").new()
 var model := Model.new()
+var training_gear := false
+var training_lock := false
 var look: Dictionary
 var worn := ""
 var _accessories := Accessories.new()
@@ -88,7 +90,7 @@ func _player(slot := 0, appearance: Dictionary = {}) -> void:
 	model.pose(0.0,0.0,0.0)
 
 func rain_gear() -> void:
-	var wet := outside and not ride.mounted and town.raining and not sitting and sit_amount==0 and not passage.crossing
+	var wet := outside and not training_gear and not ride.mounted and town.raining and not sitting and sit_amount==0 and not passage.crossing
 	if wet==model.umbrella.open:
 		return
 	model.umbrella.set_open(model,kit,wet,look.dye)
@@ -158,7 +160,8 @@ func move_body(delta: float, motion: Vector3, run: bool) -> float:
 	var moved := actor.position-before
 	if not motion.is_zero_approx():
 		_door_facing = INF
-		_face_travel(delta, moved, target, acceleration)
+		if not training_lock:
+			_face_travel(delta, moved, target, acceleration)
 	elif is_finite(_door_facing):
 		if open_room<0 and not passage.opening and not portal.opening:
 			_door_facing = INF

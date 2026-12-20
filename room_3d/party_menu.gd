@@ -9,6 +9,7 @@ signal host_requested
 signal join_requested(address: String)
 signal leave_requested
 signal resume_requested
+signal training_requested
 signal cancel_requested
 signal display_requested
 signal distance_selected(index: int)
@@ -443,6 +444,7 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 	_button(_column,"Settings",_show_settings.bind(reopen))
 	if solo:
 		_button(_column,"Character   ·   "+character.name,_open_character).clip_text = true
+	_button(_column,"Visit North Bridge training yard",training_requested.emit)
 
 func _show_settings(return_to: Callable) -> void:
 	_settings_return = return_to

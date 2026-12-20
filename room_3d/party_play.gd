@@ -22,6 +22,7 @@ class Member:
 	var story := Market.new()
 	var direction := Vector2.ZERO
 	var running := false
+	var training_paused := false
 	var ttl := 0.0
 	var interact := false
 	var speaker := ""
@@ -82,6 +83,7 @@ func add_member(number: int, appearance: Dictionary) -> void:
 func remove_member(number: int) -> void:
 	if not members.has(number) or number == session.slot:
 		return
+	room.training.depart(number)
 	var body: Traveller = members[number].body
 	body.ride.release(body)
 	room.dining.depart(body)
@@ -577,7 +579,8 @@ func receive(data: PackedFloat32Array) -> void:
 		var ride_cut := b.ride.sync(b,int(data[base+Field.HORSE]),bool(data[base+Field.RIDING]),
 			Vector3(data[base+Field.TIE_X],0,data[base+Field.TIE_Z]),data[base+Field.TIE_YAW],
 			m.position,m.yaw,not m.received or cut)
-		if not m.received or cut or rest_cut or ride_cut:
+		var visit:bool = street and b.actor.position.distance_to(m.position)>room.training.MAX_JUMP and room.training.Yard.contains(m.position)
+		if not m.received or cut or rest_cut or ride_cut or visit:
 			b.actor.position = m.position
 			b.actor.rotation.y = m.yaw
 			b.sit_amount = m.blend

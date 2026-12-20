@@ -455,7 +455,23 @@ func _leg(k, side: float) -> void:
 	k.box(boot, Vector3(0, -0.034, 0.133), Vector3(0.19, 0.098, 0.102), SADDLE, 0.032)
 
 
+# Normal walking only animates one axis on several joints. The training
+# stance uses all three. Restore neutral sockets before the next stride.
+var training_pose := false
+
+func clear_training_pose() -> void:
+	if not training_pose:
+		return
+	training_pose = false
+	_hips.basis = Basis.IDENTITY
+	_head.position = Vector3.UP * NECK
+	for i in 2:
+		_arms[i].basis = Basis.IDENTITY
+		_arms[i].position = Vector3(.233*(2*i-1),SHOULDER_Y,0)
+	leave_saddle()
+
 func pose(delta: float, speed: float, sitting: float, steering := 0.0) -> void:
+	clear_training_pose()
 	_clock += delta
 	# At slow speeds both the stride length and cadence shrink. Their product
 	# still matches the travelled distance, even on a partial stick tilt.

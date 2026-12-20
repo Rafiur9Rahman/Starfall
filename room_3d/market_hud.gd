@@ -496,6 +496,10 @@ func guide(room) -> void:
 	var by_door: bool = room.passage.opening and room.passage.in_reach(room)
 	if by_door:
 		mission = "Walk through to the lodge" if outside else "Walk through to Lantern Market"
+	var in_yard:bool = outside and room.training.eligible(room)
+	if in_yard:
+		place = "North Bridge"
+		mission = "Training yard   ·   Free loaners"
 	if location.text != place or goal.text != mission:
 		location.text = place
 		goal.text = mission
@@ -514,7 +518,7 @@ func guide(room) -> void:
 		minimap.follow(town,room.actor,room.orbit.yaw,destination,route.goal if destination=="pin" else waypoint)
 	# A seated visitor or a sleeping guest has already arrived. The
 	# navigation target here belongs to the next walk, not to the meal.
-	guiding = not destination.is_empty() and not room.occupied and room.rest_left<=0
+	guiding = not in_yard and not destination.is_empty() and not room.occupied and room.rest_left<=0
 	distance.visible = guiding
 	if guiding:
 		var point: Vector3

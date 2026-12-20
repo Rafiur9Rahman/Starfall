@@ -56,6 +56,7 @@ var seat_yaw := 0.0
 var pan_start := Vector2.ZERO
 var pan_goal := Vector2.ZERO
 var pan_time := PAN_TIME
+var practice_zoom := 1.0
 var _opening_market_door := false
 var stick_pad := 0
 var stick_velocity := Vector2.ZERO
@@ -255,7 +256,13 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 		target = room.to_local(room.actor.get_global_transform_interpolated().origin)
 	if room.outside:
 		target.y += room.ride.blend*room.ride.CAMERA_LIFT
-	distance = lerpf(distance,desired_distance,weight)
+	# A temporary closer framing leaves the player's chosen zoom intact.
+	# Shoulder notches still work and leaving the yard restores the scale.
+	var trim := 1.
+	if _guide_lodge and room.outside and room.training_gear:
+		trim = .35 if room.training.focused() else .53
+	practice_zoom = lerpf(practice_zoom,trim,weight)
+	distance = lerpf(distance,maxf(MIN_DISTANCE,desired_distance*practice_zoom),weight)
 	focus = focus.lerp(target,weight)
 	# Avoid a large sideways swing as a sprint reverses in a tight room.
 	focus = target+(focus-target).limit_length(STREET_LAG if room.outside else INDOOR_LAG)
@@ -269,6 +276,11 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 		angle = room.town.sight.approach_pitch(target,yaw,angle,distance)
 	var heading := Vector3.BACK.rotated(Vector3.UP,yaw)
 	var aim := focus+Vector3.UP*TARGET_Y
+	if _guide_lodge and room.training_gear and room.training.focused():
+		# Raise the sight line for the distant lane and move the traveller
+		# left of it. Mouse or stick still drive both axes of the normal orbit.
+		angle = clampf(pitch-deg_to_rad(14.),deg_to_rad(-4.),deg_to_rad(54.))
+		aim += Vector3.RIGHT.rotated(Vector3.UP,yaw)*.64+Vector3.UP*.31
 	lens.position = aim+(heading*cos(angle)+Vector3.UP*sin(angle))*distance
 	# Frame room numbers above the door and keep the hero clear of the hints.
 	# Both sides of a threshold use the same curve, even mid-zoom.

@@ -39,7 +39,7 @@ const HURDLES := [
 # windbreak along the horizon, with clearings around the water.
 const SENTINELS := [
 	Vector3(28.2,-112,1.94),Vector3(44,-114,1.8),Vector3(22,-114,1.29),
-	Vector3(51,-119,1.46),Vector3(27,-127,1.34),Vector3(49,-136,1.42),
+	Vector3(51,-119,1.46),Vector3(10,-127,1.34),Vector3(49,-136,1.42),
 	Vector3(31,-147,1.18),Vector3(56,-153,1.33),Vector3(28,-163,1.19),
 	Vector3(52,-177,1.68),Vector3(24,-183,1.67),Vector3(51,-190,1.52),
 	Vector3(19,-201,1.57),Vector3(20,-211,1.83),Vector3(50,-217,1.56),

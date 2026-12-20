@@ -48,6 +48,7 @@ var interact_queued := false
 var party: Party
 var bag := Bag.new()
 var dining := preload("res://room_3d/table_service.gd").new()
+var training := preload("res://room_3d/combat_range.gd").new()
 var atlas := preload("res://room_3d/town_atlas.gd").new()
 var forage := Forage.new()
 var world_time := WorldTime.new()
@@ -107,9 +108,13 @@ func _ready() -> void:
 	passage.build(self)
 	add_child(atlas)
 	atlas.build(self)
+	add_child(training)
+	training.build(self)
 	var config := ConfigFile.new()
 	if get_tree().current_scene == self and FileAccess.file_exists(VIEW_SETTINGS):
 		config.load(VIEW_SETTINGS)
+	var carry = config.get_value("training","bow_from_box",false)
+	training.prefer_box = carry if carry is bool else false
 	var quality = config.get_value("graphics","distance",Town.Stream.DEFAULT)
 	set_view_distance(quality if quality is int else Town.Stream.DEFAULT,false)
 	var assist = config.get_value("camera","assist_outdoors",true)
@@ -235,6 +240,7 @@ func set_camera_assist(enabled: bool, persist := true) -> void:
 # These controls belong to this device and never travel with a co-op save.
 func _save_preferences() -> void:
 	var config := ConfigFile.new()
+	config.set_value("training","bow_from_box",training.prefer_box)
 	config.set_value("camera","guide_entries",orbit.guide_entries)
 	config.set_value("camera","assist_outdoors",orbit.assist_outdoors)
 	config.set_value("graphics","distance",town.stream.distance)
@@ -382,7 +388,7 @@ func _physics_process(delta: float) -> void:
 	update_prompts()
 
 func read_axis() -> Vector2:
-	var axis := Input.get_vector(&"move_left",&"move_right",&"move_up",&"move_down")
+	var axis := training.walk() if training.eligible(self) else Input.get_vector(&"move_left",&"move_right",&"move_up",&"move_down")
 	# Keep a held stride in the original direction across the camera cut.
 	if not exit_input.is_zero_approx() and (axis.normalized().dot(exit_input) < Passage.STRAIGHT_AHEAD
 			or (outside and not is_equal_approx(orbit.yaw,deg_to_rad(EXIT_YAW)))):
@@ -891,6 +897,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			party.read_note()
 		else:
 			_talk("guild")
+	elif training.handle(event):
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"interact") and not (event is InputEventKey and event.alt_pressed):
 		if whistle.browse(self):
 			return
@@ -905,6 +913,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_node_ready():
+			training.interrupt()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _exit_tree() -> void:

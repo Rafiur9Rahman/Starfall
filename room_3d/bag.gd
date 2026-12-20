@@ -105,6 +105,8 @@ func _build(message := "") -> void:
 		hint = "Room keys, money and delivery parcels take no space."
 	if room.story.flour.carrying() and tab in [Tab.SPACE,Tab.BAG]:
 		hint = "Carrying Suncrest flour for the Sleeping Stag. The parcel takes no space."
+	if tab==Tab.BAG and room.training.eligible(room):
+		hint = room.training.panel.inventory_line()
 	sheet("S T A R F A L L     /     "+("CO-OP VISIT" if online else "SOLO"),caption,message if message else hint)
 	_tabs.clear()
 	_cards.clear()

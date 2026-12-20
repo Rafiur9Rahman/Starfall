@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 30
+const PROTOCOL := 31
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -57,6 +57,7 @@ func build(scene) -> void:
 	menu.host_requested.connect(host)
 	menu.join_requested.connect(join)
 	menu.resume_requested.connect(_resume)
+	menu.training_requested.connect(_training_visit)
 	menu.journal_requested.connect(_open_journal)
 	menu.journal_decided.connect(_close_journal)
 	menu.leave_requested.connect(leave)
@@ -84,6 +85,8 @@ func build(scene) -> void:
 
 func _overlay(shown: bool) -> void:
 	room.interact_queued = false
+	if shown:
+		room.training.interrupt()
 	room.hud.visible = not shown
 	room.hints.visible = not shown
 	room.orbit.set_process(not shown)
@@ -93,6 +96,10 @@ func _overlay(shown: bool) -> void:
 func _resume() -> void:
 	menu.close_menu()
 	_overlay(false)
+
+func _training_visit() -> void:
+	_resume()
+	room.training.visit()
 
 func _solo(number: int = 0) -> void:
 	# A choice from Continue is always an existing slot. A new game gets a
@@ -441,16 +448,48 @@ func tick(delta: float) -> void:
 					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening,service)
 	else:
 		if send:
-			_steer.rpc_id(SERVER,direction,run)
+			_steer.rpc_id(SERVER,direction,run,room.training.sight(),blocked)
 		play.follow(delta)
 		room.dining.follow(delta)
 	play.present()
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
-func _steer(axis: Vector2, run: bool) -> void:
+func _steer(axis: Vector2, run: bool, aim: Vector2, blocked: bool) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if hosting and _slots.has(id) and axis.is_finite() and axis.length_squared() <= 1.01:
 		play.controls(_slots[id],axis.limit_length(),run)
+		play.members[_slots[id]].training_paused = blocked
+		room.training.set_aim(_slots[id],aim)
+
+func training_request(code:int) -> void:
+	if active and not hosting and not _leaving:
+		_loaner.rpc_id(SERVER,code,room.training.sight())
+
+@rpc("any_peer","call_remote","reliable")
+func _loaner(code:int,aim:Vector2) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if active and hosting and not _leaving and _slots.has(id):
+		room.training.command(_slots[id],code,aim)
+
+func send_training(data:PackedFloat32Array) -> void:
+	for id in _slots:
+		if id!=SERVER:
+			_drill.rpc_id(id,data)
+
+@rpc("authority","call_remote","unreliable_ordered",2)
+func _drill(data:PackedFloat32Array) -> void:
+	if active and not hosting:
+		room.training.receive(data)
+
+func send_impact(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,guard:bool) -> void:
+	for id in _slots:
+		if id!=SERVER:
+			_impact.rpc_id(id,source,subject,kind,cut,damage,at,normal,guard)
+
+@rpc("authority","call_remote","reliable")
+func _impact(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,guard:bool) -> void:
+	if active and not hosting:
+		room.training.show_hit(source,subject,kind,cut,damage,at,normal,guard)
 
 @rpc("any_peer","call_remote","reliable")
 func _interact() -> void:
@@ -600,6 +639,7 @@ func cue(number: int, kind: String, detail := "") -> void:
 func _cue(kind: String, detail: String) -> void:
 	match kind:
 		"notice": room.hud.notify(detail)
+		"training": room.training.arrive(detail)
 		"revive": room.dining.recovery_notice()
 		"sound": room.fx.action(detail)
 		"whistle": room.fx.play(detail)

@@ -28,3 +28,20 @@ animation comparisons. Adapt the poses to the live model and gameplay clock.
 
 The reference has a fixed training partner. The game needs actual directional
 guarding, attack timing and collision at the player's current position.
+
+## Game audio
+
+Run these commands from the repository root with a disposable Godot profile.
+Only a change to the approved synthesis requires a new bake.
+
+```sh
+python3 -B tools/attack_studio_v3/make_sound.py
+python3 -B tools/attack_studio_v3/bake_game.py
+godot --headless --path . --script res://tools/attack_studio_v3/bake_game.gd
+```
+
+The offline split verifies the original stereo mixes before isolating the
+impact stems. The Godot step checks every saved resource against the PCM
+bytes. The playable project consumes those resources directly and never
+loads this nested project. Run `node tools/astra/check.mjs combat` to exercise
+the game. The standalone verifier above covers the approval reference.
