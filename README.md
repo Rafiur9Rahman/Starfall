@@ -1,4 +1,4 @@
-# Starfall · The road to Suncrest
+# Starfall · North Bridge training
 
 A peaceful 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
 follow the white sails to Suncrest or spend the afternoon with friends in Lantern Market.
@@ -7,15 +7,21 @@ follow the white sails to Suncrest or spend the afternoon with friends in Lanter
 
 ## Play
 
-**Phase 2 playtest · 0.14.0 source.** Open this checkout’s `project.godot` in
-Godot **4.7.2** and press **F5**. The earlier 0.13.0 packages and
-[illustrated town guide](docs/reference/Starfall-0.13.0-Town-guide.html)
-cover the capital before the crossing opened. This checkpoint adds the road
-in source only. [Handoff and save precautions](HANDOFF.md)
+**Phase 3 weapon playtest · 0.15.0**
+
+Extract the private Windows ZIP and start **Starfall.exe** with
+**Starfall.pck** beside it. The playtest keeps a separate profile. For the full checkout, open
+`project.godot` in Godot **4.7.2** and press **F5**. Read the
+[save precautions](HANDOFF.md) before trying a previous game.
+
+On foot, use **Start / F2 → Visit North Bridge training yard**. Or follow
+the guild banners, cross the bridge and turn left before Sheep Gate.
+Borrow a sword and shield with D-pad Up, a bow with Right or a staff with
+Down. Practice is optional and costs nothing. [Controller guide and route](docs/STARFALL_COMBAT_PLAYTEST.md)
 
 The desktop shortcut runs the checkout it was built for. If you keep a
 second folder for this branch, start the game from **that folder** with
-F5. The Windows profile is shared between folders. [Protect existing saves
+F5. Full Git checkouts share the Windows profile. [Protect existing saves
 or start an isolated playtest](HANDOFF.md#open-the-phase-2-checkpoint)
 before loading an older game.
 
@@ -84,7 +90,7 @@ your chosen outdoor zoom, or **Assisted** to move past obstacles.
 | --- | --- |
 | Lantern Market | Look for Mara inside Honey Loaf if it rains. Take a seat and order with F / X. |
 | Adventurers’ Guild | Read the note with F / X or open the door with E / A. Try a contract with friends. |
-| Artisan Row | Ask Oriel for a flower print or see Dain’s practice sword and shield. |
+| Artisan Row | Ask Oriel for a flower print or see Dain’s cosmetic sword and shield. |
 | Windmill Farm | Buy one horse for 8 Gold. Use H / D-pad Left to call or recall it. Hold Shift / B to gallop. |
 | Willow Bridge | Climb the west steps at sunset. Wait by the gold star to watch the ferry. |
 | The town gardens | Meet Pella in the market and Kit on Artisan Row. Bring a journal. |
@@ -120,9 +126,9 @@ for details.
 - [Design notebook](ideas.txt), [roadmap](docs/STARFALL_ROADMAP.md) and [development log](docs/STARFALL_DEV_LOG.md)
 - [Sound and music credits](room_3d/audio/SOURCES.md)
 
-This source uses party protocol **30**. Each friend needs this build.
-Keep a copy of the old profile before trying converted saves in 0.14.0.
-The existing Windows save directory remains
+This source uses party protocol **31**. Each friend needs this build.
+Keep a copy of the old profile before trying earlier saves in 0.15.0.
+The full checkout’s Windows save directory remains
 `%APPDATA%\Godot\app_userdata\Oracle Inc` so returning players keep their
 characters, saves and guest identities.
 

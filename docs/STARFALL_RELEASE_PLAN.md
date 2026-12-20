@@ -3,7 +3,8 @@
 Agreed direction, 20 December 2026. Build on the existing Godot 4.7.2
 game, its town and its saves. One region first. Eight places appear on
 the [working atlas](../ideas.txt). The Phase 2 source checkpoint connects
-Starfall to Suncrest. The other six settlements remain planned.
+Starfall to Suncrest. The other six settlements remain planned. The first
+Phase 3 playtest opens a voluntary training yard beside North Bridge.
 The previous four-release outline is preserved below as design history.
 
 ## Eight phases
@@ -22,8 +23,11 @@ The previous four-release outline is preserved below as design history.
    practical destination at a time. Leave room for later regions.
 3. **Combat and survival.** Give the player tools to deal with real
    danger outside the safe town. Develop equipment, melee and ranged
-   attacks, spells, enemies, injury, food, rescue and recovery. Review
-   the separate weapon experiments with Momin before integrating them.
+   attacks, spells, enemies, injury, food, rescue and recovery. The
+   [approved v3 weapons](../tools/attack_studio_v3/README.md) are playable
+   in the [North Bridge yard](../room_3d/README.md#free-practice-at-north-bridge).
+   Check their feel on a controller before extending danger beyond it.
+   The capital and the route to Suncrest remain safe.
 4. **Monster habitats.** Creatures forage, travel and defend their
    territory independently of quest acceptance. Some are peaceful until
    disturbed. Let population and local danger respond to the players.

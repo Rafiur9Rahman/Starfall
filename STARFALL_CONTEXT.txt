@@ -1,4 +1,4 @@
-STARFALL  |  Phase 2, The road to Suncrest  |  20 December 2026
+STARFALL  |  Phase 3, North Bridge training  |  20 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
@@ -7,15 +7,41 @@ The earlier four-release outline is history. One region, eight settlements,
 one working trip first. Keep the capital peaceful and use the existing game.
 Leave the other engines, Oracle inc, Momin_copy and master alone.
 
-Cloud branch phase2/suncrest-road from 1c3568fbfd196e545546ffad121ef448c3aa6651.
-0.14.0 source playtest. Solo/story 21, hosted 20, party protocol 30.
-The owner authorised this Cloud checkout and the connected repository,
-superseding the earlier PC-only note. Use disposable profiles. The old
-0.13.0 Town 1 packages on the PC use 20/19 and protocol 29. There is no
-0.14.0 desktop package yet. See HANDOFF.md for side-by-side PC play.
-The guide and atlas are indexed in docs/reference/README.md. Keep the
-reference library unchanged. See the end of docs/STARFALL_DEV_LOG.md for
-test evidence and the checks that still require physical hardware.
+Cloud branch phase3/combat-survival starts at the approved v3 source,
+8fd8bb10e936313c2e85ae899ceb35424273b9fb, on top of phase2/suncrest-road
+310f91fc9fe5eff620f227b4d97288d01b8d2507. Keep both earlier branches
+and the design library intact. The owner authorised this Cloud checkout
+and connected origin for development. Use disposable data for all tests.
+0.15.0 playtest. Solo/story 21, hosted 20, party protocol 31.
+0.14.0 used 21/20 and protocol 30. 0.13.0 used 20/19 and protocol 29.
+See HANDOFF.md for save precautions and docs/reference/README.md for
+the art and planning index. Evidence is at the end of the development log.
+
+PHASE 3 WEAPON PLAYTEST
+- Close the register, stand up and use Start / F2 then Visit North Bridge
+  training yard. The shortcut takes along a desk key and saves your
+  new position. Or cross North Bridge and turn left before Sheep Gate.
+  Finish the flour walk before using the shortcut from farther north.
+- D-pad Up / 1 for sword, repeat to toggle shield. Tap RT / left mouse
+  once per strike. LT / right mouse holds front guard. Up to three
+  strikes chain. Watch for the overhead. Use the mark at the red target
+  or step into the ring on the left to spar with the Tidekeeper.
+  With a sword drawn, Assisted shifts the lens to show the blade.
+  Manual and reduced motion keep the centred view. R3 recentres.
+- Right / 2 for bow. Repeat for back sling or magical Item Box, stored
+  locally in starfall_view.cfg. Down / 3 for staff. Hold LT and use the
+  right stick to aim. Hold RT, then release to fire. Click left stick
+  or C to cancel or stow. X / F resets shared practice. Release both
+  triggers after a menu, device change or switch. LB/RB still zoom.
+- Loans are free and temporary. The host owns hits and practice poise.
+  The two straw faces and the partner are the only player targets.
+  Return the loaners by leaving the yard or mounting. Ordinary life,
+  hours, needs, equipment and story continue. No PvP, monsters, injury
+  or survival campaign in this test. The capital and road stay safe.
+- The root game uses its own combat_*.gd scripts, shaders and 15
+  baked audio streams in room_3d. tools/attack_studio_v3/Studio is
+  the approved reference, isolated by .gdignore. No nested game,
+  sound generator, Python or test scene is needed at play time.
 
 FIRST TRIP
 - Go round the east end of the guild and past the teal banners to the
@@ -139,15 +165,16 @@ PLAYABLE TODAY
 - Scenery streams locally by view distance. Collision and shared NPCs stay
   active. Sprint is 7.35 m/s. Profile before expanding the map.
 - The host saves the town, player progress, 24-minute days and weather.
-  Solo saves are separate. One host plus three guests, protocol 30.
+  Solo saves are separate. One host plus three guests, protocol 31.
   First load of a pre-lodge world starts upstairs and keeps progress.
   Later visits restore the indoor floor, key, candle and private luggage.
   The host must be online. Twenty-player worlds are a longer-term goal.
 
 RUN AND SHARE
 Open this branch's project.godot in Godot 4.7.2. F5 opens room_3d/room.tscn.
-A shortcut may run an older checkout. All games use the same profile by
-default. Back up the whole folder, including the visitor key, before upgrades.
+A shortcut may run an older checkout. The two private training ZIPs use
+their own profile. Running a Git checkout uses the existing game folder.
+Back up the entire folder, including the visitor key, before upgrades.
 %APPDATA%\Godot\app_userdata\Oracle Inc
 Do not open the same save twice or share keys or private files.
 Use matching builds on a trusted private network. Host, press F2 or Start
@@ -155,16 +182,17 @@ for the private IPv4 address, then friends use Join a game. No public ports.
 
 VERIFICATION
 Linux and Windows can run the standalone checks below with GODOT_BIN or
-the platform default. Allow several minutes for all 35 suites. The party
+the platform default. Allow several minutes for all 36 suites. The party
 commands use independent Godot processes and real ENet on loopback.
-The source upgrade test uses the 0.13.0 writer from the Git base and
-stages current runtime files without development scenes. For a future
-desktop build, use test_desktop.py with --party as in HANDOFF.md.
+The upgrade check runs the original 0.13.0 and 0.14.0 save writers.
+Use tools/starfall/build_playtest.py --party with the official templates
+as in HANDOFF.md to verify private playtest ZIPs.
 The Windows oracle_godot tools remain optional on the development PC.
 Confirm feel with a physical pad and co-op on two computers separately.
 
 LOOK UP ONLY AS NEEDED
 HANDOFF.md, Commands section     Rebuild and verify the desktop ZIPs
+docs/STARFALL_COMBAT_PLAYTEST.md Five-minute controller route and save locations
 room_3d/README.md                3D file map, controls and focused tests
 tools/astra/README.md            oracle_godot MCP and controller playtests
 docs/STARFALL_RELEASE_PLAN.md    Current eight-phase release plan
@@ -175,7 +203,9 @@ docs/STARFALL_DEV_LOG.md         Latest results are at the end
 From the repository root
 node tools/astra/check.mjs journey
 node tools/astra/check.mjs suncrest
+node tools/astra/check.mjs combat
 node tools/astra/check.mjs all
 node room_3d/party_check.mjs --suncrest
+node room_3d/party_check.mjs --combat
 node room_3d/party_check.mjs
 python -B tools/starfall/test_source_upgrade.py

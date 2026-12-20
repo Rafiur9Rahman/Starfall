@@ -40,6 +40,27 @@ Game through the register to the yard, fire an arrow and a spell, walk
 to the painted mark and perform the combo. A second process chooses
 Continue and checks the automatic restore of position and bow carry.
 
+The separate [pointer route](../starfall/pointer_start.gd) needs a window
+to check capture. It starts a new game and reaches the yard with the
+keyboard. It unlocks and captures the cursor, fires once, blocks and
+checks map and inventory clicks. It uses the private playtest folder
+only. For Linux, run from the Git root with a fresh profile and the
+extracted Windows pack. Replace the example pack path. Let the test
+window keep focus. It runs without continuous drawing and exits on
+completion. A passing run prints `CONTROLLER START failures: 0`.
+
+```sh
+profile=$(mktemp -d -t StarfallChecks-XXXXXXXX)
+HOME="$profile" XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache" \
+  godot --main-pack /path/to/Starfall.pck --fixed-fps 60 --disable-render-loop \
+  --script "$PWD/tools/starfall/pointer_start.gd" --quit-after 2500
+```
+
+To test the private source ZIP, import its game with Godot 4.7.2,
+then repeat the commands with a fresh profile and replace
+`--main-pack /path/to/Starfall.pck` with `--path /path/to/game`.
+Use a separate, fresh folder for each run.
+
 The timing baseline is `journey`. The `suncrest` suite drives a character
 on foot, saves on the return route and starts a second Godot process.
 The four-player checks use ENet on loopback and run separately. The
