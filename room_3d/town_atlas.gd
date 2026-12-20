@@ -44,6 +44,7 @@ var hover := -1
 var _old_mouse := Input.MOUSE_MODE_CAPTURED
 var _refresh := 0.0
 var _need_release := true
+var _stick_pad := 0
 var warning := ""
 var _carrying := false
 
@@ -273,6 +274,10 @@ func _mouse(event: InputEventMouse) -> void:
 					_choose()
 
 func handle(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton and event.pressed:
+		_stick_pad = event.device
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y] and absf(event.axis_value)>DEAD_ZONE:
+		_stick_pad = event.device
 	var key := int(event.keycode) if event is InputEventKey and event.pressed else -1
 	var button := int(event.button_index) if event is InputEventJoypadButton and event.pressed else -1
 	var toggle := key==KEY_M or button==JOY_BUTTON_BACK
@@ -308,7 +313,7 @@ func handle(event: InputEvent) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	var move := Vector2(Input.get_joy_axis(0,JOY_AXIS_LEFT_X),Input.get_joy_axis(0,JOY_AXIS_LEFT_Y)).limit_length()
+	var move := Vector2(Input.get_joy_axis(_stick_pad,JOY_AXIS_LEFT_X),Input.get_joy_axis(_stick_pad,JOY_AXIS_LEFT_Y)).limit_length()
 	var power := smoothstep(DEAD_ZONE,1,move.length())
 	move = move.normalized()*power
 	var keys := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),

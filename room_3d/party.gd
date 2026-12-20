@@ -43,6 +43,7 @@ var _slots := {} # Network peer ID -> assigned party slot
 var _pending := {}
 var _waiting := 0.0
 var _send_in := 0.0
+var _training_serial := 0
 var _leaving := false
 
 func build(scene) -> void:
@@ -409,7 +410,7 @@ func tick(delta: float) -> void:
 	var axis: Vector2 = Vector2.ZERO if blocked else room.read_axis()
 	var yaw: float = room.orbit.walk_yaw(axis)
 	var direction := axis.rotated(-yaw)
-	var run := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_B)
+	var run: bool = room.wants_run()
 	if blocked:
 		room.interact_queued = false
 	elif room.interact_queued:
@@ -448,28 +449,27 @@ func tick(delta: float) -> void:
 					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening,service)
 	else:
 		if send:
-			_steer.rpc_id(SERVER,direction,run,room.training.sight(),blocked)
+			_steer.rpc_id(SERVER,direction,run,room.training.sight(),blocked,_training_serial)
 		play.follow(delta)
 		room.dining.follow(delta)
 	play.present()
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)
-func _steer(axis: Vector2, run: bool, aim: Vector2, blocked: bool) -> void:
+func _steer(axis: Vector2, run: bool, aim: Vector2, blocked: bool, serial: int) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if hosting and _slots.has(id) and axis.is_finite() and axis.length_squared() <= 1.01:
-		play.controls(_slots[id],axis.limit_length(),run)
-		play.members[_slots[id]].training_paused = blocked
-		room.training.set_aim(_slots[id],aim)
+		play.controls(_slots[id],axis.limit_length(),run,aim,blocked,serial)
 
 func training_request(code:int) -> void:
 	if active and not hosting and not _leaving:
-		_loaner.rpc_id(SERVER,code,room.training.sight())
+		_training_serial += 1
+		_loaner.rpc_id(SERVER,code,room.training.sight(),_training_serial)
 
 @rpc("any_peer","call_remote","reliable")
-func _loaner(code:int,aim:Vector2) -> void:
+func _loaner(code:int,aim:Vector2,serial:int) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if active and hosting and not _leaving and _slots.has(id):
-		room.training.command(_slots[id],code,aim)
+		play.loaner(_slots[id],code,aim,serial)
 
 func send_training(data:PackedFloat32Array) -> void:
 	for id in _slots:

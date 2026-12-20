@@ -7,8 +7,8 @@ const Fighter := Field.Fighter
 const CAPACITY := 4
 enum Header { MODE, TIMER, CYCLE, ENEMY, LEFT, RIGHT, AGE_A, AGE_B, COUNT }
 enum Key { SLOT, SERIAL, GEAR, SHIELD, BOX, STATE, FRAME, STEPS, POISE, GUARD, RECOIL, SIDE, LIFT,
-	BOUNCE, AIM, YAW, X, Y, Z, FLYING, PX, PY, PZ, VX, VY, VZ, AGE, COUNT }
-var elapsed := 0.
+	BOUNCE, FRAME_HIT, NX, NY, NZ, D, AIM, YAW, X, Y, Z, FLYING, PX, PY, PZ, VX, VY, VZ, AGE, COUNT }
+var elapsed := INF
 const STALE := .5
 
 func pack(field:Field) -> PackedFloat32Array:
@@ -18,7 +18,8 @@ func pack(field:Field) -> PackedFloat32Array:
 		var p:Vector3 = f.shot.get("head",Vector3.ZERO)
 		var v:Vector3 = f.shot.get("velocity",Vector3.ZERO)
 		data.append_array(PackedFloat32Array([f.slot,f.serial,f.gear,float(f.shield),float(f.item_box),
-			f.state,f.frame,f.steps,f.poise,f.raised,f.hit_age,f.defended,f.lift,f.bounced,float(f.aiming),
+			f.state,f.frame,f.steps,f.poise,f.raised,f.hit_age,f.defended,f.lift,f.bounced,
+			f.bounce_frame,f.bounce_plane.x,f.bounce_plane.y,f.bounce_plane.z,f.bounce_plane.d,float(f.aiming),
 			f.actor.rotation.y,f.target.x,f.target.y,f.target.z,float(not f.shot.is_empty()),
 			p.x,p.y,p.z,v.x,v.y,v.z,f.shot.get("age",0.)]))
 	return data
@@ -60,6 +61,8 @@ func receive(game,field:Field,data:PackedFloat32Array) -> void:
 		f.defended = int(data[offset+Key.SIDE])
 		f.lift = data[offset+Key.LIFT]
 		f.bounced = int(data[offset+Key.BOUNCE])
+		f.bounce_frame = data[offset+Key.FRAME_HIT]
+		f.bounce_plane = Plane(data[offset+Key.NX],data[offset+Key.NY],data[offset+Key.NZ],data[offset+Key.D])
 		f.aiming = bool(data[offset+Key.AIM])
 		f.target = Vector3(data[offset+Key.X],data[offset+Key.Y],data[offset+Key.Z])
 		if data[offset+Key.FLYING]:
@@ -72,12 +75,11 @@ func receive(game,field:Field,data:PackedFloat32Array) -> void:
 			game.depart(id)
 
 func present(field:Field,dt:float,seen:bool) -> void:
-	if elapsed>STALE and elapsed-dt<=STALE:
+	if is_finite(elapsed) and elapsed>STALE:
+		elapsed = INF
 		for id in field.fighters.keys():
 			field.room.training.depart(id)
-		field.rival.clear()
-		field.mode = Field.Mode.WAIT
-		field.rival.aiming = false
+		field.reset()
 	if seen or not field.fighters.is_empty():
 		for f:Fighter in [field.rival]+field.fighters.values():
 			if elapsed>0. and elapsed<STALE:

@@ -18,7 +18,8 @@ const packs = process.argv[2] === '--packs' ? process.argv.slice(3,5).map(file =
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
-const combat = process.argv[2] === '--combat';
+const practicePack = process.argv[2] === '--combat-pack' ? realpathSync(process.argv[3]) : null;
+const combat = process.argv[2] === '--combat' || Boolean(practicePack);
 const scene = combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
 const timeoutMs = 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
@@ -46,9 +47,13 @@ function launch(role, port, resume = false) {
   if (!resume) mkdirSync(profile);
   // Limit rendering work without changing the rate of the network clock.
   const env = testEnvironment(profile);
-  const cwd = packs ? sandbox : project;
+  const cwd = packs || practicePack ? sandbox : project;
   let entry = ['--scene', scene];
-  if (packs) {
+  if (practicePack) {
+    entry = ['--main-pack', practicePack, '--script', join(project, 'tools/starfall/party_packs.gd')];
+    env.STARFALL_PACK_CHECK = join(project, 'room_3d/combat_party_check.gd');
+    if (role === 'host') console.log('Four peers using the extracted North Bridge playtest PCK');
+  } else if (packs) {
     // Switch data sets at restart, including the host and its saved world.
     const useMac = ['guest','late','duplicate','visitor'].includes(role) !== Boolean(resume);
     const pack = packs[useMac ? 1 : 0];
@@ -71,6 +76,8 @@ function launch(role, port, resume = false) {
       peer.output.push(line);
       if (peer.output.length > historyLines) peer.output.shift();
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
+      if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
+      if (combat && process.env.STARFALL_PARTY_TRACE && line.startsWith('KIT ')) console.log(role, line);
       if (input === child.stdout && ['READY ' + role, 'PASS ' + role, 'FREE slot'].includes(line)) {
         peer.markers.add(line);
         console.log(line);
@@ -181,16 +188,19 @@ async function practice() {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile, 'checkpoint'), '');
   await waitFor('practice checkpoint', () => peers.every(peer => peer.closed));
-  const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
+  const profile = practicePack ? 'Starfall North Bridge playtest' : 'Oracle Inc';
+  const save = join(hostProfile, 'Godot/app_userdata', profile, 'starfall_coop.json');
   const world = JSON.parse(readFileSync(save, 'utf8'));
   const players = Object.values(world.players);
   const player = players.find(p => p.story.horse === 'Lark');
   if (players.length !== 4 || !player || player.story.coins !== 0 ||
       Object.keys(player.story.bag).length !== 12 || Math.abs(player.position[2] + 129.08) > 0.1 ||
+      players.filter(p => p.story.room_key === 1).length !== 3 ||
+      players.filter(p => p.story.room_key === 2).length !== 1 ||
       players.some(p => 'combat' in p.story || 'training' in p.story || 'poise' in p.story)) {
     throw Error('Training checkpoint corrupted private progress');
   }
-  console.log('PASS disconnect while guarding, clean rejoin, full bag, empty wallet, horse and four records on disk');
+  console.log('PASS disconnect while guarding, clean rejoin, full bag, empty wallet, horse, three keys and one checkout on disk');
 }
 
 async function market() {

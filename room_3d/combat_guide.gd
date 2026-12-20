@@ -51,6 +51,8 @@ func opponent(field:Field) -> void:
 	var tag := field.yard.nameplate
 	var line := "Tidekeeper   ·   Spar"
 	var colour := PAPER
+	if field.rival.poise<Field.TIDE_HP:
+		line = "Tidekeeper   ·   %d" % field.rival.poise
 	match field.mode:
 		Mode.GUARD:
 			line = "Guard   ·   %d" % field.rival.poise
@@ -80,6 +82,9 @@ func show_action(who:Fighter,controller:bool,delta:float) -> void:
 func _instructions() -> String:
 	var reset := "X" if pad else "F"
 	var stow := "L3" if pad else "C"
+	var actor = host.room
+	if actor.ride.index>=0 and actor.ride.nearby(actor)==actor.ride.index:
+		reset = "Recall first, then "+reset
 	var rt := "RT" if pad else "LMB"
 	var lt := "LT" if pad else "RMB"
 	if not f or f.gear<0:
@@ -99,6 +104,8 @@ func _phase() -> String:
 		return "Catch your breath"
 	if f.guarded():
 		return "Guard up"
+	if f.state==Fighter.State.REST and f.gear==Fighter.SWORD:
+		return "Point forward"
 	if f.state==Fighter.State.HELD:
 		return "Ready"
 	if f.state==Fighter.State.CANCEL:

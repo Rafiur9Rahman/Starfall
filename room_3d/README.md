@@ -1,6 +1,6 @@
-# Starfall 3D · Phase 2 · The road to Suncrest
+# Starfall 3D · Phase 3 · North Bridge training
 
-The 0.14.0 playtest runs from **source**. Existing 0.13.0 desktop packages cover the capital before the new crossing.
+The **0.15.0 private playtest** adds weapons to the same capital and Suncrest road. The two private training ZIPs use a separate profile. Running the full Git checkout still uses the original Starfall profile. Back up the entire profile, including the guest key, before trying an existing save.
 
 From a release ZIP, extract the entire archive and follow **START HERE.txt**. Windows players open **Starfall.exe** with **Starfall.pck** beside it. Mac players open **Starfall.app**. The game includes its own runtime.
 
@@ -50,6 +50,25 @@ At the guild entrance use **F / X** to read the note or **E / A** to open the do
 2. Read **Fresh Apples for Mara** on the request board. Choose **Take order** or **Join order**. Everyone who wants to earn the reward must sign up before the last delivery.
 3. Give Mara five apples **between you**. Gather at the sparkling basket east of the lodge or at Windmill Farm. Picking starts a personal 20-second wait at both baskets. You can bring apples from your bag or trade for them.
 4. Talk to Mara at Honey Loaf, indoors if it’s raining, and choose **Give apples**. She takes up to the remaining amount. Each signer earns 1 Gold once, including absent signers when they return. Look for tarts in the bakery window. The permit errand and honey roll delivery remain separate.
+
+### Free practice at North Bridge
+
+On foot, close the journal and choose **Start / F2 → Visit North Bridge training yard**. This saves your position in the yard and brings your existing key along if you left it on the desk. A checked-out guest stays checked out. Finish the flour walk before using the shortcut from beyond the yard. To arrive on foot, cross North Bridge and turn left at the sign before Sheep Gate.
+
+Aim at the red target straight ahead. For sword practice step up to the short white line. For a duel walk into the ring on the left, face the blue shield and watch the words above the Tidekeeper. Hold guard through the warned cuts. Attack during **Open** or circle to the unprotected side.
+
+| Xbox-style controller | Keyboard or mouse | In the yard |
+| --- | --- | --- |
+| D-pad Up | 1 | Equip Cinderbell. Repeat to toggle the left shield. |
+| Tap RT | Left click | One cut per tap. Queue two diagonals and an overhead chop. |
+| Hold LT | Hold right mouse | Block in front with the shield. Release to lower it. |
+| D-pad Right | 2 | Equip Willowbank. Repeat to switch between sling and Item Box. The device remembers. |
+| D-pad Down | 3 | Equip the Nightfall staff. |
+| LT and right stick | Right mouse and mouse movement | Aim the bow or staff. Hold RT or left mouse to charge, then release to fire. |
+| Click left stick | C | Cancel a draw or stow at rest. With the bow stowed, tap RT to draw again or click the stick again to return it. |
+| X | F | Reset the shared targets and partner. Recall a nearby horse first. |
+
+The left stick and B still move and run. LB and RB zoom, D-pad Left whistles, A interacts, Y opens your Item Box and View opens the map. Release both triggers after switching equipment, opening a menu or reconnecting. Leave the painted edge or mount up to return the loaners. Your worn item reappears and rain gear works again. Practice costs no coins or bag space. Poise recovers and other players and residents are safe. The world clock, hunger and rest still run.
 
 ### Walk to Suncrest
 
@@ -146,10 +165,10 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 | Sun shield | Dain for 160 | 80 |
 | Iron skillet | Dain for 40 | 20 |
 
-- Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. The blade and shield are worn for appearance. Combat will come later.
+- Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. These shop pieces are cosmetic. North Bridge lends its own working kit.
 
 - In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, money or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 30.
+- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 31.
 
 ## Phase 7 · Choose a character
 
@@ -265,7 +284,7 @@ The wallet starts at 5 Gold. Helping Mara for a fee earns 3 Silver. Help for fre
 
 Mara and Toma have authored conversations and indoor clerks help cover their shops. Twelve neighbours walk the town. They can step aside when you approach or overtake, or wait for you to cross. If both sides are blocked, leave them space to move again.
 
-Solo play autosaves after choices and door crossings to `user://starfall_market.json` with the previous checkpoint in `.bak`. Inside, it resumes on the saved floor or beside the furniture you were using. Outside, it resumes near the market entrance. The Windows build keeps the existing folder, `%APPDATA%\Godot\app_userdata\Oracle Inc`, for compatibility with earlier Starfall saves. For a fresh solo playthrough, close the game and move only `starfall_market.json` and `starfall_market.json.bak` to a separate backup folder.
+Solo play autosaves after choices and crossings. The first slot uses `user://starfall_market.json`, later slots use `starfall_market_N.json`. Keep the `.bak` files and co-op guest key private. Outdoors a safe point on the capital streets, in the training meadow or on the Suncrest road is restored on load. Loans, attacks and practice poise end with the session. The Git project preserves the original Windows folder, `%APPDATA%\Godot\app_userdata\Oracle Inc`. The private Windows training build instead uses `Starfall North Bridge playtest` alongside it. **New Game** makes a separate slot.
 
 ## Toma’s second lunch (solo and co-op)
 
@@ -320,11 +339,14 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | The ward and star wheel | `hospital.gd`, `window_story.gd`, `observatory.gd`, `star_wheel.gd`, `bent_oar.gd` | ward, museum |
 | Going home, timed walks, rain and local conversations | `home_time.gd`, `neighbour_chat.gd`, `social_walk.gd`, `route_clock.gd` | homes, shifts, journey |
 | Northern Road, the two lanes and village | `northern_road.gd`, `suncrest_route.gd`, `suncrest_ground.gd`, `suncrest_pastures.gd`, `suncrest_roadside.gd`, `suncrest_village.gd`, `suncrest_mill.gd` | suncrest, atlas, scenery |
+| Yard, quick visit, input and camera | `training_yard.gd`, `combat_range.gd`, `combat_guide.gd`, `orbit.gd` | combat, atlas |
+| Sword contacts, guards, arrows, bolts and sparring | `combat_fighter.gd`, `combat_field.gd`, `combat_sync.gd` | combat, party_check.mjs --combat |
+| Motion, props, FX and SFX | `combat_score.gd`, `combat_performer.gd`, `combat_samples.gd`, `combat_shield.gd`, `combat_archery.gd`, `combat_item_box.gd`, `combat_flourish.gd`, `combat_sound.gd` | combat, combat_check.tscn -- --mix |
 | Bess, the sack and payment | `suncrest_delivery.gd`, `market_story.gd`, `lodging.gd`, `party_play.gd` | suncrest, saves, party_check.mjs --suncrest |
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **30**. Story **21**. Hosted checkpoint **20**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **31**. Story **21**. Hosted checkpoint **20**.
 
 ### Existing systems
 

@@ -139,12 +139,12 @@ func tick(dt:float,visible:bool) -> void:
 			yard.hp[i] = Yard.HP
 	rival.advance(dt)
 	rival.lift = _lift(rival,fighters.get(opponent))
-	rival.pose(dt,visible)
+	rival.pose(dt,visible,false)
 	for f:Fighter in fighters.values():
 		f.advance(dt)
 		f.lift = _lift(f,rival)
 		aim_at(f)
-		f.pose(dt,visible)
+		f.pose(dt,visible,false)
 	# Solve both wrists and guards before resolving either direction.
 	if mode!=Mode.DOWN:
 		_blade(rival)
@@ -155,6 +155,11 @@ func tick(dt:float,visible:bool) -> void:
 			_blade(f)
 		else:
 			_projectile(f,dt)
+	# Sample effects last, after solving the physical rebound. This keeps
+	# the leading end of a trail on the redirected tip on the impact tick.
+	rival.present(dt,visible)
+	for f:Fighter in fighters.values():
+		f.present(dt,visible)
 
 func aim_at(f:Fighter) -> Vector3:
 	var origin := f.actor.position+Vector3.UP*Fighter.FOCUS_HEIGHT
@@ -249,7 +254,7 @@ func _apply(f:Fighter,contact:Dictionary,cut:int,direction:Vector3) -> void:
 			victim.guard_kick(cut)
 			amount = 0
 			if f.gear==Fighter.SWORD:
-				f.bounced = cut
+				f.rebound(cut,Plane(contact.normal.normalized(),victim.rig.guard.face()))
 		else:
 			if f==rival:
 				amount = HURT[cut]

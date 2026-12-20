@@ -8,6 +8,9 @@ const Passage := preload("res://room_3d/passage.gd")
 const Menu := preload("res://room_3d/party_menu.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const INPUT_TTL := .30
+# Stop movement quickly. A small hitch must not drop the shield or cancel a
+# draw sent on the reliable channel. Leaving the party still clears both.
+const TRAINING_TTL := 1.0
 const FOLLOW_RATE := 26.0
 const LABEL_HEIGHT := 2.08
 const LABEL_RANGE := 26.0
@@ -23,6 +26,8 @@ class Member:
 	var direction := Vector2.ZERO
 	var running := false
 	var training_paused := false
+	var training_serial := 0
+	var training_ttl := 0.
 	var ttl := 0.0
 	var interact := false
 	var speaker := ""
@@ -98,11 +103,26 @@ func _layers(body: Traveller) -> void:
 	body.actor.collision_layer = body.Town.STREET_PLAYER if body.outside else 0
 	body.actor.collision_mask = body.Town.STREET if body.outside else body.FURNITURE_LAYER | body.PERIMETER_LAYER | room.Lodging.LOCKS
 
-func controls(number: int, axis: Vector2, run: bool) -> void:
+func controls(number: int, axis: Vector2, run: bool, aim := Vector2.INF, paused := false, serial := 0) -> void:
 	var m: Member = members[number]
 	m.direction = axis
 	m.running = run
 	m.ttl = INPUT_TTL
+	m.training_ttl = TRAINING_TTL
+	# An older camera sample can arrive after a new reliable trigger edge.
+	# In particular a closed menu must not cancel that newer cast.
+	if aim.is_finite() and serial>=m.training_serial:
+		m.training_paused = paused
+		room.training.set_aim(number,aim)
+
+func loaner(number:int,code:int,aim:Vector2,serial:int) -> void:
+	var m:Member = members[number]
+	if serial<=m.training_serial or not aim.is_finite():
+		return
+	m.training_serial = serial
+	m.training_paused = code==room.training.Cmd.CLEAR
+	m.training_ttl = TRAINING_TTL
+	room.training.command(number,code,aim)
 
 func simulate(delta: float) -> void:
 	room.town.visitors.clear()
@@ -436,6 +456,7 @@ func _step(m: Member, delta: float) -> void:
 	door.amount = room.passage.amount
 	door.hold = maxf(0.0,door.hold-delta)
 	m.ttl -= delta
+	m.training_ttl -= delta
 	m.speed = 0.0
 	m.turn = 0.0
 	if door.crossing:

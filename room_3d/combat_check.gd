@@ -63,11 +63,21 @@ func _ready() -> void:
 	field = room.training.field
 	f = room.training.mine()
 	verify(room.outside and f!=null and room.training.panel.visible,"live traveller and controller guide in the yard")
+	var saved := JSON.parse_string(FileAccess.get_file_as_string(room.save_path)) as Dictionary
+	verify(room.story.room_key==Story.KeyState.CARRIED and saved.room_key==Story.KeyState.CARRIED and saved.outside,"shortcut takes and saves the desk key before leaving the lodge")
 	if f and field:
 		field.landed.connect(_record)
 		print("AT ",room.actor.position," pad ",room.hints.using_pad)
 		if capture:
 			await _photos()
+		elif "--mix" in OS.get_cmdline_user_args():
+			await _mix()
+		elif "--key" in OS.get_cmdline_user_args():
+			await _key_return()
+		elif "--pad" in OS.get_cmdline_user_args():
+			await _replacement_pad()
+		elif "--drill" in OS.get_cmdline_user_args():
+			await _drills()
 		else:
 			if not "--spar" in OS.get_cmdline_user_args():
 				await _sword()
@@ -75,7 +85,9 @@ func _ready() -> void:
 			await _spar()
 			if not "--spar" in OS.get_cmdline_user_args():
 				await _controls()
+				await _drills()
 				await _boundaries()
+				await _key_return()
 				await _old_slot()
 	await _finish()
 
@@ -120,10 +132,13 @@ func _until(test:Callable,limit:=LIMIT) -> bool:
 
 func _sword() -> void:
 	var position:Vector3 = room.actor.position
+	var zoom:float = room.orbit.desired_distance
 	await pad(UP)
 	verify(room.actor.position.is_equal_approx(position),"D-pad equip never steps forward")
 	verify(f.gear==Fighter.SWORD and f.shield,"D-pad Up draws sword and optional left shield")
-	await _place(Yard.POSTS[0]+Vector2.DOWN*Yard.LINE)
+	await frames(24)
+	verify(is_equal_approx(room.orbit.desired_distance,zoom) and room.orbit.distance>=room.orbit.CLOSE_KIT-.1,"quick visit frames the whole kit without replacing the bedroom zoom")
+	await _place(Yard.POSTS[0]+Vector2.DOWN*Yard.LINE,PI,25.,room.orbit.lodge_camera.DISTANCE)
 	await tap()
 	await tap()
 	await tap()
@@ -133,6 +148,7 @@ func _sword() -> void:
 		if i==2:
 			await _until(func(): return f.frame>=108.)
 			verify(f.rig.tip.y>2.18 and f.rig.tip.z<0.,"third windup clears the hood")
+			verify(room.orbit.lens.is_position_in_frustum(f.model.to_global(f.rig.tip)),"overhead tip stays in frame at the close starting zoom")
 		await _until(func(): return f.frame>=mark-4.)
 		var start := f.rig.tip
 		verify(await _until(func():return f.frame>=mark),"contact pose %d"%mark)
@@ -256,6 +272,14 @@ func _ranged() -> void:
 	await _until(func():return f.state==State.REST)
 	verify(history.size()==before and f.shot.is_empty(),"off-target bolt exits yard harmlessly")
 
+func _intercepted(attacker:Fighter,cut:int) -> bool:
+	if attacker.bounced!=cut or not attacker.rig:
+		return false
+	var rig := attacker.rig
+	var penetration := attacker.bounce_plane.distance_to(attacker.model.to_global(rig.tip))
+	var socket := rig.grip.global_position.distance_to(rig.weapon.global_position)
+	return penetration>=-.001 and socket<.001
+
 func _spar() -> void:
 	history.clear()
 	await pad(UP)
@@ -268,11 +292,17 @@ func _spar() -> void:
 	await tap()
 	await tap()
 	await tap()
+	await _until(func():return f.bounced==0)
+	verify(_intercepted(f,0),"first cut stops at the shield face with the grip seated")
 	await _until(func():return f.frame>=45.)
 	verify(f.bounced==0 and rival.rig.guard.recoil>.3,"first blade rebounds with shield kick")
 	verify(f.effects.hit_type==0 and f.effects.hit_age<10. and f.sound.strike.stream==Fighter.Sound.GUARD[0],"sparks and first metal clang on real contact")
+	await _until(func():return f.bounced==1)
+	verify(_intercepted(f,1),"return edge stays on the near side of the shield")
 	await _until(func():return f.frame>=115.)
 	verify(rival.rig.guard.lift>.9,"defender lifts against the overhead")
+	await _until(func():return f.bounced==2)
+	verify(_intercepted(f,2),"chop stops at the raised face, hilt still in hand")
 	await _until(func():return f.frame>=124.)
 	verify(history.size()==3 and history.all(func(e):return e.blocked and e.subject==Field.TIDE),"all three strikes blocked once against a raised front shield")
 	verify(rival.poise==Field.TIDE_HP and f.bounced==2 and f.rig.tip.y>1.1,"overhead blade arrested and lifted away")
@@ -282,6 +312,7 @@ func _spar() -> void:
 	await _until(func():return f.guarded(),46)
 	verify(f.guarded() and not rival.guarded(),"real hold raises a left-arm shield")
 	await _until(func():return history.size()>=4)
+	verify(_intercepted(rival,0),"player shield stops the opponent's tip at the face")
 	verify(history.size()==4 and history[-1].source==Field.TIDE and history[-1].blocked and f.poise==Fighter.STAMINA,"incoming cut rebounds, no poise lost")
 	await frames(5)
 	verify(f.rig.guard.recoil>.3 and rival.rig.deflected,"player shield recoil and opponent deflection")
@@ -460,6 +491,7 @@ func _controls() -> void:
 	await frames(50)
 	verify(f.state==State.HELD,"staff charged before pause")
 	await pad(JOY_BUTTON_START)
+	verify(not f.sound.sustain.playing and not f.sound.motion.playing,"pause stops held hum and movement cues")
 	await trigger(RT,false)
 	await pad(JOY_BUTTON_START)
 	await frames(42)
@@ -474,6 +506,20 @@ func _controls() -> void:
 	await frames(20)
 	verify(f.state==State.REST,"reconnected trigger must return to neutral")
 	await trigger(RT,false)
+	await trigger(RT,true)
+	Input.joy_connection_changed.emit(0,false)
+	Input.joy_connection_changed.emit(1,true)
+	await frames(18)
+	await _other_pad(1,.95)
+	verify(f.state==State.REST,"another device cannot inherit an active press")
+	await _other_pad(1,0.)
+	await _other_pad(1,.92)
+	verify(f.state==State.DRAW,"new pad ID works after returning to neutral")
+	await _other_pad(1,0.)
+	await pad(STOW)
+	await frames(22)
+	Input.joy_connection_changed.emit(1,false)
+	Input.joy_connection_changed.emit(0,true)
 	await trigger(RT,true)
 	await frames(40)
 	await pad(UP)
@@ -551,6 +597,29 @@ func _boundaries() -> void:
 	await tap()
 	verify(not room.training.mine() and not room.training_gear,"North Bridge and the capital stay safe")
 
+func _key_return() -> void:
+	# Stage just outside the owned room after coming back to the lodge.
+	# Use the real interaction and door lock rather than comparing an enum.
+	room._travel(false,false)
+	var own:int = room.story.room_id
+	var door:Vector3 = room.lodge.house.doors[own]
+	var into_hall := Vector3.BACK if own<2 else Vector3.FORWARD
+	room.lodge.place(room,room.story,door+into_hall*.84)
+	await frames(8)
+	await pad(JOY_BUTTON_A)
+	await frames(24)
+	verify(room.open_room==own and room.room_swing_left<=0.,"A reopens the original bedroom after a direct visit")
+	room.lodge.answer(room.story,"desk","return")
+	await frames(48)
+	room.training.visit()
+	await frames(8)
+	verify(room.outside and room.story.room_key==Story.KeyState.RETURNED and room.open_room==-1,"a checked-out traveller cannot get a free room by visiting")
+	room._travel(false,false)
+	room.lodge.place(room,room.story,door+into_hall*.84)
+	await frames(8)
+	await pad(JOY_BUTTON_A)
+	verify(room.open_room==-1 and "Locked" in room.hud.toast.text,"the same door remains locked after checkout")
+
 func _full() -> Dictionary:
 	var bag := {}
 	for id in Story.Goods.ITEMS.keys().slice(0,Story.Goods.BASE_SPACE):
@@ -621,6 +690,7 @@ func _old_slot() -> void:
 	await frames(155)
 	f = room.training.mine()
 	verify(f and f.item_box and f.state==State.HELD,"saved while holding a conjured bow")
+	verify(not room._accessories._pieces[1].visible and room.worn=="pin","Item Box draw clears a worn back piece without unequipping it")
 	room._save()
 	var data := JSON.parse_string(FileAccess.get_file_as_string(room.save_path)) as Dictionary
 	verify(data.version==OLD_VERSION and data.size()==old.size() and data.keys().all(func(key):return old.has(key)) and not data.has("training"),"no loaner state in a solo save")
@@ -644,9 +714,226 @@ func _resume() -> void:
 	verify(room._solo_running and room.save_path==Slots.path(OLD_SLOT) and room.actor.position.distance_to(Road.ground(Yard.ENTRY))<.1,"pad continues into the meadow from slot two")
 	f = room.training.mine()
 	verify(f and f.gear==Fighter.NONE and f.shot.is_empty(),"no held trigger, loan or projectile persists")
+	verify(room._accessories._pieces[1].visible and room.worn=="pin","worn back piece returns after practice")
 	_belongings()
 	await pad(RIGHT)
 	await frames(48)
 	verify(f and f.gear==Fighter.BOW and f.item_box and f.state==State.REST,"device carry preference survives restart")
 	room._save()
 	verify(other==FileAccess.get_file_as_bytes(Slots.path(1)),"slot one still unchanged")
+
+func _ready_shot() -> void:
+	await trigger(RT,true)
+	verify(await _until(func():return f.state==State.HELD),"trigger held for a complete draw")
+	await trigger(RT,false)
+
+func _drills() -> void:
+	await _place(Yard.ENTRY)
+	if f.gear!=Fighter.SWORD or not f.shield:
+		await pad(UP)
+		if not f.shield:await pad(UP)
+	await trigger(LT,true)
+	await frames(15)
+	await trigger(RT,true)
+	await trigger(LT,false)
+	await frames(20)
+	verify(f.state==State.REST and not f.guarded(),"attack held during guard cannot slip through on lowering")
+	await trigger(RT,false)
+	await tap()
+	await frames(6)
+	await pad(DOWN)
+	await trigger(RT,true)
+	await frames(48)
+	await trigger(RT,false)
+	verify(f.gear==Fighter.STAFF and f.state==State.REST,"weapon changes respect recovery and require a fresh squeeze")
+	var first := history.size()
+	await _place(Yard.RACK+Vector2.UP*3.75,0.,39.)
+	await _ready_shot()
+	verify(await _until(func():return not f.shot.is_empty(),25),"shot approaches solid rack")
+	var last := Vector3.ZERO
+	for tick in 32:
+		if f.shot.is_empty():break
+		last = f.shot.head
+		await frames(1)
+	print("MEASURE last bolt before rack ",last)
+	verify(f.shot.is_empty() and absf(last.z-Yard.RACK.y)<.55 and last.y>Road.height(last.z)+.15 and history.size()==first,"real scenery stops flight before the yard boundary")
+	await _until(func():return f.state==State.REST)
+	await _place(Yard.ENTRY,PI*.5,68.)
+	await _ready_shot()
+	await _until(func():return not f.shot.is_empty(),25)
+	last = Vector3.ZERO
+	for tick in 25:
+		if f.shot.is_empty():break
+		last = f.shot.head
+		await frames(1)
+	verify(f.shot.is_empty() and Yard.contains(last) and absf(last.y-Road.height(last.z))<.17 and history.size()==first,"pitched miss stops on the hill")
+	await _until(func():return f.state==State.REST)
+
+	await _place(Yard.RING+Vector2.DOWN*3.3)
+	await pad(RESET)
+	await frames(13)
+	await _ready_shot()
+	await _until(func():return f.state==State.REST)
+	verify(history.size()==first+1 and history[-1].blocked and history[-1].kind==Fighter.STAFF and field.rival.poise==Field.TIDE_HP,"a front shield intercepts the bolt before the body")
+	await pad(RESET)
+	await pad(RIGHT)
+	await _ready_shot()
+	await _until(func():return f.state==State.REST)
+	verify(history.size()==first+2 and history[-1].blocked and history[-1].kind==Fighter.BOW and field.rival.poise==Field.TIDE_HP,"a raised shield also stops an arrow")
+	await _place(Yard.RING+Vector2.UP*3.3,0.)
+	await _ready_shot()
+	await _until(func():return f.state==State.REST)
+	verify(history.size()==first+3 and not history[-1].blocked and field.rival.poise==Field.TIDE_HP-Field.RANGED[Fighter.BOW],"the same arrow damages the unprotected back")
+	await _place(Yard.RING+Vector2.DOWN*6.)
+	await pad(RESET)
+	await pad(DOWN)
+	for i in 3:
+		await _ready_shot()
+		await _until(func():return f.state==State.REST)
+	verify(field.mode==Field.Mode.DOWN and field.rival.poise==0. and field.rival.rig.tired>.9,"real damage rests the sparring partner")
+	await _until(func():return field.mode==Field.Mode.WAIT,315)
+	await frames(15)
+	verify(field.rival.poise==Field.TIDE_HP and field.rival.rig.tired==0.,"automatic recovery without a reset")
+	await _place(Yard.RING+Vector2.DOWN*1.92)
+	await pad(RESET)
+	await _until(func():return field.mode==Field.Mode.WARN)
+	f.hurt(f.poise-1.)
+	verify(await _until(func():return f.poise<=0.,265),"last point of temporary poise lost to a real cut")
+	await trigger(RT,true)
+	await frames(47)
+	await trigger(RT,false)
+	verify(f.state==State.REST and f.poise<=0.,"no attacks until recovery")
+	await _place(Yard.ENTRY)
+	await frames(154)
+	verify(f.poise>0. and not f.aiming and not f.held,"poise recovers without money or an item")
+	await pad(RESET)
+	var active_model = room.look.duplicate()
+	for i in room.Looks.PRESETS.size():
+		room.apply_look(room.Looks.preset(i))
+		await frames(4)
+		verify(f.rig and f.rig.m==room.model and f.rig.weapon.visible and f.rig.anchor.distance_to(Fighter.Rig.STAFF_ANCHOR)<.0001 and f.rig.grip.global_position.distance_to(f.rig.weapon.to_global(Vector3.DOWN*Fighter.Rig.STAFF_SEAT))<.002,"live grip after changing appearance to "+room.Looks.PRESETS[i])
+	room.apply_look(active_model)
+	await frames(3)
+	var clock:Dictionary = room.world_time.snapshot()
+	room.world_time.seconds = 21.*room.WorldTime.HOUR_SECONDS
+	room.refresh_weather()
+	await frames(4)
+	verify(room.town.raining and not room.model.umbrella.open,"held weapons leave the umbrella folded")
+	await pad(STOW)
+	await frames(4)
+	verify(room.model.umbrella.open and not room.model.training_pose,"rain gear returns when the hands are free")
+	room.world_time.restore(clock)
+	room.refresh_weather()
+	await frames(4)
+	verify(not room.model.umbrella.open,"dry weather still closes the umbrella")
+	await _replacement_pad()
+
+func _replacement_pad() -> void:
+	await _place(Yard.ENTRY)
+	Input.joy_connection_changed.emit(0,false)
+	Input.joy_connection_changed.emit(1,true)
+	var up := InputEventJoypadButton.new()
+	up.device = 1
+	up.button_index = UP
+	up.pressed = true
+	Input.parse_input_event(up)
+	await frames(2)
+	up.pressed = false
+	Input.parse_input_event(up)
+	await frames(2)
+	verify(f.gear==Fighter.SWORD,"replacement pad can select a loaner")
+	var run := InputEventJoypadButton.new()
+	run.device = 1
+	run.button_index = JOY_BUTTON_B
+	run.pressed = true
+	Input.parse_input_event(run)
+	await _other_pad(1,-1.,JOY_AXIS_LEFT_Y)
+	await frames(16)
+	var distance:float = Yard.ENTRY.y-room.actor.position.z
+	verify(distance>.5 and room.actor.velocity.length()>room.Model.WALK,"replacement pad walks and sprints while armed, %.2f m"%distance)
+	run.pressed = false
+	Input.parse_input_event(run)
+	await _other_pad(1,0.,JOY_AXIS_LEFT_Y)
+	await frames(16)
+	var yaw:float = room.orbit.yaw
+	await _other_pad(1,.94,JOY_AXIS_RIGHT_X)
+	await frames(13)
+	await _other_pad(1,0.,JOY_AXIS_RIGHT_X)
+	verify(absf(angle_difference(yaw,room.orbit.yaw))>.1 and room.orbit.stick_pad==1,"right stick on the replacement pad controls the camera")
+	await pad(JOY_BUTTON_BACK)
+	var cursor:Vector2 = room.atlas.cursor
+	var still:Vector3 = room.actor.position
+	await _other_pad(1,.94,JOY_AXIS_LEFT_X)
+	await frames(8)
+	await _other_pad(1,0.,JOY_AXIS_LEFT_X)
+	verify(room.atlas.visible and room.atlas.cursor.x>cursor.x+.5 and room.actor.position.distance_to(still)<.001,"replacement stick pans the map without moving the player")
+	await pad(JOY_BUTTON_BACK)
+	Input.joy_connection_changed.emit(1,false)
+	Input.joy_connection_changed.emit(0,true)
+	await _place(Yard.ENTRY)
+
+func _other_pad(id:int,strength:float,axis:JoyAxis=RT) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = id
+	event.axis = axis
+	event.axis_value = strength
+	Input.parse_input_event(event)
+	await frames(3)
+
+# Run at real time with --headless --max-fps 60 ... -- --mix. The dummy
+# driver still mixes all three spatial voices through the game's SFX bus.
+func _mix() -> void:
+	room.set_effects(3,false)
+	var bus := AudioServer.get_bus_index(&"SFX")
+	var slot := AudioServer.get_bus_effect_count(bus)
+	var meter := AudioEffectRecord.new()
+	meter.format = AudioStreamWAV.FORMAT_16_BITS
+	AudioServer.add_bus_effect(bus,meter)
+	await frames(20)
+	await _place(Yard.POSTS[0]+Vector2.DOWN*Yard.LINE)
+	await pad(UP)
+	meter.set_recording_active(true)
+	await tap()
+	await tap()
+	await tap()
+	await _until(func():return f.state==State.REST)
+	await _sound_peak(meter,"Cinderbell and wood")
+	await _place(Yard.RING+Vector2.DOWN*1.92)
+	await pad(RESET)
+	await frames(14)
+	meter.set_recording_active(true)
+	await tap()
+	await _until(func():return f.state==State.REST)
+	verify(f.sound.strike.stream==Fighter.Sound.GUARD[0],"blocked sword chose metal")
+	await _sound_peak(meter,"guard and rebound")
+	await _place(Yard.ENTRY)
+	meter.set_recording_active(true)
+	await pad(RIGHT)
+	await _ready_shot()
+	await _until(func():return f.state==State.REST)
+	await _sound_peak(meter,"Willowbank draw and arrow")
+	await pad(DOWN)
+	meter.set_recording_active(true)
+	await trigger(RT,true)
+	await frames(90)
+	verify(f.sound.sustain.playing and f.sound.sustain.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD,"live charging loop")
+	await trigger(RT,false)
+	await _until(func():return f.state==State.REST)
+	await frames(16)
+	verify(not f.sound.sustain.playing and f.shot.is_empty(),"held hum ends with release")
+	await _sound_peak(meter,"Nightfall hum and bolt")
+	room.set_effects(0,false)
+	verify(AudioServer.is_bus_mute(bus) and f.sound.motion.bus==&"SFX" and f.sound.sustain.bus==&"SFX" and f.sound.strike.bus==&"SFX","player mute covers all three voices")
+	AudioServer.remove_bus_effect(bus,slot)
+
+func _sound_peak(meter:AudioEffectRecord,label:String) -> void:
+	meter.set_recording_active(false)
+	var clip := meter.get_recording()
+	var peak := 0
+	if clip:
+		var bytes := clip.data
+		for i in range(0,bytes.size(),2):
+			peak = maxi(peak,absi(bytes.decode_s16(i)))
+		clip.save_to_wav("user://"+label+".wav")
+	verify(peak>0 and peak<32767,label+" SFX peak "+str(peak))
+	await frames(8)

@@ -1,4 +1,4 @@
-"""Check the last Town 1 writer against the staged Phase 2 runtime, without desktop packages."""
+"""Check both previous source writers against a clean copy of the current runtime."""
 import os
 from pathlib import Path
 import subprocess
@@ -9,9 +9,12 @@ import zipfile
 from build_desktop import ROOT, SHARED, stage_game
 from test_desktop import RUNTIME, check_upgrade, isolated, require, smoke
 
-# The reviewed 0.13.0 game and Phase 2 planning library. Use a local Git
-# object so the previous writer can never come from the working tree.
-BASE = "1c3568fbfd196e545546ffad121ef448c3aa6651"
+# Always exercise the actual earlier writers. Neither previous game is
+# assembled from the current checkout.
+WRITERS = (
+    ("1c3568fbfd196e545546ffad121ef448c3aa6651", "0.13.0", [20, 19]),
+    ("310f91fc9fe5eff620f227b4d97288d01b8d2507", "0.14.0", [21, 20]),
+)
 IMPORT_LIMIT = 240
 
 
@@ -21,24 +24,31 @@ def check(root):
     env, _ = isolated(root / "import")
     version = subprocess.check_output([godot, "--headless", "--version"], env=env, text=True, timeout=30)
     require(version.startswith("4.7.2."), "Use Godot 4.7.2")
-    previous, current = root / "previous", root / "current"
-    archive = root / "previous.zip"
-    subprocess.run(["git", "archive", "--format=zip", "-o", archive, BASE, "room_3d", *SHARED],
-                   cwd=ROOT, timeout=90, check=True)
-    with zipfile.ZipFile(archive) as source:
-        source.extractall(previous)
+    current = root / "current"
+    sources = []
+    for revision, release, schemas in WRITERS:
+        previous = root / release
+        archive = root / (release + ".zip")
+        subprocess.run(["git", "archive", "--format=zip", "-o", archive, revision, "room_3d", *SHARED],
+                       cwd=ROOT, timeout=90, check=True)
+        with zipfile.ZipFile(archive) as source:
+            source.extractall(previous)
+        sources.append((previous, release, schemas))
+        print("PASS archived source", release, revision)
     release = stage_game(current)
     require(all((current / "room_3d" / name).is_file() for name in RUNTIME), "Incomplete staged runtime")
     require(not list((current / "room_3d").glob("*check.gd")), "Development checks in the runtime")
-    print("PASS staged runtime", release, "and previous source", BASE)
-    for tree in (previous, current):
+    print("PASS staged runtime", release)
+    for tree in [current, *(item[0] for item in sources)]:
         result = subprocess.run([godot, "--headless", "--path", tree, "--import"], cwd=root, env=env,
                                 timeout=IMPORT_LIMIT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         require(result.returncode == 0 and b"ERROR:" not in result.stdout,
                 f"Import failed for {tree.name}\n" + result.stdout.decode(errors="replace")[-2000:])
     new_game = [godot, "--path", current]
     smoke(root / "smoke", new_game, "staged game")
-    check_upgrade(root / "upgrade", [godot, "--path", previous], [("source", new_game)], "0.13.0", [20, 19])
+    for previous, version, schemas in sources:
+        check_upgrade(root / ("upgrade-" + version), [godot, "--path", previous],
+                      [("source", new_game)], version, schemas)
 
 
 if __name__ == "__main__":

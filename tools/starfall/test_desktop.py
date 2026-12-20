@@ -26,6 +26,13 @@ COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
+    "training_yard.gd", "combat_range.gd", "combat_field.gd", "combat_guide.gd", "combat_fighter.gd",
+    "combat_sync.gd", "combat_score.gd", "combat_performer.gd", "combat_archery.gd", "combat_shield.gd",
+    "combat_samples.gd", "combat_flourish.gd", "combat_item_box.gd", "combat_call.gdshader",
+    "combat_astrolabe.gdshader", "combat_sound.gd",
+    *(f"audio/combat/{clip}.res" for clip in (
+        "hold", "single_cut", "twin_cut", "crosscut", "willow_call", "willow_shot", "starbolt",
+        "hit_1", "hit_2", "hit_3", "block_1", "block_2", "block_3", "willow_shot_hit", "starbolt_hit")),
     "suncrest_route.gd", "suncrest_ground.gd", "suncrest.gdshader", "skyline.gdshader", "suncrest_pastures.gd",
     "suncrest_roadside.gd", "suncrest_mill.gd", "suncrest_village.gd", "suncrest_delivery.gd",
     "solo_slots.gd", "money.gd", "meal_plan.gd", "horse_whistle.gd", "route_clock.gd", "horse_follow.gd",
@@ -218,9 +225,9 @@ def migrate(root, old, packs, godot):
 
 def check_upgrade(root, previous, packs, release, schemas):
     env, profile = isolated(root)
-    # The 0.13.0 writer already counts Copper. Apply the old Coin conversion
+    # The 0.13.0 and 0.14.0 writers already count Copper. Apply the Coin conversion
     # only to the verified earlier writers.
-    coin_scale = 1 if release == "0.13.0" else COPPER_PER_GOLD
+    coin_scale = COPPER_PER_GOLD if release in {"0.11.1", "0.12.0"} else 1
     env["STARFALL_MIGRATION_PROFILE"] = str(profile)
 
     def run_pack(pack, mode):
@@ -243,8 +250,13 @@ def check_upgrade(root, previous, packs, release, schemas):
         require([data["version"] for data in upgraded] == [SOLO_SCHEMA, HOST_SCHEMA], "Unexpected save versions")
         for story in [upgraded[0], upgraded[1]["shared"],
                       *(record["story"] for record in upgraded[1]["players"].values())]:
-            require(story["version"] == SOLO_SCHEMA and story["flour"] == NEW_ORDER,
-                    f"Wrong story version or flour state in {label}")
+            require(story["version"] == SOLO_SCHEMA, f"Wrong story version in {label}")
+            # Previous Suncrest flour state was compared field by field, including
+            # the difference between an unpaid order and its completed delivery.
+            if release == "0.14.0":
+                require(story["flour"]["stage"] in (1, 2), f"Lost an existing order in {label}")
+                continue
+            require(story["flour"] == NEW_ORDER, f"Wrong initial flour state in {label}")
             if release == "0.13.0":
                 # All other fields were compared against the writer above.
                 continue
@@ -257,8 +269,9 @@ def check_upgrade(root, previous, packs, release, schemas):
         print(f"PASS {label} data, {release} solo and four saved residents, backups and second load")
 
 
-def smoke(root, command, label):
-    env, profile = isolated(root)
+def smoke(root, command, label, user_dir=PROFILE):
+    env, _ = isolated(root)
+    profile = root / "Roaming" / user_dir
     save = profile / SOLO
     for mode in ("menu", "solo", "resume"):
         launch(command, root, env, mode)

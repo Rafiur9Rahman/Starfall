@@ -10,6 +10,7 @@ const Guide := preload("res://room_3d/combat_guide.gd")
 const Sync := preload("res://room_3d/combat_sync.gd")
 const PRESS := .44
 const RELEASE := .22
+const MOUSE := -2
 const TRIGGER := [JOY_AXIS_TRIGGER_RIGHT,JOY_AXIS_TRIGGER_LEFT]
 # The exploration map also binds the D-pad to walking. Keep those actions
 # intact outside the yard. Inside, use identical dead zones and all their
@@ -103,6 +104,12 @@ func focused() -> bool:
 func _device_changed(device:int,connected:bool) -> void:
 	if not connected and (device in devices or device==room.orbit.stick_pad):
 		interrupt()
+		# The replacement pad may have a different Godot device number.
+		# Its first neutral sample unlocks that trigger without a shot.
+		for i in triggers.size():
+			if devices[i]==device:
+				triggers[i] = false
+				devices[i] = -1
 		room.orbit.stick_velocity = Vector2.ZERO
 		room.orbit.zoom_button = JOY_BUTTON_INVALID
 
@@ -117,13 +124,15 @@ func _input(event:InputEvent) -> void:
 	# A high analogue value repeated after a menu closes is not a new tap.
 	var index := -1
 	var strength := 0.
+	var source := event.device
 	if event is InputEventJoypadMotion:
 		index = TRIGGER.find(event.axis)
 		strength = event.axis_value
 	elif event is InputEventMouseButton:
+		source = MOUSE
 		index = [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT].find(event.button_index)
 		strength = float(event.pressed)
-	if index<0 or not is_finite(strength) or (triggers[index] and devices[index]!=event.device):
+	if index<0 or not is_finite(strength) or (triggers[index] and devices[index]!=source):
 		return
 	if strength>RELEASE and strength<PRESS:
 		return
@@ -133,10 +142,12 @@ func _input(event:InputEvent) -> void:
 	if pressed==triggers[index]:
 		return
 	triggers[index] = pressed
-	devices[index] = event.device
+	devices[index] = source
 	var f := mine()
 	var cursor := event is InputEventMouseButton and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name()!="headless"
-	if blocked() or not eligible(room) or not f or f.gear==Fighter.NONE or cursor:
+	# A guest may press immediately after D-pad selection, before a state
+	# packet has arrived. Both requests travel on the same reliable channel.
+	if blocked() or not eligible(room) or (not _guest() and (not f or f.gear==Fighter.NONE)) or cursor:
 		locked[index] = pressed
 		return
 	if locked[index]:
@@ -204,6 +215,8 @@ func depart(slot:int) -> void:
 	var f:Fighter = field.fighters[slot]
 	field.fighters.erase(slot)
 	f.dispose()
+	if field.fighters.is_empty() and not _guest():
+		field.reset()
 	if is_instance_valid(f.actor):
 		var body = f.actor.get_parent()
 		body.training_gear = false
@@ -224,6 +237,11 @@ func _visit(slot:int,body) -> void:
 			arrive(note)
 		return
 	visiting[slot] = VISIT_DELAY
+	# A normal departure goes past the desk. A shortcut can strand the
+	# key behind the locked bedroom door if a new player skips that step.
+	var key_notice := ""
+	if story.room_key==story.KeyState.ON_DESK:
+		key_notice = room.lodge.use(body,story,"key")
 	if body.in_guild or body.in_tavern or body.shop_id:
 		room.guild.place(body,story,false,Vector3.INF,body.in_tavern,body.shop_id)
 	elif not body.outside:
@@ -243,9 +261,13 @@ func _visit(slot:int,body) -> void:
 	f.aim = Vector2(PI,0.)
 	if session:
 		session.progress.request_save()
+		if key_notice:
+			session.send_market(slot,key_notice)
 		session.cue(slot,"training","")
 	else:
 		arrive("")
+		if key_notice:
+			room.hud.notify(key_notice)
 		room._save()
 
 func arrive(note:String) -> void:
@@ -304,7 +326,7 @@ func _refresh_member(slot:int,body,dt:float) -> void:
 		f.blocked_ui = blocked()
 	elif _online():
 		var member = room.party.play.members[slot]
-		if member.training_paused or member.ttl<=0. or member.speaker or room.party.trades.busy(slot):
+		if member.training_paused or member.training_ttl<=0. or member.speaker or room.party.trades.busy(slot):
 			f.clear()
 			f.blocked_ui = true
 		else:
@@ -364,8 +386,8 @@ func _physics_process(dt:float) -> void:
 					room.party.send_training(sync.pack(field))
 				_was_active = active
 	if seen or not field.fighters.is_empty():
-		field.yard.update(dt,room.orbit.lens)
 		panel.opponent(field)
+		field.yard.update(dt,room.orbit.lens)
 	panel.visible = here and not pause
 	if panel.visible:
 		if not room.hints.keycap.visible:

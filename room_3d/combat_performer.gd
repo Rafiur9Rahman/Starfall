@@ -55,6 +55,16 @@ var idle_clock:=0.
 var feet:Array[Vector3]=[Vector3.ZERO,Vector3.ZERO]
 var mittens:Array[MeshInstance3D]=[]
 var knuckle:MeshInstance3D
+# Local response layered over the ready stance. Never change the timing of
+# a strike, a held staff, a draw or the geometry of a braced shield.
+const SAG := .067
+const STOOP := .29
+const FLINCH := .16
+const REDIRECT := Vector2(3.,8.)
+const BOUNCE := .095
+const REDIRECT_UP := .24
+var tired := 0.
+var flinch := 0.
 var travel:=Vector3.ZERO
 var aim_target:=BOW_TARGET
 
@@ -189,6 +199,7 @@ func _legs(f:float, turn:float) -> void:
 	m._hips.position=score.pelvis
 	if kind==Score.SWORD and guard.raised>0.:
 		m._hips.position=m._hips.position.lerp(Vector3(-.025*guard.side,.537-.047*guard.recoil,.035-guard.recoil*.058),guard.raised)
+	m._hips.position.y-=SAG*tired
 	m._hips.position=m._hips.position.lerp(Vector3.UP*walk_height,moving)
 	m._hips.rotation=Vector3(0.,turn,0.)
 	for i in 2:
@@ -241,6 +252,7 @@ func pose(f:float) -> void:
 		m._elbows[i].basis=Basis.IDENTITY
 	var focus:float=[pulse(f,17,30,Score.RECOVERY[strikes-1],Score.READY[strikes-1]),pulse(f,71,100,181,205),pulse(f,17,40,101,134)][kind]
 	var direction:=score.torso*UNIT_TO_RAD
+	direction.x+=STOOP*tired-FLINCH*flinch
 	if kind==Score.SWORD and guard.raised>0.:
 		direction=direction.lerp(Vector3(-.052-.113*guard.recoil,-.398+.096*guard.side,.07*guard.side),guard.raised)
 	var yaw:float=direction.y*[.365,.54,.41][kind]
@@ -248,6 +260,7 @@ func pose(f:float) -> void:
 	m._body.rotation=Vector3(direction.x,direction.y-yaw,direction.z)
 	m._body.position=Vector3.UP*.008*breath*(1.-focus)
 	m._head.rotation=Vector3(-.028+.019*breath*(1.-focus)-direction.x*.76+focus*.057,-direction.y*.81,-direction.z*.73)
+	m._head.rotation.x+=.39*tired-.07*flinch
 	if m._garment.trailing_back:
 		var wind:float
 		if kind==Score.SWORD:
@@ -315,6 +328,9 @@ func _sword(f:float,focus:float) -> void:
 			aim.x-=.41*pulse(f,117.,128.,132.,146.)
 			aim.y+=.697*bounce+.162*stop
 		line=Vector3(sin(aim.x)*cos(aim.y),sin(aim.y),cos(aim.x)*cos(aim.y))
+	if tired>0.:
+		aim=aim.lerp(Vector3(-.56,-.49,.2),tired)
+		line=Vector3(sin(aim.x)*cos(aim.y),sin(aim.y),cos(aim.x)*cos(aim.y))
 	if braced>0.:
 		aim=aim.lerp(Vector3(-1.04,.29+.11*guard.recoil,-.31),braced)
 		line=Vector3(sin(aim.x)*cos(aim.y),sin(aim.y),cos(aim.x)*cos(aim.y))
@@ -356,6 +372,34 @@ func _sword(f:float,focus:float) -> void:
 		guard.set_pose(palm,.796+.397*swing-.328*counter,score.torso.y*UNIT_TO_RAD*(1.-braced)+braced*(-.398+.096*guard.side),-.157-.12*counter+.275*swing)
 	else:
 		_reach(LEFT,free,Vector3(.64,-.56,-.68))
+
+# A real shield can be much closer than its counterpart in the reference
+# take. Rotate the blade and the gripping fingers together about the wrist.
+# The tip slides along the struck face, springs away, then blends back to
+# the authored arc as soon as it clears. No scaling or change to reach.
+func rebound(plane:Plane,cut:int,age:float) -> void:
+	if age<0. or age>=REDIRECT.y:
+		return
+	var hand_world := grip.global_position
+	var end := weapon.to_global(SWORD_TIP)
+	var arm := end-hand_world
+	var reach := arm.length()
+	var away := BOUNCE*sin(minf(1.,age/REDIRECT.y)*PI)
+	if plane.distance_to(end)>=away or reach<.001:
+		return
+	var n := plane.normal
+	var axial := clampf((away-plane.distance_to(hand_world))/reach,-1.,1.)
+	var tangent := (arm+Vector3.UP*REDIRECT_UP).slide(n)
+	if cut==2 or tangent.is_zero_approx():
+		tangent = Vector3.UP.slide(n)
+	var arc := n*axial+tangent.normalized()*sqrt(maxf(0.,1.-axial*axial))
+	var rotation := Quaternion(arm.normalized(),arc.normalized())
+	var blend := 1.-smoothstep(REDIRECT.x,REDIRECT.y,age)
+	var turn := Basis(Quaternion.IDENTITY.slerp(rotation,blend))
+	weapon.global_basis = turn*weapon.global_basis
+	grip.global_basis = turn*grip.global_basis
+	grip.position = HILT
+	tip = m.to_local(weapon.to_global(SWORD_TIP))
 
 func _spell_fingers(k:Kit) -> void:
 	palm_gesture=k.group(m,"Open palm")

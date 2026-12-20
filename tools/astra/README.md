@@ -15,15 +15,25 @@ new checkout needs a Godot import first.
 ```sh
 node tools/astra/check.mjs journey
 node tools/astra/check.mjs suncrest
+node tools/astra/check.mjs combat
 node tools/astra/check.mjs all
 node room_3d/party_check.mjs --suncrest
+node room_3d/party_check.mjs --combat
 node room_3d/party_check.mjs
 python3 -B tools/starfall/test_source_upgrade.py
 ```
 
-Use Python 3.11+ (`python` on Windows) with Git history reaching `1c3568f`
-for the last command. It stages the current runtime and reads old saves
-made by the original 0.13.0 source. No desktop archive is needed.
+Use Python 3.11+ (`python` on Windows) with Git history including `1c3568f`
+and `310f91f` for the last command. It stages the current runtime and
+reads old saves made by the original 0.13.0 and 0.14.0 source.
+
+The `combat` check starts at the inn, plays the real controller route,
+exercises melee, blocking, projectiles and menus and resumes a second
+slot in another process. `party_check.mjs --combat` checks remote training
+with the host indoors, a late join and a reconnect, then all four players
+using different gear in the same yard. For the private Windows playtest,
+`node room_3d/party_check.mjs --combat-pack path/to/Starfall.pck` runs
+that route against the extracted data, using external test scripts.
 
 The timing baseline is `journey`. The `suncrest` suite drives a character
 on foot, saves on the return route and starts a second Godot process.
@@ -63,6 +73,21 @@ walking zoom. Run each option separately. The PNGs go to
 `$profile/data/Godot/app_userdata/Oracle Inc/`. These are staged camera
 positions in the game. The separate walking suite checks actual movement.
 
+For North Bridge use a fresh profile as above for **each** of these commands.
+The mix runs in real time. The photos and short movie use staged positions
+and real weapon and shield inputs. The movie saves to the test folder.
+Software rendering can be much slower than the 60 Hz simulation.
+
+```bash
+"$GODOT_BIN" --headless --path . --max-fps 60 --quit-after 2200 \
+  --scene res://room_3d/combat_check.tscn -- --mix
+"$GODOT_BIN" --path . --fixed-fps 60 --disable-render-loop \
+  --scene res://room_3d/combat_check.tscn -- --capture
+"$GODOT_BIN" --path . --fixed-fps 60 --resolution 1280x720 \
+  --write-movie "$profile/yard.avi" \
+  --scene res://room_3d/combat_reel_check.tscn -- --capture
+```
+
 ## Windows development tools
 
 ### Check the connection
@@ -92,6 +117,7 @@ the tool list of a running chat.
 | Wallet and room quotes | `godot_checks {"scope":"economy"}` | `node tools/astra/check.mjs economy` |
 | Timed journeys and handoffs | `godot_checks {"scope":"journey"}` | `node tools/astra/check.mjs journey` |
 | North Bridge to Bess, save and walk home | `godot_checks {"scope":"suncrest"}` | `node tools/astra/check.mjs suncrest` |
+| Four loaners, sparring and controller input | `godot_checks {"scope":"combat"}` | `node tools/astra/check.mjs combat` |
 | Solo slots and character recovery | `godot_checks {"scope":"slots"}` | `node tools/astra/check.mjs slots` |
 | Character creation | `godot_checks {"scope":"character"}` | `node tools/astra/check.mjs character` |
 | Bag, trading and restart | `godot_checks {"scope":"bag"}` | `node tools/astra/check.mjs bag` |
@@ -105,7 +131,7 @@ the tool list of a running chat.
 | Open the lodge door and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
 | Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
 
-`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 35 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the system temporary directory. The bag, slots, week, Suncrest and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 36 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the system temporary directory. The bag, slots, week, Suncrest, combat and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
 
 Additional Part 1 scopes work in both `godot_checks` and the CLI.
 

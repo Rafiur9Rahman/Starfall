@@ -21,6 +21,14 @@ const PAPER := Color("fff0bd")
 const WAX := Color("c43147")
 const ENAMEL_GLOW := .33
 var _pieces: Array[Node3D] = []
+var _clear_back := false
+
+# Keep the clasp and inventory selection. A strapped practice blade or
+# satchel would occupy the same space as the Willowbank harness.
+func clear_back(clear: bool) -> void:
+	_clear_back = clear
+	if _pieces.size()==2 and is_instance_valid(_pieces[1]):
+		_pieces[1].visible = not clear
 
 func mount(k: Kit, model: Model, item: String) -> void:
 	for old in _pieces:
@@ -37,6 +45,7 @@ func mount(k: Kit, model: Model, item: String) -> void:
 	var back := k.group(model._cape if draped else model._body, "Accessory")
 	back.set_disable_scale(true)
 	_pieces.assign([front,back])
+	back.visible = not _clear_back
 	var chest_z := .214 if outfit in FRONT_TRIM else .167
 	if item == "pin":
 		# The brooch clasps a shoulder ribbon with a matching rosette on the

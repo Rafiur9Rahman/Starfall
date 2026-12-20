@@ -32,13 +32,13 @@ GUIDES = {
 }
 
 
-def install_templates(archive, base):
+def install_templates(archive, base, templates=TEMPLATES):
     with archive.open("rb") as fp:
         if hashlib.file_digest(fp, "sha256").hexdigest() != ARCHIVE_HASH:
             raise RuntimeError("Expected the official Godot 4.7.2 standard export_templates.tpz")
     base.mkdir(parents=True)
     with ZipFile(archive) as bundle:
-        for name in TEMPLATES:
+        for name in templates:
             with bundle.open("templates/" + name) as src, (base / name).open("wb") as dst:
                 shutil.copyfileobj(src, dst)
 

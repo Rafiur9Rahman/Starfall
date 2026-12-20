@@ -10,7 +10,11 @@ const DEFAULT_KEYS := {
 ## Exploration actions — keyboard + gamepad, not exposed in the rebind UI for the
 ## slice. Registered at runtime so project.godot stays free of the fragile
 ## InputEvent serialisation.
+# A hot-plugged controller can return as device 1 or higher. This game
+# has one local traveller per client, regardless of which pad is active.
+const ANY_PAD := -1
 const GAME_ACTIONS := {
+	&"sprint":     {"buttons": [JOY_BUTTON_B]},
 	&"move_up":    {"keys": [KEY_W, KEY_UP],    "buttons": [JOY_BUTTON_DPAD_UP],    "axis": [JOY_AXIS_LEFT_Y, -1.0]},
 	&"move_down":  {"keys": [KEY_S, KEY_DOWN],  "buttons": [JOY_BUTTON_DPAD_DOWN],  "axis": [JOY_AXIS_LEFT_Y, 1.0]},
 	&"move_left":  {"keys": [KEY_A, KEY_LEFT],  "buttons": [JOY_BUTTON_DPAD_LEFT],  "axis": [JOY_AXIS_LEFT_X, -1.0]},
@@ -46,10 +50,12 @@ func _register_game_actions() -> void:
 			InputMap.action_add_event(action, ev)
 		for btn in spec.get("buttons", []):
 			var jb := InputEventJoypadButton.new()
+			jb.device = ANY_PAD
 			jb.button_index = btn
 			InputMap.action_add_event(action, jb)
 		if spec.has("axis"):
 			var jm := InputEventJoypadMotion.new()
+			jm.device = ANY_PAD
 			jm.axis = spec["axis"][0]
 			jm.axis_value = spec["axis"][1]
 			InputMap.action_add_event(action, jm)

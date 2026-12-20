@@ -30,6 +30,8 @@ const STAMINA := 100
 const RECOVER_TIME := 3.0
 const RECOVER_RATE := 18.
 const PARRY_SIDE := [1.,-1.,0.]
+const REST_RESPONSE := 4.8
+const FLINCH_TIME := .29
 
 var slot: int
 var actor: Node3D
@@ -55,6 +57,8 @@ var lift := 0.
 var hit_age := RECOIL_TIME
 var defended := -1
 var bounced := -1
+var bounce_plane := Plane()
+var bounce_frame := 0.
 var hit := {}
 var shot := {}
 var fired := false
@@ -70,6 +74,8 @@ var last_inner := Vector3.ZERO
 var last_outer := Vector3.ZERO
 var moving := Vector3.ZERO
 var serial := 0
+var previous_poise := float(STAMINA)
+var flinch_time := FLINCH_TIME
 
 func _init(number:int,root:Node3D,body:Model,k,score:Score,lens:Camera3D,npc:=false) -> void:
 	slot = number
@@ -139,7 +145,7 @@ func request(code:int) -> void:
 		InputCode.LOWER:
 			aiming = false
 		InputCode.AIM:
-			aiming = gear!=NONE and (gear!=SWORD or shield)
+			aiming = gear!=NONE and poise>0. and (gear!=SWORD or shield)
 		InputCode.BLADE: select(SWORD)
 		InputCode.BOW_BACK,InputCode.BOW_BOX: select(BOW,code==InputCode.BOW_BOX)
 		InputCode.WAND: select(STAFF)
@@ -192,6 +198,12 @@ func focused() -> bool:
 func guarded() -> bool:
 	return gear==SWORD and shield and aiming and raised>=BRACED and state==State.REST and poise>0.
 
+func rebound(cut:int,plane:Plane) -> void:
+	bounced = cut
+	bounce_plane = plane
+	bounce_frame = frame
+	rig.rebound(plane,cut,0.)
+
 func guard_kick(cut:int) -> void:
 	defended = cut
 	hit_age = 0.
@@ -243,7 +255,16 @@ func advance(delta:float) -> void:
 			if frame<=REST[gear]:
 				_rest()
 
-func _stance() -> void:
+func _stance(delta:float) -> void:
+	# Use the change in host poise on both sides of the connection.
+	# This is purely visual and adds no second gameplay clock.
+	if poise<previous_poise:
+		flinch_time = 0.
+	previous_poise = poise
+	flinch_time = minf(flinch_time+delta,FLINCH_TIME)
+	var idle := state==State.REST and not aiming
+	rig.tired = move_toward(rig.tired,1. if poise<=0. else 0.,delta*REST_RESPONSE) if idle else 0.
+	rig.flinch = sin(PI*flinch_time/FLINCH_TIME) if idle and flinch_time<FLINCH_TIME and not Settings.reduced_motion else 0.
 	rig.strikes = steps
 	rig.item_box = item_box
 	rig.idle_clock = clock
@@ -264,8 +285,10 @@ func _stance() -> void:
 	elif gear==BOW and target!=Vector3.ZERO:
 		rig.aim_target = model.to_local(target)
 	rig.pose(frame)
+	if gear==SWORD and bounced>=0:
+		rig.rebound(bounce_plane,bounced,frame-bounce_frame)
 
-func pose(delta:float,visible:bool) -> void:
+func pose(delta:float,visible:bool,draw_now:=true) -> void:
 	if rig and (rig.kind!=gear or not is_instance_valid(rig.m) or rig.m!=model):
 		dispose()
 	if gear==NONE:
@@ -281,12 +304,16 @@ func pose(delta:float,visible:bool) -> void:
 	if step.length_squared()>.000001:
 		moving = step.normalized()
 	last_position = actor.position
-	_stance()
+	_stance(delta)
 	if visible and not effects:
 		effects = Effects.new()
 		model.add_child(effects)
 		effects.setup(kit,camera)
 		sound = Sound.new(actor)
+	if draw_now:
+		present(delta,visible)
+
+func present(delta:float,visible:bool) -> void:
 	if effects:
 		effects.visible = visible
 		if visible:

@@ -1,6 +1,6 @@
-extends "res://room_3d/party_check.gd"
-## A real host, two fighters and a distant observer. The host stays inside
-## the inn. Cross the path of a charged shot, then reconnect mid-guard.
+extends "party_check.gd"
+## Split across the inn, training and Suncrest, then regroup with four kits.
+## Cross the path of a charged shot and reconnect after leaving mid-guard.
 const Field := preload("res://room_3d/combat_field.gd")
 const Fighter := Field.Fighter
 const Yard := Field.Yard
@@ -11,8 +11,12 @@ const SESSION := 180.
 const RETURN := Vector2(16.8,-129.08)
 const TARGET := Vector2(23,-127)
 const READY_YARD := "yard-ready"
+const SNAPSHOT_LIMIT := 900
+const MIX_SETTLE_FRAMES := 12
 var field:Field
 var resumed := false
+var trace_kit := false
+var _last_input := {}
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -62,6 +66,12 @@ func _ready() -> void:
 	else:
 		await _observer()
 	verify(not FileAccess.file_exists(SAVE),"co-op cannot touch solo files")
+	# Let the mixer release positional streams before closing the process.
+	trace_kit = false
+	room.town.sound.enabled = false
+	room.queue_free()
+	for tick in MIX_SETTLE_FRAMES:
+		await get_tree().process_frame
 	if not failed:
 		print("PASS ",role)
 	get_tree().quit(int(failed))
@@ -89,6 +99,8 @@ func _visit() -> void:
 	field = room.training.field
 	verify(room.actor.position.distance_to(Yard.spawn_at(party.slot))<NEAR,"personal landing")
 	verify(room.world_time.weather_seed==TEST_SEED and room.town.raining,"shared weather at the yard")
+	var expected := StartStory.KeyState.RETURNED if role=="fourth" else StartStory.KeyState.CARRIED
+	verify(room.story.room_key==expected,"personal desk key and checked-out status")
 
 func _bag() -> Dictionary:
 	var goods := {}
@@ -114,6 +126,7 @@ func _server() -> void:
 	place(2,Road.ground(TARGET))
 	party.play._change_zone(members[3].body,true)
 	members[3].story.outside = true
+	members[3].story.room_key = StartStory.KeyState.RETURNED
 	place(3,Road.ground(Road.COURT))
 	party.send_market(3,"")
 	_flag("fire")
@@ -136,6 +149,34 @@ func _server() -> void:
 	verify(members[1].story.horse=="Lark" and members[1].story.bag==_bag() and members[1].story.coins==0,"guest record survived practice")
 	verify(field.fighters[1].gear==Fighter.NONE and not field.fighters[1].held,"no inherited inputs on rejoin")
 	verify(room.story.coins==START and members[2].story.coins==START and members[3].story.coins==START,"no shared reward or fee")
+	_flag("regroup")
+	await _together()
+	await until(func():return marker("guest-synced") and marker("fourth-synced") and marker("late-synced"),"all four clients see the same poses",GROUP_WAIT)
+	for slot in 4:
+		var expected := StartStory.KeyState.RETURNED if slot==3 else StartStory.KeyState.CARRIED
+		verify(members[slot].story.room_key==expected,"keys after four visits")
+	var bytes:int = room.training.sync.pack(field).size()*4
+	verify(bytes<=SNAPSHOT_LIMIT,"all gear and the partner fit in one snapshot")
+	# Inject older UI/aim data from the movement channel after a later
+	# reliable trigger, then let movement expire for a short packet gap.
+	var archer = members[2]
+	var bow:Fighter = field.fighters[2]
+	var direction := bow.aim
+	var serial:int = archer.training_serial
+	party.play.controls(2,Vector2.ZERO,false,direction+Vector2.RIGHT,true,serial-1)
+	party.play.loaner(2,Fighter.InputCode.RELEASE,direction,serial)
+	archer.ttl = 0.
+	room.training._refresh_member(2,archer.body,0.)
+	verify(bow.aim==direction and not archer.training_paused and bow.held and bow.state==Fighter.State.HELD,"reordered pause, duplicate command and brief gap preserve a newer draw")
+	_flag("cancel-one")
+	await until(func():return marker("closed") and field.fighters[3].state==Fighter.State.REST,"guest menu cancels only the guest cast",GROUP_WAIT)
+	verify(field.fighters[3].shot.is_empty() and field.fighters[2].state==Fighter.State.HELD,"independent held inputs")
+	verify(field.fighters[1].guarded() and field.yard.hp[0]==35 and members[1].story.bag==_bag(),"guard and inventory intact")
+	archer.training_ttl = 0.
+	room.training._refresh_member(2,archer.body,0.)
+	verify(not bow.held and bow.state==Fighter.State.REST and bow.shot.is_empty(),"sustained input loss cancels without firing")
+	print("PASS packet gap, stale menu, duplicate command and held trigger timeout")
+	print("PASS four simultaneous kits and separate menu cancellation, ",bytes," bytes per full training frame")
 	party.leave()
 	await until(func():return not party.active,"host shutdown")
 
@@ -186,7 +227,7 @@ func _archer() -> void:
 	await _pull(RT,0.)
 	await until(func():return field.yard.hp[0]==35,"arrow")
 	_flag("shot")
-	await until(func():return not party.active,"peer session ended",SESSION)
+	await _together()
 
 func _observer() -> void:
 	print("READY fourth")
@@ -199,7 +240,7 @@ func _observer() -> void:
 	await until(func():return room.training.field!=null and room.training.field.yard.hp[0]==70,"sees shared target state")
 	verify(room.training.mine()==null and not room.training.field.yard.fighter_root.visible,"distant requests did nothing")
 	_flag("observer")
-	await until(func():return not party.active,"end for observer",SESSION)
+	await _together()
 
 func _reconnect() -> void:
 	await until(func():return room.training.mine()!=null and room.outside,"saved practice location")
@@ -208,4 +249,63 @@ func _reconnect() -> void:
 	verify(room.training.mine().gear==Fighter.NONE and not room.training.mine().aiming,"no ghost equipment")
 	verify(room.training.field.yard.hp[0]==35,"shared target persists across a reconnect")
 	print("READY guest")
-	await until(func():return not party.active,"host saved",GROUP_WAIT)
+	await _together()
+
+# Keep state changes in the test transcript so a failed peer or a late
+# input can be distinguished from an admission or transport timeout.
+func _process(delta:float) -> void:
+	super(delta)
+	if not trace_kit or not field or not party.active:
+		return
+	for id in field.fighters:
+		if not members.has(id) or (role!="host" and id!=party.slot):
+			continue
+		var gear:Fighter = field.fighters[id]
+		var member = members[id]
+		var current := [gear.gear,gear.state,gear.shield,gear.held,gear.aiming,gear.blocked_ui,member.training_paused]
+		if _last_input.get(id)!=current:
+			_last_input[id] = current
+			print("KIT ",id," gear/state/shield/held/aim/UI/paused ",current," steer ttl ",member.ttl)
+
+func _four_kits() -> bool:
+	if not field or field.fighters.size()!=4:
+		return false
+	var members_here := field.fighters
+	return (members_here[0].gear==Fighter.SWORD and not members_here[0].shield
+		and members_here[1].guarded() and members_here[2].gear==Fighter.BOW
+		and members_here[2].item_box and members_here[2].state==Fighter.State.HELD
+		and members_here[3].gear==Fighter.STAFF and members_here[3].state==Fighter.State.HELD)
+
+func _together() -> void:
+	await until(func():return marker("regroup"),"regroup after reconnect",SESSION)
+	field = room.training.field
+	trace_kit = true
+	match role:
+		"host":
+			await _visit()
+			await pad(JOY_BUTTON_DPAD_UP)
+			await pad(JOY_BUTTON_DPAD_UP)
+		"guest":
+			room.orbit.yaw = 0.
+			await pad(JOY_BUTTON_DPAD_UP)
+			await _pull(LT,.84)
+		"late":
+			await _pull(RT,.93)
+		"fourth":
+			await _visit()
+			await pad(JOY_BUTTON_DPAD_DOWN)
+			await _pull(RT,.8)
+	await until(_four_kits,"four simultaneous kits",GROUP_WAIT)
+	await until(func():return field.fighters[3].effects!=null and field.fighters[3].effects.circle.visible,"ready spell visible on every peer")
+	if role=="host":
+		return
+	_flag(role+"-synced")
+	if role=="fourth":
+		await until(func():return marker("cancel-one"),"open one Item Box",GROUP_WAIT)
+		await pad(JOY_BUTTON_Y)
+		verify(room.bag.is_open(),"remote menu opened")
+		await _pull(RT,0.)
+		await pad(JOY_BUTTON_B)
+		await until(func():return not room.bag.is_open() and room.training.mine().state==Fighter.State.REST,"cancelled instead of shooting")
+		_flag("closed")
+	await until(func():return not party.active,"host ended practice",SESSION)

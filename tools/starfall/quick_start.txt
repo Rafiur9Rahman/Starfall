@@ -1,9 +1,9 @@
-STARFALL    /    PHASE 2
-The road to Suncrest    •    {version}    •    Protocol {protocol}
+STARFALL    /    PHASE 3 PLAYTEST
+North Bridge training    •    {version}    •    Protocol {protocol}
 
 YOUR FIRST FIVE MINUTES
 
-1. Extract the whole ZIP into a new folder. Godot is included in the game.
+1. Extract the whole ZIP into a new writable folder.
 2. {launch}
 3. Choose Character to set your next traveller’s name and look. New Game
    starts a separate solo save. Continue Saved Game lets you pick a journey.
@@ -12,8 +12,40 @@ YOUR FIRST FIVE MINUTES
    Pick a background or decide later. Press A or Enter to confirm.
    Returning players keep their previous balance. Each old Coin becomes
    1 Gold. 10 Copper make 1 Silver and 10 Silver make 1 Gold.
-5. Take the brass key beside the book. Face the door and press A or E.
-   Walk through, turn toward the stairs and follow them to reception.
+5. For practice, stand on foot with the register closed. Start or F2 opens
+   the menu. Pick Visit North Bridge training yard. This takes you outside
+   and saves your new position. If you left your key on the bedroom desk,
+   you take it along. No gear, coins or empty slots are needed.
+   You can also walk there. Take the brass key beside the book, leave the
+   bedroom, follow the stairs past reception and go outside. Walk past
+   the guild, cross North Bridge and turn left before Sheep Gate.
+
+TRY THE LOANERS
+
+Face the red target. Use the white line by its feet for sword practice.
+Walk into the ring on the left to spar. The blue shield turns aside a
+frontal cut. Watch for the warning and hold your own guard facing the
+attacker. Wait for Open or get behind the shield to land a hit.
+
+   Xbox-style pad           Keyboard and mouse
+
+   D-pad Up                 1      Sword. Repeat to toggle the shield.
+   Tap RT                   LMB    One press per cut, up to three.
+   Hold LT                  RMB    Hold guard with a shield. Release to drop.
+   D-pad Right              2      Bow. Repeat to change how you carry it.
+   D-pad Down               3      Staff.
+   Hold LT + right stick    RMB    Aim with the stick or mouse.
+   Hold RT, let go          LMB    Draw or charge, then release to fire.
+   Click left stick         C      Cancel a draw. At rest, stow the kit.
+   X                        F      Reset practice. Recall a nearby horse first.
+
+With a stowed bow, tap RT to equip again. Click the left stick again to
+return it. Back sling and Item Box carry are remembered on this device.
+After switching, closing a menu or reconnecting, release both triggers
+before pressing again. Walk out of the painted lines to return all loans.
+Only the straw targets and the sparring partner can be hit by a player.
+Poise recovers on its own. Time, weather, hunger and rest still matter.
+In co-op the targets and ring are shared. Reset affects the whole yard.
 
 Open Settings from the title or pause menu. Camera style lets you choose
 Assisted for a closer view behind trees or Manual for full outdoor control.
@@ -64,7 +96,7 @@ At the guild entrance X / F reads the note. A / E opens the door.
   along the quay. Sell finds at a counter. Y / I opens the Item Box.
   Grow from 12 to 20 spaces for 2 Gold, then to 32 for another 5 Gold.
 • Explore Artisan Row. Dain sells a wearable practice sword and shield.
-  These are for show. Town 1 has no combat.
+  These are keepsakes. The training yard lends its own working gear.
 • Visit Orchard Stables near Windmill Farm. Meet each horse with A / E.
   You can own one for 8 Gold. In open ground, press D-pad Left / H to
   call your horse or send it home. A / E mounts or dismounts. Hold

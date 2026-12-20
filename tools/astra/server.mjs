@@ -13,7 +13,7 @@ const { serveStdio } = require('@modelcontextprotocol/server/stdio');
 const exec = promisify(execFile);
 const axis = {type:'number',minimum:-1,maximum:1};
 const obj = (properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
-const scopes = ['room','lodge','camera','sight','doors','walks','hearth','atlas','postings','needs','dining','shifts','homes','farm','garden','supper','stable','ward','museum','water','apron','artisan','town','clock','saves','character','slots','week','economy','journey','suncrest','bag','evening','routes','scenery','both','all'];
+const scopes = ['room','lodge','camera','sight','doors','walks','hearth','atlas','postings','needs','dining','shifts','homes','farm','garden','supper','stable','ward','museum','water','apron','artisan','town','clock','saves','character','slots','week','economy','journey','suncrest','combat','bag','evening','routes','scenery','both','all'];
 const tools = [
   {name:'godot_playtest',description:'Starfall 3D isolated gamepad tests. controller walks, runs and turns, door exits, market runs to square. shop/street start free play. Steps hold sticks (up = ly -1) and buttons for ms then release. Keep open to continue within 75s. Optional final PNG.',
     inputSchema:obj({

@@ -224,19 +224,26 @@ func wake() -> void:
 		nameplate.visibility_range_end = 16.
 
 func update(delta:float,lens:Camera3D) -> void:
-	_fit(nameplate,lens)
+	nameplate.visible = _fit(nameplate,lens)
 	for i in POSTS.size():
 		age[i] = minf(RESET_AFTER,age[i]+delta)
 		if is_instance_valid(posts[i]):
 			var recoil := 0. if Settings.reduced_motion else sin(age[i]*TAU/KICK)*(1.-smoothstep(0.,KICK,age[i]))
 			posts[i].rotation.x = .26*recoil
 			posts[i].rotation.z = .092*recoil
-			_fit(tags[i],lens)
-			tags[i].visible = hp[i]!=HP
 			tags[i].text = "Resetting" if hp[i]<=0 else "Target   %d" % hp[i]
 			tags[i].modulate = MINT if age[i]<KICK else PALE
+			tags[i].visible = hp[i]!=HP and _fit(tags[i],lens)
 
 # Cap apparent text size when zooming right in on a shield or arrow.
-func _fit(label:Label3D,lens:Camera3D) -> void:
-	var distance := label.global_position.distance_to(lens.global_position)
+# Hide a partly clipped billboard when looking past the ring to aim.
+func _fit(label:Label3D,lens:Camera3D) -> bool:
+	var at := label.global_position
+	var distance := at.distance_to(lens.global_position)
 	label.pixel_size = .0062*clampf(distance/LABEL_DISTANCE,.1,1.)
+	if distance>label.visibility_range_end or not lens.is_position_in_frustum(at):
+		return false
+	var bounds := label.font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size)
+	var half := (bounds*.5+Vector2.ONE*label.outline_size)*label.pixel_size
+	var edge := lens.global_basis*Vector3(half.x,half.y,0.)
+	return lens.is_position_in_frustum(at-edge) and lens.is_position_in_frustum(at+edge)

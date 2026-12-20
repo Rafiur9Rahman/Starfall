@@ -44,7 +44,11 @@ var body_shape := CapsuleShape3D.new()
 var passage := Passage.new()
 var portal := preload("res://room_3d/public_door.gd").new()
 var model := Model.new()
-var training_gear := false
+var training_gear := false:
+	set(value):
+		if training_gear!=value:
+			training_gear = value
+			_accessories.clear_back(value)
 var training_lock := false
 var look: Dictionary
 var worn := ""

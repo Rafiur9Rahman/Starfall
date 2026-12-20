@@ -310,9 +310,12 @@ func _block(root: Node3D, size: Vector3, round_base := false) -> StaticBody3D:
 	root.add_child(body)
 	return body
 
+func wants_run() -> bool:
+	return Input.is_key_pressed(KEY_SHIFT) or Input.is_action_pressed(&"sprint")
+
 func _walk(delta: float, axis: Vector2) -> float:
 	var heading_yaw: float = orbit.walk_yaw(axis)
-	var run := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_B)
+	var run := wants_run()
 	var motion := Vector3(axis.x,0,axis.y).rotated(Vector3.UP,heading_yaw)
 	return move_body(delta,motion,run and Story.Meals.can_run(story,ride.mounted))
 

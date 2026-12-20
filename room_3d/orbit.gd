@@ -26,9 +26,11 @@ const HEAD := 1.25
 const TARGET_Y := .87
 const KIT_ZOOM := .53
 const AIM_ZOOM := .37
-const AIM_SHOULDER := .93
+const CLOSE_KIT := 5.2
+const CLOSE_AIM := 4.65
+const AIM_SHOULDER := 1.17
 const AIM_TILT := 14.
-const AIM_EYE := .23
+const AIM_EYE := .125
 const COMPOSITION := 7.3
 const CLOSE_COMPOSITION := 4.7
 const CUT_DISTANCE := .36
@@ -61,6 +63,7 @@ var seat_yaw := 0.0
 var pan_start := Vector2.ZERO
 var pan_goal := Vector2.ZERO
 var pan_time := PAN_TIME
+var practice_focus := 0.
 var practice_zoom := 1.0
 var _opening_market_door := false
 var stick_pad := 0
@@ -264,8 +267,18 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 	# A temporary closer framing leaves the player's chosen zoom intact.
 	# Shoulder notches still work and leaving the yard restores the scale.
 	var trim := 1.
+	var aiming := false
 	if _guide_lodge and room.outside and room.training_gear:
-		trim = AIM_ZOOM if room.training.focused() else KIT_ZOOM
+		aiming = room.training.focused()
+		trim = AIM_ZOOM if aiming else KIT_ZOOM
+		# A menu visit can start at the lodge's much closer bedroom zoom.
+		# Map the two usual baselines to a full-figure and shoulder view.
+		# Interpolate actual metres so every LB/RB notch stays monotonic.
+		if desired_distance<START_DISTANCE:
+			var close_view := CLOSE_AIM if aiming else CLOSE_KIT
+			var portion := inverse_lerp(START_DISTANCE,lodge_camera.DISTANCE,desired_distance)
+			trim = minf(1.,lerpf(START_DISTANCE*trim,close_view,portion)/desired_distance)
+	practice_focus = lerpf(practice_focus,1. if aiming else 0.,weight) if room.outside else 0.
 	practice_zoom = lerpf(practice_zoom,trim,weight)
 	distance = lerpf(distance,maxf(MIN_DISTANCE,desired_distance*practice_zoom),weight)
 	focus = focus.lerp(target,weight)
@@ -281,11 +294,13 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 		angle = room.town.sight.approach_pitch(target,yaw,angle,distance)
 	var heading := Vector3.BACK.rotated(Vector3.UP,yaw)
 	var aim := focus+Vector3.UP*TARGET_Y
-	if _guide_lodge and room.training_gear and room.training.focused():
+	if practice_focus>.0001:
 		# Raise the sight line for the distant lane and move the traveller
 		# left of it. Mouse or stick still drive both axes of the normal orbit.
-		angle = clampf(pitch-deg_to_rad(AIM_TILT),deg_to_rad(-4.),deg_to_rad(54.))
-		aim += Vector3.RIGHT.rotated(Vector3.UP,yaw)*AIM_SHOULDER+Vector3.UP*AIM_EYE
+		var tilt := clampf(pitch-deg_to_rad(AIM_TILT),deg_to_rad(-4.),deg_to_rad(54.))
+		angle = lerpf(angle,tilt,practice_focus)
+		var offset := AIM_SHOULDER*minf(1.,distance/(START_DISTANCE*AIM_ZOOM))
+		aim += (Vector3.RIGHT.rotated(Vector3.UP,yaw)*offset+Vector3.UP*AIM_EYE)*practice_focus
 	lens.position = aim+(heading*cos(angle)+Vector3.UP*sin(angle))*distance
 	# Frame room numbers above the door and keep the hero clear of the hints.
 	# Both sides of a threshold use the same curve, even mid-zoom.
