@@ -17,6 +17,8 @@ const REPLY_RADIUS := 20
 const CHOICE_GUTTER := 54
 const BADGE_SIZE := 27
 const COMPACT_VIEW := 1080
+const PLACE_SIZE := 21
+const COMPACT_PLACE := 17
 const WALLET_GAP := 9
 const NOTICE_TIME := 3.4
 const SUNRISE_HOUR := 6.0
@@ -111,7 +113,7 @@ func build() -> void:
 	var stack := VBoxContainer.new()
 	row.add_child(stack)
 	stack.add_theme_constant_override("separation",0)
-	_label(stack,location,21,GOLD,true)
+	_label(stack,location,PLACE_SIZE,GOLD,true)
 	_label(stack,goal,TEXT_SIZE,PAPER)
 	_label(row,distance,TEXT_SIZE,MINT)
 	add_child(minimap)
@@ -166,6 +168,9 @@ func build() -> void:
 	var hints: Hints = get_parent().hints
 	hints.device_changed.connect(_device)
 	_device(hints.using_pad)
+	# A container expands on its own but does not shrink after switching
+	# to a shorter name or the compact type size.
+	top.minimum_size_changed.connect(top.reset_size)
 	top.minimum_size_changed.connect(_fit_day)
 	wallet.minimum_size_changed.connect(_fit_day)
 	get_viewport().size_changed.connect(_resize)
@@ -184,6 +189,11 @@ func _resize() -> void:
 	if papers.visible:
 		papers.resize_to_fit()
 	var compact := get_viewport().get_visible_rect().size.x < COMPACT_VIEW
+	# Wider fallback serif fonts (notably DejaVu) need room for both the
+	# lodge name and the room number beside the full Copper balance.
+	var place_size := COMPACT_PLACE if compact else PLACE_SIZE
+	if location.get_theme_font_size("font_size")!=place_size:
+		location.add_theme_font_size_override("font_size",place_size)
 	# Keep one stable price reference across exploration and conversations.
 	# Only the wallet survives the switch to a dialogue or a checkout.
 	var exploring := not panel.visible
