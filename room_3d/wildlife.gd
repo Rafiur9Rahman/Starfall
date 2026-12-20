@@ -20,7 +20,9 @@ var _rng := RandomNumberGenerator.new()
 
 func build(town, perches: PackedVector3Array) -> void:
 	_rng.seed = SEED
-	birds.build(town,perches)
+	# The road adds perches at their real elevation. Keep the lowland
+	# insect batches local to town, with their original small bounds.
+	birds.build(town,perches+town.valley.perches)
 	var aura := QuadMesh.new()
 	aura.size = Vector2.ONE*AURA_SIZE
 	butterflies = _swarm(town,"Butterflies",perches,1,_wings(),preload("res://room_3d/butterfly.gdshader"))

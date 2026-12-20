@@ -811,6 +811,7 @@ func _process(delta: float) -> void:
 	# Measure discovery from the player so zooming out keeps nearby names.
 	# Suppress labels behind the player or too close to the lens.
 	var camera := get_viewport().get_camera_3d()
+	valley.roadside.frame(camera.global_position,player.global_position)
 	valley.windmill.present(camera,here,delta)
 	valley.village.present(here,meadow.clock)
 	var forward := -camera.global_basis.z

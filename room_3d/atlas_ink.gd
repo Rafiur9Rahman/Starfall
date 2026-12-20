@@ -106,12 +106,17 @@ func _draw() -> void:
 func _valley(survey: Road) -> void:
 	draw_rect(Road.LAND,MOSS)
 	draw_rect(Road.LAND,INK,false,.7)
+	const Pastures := preload("res://room_3d/suncrest_pastures.gd")
 	var river := Rect2(Road.LAND.position.x,Road.LANDING.y,Road.LAND.size.x,Road.SPAN)
 	draw_rect(river,WATER)
 	draw_rect(Rect2(Road.POOL-Road.POOL_SIZE*.5,Road.POOL_SIZE),WATER)
 	for row in range(int(Road.STILE.y)+4,int(Road.MERGE.y)-8,5):
 		var start := Vector2(Road.LAND.position.x+2,row)
 		draw_line(start,start+Vector2.RIGHT*(Road.LAND.size.x-4),Color("e3bc5f"),3.9)
+	for tree: Vector3 in Pastures.SENTINELS:
+		var at := Vector2(tree.x,tree.y)
+		draw_circle(at,tree.z*1.9,INK)
+		draw_circle(at-Vector2(.3,.5),tree.z*1.46,Color("62964b"))
 	for i in survey.paths.size():
 		var width := (Road.BRIDLE_RADIUS if i==1 else Road.TRACK_RADIUS)*2.
 		draw_polyline(survey.paths[i],BORDER,width+.7)

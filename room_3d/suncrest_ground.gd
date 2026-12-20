@@ -11,11 +11,12 @@ const POOL_LIFT := .10
 const REST := Vector2(22.7,-289)
 const LIGHTS := [Vector2(33,-125),Vector2(51.6,-156),Vector2(37.8,-189),Vector2(24,-212),
 	Vector2(31.8,-239),Vector2(54.8,-270),Vector2(18.7,-268),Vector2(22.6,-294),
-	Vector2(55,-300),Vector2(33.6,-328),Vector2(23,-354),Vector2(34.3,-386),
+	Vector2(55,-300),Vector2(31.4,-329),Vector2(23,-354),Vector2(34.3,-386),
 	Vector2(45.6,-418),Vector2(37,-431),Vector2(49.4,-433),Vector2(39,-450)]
 var roadside := preload("res://room_3d/suncrest_roadside.gd").new()
 var village := preload("res://room_3d/suncrest_village.gd").new()
 var windmill := preload("res://room_3d/suncrest_mill.gd").new()
+var perches := PackedVector3Array()
 var mask: Image
 var paint := ShaderMaterial.new()
 

@@ -215,9 +215,23 @@ func _arch(root: Node3D) -> void:
 	_banner(root,gate+Vector3(0,ARCH_HEIGHT+.12,1.03),.88)
 	k.batch_town(root)
 
+func _planter(root: Node3D, foot: Vector3, foliage: Foliage) -> void:
+	k.cyl(root,foot+Vector3.UP*.17,.23,.31,.34,FRAME,8)
+	k.cyl(root,foot+Vector3.UP*.33,.33,.33,.1,TEAL,8)
+	k.cyl(root,foot+Vector3.UP*.385,.314,.314,.027,k.BRASS,8)
+	var soil := foot+Vector3.UP*.398
+	foliage.plant(k,root,soil,.44)
+	for n in 7:
+		var offset := Vector3.FORWARD.rotated(Vector3.UP,n*Foliage.GOLDEN_ANGLE)
+		var peak := soil+offset*.236+Vector3.UP*(.14+.139*sin(n*1.9))
+		k.rod(root,soil,peak,.019,Color("497344"),5)
+		k.ball(root,peak,Vector3(.097,.081,.097),Color("ff6952") if n%2 else Color("ffdf79"),7)
+
 func _crossing(root: Node3D, town) -> void:
 	var shore := _at(SUN.MOUTH)
 	var middle := shore+Vector3.FORWARD*SUN.SPAN*.5
+	var foliage := Foliage.new()
+	foliage.undergrowth()
 	var stone := [Color("b58173"),Color("bc887b"),Color("a77974"),Color("c49082")]
 	k.box(root,middle+Vector3.DOWN*.33,Vector3(BRIDGE_WIDTH,.55,SUN.SPAN),PIER)
 	var course := BAY_LENGTH/COURSES
@@ -238,6 +252,8 @@ func _crossing(root: Node3D, town) -> void:
 			var pier := edge+Vector3.FORWARD*i*BAY_LENGTH
 			k.box(root,pier,Vector3(.72,2.06,.69),PIER,.045)
 			k.box(root,pier+Vector3.UP*1.06,Vector3(.83,.16,.81),COPING,.025)
+			if i==2 or i==BAY_COUNT-2:
+				_planter(root,pier+Vector3.UP*1.14,foliage)
 			if i==BAY_COUNT:
 				k.cyl(root,pier+Vector3.UP*1.42,.12,.081,.6,k.DARK,8)
 				k.box(root,pier+Vector3.UP*1.86,Vector3(.38,.51,.38),k.lantern(Color("ffc155"),2.1),.04)
@@ -246,13 +262,18 @@ func _crossing(root: Node3D, town) -> void:
 					for z in [-1,1]:
 						k.box(root,pier+Vector3(.19*x,1.86,.19*z),Vector3(.045,.55,.045),k.DARK)
 	k.cyl(root,BEACON_POINT+Vector3.DOWN*1.46,.23,.16,1.8,FRAME,8)
-	var post := BRIDGE+Vector3(SUN.HALF_DECK,0,0)
-	k.box(root,post+Vector3.UP*1.08,Vector3(.21,2.16,.24),FRAME)
-	k.box(root,post+Vector3.UP*1.84,Vector3(3.25,.84,.18),k.GOLD,.05)
-	k.box(root,post+Vector3(0,1.84,.08),Vector3(3.12,.73,.1),TEAL)
-	town._text(root,"SUNCREST   360 m",post+Vector3(0,1.84,.14),.0055,false)
 	k.batch_town(root)
 	_build_beacon(root)
+	var post := k.group(root,"Bridge notice",BRIDGE+Vector3(SUN.HALF_DECK+.53,0,.15))
+	k.box(post,Vector3.UP*1.08,Vector3(.21,2.16,.24),FRAME)
+	k.box(post,Vector3.UP*1.84,Vector3(3.25,.84,.18),k.GOLD,.05)
+	for face: int in [-1,1]:
+		k.box(post,Vector3(0,1.84,.08*face),Vector3(3.12,.73,.1),TEAL)
+		var title := "SUNCREST   360 m" if face>0 else "STARFALL"
+		var label: Label3D = town._text(post,title,Vector3(0,1.84,.14*face),.0055 if face>0 else .0075,false)
+		label.rotation.y = 0 if face>0 else PI
+	k.batch_town(post)
+	town.valley.roadside.register_sign(post,3.25,2.26)
 
 func set_beacon(lit: bool) -> void:
 	_lit = lit

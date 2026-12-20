@@ -13,6 +13,11 @@ const TIP := 2.04
 const TURN := .24
 const VIEW := .68
 const APPROACH := 27.
+const CREST_END := 179.
+const CREST_BLEND := 30.
+const FIR := Color("274e48")
+const TREES := [-42.,-34.,-22.,-17.,-7.,13.,21.,29.,39.,46.]
+const ROOFS := [Vector2(-28,6),Vector2(-12,9),Vector2(8.5,6),Vector2(17,11),Vector2(26,4)]
 const CREAM := Color("ffeaba")
 const RED := Color("973539")
 const RUST := Color("c6562e")
@@ -22,6 +27,8 @@ const SLATE := Color("51425b")
 var k: Kit
 var skyline: Node3D
 var ridge: Node3D
+var soil_paint := StandardMaterial3D.new()
+var house_paint := StandardMaterial3D.new()
 var silhouette: Node3D
 var mill: Node3D
 var sails: Node3D
@@ -70,20 +77,45 @@ func _ridge() -> void:
 				var corner: int = i*span+j
 				for offset in [-span-1,-span,0,-span-1,0,-1]:
 					soil.add_index(corner+offset)
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
-	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for paint in [soil_paint,house_paint]:
+		paint.vertex_color_use_as_albedo = true
+		paint.vertex_color_is_srgb = true
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	soil_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	house_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	ridge = k.group(skyline,"Crest")
-	k._piece(ridge,Vector3.ZERO,soil.commit(),paint)
+	k._piece(ridge,Vector3.ZERO,soil.commit(),soil_paint)
+	# One small batch on the far skyline. Vary roof heights and tree
+	# crowns to keep the cottages legible between the two entrance trees.
 	var village := k.group(ridge,"Hillside")
-	for x: float in [-43.,-34.,-20.,-16.,-9.,12.,18.,27.,36.,47.]:
-		k.cyl(village,Vector3(x,1.8,3.),1.4,.08,7.+sin(x)*3.,Color("336851"),5)
-	for x: float in [-27.,-13.,9.,21.,30.]:
-		k.box(village,Vector3(x,.33,8.),Vector3(6.,5.,5.),Color("cf9056"))
-		k.cyl(village,Vector3(x,3.8,8.),5.35,.7,3.1,RUST if x<0 else k.GOLD,4).rotation.y = PI*.25
-	k.batch_town(village)
+	for x: float in TREES:
+		var p := Vector3(x,2.+sin(x*.31),2.+cos(x)*1.5)
+		k.cyl(village,p,2.42,.08,8.+sin(x)*2.2,FIR,6)
+		k.cyl(village,p+Vector3.UP*2.,1.86,.08,5.4,FIR.lightened(.12),6)
+	var gable := PrismMesh.new()
+	gable.size = Vector3(6.08,2.44,4.98)
+	for i in ROOFS.size():
+		var pos: Vector2 = ROOFS[i]
+		var foot := Vector3(pos.x,-2.6+.73*sin(pos.x),pos.y)
+		var eaves := foot+Vector3.UP*(4.9+.71*cos(pos.x))
+		k.box(village,foot.lerp(eaves,.5),Vector3(6,eaves.y-foot.y,5),Color("d9a770"))
+		k._piece(village,eaves+Vector3.UP*1.22,gable,Color("e6ac6c"))
+		k.box(village,eaves,Vector3(6.7,.38,5.53),TIMBER)
+		for side in [-1.,1.]:
+			var centre := eaves+Vector3(side*1.66,1.29,0)
+			k.box(village,centre,Vector3(4.51,.53,5.68),RUST if i%2==0 else k.GOLD).rotation.z = -.64*side
+			k.box(village,eaves+Vector3(1.47*side,-1.58,2.53),Vector3(1.13,1.69,.21),TIMBER)
+		k.box(village,eaves+Vector3(-2.4,1.91,-1.1),Vector3(.84,2.8,.9),RED)
+	var rooftops := k._piece(ridge,Vector3.ZERO,k.town_mesh(village),house_paint)
+	rooftops.sorting_offset = 1.
+	village.free()
+
+func _blend_ridge(gap: float, far_plane: float) -> void:
+	var end := maxf(CREST_END,far_plane*.84)
+	var fade := smoothstep(end,end+CREST_BLEND,gap)
+	ridge.visible = fade>0.
+	soil_paint.albedo_color.a = fade
+	house_paint.albedo_color.a = fade
 
 func present(camera: Camera3D, here: Vector2, delta: float) -> void:
 	if here.y>Road.MOUTH.y+APPROACH:
@@ -103,7 +135,7 @@ func present(camera: Camera3D, here: Vector2, delta: float) -> void:
 	if far:
 		# Scaling about the eye preserves the projected outline when the
 		# two models trade places, even at the shortest draw distance.
-		ridge.visible = gap>maxf(150.,camera.far*.84)
+		_blend_ridge(gap,camera.far)
 		var ratio := minf(1.,horizon/maxf(.01,gap))
 		skyline.transform = Transform3D(Basis.from_scale(Vector3.ONE*ratio),eye.lerp(BASE,ratio))
 		silhouette.rotation.z = angle
@@ -120,6 +152,10 @@ func _tower(root: Node3D, detailed: bool) -> void:
 	k.cyl(root,Vector3.UP*HEIGHT,3.7,3.42,.42,RUST,12)
 	k.cyl(root,Vector3.UP*16.96,.48,.05,1.52,k.GOLD,8)
 	k.cyl(root,Vector3.UP*6.38,4.32,4.41,.48,TIMBER,16)
+	if not detailed:
+		# Below the silhouette, a short stone footing reaches into the
+		# nearer field even on Low, where the real rise is beyond the fog.
+		k.cyl(root,Vector3.DOWN*5.0,5.67,FOOT,10.,SLATE,12)
 	if detailed:
 		k.cyl(root,Vector3.UP*.61,4.19,4.,1.22,SLATE,16)
 		k.cyl(root,Vector3.UP*1.23,4.1,4.03,.13,k.BRASS,16)

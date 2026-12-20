@@ -39,7 +39,7 @@ const LANE_TITLE := "Northern Road"
 const VILLAGE_TITLE := "Suncrest"
 const PIN := "Suncrest Oven"
 const PINS := {
-	"North Bridge": MOUTH+Vector2.DOWN*2, "Sheep Gate": GATE,
+	"North Bridge": MOUTH+Vector2.DOWN*2, "Sheep Gate": GATE, "Road Fork": FORK,
 	"Parked Cart": CART, "Quiet Bank": BANK, "Watering Trough": MERGE,
 	PIN: COURT, "Suncrest Mill": MILL_DOOR
 }

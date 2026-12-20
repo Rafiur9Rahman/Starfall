@@ -6,6 +6,10 @@ const Groves := preload("res://room_3d/town_scenery.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const SEED := 28091
 const RAIL := 3
+const HARVEST_FROM := 270
+const HARVEST_TO := 336
+const SWATH := 3
+const AWNS := [Color("ffcd53"),Color("ed8c28"),Color("ffea9f")]
 const FENCE := Color("9e5137")
 const BARK := Color("6b3331")
 const STONE := [Color("766276"),Color("9986a1"),Color("b49a90")]
@@ -37,10 +41,10 @@ const SENTINELS := [
 	Vector3(28.2,-112,1.94),Vector3(44,-114,1.8),Vector3(22,-114,1.29),
 	Vector3(51,-119,1.46),Vector3(27,-127,1.34),Vector3(49,-136,1.42),
 	Vector3(31,-147,1.18),Vector3(56,-153,1.33),Vector3(28,-163,1.19),
-	Vector3(52,-177,1.68),Vector3(24,-183,1.67),Vector3(46,-190,1.52),
+	Vector3(52,-177,1.68),Vector3(24,-183,1.67),Vector3(51,-190,1.52),
 	Vector3(19,-201,1.57),Vector3(20,-211,1.83),Vector3(44,-217,1.56),
 	Vector3(20,-226,1.92),Vector3(47,-231,1.59),Vector3(22,-244,1.67),
-	Vector3(54,-245,1.4),Vector3(37,-259,1.31),Vector3(58,-263,1.95),
+	Vector3(54,-245,1.4),Vector3(32.8,-259,1.31),Vector3(58,-263,1.95),
 	Vector3(14,-262,1.81),Vector3(29,-275,1.82),Vector3(42,-276,1.71),
 	Vector3(27,-289,1.29),Vector3(39,-297,1.38),Vector3(60,-298,1.53),
 	Vector3(15,-305,1.62),Vector3(31,-310,1.25),Vector3(52,-316,1.79),
@@ -59,6 +63,28 @@ func build(town) -> void:
 	_fences(town)
 	_groves(town)
 	_borders(town)
+	_grain(town)
+
+# A few taller ears above the wind-blown field. One repeated patch, two
+# sides of the climb. No colliders, ticking plants or larger grass grid.
+func _grain(town) -> void:
+	var stand := k.group(town,"Ripe grain")
+	for i in 12:
+		var corner := Vector3(_rng.randf_range(-.57,.57),-.13,_rng.randf_range(-1.21,1.21))
+		var tip := corner+Vector3(_rng.randf_range(-.12,.12),_rng.randf_range(.89,1.36),.06)
+		var lean := Vector3(.075,.244,.038)
+		k.rod(stand,corner,tip,.019,Color("b27422"),4)
+		k.rod(stand,tip,tip+lean,.054,AWNS[i%AWNS.size()],5)
+		k.rod(stand,tip+lean,tip+lean*1.37,.015,AWNS[2],4)
+	var poses := []
+	for metre in range(HARVEST_FROM,HARVEST_TO,SWATH):
+		var at: Vector3 = town.layout.suncrest.journey.position_at(metre)
+		for side: float in [-1.,1.]:
+			for row in [4.65,8.25,14.3]:
+				var p := Vector2(at.x+side*row,at.z)+Vector2.from_angle(_rng.randf()*TAU)*.55
+				var tilt := Basis(Vector3.UP,_rng.randf_range(-.64,.64))
+				poses.append(Transform3D(Road.slope(p.y)*tilt,Road.ground(p)))
+	town.stream.prepare(k,stand,poses)
 
 func _rail(poses: Array, a: Vector2, b: Vector2) -> void:
 	var bays := ceili(a.distance_to(b)/RAIL)
@@ -125,6 +151,7 @@ func _tree(town, poses: Array, p: Vector2, size: float) -> void:
 	var width := Groves.TREE_RADIUS*size*2
 	town._block(town,Vector3(width,3.7*size,width),true).position = base
 	town.sight.crown(town,base+Vector3.UP*3.77*size,1.91*size)
+	town.valley.perches.append(base+Vector3.UP*Groves.GROVE_HEIGHT*size)
 
 func _borders(town) -> void:
 	for style in 2:

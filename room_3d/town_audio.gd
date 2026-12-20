@@ -133,7 +133,8 @@ func advance(delta: float, here: Vector2, outdoors: bool) -> void:
 
 func _canopy(here: Vector2) -> float:
 	var nearest := TREE_RANGE*TREE_RANGE
-	for tree in _room.town.meadow.perches:
+	var trees: PackedVector3Array = _room.town.valley.perches if here.y<Layout.NORTH else _room.town.meadow.perches
+	for tree in trees:
 		nearest = minf(nearest,here.distance_squared_to(Vector2(tree.x,tree.z)))
 	return 1.0-smoothstep(TREE_FULL,TREE_RANGE,sqrt(nearest))
 

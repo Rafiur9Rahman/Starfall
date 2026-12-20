@@ -23,6 +23,14 @@ const DISTRICTS := {
 	"Quiet Bank":Vector2(-15,-287), "Cart Lane":Vector2(87,-279),
 	"Watering Trough":Vector2(91,-328)
 }
+# At regional scale use the paper either side of the narrow road. Leader
+# lines let the labels stay legible without hiding pins or the other lane.
+const MILESTONES := [
+	["Suncrest Oven",1,"360 m"], ["Watering Trough",-1,"250 m"],
+	["Quiet Bank",-1,""], ["Parked Cart",1,"Cart Lane"],
+	["Road Fork",-1,"155 m"], ["Sheep Gate",1,"70 m"], ["North Bridge",-1,"0 m"]]
+const KEY_SIZE := Vector2(258,28)
+const KEY_MARGIN := 42.
 const WINDS := 16
 const ROSE := Vector2(48,61)
 var atlas
@@ -115,6 +123,38 @@ func _draw() -> void:
 	_title(self,Vector2(45,673),guide,17,PAPER,1188,false,HORIZONTAL_ALIGNMENT_CENTER)
 	_title(self,Vector2(650,63),"NORTH UP     •     %d m"%roundi(atlas.WINDOW.size.x/atlas.scale_m()),15,DIM,215,false,HORIZONTAL_ALIGNMENT_RIGHT)
 
+func _label_area(entry: Array) -> Rect2:
+	var pin: Vector2 = atlas.at(atlas.places[entry[0]])
+	var x := KEY_MARGIN if entry[1]<0 else window.size.x-KEY_MARGIN-KEY_SIZE.x
+	return Rect2(Vector2(x,pin.y-KEY_SIZE.y*.5),KEY_SIZE)
+
+func place_at(point: Vector2) -> int:
+	if atlas.zoom==atlas.REGION:
+		for entry in MILESTONES:
+			if _label_area(entry).has_point(point):
+				return atlas.titles.find(entry[0])
+	return -1
+
+func _milestones() -> bool:
+	var marked := false
+	_title(marks,Vector2(100,52),"From North Bridge",18,SEA,-1,true)
+	_title(marks,Vector2(100,75),"Distance along the cart tracks",15,VIOLET)
+	for entry in MILESTONES:
+		var title: String = entry[0]
+		var pin: Vector2 = atlas.at(atlas.places[title])
+		var index: int = atlas.titles.find(title)
+		var chosen: bool = index==atlas.selected
+		marked = marked or chosen
+		var heading := title
+		if entry[2]!="":
+			heading += "  ·  "+entry[2]
+		var area := _label_area(entry)
+		var border := GOLD if chosen or index==atlas.hover else COPPER
+		marks.draw_line(area.get_center(),pin+Vector2.RIGHT*entry[1]*8,Color("9f764a"),1.75,true)
+		_box(marks,area,VIOLET if chosen else PAPER,border,8)
+		_title(marks,area.position+Vector2.DOWN*20,heading,16,PAPER if chosen else SEA,area.size.x,true,HORIZONTAL_ALIGNMENT_CENTER)
+	return marked
+
 func _draw_marks() -> void:
 	var room = atlas.room
 	var route = atlas.routes
@@ -126,6 +166,7 @@ func _draw_marks() -> void:
 		if points.size()>1:
 			marks.draw_polyline(points,SEA,7,true)
 			marks.draw_polyline(points,AQUA,3.5,true)
+	var named: bool = atlas.zoom==atlas.REGION and _milestones()
 	var used := PackedVector2Array()
 	var loc: Vector2 = atlas.at(atlas.location(room))
 	var target: Vector2 = atlas.at(atlas.cursor)
@@ -140,12 +181,14 @@ func _draw_marks() -> void:
 		marks.draw_circle(pin,5,PAPER)
 		marks.draw_circle(pin,3,PIN)
 	for title in DISTRICTS:
-		if atlas.zoom==atlas.REGION and title not in ["Suncrest","Lantern Market","Quiet Bank","Cart Lane"]:
+		if atlas.zoom==atlas.REGION:
 			continue
 		var p: Vector2 = atlas.at(DISTRICTS[title])
 		if (area.has_point(p) and p.distance_to(target)>45 and p.distance_to(loc)>36
 				and (atlas.selected<0 or atlas.titles[atlas.selected]!=title)):
 			var width: float = ceilf(SERIF.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+18)
+			if p.x-width*.5<1 or p.x+width*.5>window.size.x-1 or p.y<14 or p.y>window.size.y-14:
+				continue
 			if (p.y<99 and p.x-width*.5<85) or (p.y>470 and p.x-width*.5<152):
 				continue
 			if absf(p.x-point.x)<width*.5+75 and absf(p.y-(point.y-46))<34 and (atlas.selected>=0 or loc.distance_to(target)<3):
@@ -204,7 +247,7 @@ func _draw_marks() -> void:
 		nameplate = atlas.titles[atlas.selected]
 	elif loc.distance_to(target)<3.0:
 		nameplate = "You are here"
-	if nameplate:
+	if nameplate and not named:
 		var w: float = ceilf(SERIF.get_string_size(nameplate,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+27)
 		var label := Vector2(clampf(point.x,w*.5+3,window.size.x-w*.5-3),point.y+(-46 if point.y>72 else 46))
 		_box(marks,Rect2(label-Vector2(w*.5,17),Vector2(w,34)),VIOLET,GOLD)

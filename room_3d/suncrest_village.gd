@@ -26,6 +26,8 @@ const HOMES := [
 const HOME_FOOT := Vector3(7.9,7.1,6.28)
 const STALLS := [Vector3(37.1,-426.8,1.10),Vector3(46.9,-427.3,-1.16)]
 const BANNER := Vector2(38.25,-419.7)
+# Roof pegs keep the crossing line above the camera at the oven.
+const PEGS := [Vector3(-8,7.75,6),Vector3(8,7.75,7),Vector3(-7,6.5,-6),Vector3(7,6.5,-9)]
 const OVEN_ANGLE := -.54
 const BOARD := Vector2(48.71,-431.57)
 const BUNDLES := [Vector2(35,-392),Vector2(22.45,-368),Vector2(32,-368),
@@ -129,12 +131,15 @@ func _welcome(root: Node3D, town) -> void:
 		var tag: Label3D = town._text(root,title,Vector3(0,2.33,.13*face),.0102,false)
 		tag.rotation.y = 0 if face>0 else PI
 	k.batch_town(root)
+	town.valley.roadside.register_sign(root,3.19,3.63)
 
 func _flags(root: Node3D) -> void:
 	root.position = Road.ground(Road.COURT)
-	for strand in [[Vector3(-8,5.35,7),Vector3(8,5.,5),17],
-			[Vector3(-8,5.05,4),Vector3(-6,4.72,-6),11],
-			[Vector3(8.2,5.,3),Vector3(7.,4.92,-9),13]]:
+	for tip: Vector3 in PEGS:
+		var foot := Vector3(tip.x,Cottage.WALL.y-.12,tip.z)
+		k.rod(root,foot,tip,.058,TIMBER,6)
+		k.ball(root,tip,Vector3.ONE*.119,k.BRASS,6)
+	for strand in [[PEGS[0],PEGS[1],17],[PEGS[0],PEGS[2],13],[PEGS[1],PEGS[3],17]]:
 		var a: Vector3 = strand[0]
 		var b: Vector3 = strand[1]
 		var count: int = strand[2]

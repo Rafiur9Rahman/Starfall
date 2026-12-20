@@ -13,6 +13,7 @@ const ROWS := 7
 const ZOOM := [2.46,4.38,7.7,13.5]
 const REGION := -1
 const REGION_SCALE := .83
+const PAN_LEAD := 28.0
 const ROAD := Layout.Suncrest
 const MID := Vector2((Layout.WEST+Layout.EAST)*.5,(Layout.NORTH+Layout.SOUTH)*.5)
 const LOW := Vector2(Layout.WEST+1,ROAD.LIMIT+1)
@@ -205,7 +206,12 @@ func _pan() -> void:
 	# settlements. A road pin scrolls north without shrinking town labels.
 	var mid := (HIGH+LOW)*.5
 	var moveable := ((HIGH-LOW)*.5-WINDOW.size*.5/scale_m()+Vector2.ONE*6).max(Vector2.ZERO)
-	centre = MID if zoom==0 and cursor.y>=Layout.NORTH else cursor.clamp(mid-moveable,mid+moveable)
+	centre = cursor.clamp(mid-moveable,mid+moveable)
+	if zoom==0:
+		# Moving the stick over the old neatline should never jerk the
+		# paper a hundred metres in a frame.
+		var north := smoothstep(-Layout.NORTH-PAN_LEAD,-Layout.NORTH+PAN_LEAD,-cursor.y)
+		centre = MID.lerp(centre,north)
 	warning = ""
 	sheet.refresh()
 
@@ -225,7 +231,7 @@ func at(p: Vector2) -> Vector2:
 
 func _mouse(event: InputEventMouse) -> void:
 	var p := (event.position-sheet.position)/sheet.scale
-	var row := -1
+	var row := sheet.place_at(p-WINDOW.position)
 	if LIST.has_point(p):
 		row = first+floori((p.y-LIST.position.y)/ROW)
 	if event is InputEventMouseMotion:

@@ -19,6 +19,25 @@ const DARK := Color("512835")
 const FLOCK := [Vector3(36,-152,.9),Vector3(31.5,-151,-.26),Vector3(35,-147.5,-1.8),
 	Vector3(53,-166,-.52),Vector3(56,-169,2.77),Vector3(54,-171,-2.42)]
 var k: Kit
+const EYE := 1.15
+const SIGN_CLEARANCE := .45
+var signs: Dictionary[Node3D,AABB] = {}
+
+# The overhanging arms of a sign are wider than its solid post. Keep the
+# chosen camera pose on either lane. Only cut away the local sight blocker.
+func register_sign(root: Node3D, width: float, height: float) -> void:
+	var size := Vector3(width,height,.46)
+	signs[root] = AABB(root.global_position-Vector3(width*.5,0,size.z*.5),size).grow(SIGN_CLEARANCE)
+	root.tree_exiting.connect(_retire.bind(root),CONNECT_ONE_SHOT)
+
+func _retire(root: Node3D) -> void:
+	signs.erase(root)
+
+func frame(eye: Vector3, feet: Vector3) -> void:
+	var target := feet+Vector3.UP*EYE
+	for root in signs:
+		root.visible = signs[root].intersects_segment(eye,target.move_toward(eye,.8))==null
+
 
 func build(town) -> void:
 	k = town.kit
@@ -86,9 +105,15 @@ func _directions(root: Node3D, town, at: Vector2, northbound: bool) -> void:
 		var point := mid+Vector3.RIGHT*1.26*s
 		k.box(root,point,Vector3(.45,.45,.2),k.GOLD).rotation.z = PI*.25
 		_letter(town,root,mid+Vector3.BACK*.133*face,title,.0078,northbound)
-		var back := "To Starfall" if northbound else "Suncrest"
-		_letter(town,root,mid-Vector3.BACK*.133*face,back,.0079,not northbound)
+	# Approaching the two roads from behind, both lanes join here. Use
+	# one destination on the reverse instead of contradicting arrows.
+	var plaque := Vector3(0,2.36,-.2*face)
+	k.box(root,plaque,Vector3(3.12,.82,.14),DARK,.046)
+	k.box(root,plaque-Vector3.BACK*.057*face,Vector3(3.02,.73,.06),MEADOW_POST)
+	var back := "STARFALL" if northbound else "SUNCREST"
+	_letter(town,root,plaque-Vector3.BACK*.099*face,back,.0091,not northbound)
 	k.batch_town(root)
+	register_sign(root,5.36,3.8)
 
 func _gate(root: Node3D, town) -> void:
 	root.position = Road.ground(Road.GATE)
