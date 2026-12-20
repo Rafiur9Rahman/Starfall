@@ -106,6 +106,66 @@ func _ride_bridge() -> void:
 	verify(room.ride.mounted and room.actor.position.distance_to(mark)<EPS,"remount on the slope")
 	room.orbit.yaw = 0.
 
+# Start with the owned horse already in the saddle from the river test.
+# Approach the bends early enough for Honey's steering arc and leave
+# braking room in the square. No repositioning between the two banks.
+func _ride_north() -> void:
+	const Road := Town.Layout.Suncrest
+	const RUN_UP := 5.
+	var start := Road.MOUTH+Vector2.DOWN*RUN_UP
+	room.actor.position = Road.ground(start)
+	room.actor.rotation.y = PI
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	room.orbit.yaw = 0.
+	room.orbit._frame(1.)
+	await frames(SETTLE_TICKS)
+	var out: PackedVector2Array = room.town.layout.suncrest.paths[0]
+	var back := PackedVector2Array(Road.APPROACH+Road.BANK_LANE.slice(1)+Road.CLIMB.slice(1))
+	back.reverse()
+	back.append(start)
+	if not await _ride_lane(out,"cart lane"):
+		return
+	verify(room.actor.position.y==Road.RISE and room.ride.mount_name()=="Honey","owned horse reaches Suncrest")
+	room.orbit.yaw = PI
+	room.orbit._frame(1.)
+	# Leave the village on the same road, then take the other fork.
+	if not await _ride_lane(back.slice(1),"quiet bank"):
+		return
+	verify(room.actor.position.z>Town.Layout.NORTH and room.actor.position.y==0. and
+			room.ride.mounted and room.ride.rig.basis.is_equal_approx(Basis.IDENTITY),
+			"back over North Bridge, level and still mounted")
+	room.orbit.yaw = 0.
+
+func _ride_lane(lane: PackedVector2Array, label: String) -> bool:
+	const CORNER := 2.2
+	const BRAKE_AT := 4.2
+	const TICK_LIMIT := 2600
+	const HALT := 36
+	var ticks := 0
+	var on_grade := true
+	await pad_button(JOY_BUTTON_B,true)
+	for i in lane.size():
+		var radius := BRAKE_AT if i==lane.size()-1 else CORNER
+		while ticks<TICK_LIMIT:
+			var p: Vector3 = room.actor.position
+			var aim := lane[i]-Vector2(p.x,p.z)
+			if aim.length()<radius:
+				break
+			on_grade = on_grade and absf(p.y-Town.Layout.street_y(p))<EPS and (
+					room.ride.rig.global_basis.y.dot(Town.Layout.bank(p).y)>.9999)
+			steer(aim.normalized().rotated(room.orbit.yaw))
+			await frames(1)
+			ticks += 1
+	steer(Vector2.ZERO)
+	await pad_button(JOY_BUTTON_B,false)
+	await frames(HALT)
+	var end: Vector3 = Town.Layout.Suncrest.ground(lane[-1])
+	var arrived: bool = ticks<TICK_LIMIT and room.actor.position.distance_to(end)<CORNER
+	verify(arrived,"ride via %s in %d ticks, stopped at %s"%[label,ticks,room.actor.position])
+	verify(on_grade,"rider and horse follow the grade via "+label)
+	return arrived
+
 func tap(button: JoyButton) -> void:
 	await pad_button(button,true)
 	await pad_button(button,false)
@@ -196,6 +256,7 @@ func _ride() -> void:
 	await frames(38)
 	verify(ride.mounted and ride.index==1,"remount with E")
 	await _ride_bridge()
+	await _ride_north()
 	room.actor.position = Vector3(-2.7,0,1.21)
 	room.actor.rotation.y = PI
 	room.actor.reset_physics_interpolation()
