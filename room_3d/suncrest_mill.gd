@@ -11,13 +11,20 @@ const HUB := Vector3(0,12.7,4.45)
 const BLADE := 10.35
 const TIP := 2.04
 const TURN := .24
+const HORIZON := preload("res://room_3d/skyline.gdshader")
 const VIEW := .68
 const APPROACH := 27.
-const CREST_END := 179.
-const CREST_BLEND := 30.
+const CREST_BLEND := 23.
+# The front cottages stand 32 m in front of the mill. Keep the
+# silhouette until their full models are visible through the fog.
+const FIRST_ROOF := 32.
+const FOG_HANDOVER := .78
+const NEAR_HILL := 17.
+const FAR_HILL := 80.
+const BLEND_START := 154.
+const BLEND_END := 332.
 const FIR := Color("274e48")
 const TREES := [-42.,-34.,-22.,-17.,-7.,13.,21.,29.,39.,46.]
-const ROOFS := [Vector2(-28,6),Vector2(-12,9),Vector2(8.5,6),Vector2(17,11),Vector2(26,4)]
 const CREAM := Color("ffeaba")
 const RED := Color("973539")
 const RUST := Color("c6562e")
@@ -27,8 +34,7 @@ const SLATE := Color("51425b")
 var k: Kit
 var skyline: Node3D
 var ridge: Node3D
-var soil_paint := StandardMaterial3D.new()
-var house_paint := StandardMaterial3D.new()
+var slope_paint := ShaderMaterial.new()
 var silhouette: Node3D
 var mill: Node3D
 var sails: Node3D
@@ -45,6 +51,10 @@ func build(town) -> void:
 	skyline.hide()
 	_tower(skyline,false)
 	silhouette = _rotor(skyline,false)
+	var tower_paint := ShaderMaterial.new()
+	tower_paint.shader = HORIZON
+	for surface in skyline.find_children("*","MeshInstance3D",true,false):
+		surface.material_override = tower_paint
 	_ridge()
 	for mesh: MeshInstance3D in skyline.find_children("*","MeshInstance3D",true,false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -55,10 +65,10 @@ func build(town) -> void:
 func _ridge() -> void:
 	const WIDTH := 156
 	const STRIDE := 6
-	const ROWS := [Vector2(-8,0),Vector2(2,-1.5),Vector2(8,-3.4),Vector2(13,-6.1),
-		Vector2(19,-10),Vector2(27,-16),Vector2(32,-26),Vector2(35,-48),Vector2(38,-168)]
+	const ROWS := [Vector2(-12,0),Vector2(4,-.5),Vector2(18,.5),Vector2(34,.1),
+		Vector2(38,-.45),Vector2(44,-2.5),Vector2(48,-8),Vector2(55,-20),Vector2(62,-32),Vector2(66,-55),Vector2(70,-88)]
 	const TINTS := [Color("497754"),Color("a6bb56"),Color("eed05b"),Color("b8bb48"),
-		Color("699951"),Color("487d5c"),Color("79b187"),Color("7ba592"),Color("86b18b")]
+		Color("cca63b"),Color("bbaf46"),Color("739e4b"),Color("669a52"),Color("7eab72"),Color("7ab599"),Color("8eb5a9")]
 	var soil := SurfaceTool.new()
 	soil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var span := WIDTH*2/STRIDE+1
@@ -67,9 +77,9 @@ func _ridge() -> void:
 			var x := float(j*STRIDE-WIDTH)
 			var sample: Vector2 = ROWS[i]
 			var roll := 2.*sin(x*.091+i*.53)+cos(x*.223+i*.27)
-			var y := sample.y+roll+absf(x)*.015
-			var tint: Color = TINTS[i].darkened(.43+.04*sin(x*.3+i))
-			tint.a = (1.-smoothstep(85.,WIDTH,absf(x)))*(1.-smoothstep(11.,49.,-y))
+			var y := sample.y+roll*smoothstep(4.,40.,absf(x))+absf(x)*.019
+			var tint: Color = TINTS[i].darkened(.21+.08*sin(x*.3+i))
+			tint.a = 1.-smoothstep(28.,WIDTH,absf(x))
 			soil.set_color(tint)
 			soil.set_normal(Vector3.UP)
 			soil.add_vertex(Vector3(x,y,sample.x))
@@ -77,45 +87,59 @@ func _ridge() -> void:
 				var corner: int = i*span+j
 				for offset in [-span-1,-span,0,-span-1,0,-1]:
 					soil.add_index(corner+offset)
-	for paint in [soil_paint,house_paint]:
-		paint.vertex_color_use_as_albedo = true
-		paint.vertex_color_is_srgb = true
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	soil_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	house_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	slope_paint.shader = HORIZON
 	ridge = k.group(skyline,"Crest")
-	k._piece(ridge,Vector3.ZERO,soil.commit(),soil_paint)
+	k._piece(ridge,Vector3.ZERO,soil.commit(),slope_paint)
 	# One small batch on the far skyline. Vary roof heights and tree
 	# crowns to keep the cottages legible between the two entrance trees.
 	var village := k.group(ridge,"Hillside")
 	for x: float in TREES:
-		var p := Vector3(x,2.+sin(x*.31),2.+cos(x)*1.5)
-		k.cyl(village,p,2.42,.08,8.+sin(x)*2.2,FIR,6)
-		k.cyl(village,p+Vector3.UP*2.,1.86,.08,5.4,FIR.lightened(.12),6)
-	var gable := PrismMesh.new()
-	gable.size = Vector3(6.08,2.44,4.98)
-	for i in ROOFS.size():
-		var pos: Vector2 = ROOFS[i]
-		var foot := Vector3(pos.x,-2.6+.73*sin(pos.x),pos.y)
-		var eaves := foot+Vector3.UP*(4.9+.71*cos(pos.x))
-		k.box(village,foot.lerp(eaves,.5),Vector3(6,eaves.y-foot.y,5),Color("d9a770"))
-		k._piece(village,eaves+Vector3.UP*1.22,gable,Color("e6ac6c"))
-		k.box(village,eaves,Vector3(6.7,.38,5.53),TIMBER)
-		for side in [-1.,1.]:
-			var centre := eaves+Vector3(side*1.66,1.29,0)
-			k.box(village,centre,Vector3(4.51,.53,5.68),RUST if i%2==0 else k.GOLD).rotation.z = -.64*side
-			k.box(village,eaves+Vector3(1.47*side,-1.58,2.53),Vector3(1.13,1.69,.21),TIMBER)
-		k.box(village,eaves+Vector3(-2.4,1.91,-1.1),Vector3(.84,2.8,.9),RED)
-	var rooftops := k._piece(ridge,Vector3.ZERO,k.town_mesh(village),house_paint)
+		var p := Vector3(x,5.25+sin(x*.31),2.+cos(x)*1.5)
+		k.cyl(village,p,3.6,.12,12.+sin(x)*3.,FIR,6)
+		k.cyl(village,p+Vector3.UP*3.,2.5,.08,7.35,FIR.lightened(.12),6)
+	_cottages(village)
+	var rooftops := k._piece(ridge,Vector3.ZERO,k.town_mesh(village),slope_paint)
 	rooftops.sorting_offset = 1.
 	village.free()
 
+func _cottages(village: Node3D) -> void:
+	const Village := preload("res://room_3d/suncrest_village.gd")
+	const WALL := Village.Cottage.WALL
+	for i in Village.HOMES.size():
+		# Use the actual plots and roof pitches so the first cottages
+		# emerging from the mist line up with their distant gables.
+		var plot: Vector3 = Village.HOMES[i]
+		var house := k.group(village,"Cottage",Road.ground(Vector2(plot.x,plot.y))-BASE)
+		house.rotation.y = plot.z*PI*.5
+		var style: Array = Village.HOME_PAINT[i%Village.HOME_PAINT.size()]
+		var height: float = style[3]
+		var gable := PrismMesh.new()
+		gable.size = Vector3(WALL.x,height,WALL.z)
+		var eaves := Vector3.UP*WALL.y
+		k.box(house,eaves*.5,WALL,style[0])
+		k._piece(house,eaves+Vector3.UP*height*.5,gable,style[0])
+		k.box(house,eaves,Vector3(WALL.x+.2,.34,WALL.z+.2),TIMBER)
+		k.box(house,eaves*.5,Vector3(WALL.x+.2,.22,WALL.z+.2),TIMBER)
+		for side in [-1.,1.]:
+			var slope := Vector3(side*WALL.x*.5,-height,0)
+			var top := eaves+Vector3.UP*(height+.22)
+			var thatch := k.box(house,top+slope*.5,Vector3(slope.length()+.62,.5,6.54),Village.SUN)
+			thatch.rotation.z = -side*atan2(height,WALL.x*.5)
+			k.box(house,Vector3(side*2.23,3.47,0),Vector3(1.22,1.5,WALL.z+.15),TIMBER)
+			k.box(house,Vector3(0,3.47,side*1.27),Vector3(WALL.x+.15,1.5,1.03),TIMBER)
+			for z in [-2.77,2.77]:
+				k.box(house,Vector3(side*3.65,2.6,z),Vector3(.35,WALL.y,.35),TIMBER)
+		k.box(house,eaves+Vector3(-2.3,1.86,-1.1),Vector3(.84,3.76,.92),RED)
+
 func _blend_ridge(gap: float, far_plane: float) -> void:
-	var end := maxf(CREST_END,far_plane*.84)
+	var end := FIRST_ROOF+far_plane*FOG_HANDOVER
 	var fade := smoothstep(end,end+CREST_BLEND,gap)
 	ridge.visible = fade>0.
-	soil_paint.albedo_color.a = fade
-	house_paint.albedo_color.a = fade
+	if ridge.visible:
+		slope_paint.set_shader_parameter("opacity",fade)
+		# More hillside is needed below the rooftops from the far bank.
+		var skirt := lerpf(NEAR_HILL,FAR_HILL,smoothstep(BLEND_START,BLEND_END,gap))
+		slope_paint.set_shader_parameter("skirt",skirt)
 
 func present(camera: Camera3D, here: Vector2, delta: float) -> void:
 	if here.y>Road.MOUTH.y+APPROACH:
@@ -152,10 +176,6 @@ func _tower(root: Node3D, detailed: bool) -> void:
 	k.cyl(root,Vector3.UP*HEIGHT,3.7,3.42,.42,RUST,12)
 	k.cyl(root,Vector3.UP*16.96,.48,.05,1.52,k.GOLD,8)
 	k.cyl(root,Vector3.UP*6.38,4.32,4.41,.48,TIMBER,16)
-	if not detailed:
-		# Below the silhouette, a short stone footing reaches into the
-		# nearer field even on Low, where the real rise is beyond the fog.
-		k.cyl(root,Vector3.DOWN*5.0,5.67,FOOT,10.,SLATE,12)
 	if detailed:
 		k.cyl(root,Vector3.UP*.61,4.19,4.,1.22,SLATE,16)
 		k.cyl(root,Vector3.UP*1.23,4.1,4.03,.13,k.BRASS,16)

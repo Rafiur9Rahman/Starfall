@@ -26,7 +26,7 @@ COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
-    "suncrest_route.gd", "suncrest_ground.gd", "suncrest.gdshader", "suncrest_pastures.gd",
+    "suncrest_route.gd", "suncrest_ground.gd", "suncrest.gdshader", "skyline.gdshader", "suncrest_pastures.gd",
     "suncrest_roadside.gd", "suncrest_mill.gd", "suncrest_village.gd", "suncrest_delivery.gd",
     "solo_slots.gd", "money.gd", "meal_plan.gd", "horse_whistle.gd", "route_clock.gd", "horse_follow.gd",
     "home_time.gd", "artisan_shops.gd", "neighbour_chat.gd", "service_lane.gd", "street_glass.gdshader",

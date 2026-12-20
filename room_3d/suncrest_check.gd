@@ -141,6 +141,7 @@ func _outbound() -> void:
 	await _map()
 	var windmill = town.valley.windmill
 	verify(windmill.skyline.visible and not is_instance_valid(windmill.mill),"Low shows the sails without loading the village")
+	await _bridge_view(windmill)
 	var bearing: float = room.orbit.yaw
 	room.set_camera_assist(false,false)
 	room.orbit.pitch = deg_to_rad(12.)
@@ -189,6 +190,33 @@ func _outbound() -> void:
 			"mid-route slot labelled with quiet bank")
 	var copy := Story.new()
 	verify(copy.restore(room.save_path)=="" and copy.flour.carrying() and copy.coins==0,"unpaid flour checkpoint")
+
+func _bridge_view(mill) -> void:
+	const CLEAR_TOP := .07
+	var view = room.orbit
+	var prior: bool = Settings.reduced_motion
+	Settings.reduced_motion = false
+	room.set_camera_assist(true,false)
+	view.yaw = 0.
+	view.pitch = deg_to_rad(room.STREET_PITCH)
+	view.desired_distance = view.START_DISTANCE
+	view._frame(1.)
+	await frames(3)
+	var tip: Vector3 = mill.skyline.to_global(mill.HUB+Vector3.UP*mill.BLADE)
+	var y: float = view.lens.unproject_position(tip).y/get_viewport().get_visible_rect().size.y
+	verify(view.lens.is_position_in_frustum(tip) and y>CLEAR_TOP and
+			is_equal_approx(view.pitch,deg_to_rad(room.STREET_PITCH)) and view.desired_distance==view.START_DISTANCE,
+			"assisted approach frames the full sail and preserves the requested pitch and zoom")
+	room.set_camera_assist(false,false)
+	view._frame(1.)
+	var manual: Transform3D = view.lens.transform
+	var angle: float = view.pitch-deg_to_rad(view.COMPOSITION)
+	verify(is_equal_approx(manual.basis.get_euler().x,-angle),"manual approach holds the outdoor angle")
+	Settings.reduced_motion = true
+	room.set_camera_assist(true,false)
+	view._frame(1.)
+	verify(view.lens.transform.is_equal_approx(manual),"reduced motion skips the bridge tilt")
+	Settings.reduced_motion = prior
 
 func _map() -> void:
 	var atlas = room.atlas

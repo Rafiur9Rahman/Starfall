@@ -61,6 +61,27 @@ var last_origin := Vector3.INF
 var blocked := false
 var recovering := false
 
+# At ordinary walking zoom, make room for the sails as the bridge
+# comes into view. The requested angles, zoom and movement axes never
+# change. Leave close inspection and overhead views to the player.
+func approach_pitch(target: Vector3, yaw: float, pitch: float, distance: float) -> float:
+	const Road := preload("res://room_3d/suncrest_route.gd")
+	const LIFT := 5.75
+	const BEGIN := Road.MOUTH.y+24.
+	const END := Road.GATE.y-22.
+	const PITCH_BAND := Vector3(12.,25.,49.)
+	if target.z>BEGIN or target.z<END or cos(yaw)<=0.:
+		return pitch
+	var approach := smoothstep(0.,BEGIN-Road.MOUTH.y,BEGIN-target.z)
+	approach *= smoothstep(0.,Road.LANDING.y-END,target.z-END)
+	approach *= 1.-smoothstep(8.,24.,absf(target.x-Road.MOUTH.x))
+	approach *= smoothstep(0.,.85,cos(yaw))
+	approach *= smoothstep(Orbit.MIN_DISTANCE,Orbit.START_DISTANCE,distance)
+	approach *= 1.-smoothstep(Orbit.START_DISTANCE,Orbit.MAX_DISTANCE,distance)
+	approach *= smoothstep(PITCH_BAND.x,PITCH_BAND.y,rad_to_deg(pitch))
+	approach *= 1.-smoothstep(PITCH_BAND.y,PITCH_BAND.z,rad_to_deg(pitch))
+	return pitch-deg_to_rad(LIFT)*approach
+
 func _init() -> void:
 	var ball := SphereShape3D.new()
 	ball.radius = RADIUS
