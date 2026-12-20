@@ -2,7 +2,8 @@
 
 Agreed direction, 20 December 2026. Build on the existing Godot 4.7.2
 game, its town and its saves. One region first. Eight places appear on
-the [working atlas](../ideas.txt). Only Starfall is playable today.
+the [working atlas](../ideas.txt). The Phase 2 source checkpoint connects
+Starfall to Suncrest. The other six settlements remain planned.
 The previous four-release outline is preserved below as design history.
 
 ## Eight phases

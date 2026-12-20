@@ -1,23 +1,38 @@
-STARFALL  |  Part 1, A Living Capital  |  20 December 2026
+STARFALL  |  Phase 2, The road to Suncrest  |  20 December 2026
 
 CURRENT SOURCE
-The main game lives at D:\Programs\Starfall. Use the Godot 4.7.2 project.
-The earlier Unity and Unreal experiments are separate. Leave Oracle inc alone.
-Run with the Starfall shortcut or F5. Read AGENTS.md and HANDOFF.md before
-working. Part 1 is a playable release of the capital. Follow the eight-phase
-plan in docs/STARFALL_RELEASE_PLAN.md. Finish the town before the bridge.
+Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
+HANDOFF.md and the eight phases at the top of docs/STARFALL_RELEASE_PLAN.md.
+The earlier four-release outline is history. One region, eight settlements,
+one working trip first. Keep the capital peaceful and use the existing game.
+Leave the other engines, Oracle inc, Momin_copy and master alone.
 
-Town 1 candidate 0.13.0. Solo schema 20, hosted save 19, party protocol 29.
-The starting backup and a checked ZIP for each development stage are in
-D:\Programs\Starfall Backups. Build outputs remain outside source backups.
-The player asked for local work despite connection issues. No cloud move.
-Source checkpoints this round are named Starfall-Phase1-*.zip. Never
-deploy private profiles. The older 0.12.0 game and its walkthrough remain
-in build/. Open a fresh Codex chat in the trusted Starfall project for
-oracle_godot. From Starfall, run node tools/astra/verify.mjs for a quick
-MCP check or add --all for all 34 suites and a controller playtest.
-The offline guide is build/Starfall-0.13.0-Town-guide.html on this PC.
-See docs/STARFALL_DEV_LOG.md for decisions, checks and anything outstanding.
+Cloud branch phase2/suncrest-road from 1c3568fbfd196e545546ffad121ef448c3aa6651.
+0.14.0 source playtest. Solo/story 21, hosted 20, party protocol 30.
+The owner authorised this Cloud checkout and the connected repository,
+superseding the earlier PC-only note. Use disposable profiles. The old
+0.13.0 Town 1 packages on the PC use 20/19 and protocol 29. There is no
+0.14.0 desktop package yet. See HANDOFF.md for side-by-side PC play.
+The guide and atlas are indexed in docs/reference/README.md. Keep the
+reference library unchanged. See the end of docs/STARFALL_DEV_LOG.md for
+test evidence and the checks that still require physical hardware.
+
+FIRST TRIP
+- Go round the east end of the guild and past the teal banners to the
+  blue lamp. The Northern Road crossing is open in both directions.
+  A / E at the notice offers a pin. M / View then minus / LB shows both
+  settlements. No guild fee, lamp job or story choice is needed to cross.
+- Sheep Gate at 70 m, fork at 155 m, east cart and west pond lanes,
+  trough at 250 m, then wheat and an 18 m climb overall. From North
+  Bridge to the oven square via the cart is 360.08 m. The turn to the
+  mill continues beyond the oven. The village and mill are exteriors.
+- Bess is the miller. Keep Kip as the future shepherd. Choose bread
+  or carry the optional sack back to Sleeping Stag reception. Each
+  character can receive 1 Gold once. A sack takes no Item Box space.
+- The same survey drives both lanes, hill, road paint and landmarks.
+  See room_3d/suncrest_route.gd for coordinates. The narrow extension
+  uses its own route grid, solid ground and streamable art. The host
+  can serve distant guests with only nearby scenery loaded.
 
 HOW TO WORK
 The owner gave standing authority for Starfall work across files and systems.
@@ -25,8 +40,8 @@ Use small, tested changes. Explain important choices. Keep the log current.
 Continue through the agreed scope, pause when asked and respect the current
 release plan. No new round of approval for routine edits. Protect uncommitted
 work, earlier games, saves and private files. Never use a live player profile
-in tests. Use the isolated tools in tools/astra/README.md. Save local backups.
-Start in D:\Programs\Starfall. Read AGENTS.md and check git status.
+in tests. Use the isolated tools in tools/astra/README.md. Save checkpoints.
+Start at the repository root. Read AGENTS.md and check git status.
 Use the current branch and upstream shown by git status -sb. The remote
 repository is https://github.com/Rafiur9Rahman/Starfall.
 The last checkpoint with the retired games is 4cf2cc2. Keep drafts in
@@ -60,8 +75,8 @@ TOWN 1 CHANGES
   Empty streets use timed travel. On world reopen, residents resume
   the current schedule rather than an exact saved walking frame.
 - The ferry passes under Market and Willow bridges. Both rise 2.6 m.
-  There is no passenger service yet. The closed Northern Road crossing
-  is a separate bridge. Phase 2 connects the first route to Suncrest.
+  There is no passenger service yet. The new North Bridge belongs to
+  the Northern Road. Windmill Farm stays within the capital.
 - Four patches on the lodge tablecloth tie both jobs, Toma and Nico together.
   Each player sees their own letters. The cloth is shared. A saved town
   remembers public changes even when the guest who made them is absent.
@@ -114,7 +129,7 @@ PLAYABLE TODAY
 - Six starting looks, eight outfits, accessories, gathering, inventory,
   buying, selling and two-sided confirmation for player trades.
 - Ask the innkeeper for directions to the guild beside Ink & Quill.
-  Enter the hall or follow the Northern Road to the closed bridge.
+  Enter the hall or follow the Northern Road to North Bridge.
   Talk to Nell, sit at the table, read field notes or pin a route.
   Joining costs 1 Silver once. Look in the Item Box for the guild card.
 - The board has a shared apple order. Each friend signs up there.
@@ -124,36 +139,29 @@ PLAYABLE TODAY
 - Scenery streams locally by view distance. Collision and shared NPCs stay
   active. Sprint is 7.35 m/s. Profile before expanding the map.
 - The host saves the town, player progress, 24-minute days and weather.
-  Solo saves are separate. One host plus three guests, protocol 29.
+  Solo saves are separate. One host plus three guests, protocol 30.
   First load of a pre-lodge world starts upstairs and keeps progress.
   Later visits restore the indoor floor, key, candle and private luggage.
   The host must be online. Twenty-player worlds are a longer-term goal.
 
 RUN AND SHARE
-Godot Run or F5 opens room_3d/room.tscn. Starfall.exe also works.
-The desktop Starfall shortcut starts this checkout through Godot 4.7.2.
-Rebuild the launcher with tools/starfall/build_launcher.ps1 -DesktopShortcut.
-The original save directory is deliberate for returning players.
+Open this branch's project.godot in Godot 4.7.2. F5 opens room_3d/room.tscn.
+A shortcut may run an older checkout. All games use the same profile by
+default. Back up the whole folder, including the visitor key, before upgrades.
 %APPDATA%\Godot\app_userdata\Oracle Inc
-Use disposable test profiles. Never share player keys or real saves.
-
-Use the matching 0.13.0 ZIPs in build/ for Windows and macOS. The old
-Phase 9 archives use protocol 4. See HANDOFF.md for rebuild commands.
-The Windows builds are unsigned. Mac builds need native launch testing.
-Use a trusted private network. Host a game, press F2 or Start for the
-private IPv4 address, then friends use Join a game. No public ports.
+Do not open the same save twice or share keys or private files.
+Use matching builds on a trusted private network. Host, press F2 or Start
+for the private IPv4 address, then friends use Join a game. No public ports.
 
 VERIFICATION
-Run node tools/astra/check.mjs all and node room_3d/party_check.mjs.
-For a release build, use test_desktop.py with --party as in HANDOFF.md.
-It tests both data packs in Windows Godot and can verify 0.12.0 and 0.11.1 upgrades.
-Check the end of docs/STARFALL_DEV_LOG.md for the latest actual results.
-Controller input is scripted. Four-player checks use four local Windows
-profiles. Still useful to try the player’s own pad, two separate computers
-and the native Mac app. PC distribution is unsigned. The universal Mac
-bundle is ad-hoc signed. Earlier builds use different protocols. Open
-build/Town-1-Part1/index.html to review earlier 0.12.0 captures.
-Part 2 starts at the closed bridge after the Town 1 review.
+Linux and Windows can run the standalone checks below with GODOT_BIN or
+the platform default. Allow several minutes for all 35 suites. The party
+commands use independent Godot processes and real ENet on loopback.
+The source upgrade test uses the 0.13.0 writer from the Git base and
+stages current runtime files without development scenes. For a future
+desktop build, use test_desktop.py with --party as in HANDOFF.md.
+The Windows oracle_godot tools remain optional on the development PC.
+Confirm feel with a physical pad and co-op on two computers separately.
 
 LOOK UP ONLY AS NEEDED
 HANDOFF.md, Commands section     Rebuild and verify the desktop ZIPs
@@ -164,6 +172,10 @@ docs/STARFALL_ROADMAP.md         Original feature milestones
 ideas.txt and docs/STARFALL_*    Design ideas and notebooks
 docs/STARFALL_DEV_LOG.md         Latest results are at the end
 
-From the project root in PowerShell
+From the repository root
+node tools/astra/check.mjs journey
+node tools/astra/check.mjs suncrest
 node tools/astra/check.mjs all
+node room_3d/party_check.mjs --suncrest
 node room_3d/party_check.mjs
+python -B tools/starfall/test_source_upgrade.py

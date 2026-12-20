@@ -1,4 +1,6 @@
-# Starfall 3D · Part 1 · A Living Capital
+# Starfall 3D · Phase 2 · The road to Suncrest
+
+The 0.14.0 playtest runs from **source**. Existing 0.13.0 desktop packages cover the capital before the new crossing.
 
 From a release ZIP, extract the entire archive and follow **START HERE.txt**. Windows players open **Starfall.exe** with **Starfall.pck** beside it. Mac players open **Starfall.app**. The game includes its own runtime.
 
@@ -23,10 +25,10 @@ A fresh character begins with 5 Gold at the lodge. Existing characters keep thei
 
 At the guest register use the D-pad or arrows to preview your background and **A / Enter** to select and confirm. You can also use the mouse. Back out before confirming to decide later. **F2 / Start → Journal** reopens the register or lets you switch jobs. Stopping tracking keeps your progress. Confirming a background grants its supplies once in this save. You can always do both jobs.
 
-- **Adventurer** receives a pocket journal and honey biscuit. Follow the banners past the guild to the closed bridge, light the beacon or check the wick, then report to Nell inside the guild. No membership fee applies.
+- **Adventurer** receives a pocket journal and honey biscuit. Follow the banners past the guild to North Bridge, light the beacon or check the wick, then report to Nell inside the guild. No membership fee applies.
 - **Citizen** receives an apple and lavender. Take the apple to the orders board by Nia’s oven at Honey Loaf. Carry the honey biscuit back to the end of the lodge dining table by the fire. The basket east of the lodge has spare apples.
 
-Each job pays 1 Gold once per player. Everyone can see the light and the supper tray. Your journal and pay stay personal. Both starts use your existing room at The Sleeping Stag. The bridge remains closed.
+Each job pays 1 Gold once per player. Everyone can see the light and the supper tray. Your journal and pay stay personal. Both starts use your existing room at The Sleeping Stag. North Bridge is open from the start.
 
 ### A table everyone remembers
 
@@ -49,7 +51,19 @@ At the guild entrance use **F / X** to read the note or **E / A** to open the do
 3. Give Mara five apples **between you**. Gather at the sparkling basket east of the lodge or at Windmill Farm. Picking starts a personal 20-second wait at both baskets. You can bring apples from your bag or trade for them.
 4. Talk to Mara at Honey Loaf, indoors if it’s raining, and choose **Give apples**. She takes up to the remaining amount. Each signer earns 1 Gold once, including absent signers when they return. Look for tarts in the bakery window. The permit errand and honey roll delivery remain separate.
 
-For the Northern Road, follow the banners around the east side of the hall and under the lantern arch. The notice at the barricade explains the closure. Repairing the bridge belongs to Part 2.
+### Walk to Suncrest
+
+Follow the teal banners around the east side of the guild hall and under the lantern arch. Press **A / E** at North Bridge to read the notice. Mark **Suncrest Oven** or just cross. No registration, lamp, toll or horse is required. **View / M** opens the map. Zoom out once with **LB / −** for both settlements. Click a road label or pick a place with the D-pad and **A**. The margin labels count metres from the bridge, while the places list measures direct distance from you.
+
+| From the bridge | Look for |
+| --- | --- |
+| 0 m | The blue watch lamp on the left and a green sign on the right. Look up slightly for the white sails. |
+| 70 m | Sheep graze on both sides of the open gate. |
+| 155 m | Quiet Bank on the left has a bench by the pond. Cart Lane on the right passes the flour wagon. |
+| 250 m | The lanes rejoin at the water trough. Follow the ruts up through the wheat. |
+| 360 m | Take the brick lane between the stalls to Bess at the communal oven. Continue to the mill door for a closer look. |
+
+Bess remembers which slice you like. Her optional flour sack belongs to your character and takes no Item Box space. You can still use reception for rooms or directions. Ask the innkeeper at The Sleeping Stag to take the flour for **1 Gold** once. If the reward would exceed the wallet limit, keep the sack until there is space. Clear the suggested waypoint at any time without losing the delivery.
 
 ## Town 1 through the day
 
@@ -59,7 +73,7 @@ The host sets the time for everyone, even from inside the lodge. The sky, river,
 
 ### Wilderness and sound
 
-Follow Northern Road past the gate and look over the closed bridge for the foothills. The new slopes and stone outcrops are scenery beyond the town rails. At Windmill Farm, visit the orchard in daylight for butterflies and birds, then return after sunset for fireflies. Heavy rain quiets the birds and insects. Reduced Motion hides insects and leaves sound enabled.
+Follow Northern Road over the bridge to hear the trees on the far bank and the fire by the village oven. At Windmill Farm, visit the orchard in daylight for butterflies and birds, then return after sunset for fireflies. Heavy rain quiets the birds and insects. Reduced Motion hides insects and leaves sound enabled.
 
 Open **F2 / Start → Settings**. Music, Ambience and Effects each cycle through Off, Soft, Normal and Loud. Each device remembers these choices alongside view distance.
 
@@ -135,7 +149,7 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 - Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. The blade and shield are worn for appearance. Combat will come later.
 
 - In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, money or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 29.
+- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 30.
 
 ## Phase 7 · Choose a character
 
@@ -305,10 +319,12 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | Riding | `orchard_stables.gd`, `trail_horse.gd`, `riding.gd`, `horse_whistle.gd`, `horse_follow.gd` | stable |
 | The ward and star wheel | `hospital.gd`, `window_story.gd`, `observatory.gd`, `star_wheel.gd`, `bent_oar.gd` | ward, museum |
 | Going home, timed walks, rain and local conversations | `home_time.gd`, `neighbour_chat.gd`, `social_walk.gd`, `route_clock.gd` | homes, shifts, journey |
+| Northern Road, the two lanes and village | `northern_road.gd`, `suncrest_route.gd`, `suncrest_ground.gd`, `suncrest_pastures.gd`, `suncrest_roadside.gd`, `suncrest_village.gd`, `suncrest_mill.gd` | suncrest, atlas, scenery |
+| Bess, the sack and payment | `suncrest_delivery.gd`, `market_story.gd`, `lodging.gd`, `party_play.gd` | suncrest, saves, party_check.mjs --suncrest |
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **29**. Story **20**. Hosted checkpoint **19**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **30**. Story **21**. Hosted checkpoint **20**.
 
 ### Existing systems
 
@@ -333,8 +349,11 @@ Run the [checks](../tools/astra/README.md) in a disposable profile. Current prot
 - Each side of the Oracle's coat opens around its own thigh so a raised knee leaves the other side level. Tune the opening angle with `COAT_OPEN`, its range with `COAT_KNEE_START` and `COAT_KNEE_FULL`, and the cape with `RUN_CLOAK_LIFT` and `RUN_CLOAK_WAVE`.
 - `architecture.gd`, `fixtures.gd` and `kit.gd` build the room from meshes. `lighting.gd` controls ambient fill, shadows and lamp intensities. The rainy skyline beyond the windows is a shader.
 - `town.gd` places the streets, collision and residents. `frontage.gd`, `plaza_props.gd` and `resident.gd` build the models. Indoor and outdoor bodies use different collision layers so the camera and character survive each crossing.
-- `northern_road.gd` builds the pennants, arch, barricade and damaged crossing. It tracks each local walk from reception or the guild door. The road follows `town_layout.gd`. The compass and star use `market_hud.gd` and `minimap.gd`.
-- `town_layout.gd` holds the road centre lines, riverbanks, district boundaries, bridge widths, plazas and destination points in metres. X is east and Z is south. Both crossings use `street_y()` for a 2.60 m rise. `bank()` gives horses and route markers the slope of the deck. `town_ground.gd` builds both banks, calls `willow_bridge.gd` for both spans, adds solid railings and loads the road mask. Moving a bridge moves the opening in both banks.
+- `northern_road.gd` builds the pennants, arch, watch lamp and repaired North Bridge. It tracks each local walk from reception or the guild door. The road follows `town_layout.gd`. The compass and star use `market_hud.gd` and `minimap.gd`.
+- `suncrest_route.gd` measures the 360 m centre line with `route_clock.gd`. Its three polylines and height function drive the two lanes, signs, minimap, grass, collision, horse and save restore. `town_routes.gd` adds the narrow north grid only when a route needs it. Both grids meet at the near end of the bridge.
+- `suncrest_ground.gd` keeps the soil and solid boundaries available to the host. Only graphics use `scenery_stream.gd` cells. `suncrest_mill.gd` and `skyline.gdshader` project the white sails and cottage roofs along their true bearings until detailed scenery loads. Test the transition in every distance mode.
+- On the northbound approach, `street_camera.gd` gives Assisted a little more sky at walking zoom. Manual and Reduce motion keep the chosen pitch. The effect leaves the player’s saved angles and movement axes alone.
+- `town_layout.gd` holds the road centre lines, riverbanks, district boundaries, bridge widths, plazas and destination points in metres. X is east and Z is south. The two town river crossings use `street_y()` for a 2.60 m rise. `bank()` gives horses and route markers the slope of the deck. `town_ground.gd` builds both banks, calls `willow_bridge.gd` for both spans, adds solid railings and loads the road mask. Moving a bridge moves the opening in both banks.
 - `minimap.gd` draws the same layout, including the building footprints collected during construction. Only the moving overlay and map position need to update during play.
 - `town_scenery.gd` places the seeded trees and cottages. `scenery_stream.gd` groups them with crops, willows, stalls, benches and lamps in 32 m squares. Use `stream.prepare()` for repeated models and `stream.detail()` for one-off fixtures. The latter takes a builder that receives a fresh root at the town origin. Keep its owner alive and put only disposable visuals under the root. Register seats, map footprints, collision and reflected lights once when surveying the town.
 - The stream loads the nearest squares and details first. Each frame starts up to two jobs, checks the 850 µs budget between jobs and retires at most three squares. The 8 m prefetch and 12 m retention margins reduce churn at boundaries. After two seconds indoors the town starts releasing outdoor batches. The ground, bridges, market façades, interactive props, colliders, NPC simulation and minimap stay available.
@@ -350,7 +369,7 @@ Run the [checks](../tools/astra/README.md) in a disposable profile. Current prot
 - `traveller.gd` holds the shared player body, walking physics and seat logic. `room.gd` owns the local camera and input. `party.gd` sets up ENet, assigns party slots and separates reliable actions from 30 Hz motion frames. `party_menu.gd` owns the local menu, port and player cap.
 - `party_play.gd` runs all party bodies, the shared doorway and seat reservations on the host. Guests send direction and button presses and display interpolated poses from the host. `party_market.gd` separates the common permit from individual balances. It never writes a save.
 
-- `goods.gd` defines item IDs, prices and transaction limits. `market_story.gd` owns personal items and the version 16 checkpoint. `party_market.gd` keeps inventories out of shared permit progress. `forage.gd` holds placement, reach and personal gather times. `accessories.gd` attaches worn models without replacing the moving rig.
+- `goods.gd` defines item IDs, prices and transaction limits. `market_story.gd` owns personal items and the version 21 checkpoint. `party_market.gd` keeps inventories out of shared permit progress. `forage.gd` holds placement, reach and personal gather times. `accessories.gd` attaches worn models without replacing the moving rig.
 - `bag.gd`, `bag_panel.gd`, `storage_view.gd`, `goods_icon.gd` and `trade_view.gd` render local menus. `party_trade.gd` keeps both parties’ offers and confirmations on the host. A trade ID and revision identify exactly which offer each person saw. The host validates distance, membership, amounts and final capacity before applying both transfers together.
 
 For the Phase 8 checks use the temporary profile block below with `bag_check.tscn` in place of `character_check.tscn`. Run the same command again in that profile with `-- --resume` to verify loading in a second process. In a separate fresh profile, use `--windowed --resolution 1280x720` instead of `--headless` and append `-- --capture` for the visual review. The four-player test also checks offer changes, stale approvals, equipment, wallet privacy and a disconnect before settlement.
@@ -368,7 +387,7 @@ try {
 }
 ```
 
-Run `node room_3d/party_check.mjs` from the project root for the multiplayer test on Windows. It uses isolated profiles and a temporary loopback port. The test launches a host and three guests, verifies custom looks, name tags, invalid profile rejection, seat ownership and independent lodge crossings, shares the market errand, attempts a fifth connection, replaces a departing guest and checks host shutdown. The test places players near the lodge furniture and market counters to isolate the interactions. The main 3D scene also accepts `-- --solo`, `-- --host` and `-- --join 127.0.0.1` after the Godot arguments.
+Run `node room_3d/party_check.mjs` from the project root for the multiplayer test on Linux or Windows. It uses isolated profiles and a temporary loopback port. The test launches a host and three guests, verifies custom looks, name tags, invalid profile rejection, seat ownership and independent lodge crossings, shares the market errand, attempts a fifth connection, replaces a departing guest and checks host shutdown. The test places players near the lodge furniture and market counters to isolate the interactions. The main 3D scene also accepts `-- --solo`, `-- --host` and `-- --join 127.0.0.1` after the Godot arguments.
 
 The party test also restarts all four processes with the same profiles and changed join order. It checks clock correction, rain, a renamed guest, duplicate profile rejection and post-trade balances. For focused tests run `party_save_check.tscn` and `world_time_check.tscn` using the fresh temporary profile above. For a weather review use a fresh folder named `StarfallWeather-<guid>` under TEMP for APPDATA and launch `world_time_check.tscn` with `--windowed --resolution 1280x720` and `-- --capture --hud`. Seven images go in `user://weather/`.
 
@@ -422,6 +441,8 @@ Godot 4.7.2, Compatibility renderer, RTX 4080 SUPER, 1280 × 720. Each number is
 The biggest gains were at the market and Willowbank. Orchard timing was close to the original. The rendering buffer reading stayed around 40–42 MiB across the runs. These tests do not establish a reduction in total RAM.
 
 The hearth check tries conversation angles around the residents’ walking stops. It checks both faces against solid scenery and tests the Coin, speech and response rectangles at three interface sizes. For screenshots of the six outdoor scenes, start `room_3d/hearth_check.tscn` with `-- --portraits` in a temporary profile. The camera searches for a clear two-person shot on opening a conversation. Walking zoom and look direction stay separate.
+
+Run `node tools/astra/check.mjs suncrest` for the full walk and second-process resume. Run `node room_3d/party_check.mjs --suncrest` for a split four-player road, disconnect and slot swap. See [portable commands](../tools/astra/README.md#portable-checks) for the disposable profiles and optional visual tour.
 
 The regular town check sweeps the player's capsule along the centre and two passing lines on every road and checks the six routes from the lodge and six resident circuits. It checks the district approaches, lamp clearances and sitting and standing at every bench. Use `--expedition` for a continuous simulated controller run from the lodge to Festival Green and back via both bridges with all twelve walkers active. Use `--routines` to run past Kit, occupy the gallery stop and check that every resident completes a circuit and performs at every activity stop.
 

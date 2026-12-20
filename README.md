@@ -1,21 +1,23 @@
-# Starfall · Part 1 · A Living Capital
+# Starfall · The road to Suncrest
 
-A 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
-join the Adventurers’ Guild or spend the afternoon making gifts for friends.
+A peaceful 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
+follow the white sails to Suncrest or spend the afternoon with friends in Lantern Market.
 
 [World atlas (PDF)](docs/reference/Starfall-World-Atlas.pdf) · [World map (PNG)](docs/reference/Starfall-World-Map.png) · [Town 1 playtest plan (PDF)](docs/reference/Starfall-Town-1-Playtest-Plan.pdf)
 
 ## Play
 
-For **0.13.0** use the matching Windows x64 or universal macOS ZIP in
-`build/`. Extract the whole archive and follow **START HERE.txt**.
-Open `build/Starfall-0.13.0-Town-guide.html` for the illustrated tour.
-The guide works offline. Use the arrows or select a page to jump to a topic.
-The previous walkthrough remains in `build/Town-1-Part1/` for comparison.
+**Phase 2 playtest · 0.14.0 source.** Open this checkout’s `project.godot` in
+Godot **4.7.2** and press **F5**. The earlier 0.13.0 packages and
+[illustrated town guide](docs/reference/Starfall-0.13.0-Town-guide.html)
+cover the capital before the crossing opened. This checkpoint adds the road
+in source only. [Handoff and save precautions](HANDOFF.md)
 
-On the development PC, double-click **Starfall** on the desktop or open
-`D:\Programs\Starfall\Starfall.exe`. This launcher always runs the current
-source using Godot 4.7.2 on the desktop. It opens directly into the game.
+The desktop shortcut runs the checkout it was built for. If you keep a
+second folder for this branch, start the game from **that folder** with
+F5. The Windows profile is shared between folders. [Protect existing saves
+or start an isolated playtest](HANDOFF.md#open-the-phase-2-checkpoint)
+before loading an older game.
 
 For a fresh Windows checkout, extract both Godot 4.7.2 Windows executables
 to your desktop and run this once in PowerShell from the project folder.
@@ -24,10 +26,23 @@ to your desktop and run this once in PowerShell from the project folder.
 .\tools\starfall\build_launcher.ps1 -DesktopShortcut
 ```
 
-You can also open `project.godot` in Godot **4.7.2** and press **F5**. The main scene is
+The main scene is
 `room_3d/room.tscn`. Choose **New Game** for a separate solo save or
 **Continue Saved Game** to select a life. Changing clothes does not start
 over. Choose **Host a game** or **Join a game** for co-op.
+
+## The first trip north
+
+Take the teal banners along the east side of the Adventurers’ Guild and
+through the arch. Cross **North Bridge** for free. The lamp job is optional.
+Press **A / E** at the bridge notice to mark **Suncrest Oven**, or open
+**View / M** and zoom out once with **LB / −** to see the whole trip.
+
+Follow the wheel tracks past Sheep Gate. Turn right at the fork for the
+parked cart or left for the pond and bench. Both lanes meet at the trough.
+Climb through the wheat to the striped stalls. Bess, the miller by the oven,
+can send you home with flour. Take it to **reception at The Sleeping Stag**
+for **1 Gold** once per character. A full Item Box is fine.
 
 ## Your first evening
 
@@ -83,7 +98,7 @@ both sticks, **A**, **Y** and **Start**. See the [full guide](room_3d/README.md)
 
 ## Play together
 
-Use the same release on a trusted private network. Keep the game port
+Use the same build on a trusted private network. Keep the game port
 off the public internet.
 
 1. One player chooses **Host a game**. Press **F2** or controller **Start**
@@ -105,8 +120,8 @@ for details.
 - [Design notebook](ideas.txt), [roadmap](docs/STARFALL_ROADMAP.md) and [development log](docs/STARFALL_DEV_LOG.md)
 - [Sound and music credits](room_3d/audio/SOURCES.md)
 
-The 0.13.0 release uses party protocol **29**. Every player needs the same
-release. Earlier downloads use incompatible protocols.
+This source uses party protocol **30**. Each friend needs this build.
+Keep a copy of the old profile before trying converted saves in 0.14.0.
 The existing Windows save directory remains
 `%APPDATA%\Godot\app_userdata\Oracle Inc` so returning players keep their
 characters, saves and guest identities.

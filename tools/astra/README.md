@@ -3,6 +3,68 @@
 The project registers three tools under `oracle_godot` in [Codex settings](../../.codex/config.toml).
 Open the trusted **Starfall** project in Codex and start a fresh thread there. A thread attached to the older Oracle inc folder has a different project configuration. From the Starfall root, `codex mcp get oracle_godot` shows the enabled tools and paths. If MCP tools are missing in an existing thread, use the CLI equivalents below. Keep these tools scoped to this project. A full check uses separate profiles and takes several minutes, so the project sets an eight-minute tool timeout. The commands below also work in PowerShell from the repository root. Use the game window for manual play and the tools for disposable runs.
 
+## Portable checks
+
+For Linux and Windows, run the commands below from the repository root
+with Node 22 or newer. They call Godot **4.7.2** directly. Set
+`GODOT_BIN` to an absolute path if needed. Linux defaults to `godot`
+on PATH. Windows defaults to the console executable on the Desktop.
+Each suite redirects the player profile to a temporary folder. A
+new checkout needs a Godot import first.
+
+```sh
+node tools/astra/check.mjs journey
+node tools/astra/check.mjs suncrest
+node tools/astra/check.mjs all
+node room_3d/party_check.mjs --suncrest
+node room_3d/party_check.mjs
+python3 -B tools/starfall/test_source_upgrade.py
+```
+
+Use Python 3.11+ (`python` on Windows) with Git history reaching `1c3568f`
+for the last command. It stages the current runtime and reads old saves
+made by the original 0.13.0 source. No desktop archive is needed.
+
+The timing baseline is `journey`. The `suncrest` suite drives a character
+on foot, saves on the return route and starts a second Godot process.
+The four-player checks use ENet on loopback and run separately. The
+`--suncrest` run splits the party between the capital, bridge, pond and
+oven, reconnects a guest, restarts the host and tests a changed player
+number and repeated delivery. Allow up to five minutes per ordinary
+process, ten per Suncrest walk process and eight per network run.
+
+For Linux import or direct scene tests, make a throwaway profile in a
+subshell. On Windows see [the PowerShell example](../../HANDOFF.md#open-the-phase-2-checkpoint).
+This Linux example also runs a real-time mixer check. Repeat with
+`-- --music`, `-- --town-life` or `-- --interactions` to select another
+recording. Fixed frame simulation skips real audio time.
+
+```bash
+(
+  set -eu
+  export GODOT_BIN="${GODOT_BIN:-godot}"
+  profile=$(mktemp -d /tmp/StarfallChecks-XXXXXX)
+  export HOME="$profile" APPDATA="$profile" XDG_DATA_HOME="$profile/data"
+  export XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache"
+  export XDG_STATE_HOME="$profile/state"
+  echo "$profile"
+  "$GODOT_BIN" --headless --path . --import
+  "$GODOT_BIN" --headless --path . --max-fps 60 --quit-after 16000 \
+    --scene res://room_3d/audio_check.tscn
+)
+```
+
+For a visual tour, use the same temporary environment on a computer with a
+display. Replace the mixer command with
+`"$GODOT_BIN" --path . --fixed-fps 60 --scene res://room_3d/suncrest_check.tscn -- --capture`.
+Append `--hud` for the map and dialogue, `--hill` for the three view
+distances or `--evening` for ten Low views of the opening forecast at
+walking zoom. Run each option separately. The PNGs go to
+`$profile/data/Godot/app_userdata/Oracle Inc/`. These are staged camera
+positions in the game. The separate walking suite checks actual movement.
+
+## Windows development tools
+
 ### Check the connection
 
 In a terminal in the Starfall folder, run `node tools/astra/verify.mjs`.
@@ -29,6 +91,7 @@ the tool list of a running chat.
 | Seven days of living costs, a restart and a mount | `godot_checks {"scope":"week"}` | `node tools/astra/check.mjs week` |
 | Wallet and room quotes | `godot_checks {"scope":"economy"}` | `node tools/astra/check.mjs economy` |
 | Timed journeys and handoffs | `godot_checks {"scope":"journey"}` | `node tools/astra/check.mjs journey` |
+| North Bridge to Bess, save and walk home | `godot_checks {"scope":"suncrest"}` | `node tools/astra/check.mjs suncrest` |
 | Solo slots and character recovery | `godot_checks {"scope":"slots"}` | `node tools/astra/check.mjs slots` |
 | Character creation | `godot_checks {"scope":"character"}` | `node tools/astra/check.mjs character` |
 | Bag, trading and restart | `godot_checks {"scope":"bag"}` | `node tools/astra/check.mjs bag` |
@@ -42,7 +105,7 @@ the tool list of a running chat.
 | Open the lodge door and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
 | Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
 
-`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 34 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the Windows temporary directory. The bag, slots, week and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 35 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the system temporary directory. The bag, slots, week, Suncrest and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
 
 Additional Part 1 scopes work in both `godot_checks` and the CLI.
 
