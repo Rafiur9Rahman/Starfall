@@ -3,6 +3,8 @@
 A 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
 join the Adventurers’ Guild or spend the afternoon making gifts for friends.
 
+[World atlas (PDF)](docs/reference/Starfall-World-Atlas.pdf) · [World map (PNG)](docs/reference/Starfall-World-Map.png) · [Town 1 playtest plan (PDF)](docs/reference/Starfall-Town-1-Playtest-Plan.pdf)
+
 ## Play
 
 For **0.13.0** use the matching Windows x64 or universal macOS ZIP in

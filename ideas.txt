@@ -662,11 +662,9 @@ starting area exists in F5. New buildings, routes, economies, dungeons
 and friendships beyond Toma are plans. Names are provisional. Nothing here
 requires a new character or a reset.
 
-Visual reference on the design PC, outside the game project
-    %USERPROFILE%/.codex/visualizations/2026/12/16/
-        01a28133-5276-72a0-9665-ffb27b856eda/
-            Starfall-World-Atlas.pdf     Select a town on page 1
-            Starfall-World-Map.png       Labelled world painting
+Visual references in this project
+    docs/reference/Starfall-World-Atlas.pdf     Select a town on page 1
+    docs/reference/Starfall-World-Map.png       Labelled world painting
     Pages 2-3 show the capital and first road, 4-10 the town walks,
     11 the routes, 12 the dungeons, 13 a day with friends and 14-15
     the research and build order. The plan below stands on its own.
