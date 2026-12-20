@@ -395,6 +395,9 @@ func _screens() -> void:
 	await _view("return-bridge",Vector2(36,-110),180.,12.,8.)
 
 func _view(label: String, p: Vector2, yaw: float, pitch: float, zoom: float) -> void:
+	# Staged stops skip the walk between them. Expire any message from
+	# the previous stop before the next location generates its own.
+	room.hud._process(room.hud.NOTICE_TIME)
 	var town = room.town
 	var stream = town.stream
 	room.actor.position = Road.ground(p)
