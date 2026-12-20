@@ -28,7 +28,7 @@ const STALLS := [Vector3(37.1,-426.8,1.10),Vector3(46.9,-427.3,-1.16)]
 const BANNER := Vector2(38.25,-419.7)
 const OVEN_ANGLE := -.54
 const BOARD := Vector2(48.71,-431.57)
-const BUNDLES := [Vector2(35,-392),Vector2(28,-367),Vector2(32,-368),
+const BUNDLES := [Vector2(35,-392),Vector2(22.45,-368),Vector2(32,-368),
 	Vector2(25.6,-387.3),Vector2(35.7,-409.8),Vector2(44.7,-409.5),
 	Vector2(38.4,-424.2),Vector2(45.76,-424.6),Vector2(34.6,-434.9),
 	Vector2(48.76,-433.9),Vector2(37.85,-449.9),Vector2(47,-451.)]
@@ -193,6 +193,11 @@ func _oven(root: Node3D) -> void:
 		k.box(root,centre,Vector3(.363,.319,.594),STONE[i%3],.039).rotation.z = a
 	for side: int in [-1,1]:
 		k.box(root,Vector3(.966*side,1.219,1.466),Vector3(.358,.361,.532),STONE[0],.039)
+	k.box(root,Vector3(0,.524,1.527),Vector3(2.24,.99,.323),MORTAR,.022)
+	for row in 3:
+		for j in 4:
+			var base := Vector3((j-1.5)*.55,.157+.31*row,1.662)
+			k.box(root,base,Vector3(.54,.31,.145),STONE[(row+j)%4],.016)
 	k.box(root,Vector3(0,1.028,1.639),Vector3(2.42,.212,.804),STONE[1],.032)
 	k.star(root,Vector3(0,2.371,1.768),.147,k.GOLD,8)
 	for i in range(-2,3):
@@ -209,7 +214,7 @@ func _oven(root: Node3D) -> void:
 	k.batch_town(_flames)
 	_smoke = k.group(root,"Bread smoke",FLUE)
 	for i in PUFFS:
-		k.ball(_smoke,Vector3.ZERO,Vector3.ONE,Color("ffe9cc"),8)
+		k.ball(_smoke,Vector3.ZERO,Vector3.ONE*.01,Color("ffe9cc"),8)
 
 func _table(root: Node3D) -> void:
 	root.position = Road.ground(BOARD)

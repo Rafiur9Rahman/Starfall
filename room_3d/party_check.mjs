@@ -17,7 +17,8 @@ const project = resolve(import.meta.dirname, '..');
 const packs = process.argv[2] === '--packs' ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
-const scene = 'res://room_3d/party_check.tscn';
+const road = process.argv[2] === '--suncrest';
+const scene = road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
 const timeoutMs = 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
@@ -127,7 +128,45 @@ async function cleanup() {
   }
 }
 
-try {
+async function suncrest() {
+  const port = await reservePort();
+  const host = await start('host', port);
+  const guest = await start('guest', port);
+  await start('late', port);
+  await start('fourth', port);
+  guest.canExit = true;
+  writeFileSync(join(hostProfile, 'split'), '');
+  await waitFor('departure with the flour', () => guest.closed && host.markers.has('FREE slot'));
+  await start('guest', port, 'reconnect');
+  for (const peer of peers) peer.canExit = true;
+  writeFileSync(join(hostProfile, 'restart'), '');
+  await waitFor('road checkpoint', () => peers.every(peer => peer.closed));
+  const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
+  const before = JSON.parse(readFileSync(save, 'utf8'));
+  const entries = Object.entries(before.players);
+  const runner = entries.filter(([,p]) => p.story.flour.stage === 1);
+  if (entries.length !== 4 || !before.shared.evening.beacon || runner.length !== 1 ||
+      runner[0][1].story.coins !== 0 || runner[0][1].position[2] > -399 || !runner[0][1].story.outside)
+    throw Error('Expected one unpaid sack on the hill, one public light and four travellers');
+  console.log('PASS four split players, guest collision, rain, shared lamp and mid-road reconnect');
+  const returnPort = await reservePort();
+  for (const name of ['host','fourth','late','guest']) await start(name, returnPort, 'return');
+  for (const peer of peers) peer.canExit = true;
+  writeFileSync(join(hostProfile, 'return'), '');
+  await waitFor('delivery at the Stag', () => peers.every(peer => peer.closed));
+  const after = JSON.parse(readFileSync(save, 'utf8'));
+  for (const [id, original] of entries) {
+    const saved = after.players[id].story;
+    const paid = id === runner[0][0];
+    if (saved.flour.stage !== (paid ? 2 : 0) || saved.coins !== original.story.coins + (paid ? 100 : 0) ||
+        saved.horse !== original.story.horse || JSON.stringify(saved.bag) !== JSON.stringify(original.story.bag) ||
+        (paid && (saved.outside || saved.flour.slice !== 'middle')))
+      throw Error('Wrong courier, payment, location, horse or inventory after restart');
+  }
+  console.log('PASS host restart, P2 returns as P4, full box, one saved payment and duplicate answer refused');
+}
+
+async function market() {
   const port = await reservePort();
   const flow = launch('flow', port);
   await waitFor('solo save and menu flow', () => flow.closed);
@@ -195,6 +234,11 @@ try {
   await waitFor('returning and previously absent players', () => peers.every(peer => peer.closed));
   console.log('PASS new morning, two absent friends see the cloth, one guest keeps their letter and chart');
   console.log('PASS persisted rain, host restart, guest slot swap, renamed guest, duplicate key rejection, trade and inventory recovery');
+}
+
+try {
+  if (road) await suncrest();
+  else await market();
 } catch (error) {
   console.error('FAIL ' + error.message);
   for (const peer of peers) console.error('[' + peer.role + ']\n' + peer.output.join('\n'));

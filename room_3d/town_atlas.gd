@@ -146,7 +146,12 @@ func delivery_route(carrying: bool) -> void:
 	if carrying==_carrying:
 		return
 	_carrying = carrying
-	if carrying and room.outside and not routes.goal.is_finite():
+	if carrying:
+		# Solo and party restore the actor just after applying the story.
+		_suggest_return.call_deferred()
+
+func _suggest_return() -> void:
+	if _carrying and room.outside and not routes.goal.is_finite():
 		mark(places["Sleeping Stag"],"Sleeping Stag")
 
 func mark(point: Vector2, title: String) -> bool:

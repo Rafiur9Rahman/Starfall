@@ -634,7 +634,7 @@ func restore(path: String) -> String:
 		saved_time = data.get("world",{})
 		var shape := snapshot()
 		for key in shape:
-			if key not in ["version","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","candle_lit"]:
+			if key not in ["version","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","candle_lit"]:
 				set(key, int(data[key]) if shape[key] is int else data[key])
 		_restore_bag(data)
 		save_locked = false

@@ -85,9 +85,9 @@ func _directions(root: Node3D, town, at: Vector2, northbound: bool) -> void:
 		k.box(root,mid,Vector3(2.45,.54,.24),dye)
 		var point := mid+Vector3.RIGHT*1.26*s
 		k.box(root,point,Vector3(.45,.45,.2),k.GOLD).rotation.z = PI*.25
-		_letter(town,root,mid+Vector3.BACK*.133*face,title,.0086,northbound)
+		_letter(town,root,mid+Vector3.BACK*.133*face,title,.0078,northbound)
 		var back := "To Starfall" if northbound else "Suncrest"
-		_letter(town,root,mid-Vector3.BACK*.133*face,back,.0085,not northbound)
+		_letter(town,root,mid-Vector3.BACK*.133*face,back,.0079,not northbound)
 	k.batch_town(root)
 
 func _gate(root: Node3D, town) -> void:
@@ -101,11 +101,11 @@ func _gate(root: Node3D, town) -> void:
 		k.rod(root,post+Vector3.UP*.24,tip+Vector3.UP*1.06,.09,PLANK,6)
 		for y in [.42,.92]:
 			k.box(root,post+Vector3.UP*y,Vector3(.334,.112,.36),IRON)
-		var plaque := post+Vector3(1.23*side,1.65,0)
+		var plaque := post+Vector3(1.48*side,1.65,0)
 		k.box(root,plaque,Vector3(2.81,.69,.18),DARK,.045)
 		k.box(root,plaque,Vector3(2.71,.6,.19),MEADOW_POST)
-		_letter(town,root,plaque+Vector3.BACK*.108,"Sheep Gate" if side<0 else "Suncrest",.0087)
-		_letter(town,root,plaque-Vector3.BACK*.108,"North Bridge" if side<0 else "Starfall",.008,false)
+		_letter(town,root,plaque+Vector3.BACK*.108,"Sheep Gate" if side<0 else "Suncrest",.0082)
+		_letter(town,root,plaque-Vector3.BACK*.108,"North Bridge" if side<0 else "Starfall",.0071,false)
 	k.batch_town(root)
 
 func _sheep(root: Node3D) -> void:

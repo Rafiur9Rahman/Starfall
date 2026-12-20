@@ -36,6 +36,7 @@ const suites = {
   saves: ['room_3d/party_save_check', 'PARTY SAVE failures: 0'],
   week: ['room_3d/week_check', 'WEEK failures: 0'],
   economy: ['room_3d/economy_check', 'ECONOMY failures: 0'],
+  suncrest: ['room_3d/suncrest_check', 'SUNCREST failures: 0'],
   journey: ['room_3d/journey_check', 'JOURNEY failures: 0'],
   slots: ['room_3d/slots_check', 'SLOTS failures: 0'],
   character: ['room_3d/character_check', 'CHARACTER failures: 0'],
@@ -58,9 +59,9 @@ function launch(name, profile, resume = false) {
   const [scene, marker, route] = suites[name];
   const result = spawnSync(godot, [
     '--headless', '--path', root, '--fixed-fps', String(name === 'camera' ? cameraFps : fps),
-    '--scene', `res://${scene}.tscn`, '--quit-after', String(frameLimit),
+    '--scene', `res://${scene}.tscn`, '--quit-after', String(name === 'suncrest' ? 24000 : frameLimit),
     ...(resume ? ['--', '--resume'] : route ? ['--', route] : []),
-  ], { env: testEnvironment(profile), windowsHide: true, timeout: timeoutMs, encoding: 'utf8' });
+  ], { env: testEnvironment(profile), windowsHide: true, timeout: name === 'suncrest' ? 600_000 : timeoutMs, encoding: 'utf8' });
   if (result.error) throw result.error;
   const lines = stripVTControlCharacters(result.stdout + '\n' + result.stderr).split(/\r?\n/).filter(Boolean);
   const errors = lines.filter(line => /^(?:.*\bERROR:|\[FAIL\]|FAIL\b|FAILED\b)|\.gd :: /.test(line));
@@ -86,7 +87,7 @@ function run(name) {
   try {
     let count = launch(name, profile);
     // The second process must use the checkpoint from this same suite.
-    if (['bag','evening','slots','week'].includes(name)) count += launch(name, profile, true);
+    if (['bag','evening','slots','week','suncrest'].includes(name)) count += launch(name, profile, true);
     return count ? `${name} ${count}` : name;
   } finally {
     if (dirname(realpathSync(profile)) === temp && realpathSync(profile) === profile)

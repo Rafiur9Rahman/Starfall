@@ -81,6 +81,19 @@ func _round_trip() -> void:
 			fresh.world.seed == Clock.MAX_SEED and absf(fresh.world.seconds-store.world.seconds)<0.000001,
 			"forecast and time just before midnight")
 	var original := FileAccess.get_file_as_string(SLOT)
+	var before_road: Dictionary = JSON.parse_string(original)
+	before_road.version = 19
+	for story in [before_road.shared,before_road.players.host.story,before_road.players[guest].story]:
+		story.version = 20
+		story.erase("flour")
+	_write(SLOT,JSON.stringify(before_road))
+	var unsealed := _slot()
+	verify(unsealed.load_game()==OK and unsealed.players==fresh.players and unsealed.shared==fresh.shared and
+			unsealed.world==fresh.world and unsealed.warning.is_empty(),
+			"upgrade the last pre-Suncrest host, guest and public town without recovery")
+	var bad_order: Dictionary = b.story.duplicate(true)
+	bad_order.flour.stage = 2.5
+	verify(not Market.new()._valid(bad_order),"reject a malformed delivery in a personal snapshot")
 	var pre_register: Dictionary = JSON.parse_string(original)
 	pre_register.version = 7
 	for story in [pre_register.shared,pre_register.players.host.story,pre_register.players[guest].story]:

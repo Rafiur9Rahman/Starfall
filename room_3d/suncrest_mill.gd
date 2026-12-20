@@ -11,7 +11,7 @@ const HUB := Vector3(0,12.7,4.45)
 const BLADE := 10.35
 const TIP := 2.04
 const TURN := .24
-const VIEW := .58
+const VIEW := .68
 const APPROACH := 27.
 const CREAM := Color("ffeaba")
 const RED := Color("973539")
@@ -21,6 +21,7 @@ const LINEN := Color("fffdf0")
 const SLATE := Color("51425b")
 var k: Kit
 var skyline: Node3D
+var ridge: Node3D
 var silhouette: Node3D
 var mill: Node3D
 var sails: Node3D
@@ -74,8 +75,9 @@ func _ridge() -> void:
 	paint.vertex_color_is_srgb = true
 	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	k._piece(skyline,Vector3.ZERO,soil.commit(),paint)
-	var village := k.group(skyline,"Hillside")
+	ridge = k.group(skyline,"Crest")
+	k._piece(ridge,Vector3.ZERO,soil.commit(),paint)
+	var village := k.group(ridge,"Hillside")
 	for x: float in [-43.,-34.,-20.,-16.,-9.,12.,18.,27.,36.,47.]:
 		k.cyl(village,Vector3(x,1.8,3.),1.4,.08,7.+sin(x)*3.,Color("336851"),5)
 	for x: float in [-27.,-13.,9.,21.,30.]:
@@ -101,6 +103,7 @@ func present(camera: Camera3D, here: Vector2, delta: float) -> void:
 	if far:
 		# Scaling about the eye preserves the projected outline when the
 		# two models trade places, even at the shortest draw distance.
+		ridge.visible = gap>maxf(150.,camera.far*.84)
 		var ratio := minf(1.,horizon/maxf(.01,gap))
 		skyline.transform = Transform3D(Basis.from_scale(Vector3.ONE*ratio),eye.lerp(BASE,ratio))
 		silhouette.rotation.z = angle
