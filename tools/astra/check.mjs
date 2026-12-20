@@ -88,7 +88,7 @@ function run(name) {
   try {
     let count = launch(name, profile);
     // The second process must use the checkpoint from this same suite.
-    if (['bag','evening','slots','week','suncrest'].includes(name)) count += launch(name, profile, true);
+    if (['bag','evening','slots','week','suncrest','combat'].includes(name)) count += launch(name, profile, true);
     return count ? `${name} ${count}` : name;
   } finally {
     if (dirname(realpathSync(profile)) === temp && realpathSync(profile) === profile)

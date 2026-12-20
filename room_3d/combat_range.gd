@@ -21,6 +21,7 @@ const AIM_PITCH := 25.
 const MAX_UP := 28.
 const MAX_DOWN := -38.
 const VISIT_DELAY := 1.0
+# Skip remote interpolation across a quick visit from elsewhere in town.
 const MAX_JUMP := 6.
 var room
 var field:Field
@@ -53,6 +54,10 @@ func build(scene) -> void:
 		for binding in InputMap.action_get_events(MOVES[i]):
 			if not binding is InputEventJoypadButton:
 				InputMap.action_add_event(WALK[i],binding)
+
+func load_preferences(config:ConfigFile) -> void:
+	var carry = config.get_value("training","bow_from_box",false)
+	prefer_box = carry if carry is bool else false
 
 func walk() -> Vector2:
 	return Input.get_vector(WALK[0],WALK[1],WALK[2],WALK[3])
@@ -142,7 +147,7 @@ func _input(event:InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func handle(event:InputEvent) -> bool:
-	if blocked() or not eligible(room):
+	if event.is_echo() or blocked() or not eligible(room):
 		return false
 	var key:Key = event.keycode if event is InputEventKey and event.pressed else KEY_NONE
 	var button:JoyButton = event.button_index if event is InputEventJoypadButton and event.pressed else JOY_BUTTON_INVALID
@@ -275,7 +280,10 @@ func command(slot:int,code:int,axis:Vector2) -> void:
 			field.reset()
 			f.poise = Fighter.STAMINA
 			f.clear()
-			room.hud.notify("Training yard reset")
+			if _online():
+				room.party.cue(slot,"training","Training yard reset")
+			else:
+				room.hud.notify("Training yard reset")
 		return
 	f.request(code)
 
@@ -315,7 +323,7 @@ func _physics_process(dt:float) -> void:
 		interrupt()
 	was_blocked = pause
 	was_here = here
-	if not _online() and not room._solo_running:
+	if (_online() and room.party._leaving) or (not _online() and not room._solo_running):
 		panel.hide()
 		return
 	if pending_visit and here and room.actor.position.distance_to(Yard.spawn_at(local_slot()))<1.:

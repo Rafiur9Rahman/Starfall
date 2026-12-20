@@ -103,6 +103,10 @@ func _phase() -> String:
 		return "Ready"
 	if f.state==Fighter.State.CANCEL:
 		return "Lowering"
+	if f.shot:
+		return "In flight"
+	if f.state==Fighter.State.RELEASE and f.frame>=Score.CONTACTS[f.gear][0]:
+		return "Recover"
 	if f.state==Fighter.State.STRIKE:
 		return "Cut × %d   ·   "%f.steps+Score.phase(f.gear,f.frame,false,f.steps)
 	return Score.phase(f.gear,f.frame,f.item_box,f.steps)

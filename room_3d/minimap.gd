@@ -119,6 +119,16 @@ func _draw_chart(layout, fountain: Vector2) -> void:
 		_chart.draw_polyline(layout.suncrest.paths[i],SHORE,width+.55)
 		_chart.draw_polyline(layout.suncrest.paths[i],ROAD,width)
 	_chart.draw_circle(Road.COURT,Road.COURT_RADIUS,PAVING)
+	const Yard := preload("res://room_3d/training_yard.gd")
+	_chart.draw_polyline(PackedVector2Array(Yard.PATH),PAVING,1.95)
+	_chart.draw_rect(Yard.LIMIT,SHORE,false,.28)
+	_chart.draw_circle(Yard.RING,Yard.RADIUS,PAVING)
+	_chart.draw_arc(Yard.RING,Yard.RADIUS,0,TAU,32,GOLD,.42)
+	for target:Vector2 in Yard.POSTS:
+		_chart.draw_line(target,Vector2(target.x,Yard.ENTRY.y),PAVING,2.7)
+		_chart.draw_circle(target,1.25,INK)
+		_chart.draw_circle(target,.94,GOLD)
+		_chart.draw_circle(target,.51,Yard.RED)
 	_chart.draw_rect(layout.CENTRE,PAVING)
 	for road in layout.roads:
 		_chart.draw_polyline(road,Color("dfb181"),layout.ROAD_WIDTH+.55)

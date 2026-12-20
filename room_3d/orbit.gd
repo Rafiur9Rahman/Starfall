@@ -24,6 +24,11 @@ const INDOOR_LAG := .18
 const PAN_TIME := .48
 const HEAD := 1.25
 const TARGET_Y := .87
+const KIT_ZOOM := .53
+const AIM_ZOOM := .37
+const AIM_SHOULDER := .93
+const AIM_TILT := 14.
+const AIM_EYE := .23
 const COMPOSITION := 7.3
 const CLOSE_COMPOSITION := 4.7
 const CUT_DISTANCE := .36
@@ -260,7 +265,7 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 	# Shoulder notches still work and leaving the yard restores the scale.
 	var trim := 1.
 	if _guide_lodge and room.outside and room.training_gear:
-		trim = .35 if room.training.focused() else .53
+		trim = AIM_ZOOM if room.training.focused() else KIT_ZOOM
 	practice_zoom = lerpf(practice_zoom,trim,weight)
 	distance = lerpf(distance,maxf(MIN_DISTANCE,desired_distance*practice_zoom),weight)
 	focus = focus.lerp(target,weight)
@@ -279,8 +284,8 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 	if _guide_lodge and room.training_gear and room.training.focused():
 		# Raise the sight line for the distant lane and move the traveller
 		# left of it. Mouse or stick still drive both axes of the normal orbit.
-		angle = clampf(pitch-deg_to_rad(14.),deg_to_rad(-4.),deg_to_rad(54.))
-		aim += Vector3.RIGHT.rotated(Vector3.UP,yaw)*.64+Vector3.UP*.31
+		angle = clampf(pitch-deg_to_rad(AIM_TILT),deg_to_rad(-4.),deg_to_rad(54.))
+		aim += Vector3.RIGHT.rotated(Vector3.UP,yaw)*AIM_SHOULDER+Vector3.UP*AIM_EYE
 	lens.position = aim+(heading*cos(angle)+Vector3.UP*sin(angle))*distance
 	# Frame room numbers above the door and keep the hero clear of the hints.
 	# Both sides of a threshold use the same curve, even mid-zoom.

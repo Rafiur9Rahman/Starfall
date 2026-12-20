@@ -72,7 +72,7 @@ func receive(game,field:Field,data:PackedFloat32Array) -> void:
 			game.depart(id)
 
 func present(field:Field,dt:float,seen:bool) -> void:
-	if elapsed>STALE:
+	if elapsed>STALE and elapsed-dt<=STALE:
 		for id in field.fighters.keys():
 			field.room.training.depart(id)
 		field.rival.clear()

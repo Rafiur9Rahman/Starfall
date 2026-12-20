@@ -110,6 +110,8 @@ func clear() -> void:
 	lift = 0.
 	hit_age = RECOIL_TIME
 	shot.clear()
+	if sound:
+		sound.silence()
 	if state!=State.REST and state!=State.STORED:
 		cooldown = maxf(cooldown,SWITCH_TIME)
 		_rest()
@@ -151,8 +153,6 @@ func request(code:int) -> void:
 			elif gear==BOW and state==State.REST:
 				state = State.STOW
 				frame = STOW_BEGIN
-			elif gear==BOW and state==State.STORED:
-				select(NONE)
 			else:
 				select(NONE)
 		InputCode.PRESS:
@@ -266,7 +266,7 @@ func _stance() -> void:
 	rig.pose(frame)
 
 func pose(delta:float,visible:bool) -> void:
-	if rig and (rig.kind!=gear or rig.m!=model or not is_instance_valid(rig.m)):
+	if rig and (rig.kind!=gear or not is_instance_valid(rig.m) or rig.m!=model):
 		dispose()
 	if gear==NONE:
 		return

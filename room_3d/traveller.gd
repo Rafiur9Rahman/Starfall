@@ -241,7 +241,9 @@ func restore_street(point: Vector3) -> bool:
 			return false
 	point.y = Town.Layout.street_y(point)
 	if not _free(point):
-		return false
+		point = town.valley.yard.recover_checkpoint(self,point)
+		if not point.is_finite():
+			return false
 	actor.position = point
 	actor.velocity = Vector3.ZERO
 	actor.reset_physics_interpolation()

@@ -9,7 +9,6 @@ const Score := Fighter.Score
 const Road := Yard.Road
 const TIDE := -1
 const POST := -2
-const GROUND := -4
 const TIDE_HP := 150
 const HURT := [18,22,34]
 const STRAW := [22,28,44]
@@ -24,6 +23,7 @@ const BODY := Vector3(.41,.69,.41)
 const TARGET := Vector3(Yard.POST_RADIUS,Yard.POST_RADIUS,.278)
 const SHIELD := Vector3(.37,.425,.145)
 const BLADE_RADIUS := .074
+const MISSILE_RADIUS := [.0,.024,.1]
 const CONTACT_STEPS := 3
 const FRONT := .46
 const SENSE := 3.85
@@ -324,15 +324,22 @@ func _flight(f:Fighter,a:Vector3,b:Vector3) -> void:
 	var best := INF
 	var nearest := {}
 	var direction:Vector3 = f.shot.velocity.normalized()
+	# Only solid street scenery can cut a shot short. Friendly avatars
+	# live on STREET_PLAYER and the training proxies are tested below.
+	var query := PhysicsRayQueryParameters3D.create(a,b,yard.town.STREET,yard.movement_only)
+	query.hit_from_inside = true
+	var obstacle := f.actor.get_world_3d().direct_space_state.intersect_ray(query)
+	if obstacle:
+		best = a.distance_to(obstacle.position)/maxf(.00001,a.distance_to(b))
 	for id:int in _contacts(f):
-		var contact := _test(f,id,a,b,.024 if f.gear==Fighter.BOW else .1,a-direction)
+		var contact := _test(f,id,a,b,MISSILE_RADIUS[f.gear],a-direction)
 		if contact and contact.weight<best:
 			best = contact.weight
 			nearest = contact
 	# All flight is confined to the range, which has its own permanent
 	# collision survey. No physics query can select a citizen or a player.
 	var impact:Vector3 = nearest.point if nearest else b
-	if not Yard.contains(impact) or impact.y<=Road.height(impact.z) or f.shot.start.distance_to(impact)>MAX_RANGE:
+	if (obstacle and not nearest) or not Yard.contains(impact) or impact.y<=Road.height(impact.z) or f.shot.start.distance_to(impact)>MAX_RANGE:
 		f.shot.clear()
 	elif nearest:
 		_apply(f,nearest,0,direction)

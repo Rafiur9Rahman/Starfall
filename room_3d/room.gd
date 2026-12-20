@@ -113,8 +113,7 @@ func _ready() -> void:
 	var config := ConfigFile.new()
 	if get_tree().current_scene == self and FileAccess.file_exists(VIEW_SETTINGS):
 		config.load(VIEW_SETTINGS)
-	var carry = config.get_value("training","bow_from_box",false)
-	training.prefer_box = carry if carry is bool else false
+	training.load_preferences(config)
 	var quality = config.get_value("graphics","distance",Town.Stream.DEFAULT)
 	set_view_distance(quality if quality is int else Town.Stream.DEFAULT,false)
 	var assist = config.get_value("camera","assist_outdoors",true)

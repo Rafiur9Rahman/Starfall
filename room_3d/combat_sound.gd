@@ -41,6 +41,12 @@ func close() -> void:
 			voice.stop()
 			voice.queue_free()
 
+func silence() -> void:
+	motion.stop()
+	sustain.stop()
+	playing = false
+	gain = 0.
+
 func follow(f,nearby:bool,dt:float) -> void:
 	var hum:bool = nearby and f.gear==Score.STAFF and f.state==f.State.HELD
 	gain = move_toward(gain,1. if hum else 0.,dt*(8. if hum else 6.))

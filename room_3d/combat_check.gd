@@ -16,6 +16,9 @@ const DOWN := JOY_BUTTON_DPAD_DOWN
 const STOW := JOY_BUTTON_LEFT_STICK
 const RESET := JOY_BUTTON_X
 const LIMIT := 230
+const Slots := preload("res://room_3d/solo_slots.gd")
+const OLD_SLOT := 2
+const OLD_VERSION := 21
 var capture := false
 var field:Field
 var f:Fighter
@@ -27,6 +30,13 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	capture = "--capture" in OS.get_cmdline_user_args()
+	if "--resume" in OS.get_cmdline_user_args():
+		await _resume()
+		await _finish()
+		return
+	if not Slots.numbers().is_empty():
+		get_tree().quit(2)
+		return
 	room.save_path = temp_path
 	add_child(room)
 	await frames(5)
@@ -44,7 +54,7 @@ func _ready() -> void:
 		await pad(DOWN)
 	var focus := get_viewport().gui_get_focus_owner()
 	verify(focus is Button and "training" in focus.text,"controller reaches training shortcut")
-	if capture:await shot("00-pause")
+	if capture:await _photo("00-pause")
 	if focus is Button and "training" in focus.text:
 		await pad(JOY_BUTTON_A)
 	else:
@@ -66,6 +76,10 @@ func _ready() -> void:
 			if not "--spar" in OS.get_cmdline_user_args():
 				await _controls()
 				await _boundaries()
+				await _old_slot()
+	await _finish()
+
+func _finish() -> void:
 	await finish_audio_check()
 	print("COMBAT failures: ",errors)
 	get_tree().quit(int(errors>0))
@@ -314,11 +328,43 @@ func _spar() -> void:
 	verify(rival.poise==Field.TIDE_HP and f.poise==Fighter.STAMINA and field.yard.hp==[120,120],"X resets partner, player and targets without payment")
 	await _place(Yard.ENTRY)
 
+# With --disable-render-loop the actual game still ticks at 60 Hz between
+# selected photographs. Force the scene and 2D canvas to finish together.
+func _photo(label:String) -> void:
+	await frames(1)
+	RenderingServer.force_draw(false)
+	var img := get_viewport().get_texture().get_image()
+	verify(img.save_png("user://"+label+".png")==OK,"saved "+label+" "+str(img.get_size()))
+
+func _side(label:String,offset:Vector3,focus:Vector3) -> void:
+	# Extra viewpoints for checking the grip, cutting edge and both wrists.
+	# These are camera moves only. Play continues, including collisions.
+	room.hud.hide()
+	room.hints.hide()
+	var camera:Camera3D = room.orbit.lens
+	room.orbit.set_process(false)
+	# Clear floating captions only in the extra close-ups.
+	var labels := [field.yard.nameplate]+field.yard.tags
+	for tag:Label3D in labels:
+		if is_instance_valid(tag):
+			tag.layers = 0
+	camera.position = room.actor.position+offset
+	camera.look_at(room.actor.position+focus)
+	await _photo(label)
+	for tag:Label3D in labels:
+		if is_instance_valid(tag):
+			tag.layers = 1
+	room.orbit.set_process(true)
+	room.orbit._frame(1.)
+	room.hud.show()
+	room.hints.show()
+
 func _photos() -> void:
 	await frames(23)
-	await shot("01-yard")
+	room.hud._process(room.hud.NOTICE_TIME)
+	await _photo("01-yard")
 	await pad(UP)
-	await _place(Yard.POSTS[0]+Vector2.DOWN*Yard.LINE,PI,19.,8.)
+	await _place(Yard.POSTS[0]+Vector2.DOWN*Yard.LINE,PI,19.,9.)
 	room.orbit.yaw = -1.11
 	room.orbit._frame(1.)
 	await tap()
@@ -326,24 +372,62 @@ func _photos() -> void:
 	await tap()
 	for mark:int in [40,76,105,117]:
 		if await _until(func():return f.frame>=mark):
-			await shot("02-sword-%d"%mark)
+			await _photo("02-sword-%d"%mark)
+			if mark==105:
+				await _side("02-raised",Vector3(4.66,1.6,-1.65),Vector3(0,1.42,-.8))
 	await _place(Yard.ENTRY)
 	await pad(RIGHT)
 	await frames(50)
 	await trigger(LT,true)
 	await trigger(RT,true)
 	await frames(96)
-	await shot("03-bow")
+	await _photo("03-bow")
+	await _side("03-draw",Vector3(3.29,1.33,-1.87),Vector3(0,1.11,-.24))
 	await trigger(RT,false)
 	await trigger(LT,false)
 	await frames(68)
+	await pad(STOW)
+	await frames(43)
+	await _side("03-slung",Vector3(2.31,1.43,2.69),Vector3(0,1.,0))
+	await pad(RIGHT)
+	await _until(func():return f.frame>=25.)
+	await _side("03-item-box",Vector3(-3.18,1.35,-1.52),Vector3(-.21,1.,0))
+	await frames(42)
 	await pad(DOWN)
 	await trigger(RT,true)
 	await frames(52)
-	await shot("04-staff")
+	await _photo("04-staff")
+	await _side("04-circle",Vector3(3.64,1.76,-2.94),Vector3(.12,1.2,-.63))
 	await trigger(RT,false)
-	await frames(26)
-	await shot("05-bolt")
+	await frames(24)
+	await _photo("05-bolt")
+	await _side("05-launch",Vector3(4.1,1.38,-2.67),Vector3(0,1.28,-1.53))
+	await frames(75)
+	await pad(UP)
+	await _place(Yard.RING+Vector2.DOWN*1.92,PI,17.,10.)
+	room.orbit.yaw = -1.21
+	room.orbit._frame(1.)
+	await pad(RESET)
+	await frames(15)
+	await tap()
+	await tap()
+	await tap()
+	if await _until(func():return f.bounced==0):
+		await frames(2)
+		await _photo("06-parry")
+		await _side("06-shields",Vector3(-4.47,1.35,-1.13),Vector3(0,1.,-1.))
+	if await _until(func():return f.bounced==2):
+		await frames(3)
+		await _side("07-overhead",Vector3(4.27,1.54,.24),Vector3(0,1.15,-.96))
+	if await _until(func():return field.mode==Field.Mode.WARN):
+		await _photo("08-warning")
+		room.orbit.yaw = 0.
+		room.orbit._frame(1.)
+		await trigger(LT,true)
+	if await _until(func():return field.rival.bounced==0):
+		await frames(4)
+		await _side("09-block",Vector3(3.33,1.58,-2.54),Vector3(0,1.,-1.))
+	await trigger(LT,false)
 
 func _controls() -> void:
 	var selected := f.gear
@@ -466,3 +550,103 @@ func _boundaries() -> void:
 	await pad(DOWN)
 	await tap()
 	verify(not room.training.mine() and not room.training_gear,"North Bridge and the capital stay safe")
+
+func _full() -> Dictionary:
+	var bag := {}
+	for id in Story.Goods.ITEMS.keys().slice(0,Story.Goods.BASE_SPACE):
+		bag[id] = Story.Goods.STACK_LIMIT
+	return bag
+
+func _belongings() -> void:
+	var s:Story = room.story
+	verify(s.bag==_full() and s.equipped=="pin" and s.chest=={pear=3},"twelve full stacks, pin and luggage intact")
+	verify(s.coins==0 and s.horse=="Bramble" and s.room_key==Story.KeyState.CARRIED,"free loans preserve wallet, horse and key")
+	verify(s.evening.origin==Story.Evening.CITIZEN and s.evening.beacon and s.flour.carrying() and s.flour.slice=="edge","origin, lamp and unpaid flour walk intact")
+
+func _old_slot() -> void:
+	room._save()
+	var other := FileAccess.get_file_as_bytes(room.save_path)
+	var s := Story.new()
+	s.evening.choose(s,Story.Evening.CITIZEN)
+	s.evening.beacon = true
+	s.flour.choose("edge")
+	s.flour.choose(Story.Flour.TAKE)
+	s.coins = 0
+	s.bag = _full()
+	s.equipped = "pin"
+	s.chest = {pear=3}
+	s.horse = "Bramble"
+	s.room_key = Story.KeyState.CARRIED
+	s.outside = true
+	s.street_point = [Yard.RING.x,Yard.RING.y,PI]
+	s.traveller = room.Looks.preset(2)
+	s.saved_time = room.world_time.snapshot()
+	verify(s.save(Slots.path(OLD_SLOT))==OK,"write a complete legacy street checkpoint")
+	var old := JSON.parse_string(FileAccess.get_file_as_string(Slots.path(OLD_SLOT))) as Dictionary
+	verify(old.version==OLD_VERSION and old.street_point.size()==3 and old.world.day==1,"unchanged Phase 2 checkpoint schema")
+	room.begin_solo(OLD_SLOT)
+	await frames(8)
+	verify(not room.story.save_locked and room.save_path==Slots.path(OLD_SLOT),"Phase 2 version 21 slot loaded")
+	var recovery:float = room.actor.position.distance_to(Road.ground(Yard.RING))
+	verify(recovery>.85 and recovery<1.4 and room._free(room.actor.position),"old checkpoint under the new sparring post stays in the same meadow")
+	_belongings()
+	await _place(Road.COURT)
+	room.training.visit()
+	await frames(8)
+	verify(room.actor.position.distance_to(Road.ground(Road.COURT))<.1 and not room.training.pending_visit,"shortcut cannot bypass the flour walk")
+	await _place(Yard.ENTRY)
+	await pad(UP)
+	await tap()
+	await frames(40)
+	f = room.training.mine()
+	verify(f.gear==Fighter.SWORD and f.state==State.STRIKE,"full Item Box and no money still allow practice")
+	await frames(53)
+	await pad(JOY_BUTTON_DPAD_LEFT)
+	await frames(14)
+	verify(room.ride.index>=0 and room.ride.mount_name()=="Bramble" and f.gear==Fighter.SWORD,"D-pad Left remains the owned horse whistle")
+	if room.ride.index>=0:
+		await pad(JOY_BUTTON_A)
+		await frames(20)
+		verify(room.ride.mounted and not room.training.mine() and not room.training_gear,"mounting removes temporary gear")
+		await tap()
+		verify(not room.training.mine(),"no mounted attacks")
+		await pad(JOY_BUTTON_A)
+		await frames(48)
+		await pad(JOY_BUTTON_DPAD_LEFT)
+		await frames(12)
+		verify(not room.ride.mounted and room.ride.index<0,"A dismounts and the whistle recalls the horse")
+	await _place(Yard.ENTRY)
+	await pad(RIGHT)
+	await trigger(RT,true)
+	await frames(155)
+	f = room.training.mine()
+	verify(f and f.item_box and f.state==State.HELD,"saved while holding a conjured bow")
+	room._save()
+	var data := JSON.parse_string(FileAccess.get_file_as_string(room.save_path)) as Dictionary
+	verify(data.version==OLD_VERSION and data.size()==old.size() and data.keys().all(func(key):return old.has(key)) and not data.has("training"),"no loaner state in a solo save")
+	verify(other==FileAccess.get_file_as_bytes(Slots.path(1)),"old-slot training never overwrites the first journey")
+	_belongings()
+
+func _resume() -> void:
+	var other := FileAccess.get_file_as_bytes(Slots.path(1))
+	verify(Slots.numbers().size()==2,"both solo slots on disk in the second process")
+	room.save_path = temp_path
+	add_child(room)
+	await frames(4)
+	var config := ConfigFile.new()
+	verify(config.load(room.VIEW_SETTINGS)==OK,"saved device settings exist after process exit")
+	room.training.load_preferences(config)
+	room.setup_menu(false)
+	room.party.menu._show_saves(0,OLD_SLOT)
+	await frames(5)
+	await pad(JOY_BUTTON_A)
+	await frames(15)
+	verify(room._solo_running and room.save_path==Slots.path(OLD_SLOT) and room.actor.position.distance_to(Road.ground(Yard.ENTRY))<.1,"pad continues into the meadow from slot two")
+	f = room.training.mine()
+	verify(f and f.gear==Fighter.NONE and f.shot.is_empty(),"no held trigger, loan or projectile persists")
+	_belongings()
+	await pad(RIGHT)
+	await frames(48)
+	verify(f and f.gear==Fighter.BOW and f.item_box and f.state==State.REST,"device carry preference survives restart")
+	room._save()
+	verify(other==FileAccess.get_file_as_bytes(Slots.path(1)),"slot one still unchanged")

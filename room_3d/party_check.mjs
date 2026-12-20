@@ -18,7 +18,8 @@ const packs = process.argv[2] === '--packs' ? process.argv.slice(3,5).map(file =
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
-const scene = road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
+const combat = process.argv[2] === '--combat';
+const scene = combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
 const timeoutMs = 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
@@ -166,6 +167,32 @@ async function suncrest() {
   console.log('PASS host restart, P2 returns as P4, full box, one saved payment and duplicate answer refused');
 }
 
+async function practice() {
+  const port = await reservePort();
+  const host = await start('host', port);
+  const guest = await start('guest', port);
+  await start('late', port);
+  await start('fourth', port);
+  guest.canExit = true;
+  writeFileSync(join(hostProfile, 'yard-ready'), '');
+  await waitFor('two-way parry and exit', () => guest.closed && host.markers.has('FREE slot'));
+  console.log('PASS late join during cast, split party, shared bow and spell impacts, no PvP, both shields');
+  await start('guest', port, 'reconnect');
+  for (const peer of peers) peer.canExit = true;
+  writeFileSync(join(hostProfile, 'checkpoint'), '');
+  await waitFor('practice checkpoint', () => peers.every(peer => peer.closed));
+  const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
+  const world = JSON.parse(readFileSync(save, 'utf8'));
+  const players = Object.values(world.players);
+  const player = players.find(p => p.story.horse === 'Lark');
+  if (players.length !== 4 || !player || player.story.coins !== 0 ||
+      Object.keys(player.story.bag).length !== 12 || Math.abs(player.position[2] + 129.08) > 0.1 ||
+      players.some(p => 'combat' in p.story || 'training' in p.story || 'poise' in p.story)) {
+    throw Error('Training checkpoint corrupted private progress');
+  }
+  console.log('PASS disconnect while guarding, clean rejoin, full bag, empty wallet, horse and four records on disk');
+}
+
 async function market() {
   const port = await reservePort();
   const flow = launch('flow', port);
@@ -237,7 +264,8 @@ async function market() {
 }
 
 try {
-  if (road) await suncrest();
+  if (combat) await practice();
+  else if (road) await suncrest();
   else await market();
 } catch (error) {
   console.error('FAIL ' + error.message);

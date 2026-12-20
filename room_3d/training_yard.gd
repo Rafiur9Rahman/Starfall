@@ -7,6 +7,9 @@ const Model := preload("res://room_3d/oracle_model.gd")
 const LIMIT := Rect2(11,-141,19,24)
 const SIGN := Vector2(32,-119)
 const ENTRY := Vector2(23,-123)
+const PATH := [Vector2(36.7,-120.6),Vector2(29,-121.5),ENTRY]
+const MARK_SPACING := 2.4
+const MARK_LENGTH := .47
 const POSTS := [Vector2(23,-131),Vector2(27.5,-137)]
 const RING := Vector2(16.8,-131)
 const RADIUS := 4.5
@@ -16,6 +19,7 @@ const TARGET_Y := 1.02
 const RACK := Vector2(26.9,-118.7)
 const HP := 120
 const WAKE := 34.
+const RECOVER_STEP := 1.25
 const RED := Color("bc4035")
 const DARK := Color("592839")
 const TIMBER := Color("a14b31")
@@ -34,6 +38,9 @@ var tags:Array[Label3D] = [null,null]
 var hp := [HP,HP]
 var age := [RESET_AFTER,RESET_AFTER]
 var targets:Array[Vector3] = []
+# Foot and horse blockers are larger than the hittable parts of a post
+# or a guard. Projectiles use the actual moving shield and target faces.
+var movement_only:Array[RID] = []
 var fighter_root:Node3D
 var partner:Model
 var nameplate:Label3D
@@ -47,10 +54,20 @@ static func nearby(p:Vector3) -> bool:
 static func spawn_at(number:int) -> Vector3:
 	return Road.ground(ENTRY+Vector2.RIGHT*([0.,-2.,2.,-4.][number] as float))
 
+func recover_checkpoint(body,point:Vector3) -> Vector3:
+	# A pre-yard save can land exactly inside a new rack, post or sign.
+	# Keep it by the same landmark. Never relocate unrelated invalid saves.
+	if not LIMIT.grow(1.).has_point(Vector2(point.x,point.z)) and Vector2(point.x,point.z).distance_to(SIGN)>1.:
+		return Vector3.INF
+	for offset in [Vector2.DOWN,Vector2.UP,Vector2.LEFT,Vector2.RIGHT]:
+		var nearby_point := Road.ground(Vector2(point.x,point.z)+offset*RECOVER_STEP)
+		if body._free(nearby_point):
+			return nearby_point
+	return Vector3.INF
+
 func paint(ground,mask:Image) -> void:
-	var path := [Vector2(36.7,-120.6),Vector2(29,-121.5),ENTRY]
-	for i in range(1,path.size()):
-		ground._paint(mask,path[i-1],path[i],1.05,Road.LAND.position,.41)
+	for i in range(1,PATH.size()):
+		ground._paint(mask,PATH[i-1],PATH[i],1.05,Road.LAND.position,.41)
 	ground._paint(mask,RING,RING,RADIUS+.34,Road.LAND.position,.37)
 	for p:Vector2 in POSTS:
 		ground._paint(mask,p+Vector2.UP*.72,Vector2(p.x,ENTRY.y),1.85,Road.LAND.position,.48)
@@ -59,21 +76,44 @@ func build(host) -> void:
 	town = host
 	k = town.kit
 	_block(SIGN,.17,3.)
-	_block(RING,.4,1.5)
+	movement_only.append(_block(RING,.4,1.5))
 	for p:Vector2 in POSTS:
-		_block(p,.44,1.5)
+		movement_only.append(_block(p,.44,1.5))
 		targets.append(Road.ground(p)+Vector3.UP*TARGET_Y)
 	town._block(town,Vector3(2.96,1.18,.52)).position = Road.ground(RACK)
 	town.stream.detail(SIGN,"Practice sign",_sign)
+	town.stream.detail(LIMIT.get_center(),"Training lines",_boundary)
 	town.stream.detail(RING,"Sparring ring",_ring)
 	town.stream.detail(RACK,"Cinderbell rack",_rack)
 	for i in POSTS.size():
 		town.stream.detail(POSTS[i],"Straw target",_post.bind(i))
 
-func _block(point:Vector2,radius:float,height:float) -> void:
+func _block(point:Vector2,radius:float,height:float) -> RID:
 	var block:StaticBody3D = town._block(town,Vector3(radius*2.,height,radius*2.),true)
 	block.collision_layer = town.STREET
 	block.position = Road.ground(point)
+	return block.get_rid()
+
+func _boundary(root:Node3D) -> void:
+	# Short painted marks mean free passage, including on horseback.
+	# Each follows the surveyed slope. There is no perimeter collider.
+	root.position = Road.ground(LIMIT.get_center())
+	var corners := [LIMIT.position,Vector2(LIMIT.end.x,LIMIT.position.y),
+		LIMIT.end,Vector2(LIMIT.position.x,LIMIT.end.y)]
+	for i in corners.size():
+		var start:Vector2 = corners[i]
+		var end:Vector2 = corners[(i+1)%corners.size()]
+		var along := start.direction_to(end)
+		var count := ceili(start.distance_to(end)/MARK_SPACING)
+		var lift := Vector3.UP*.026-root.position
+		for j in count:
+			var centre := start.lerp(end,(j+.5)/count)
+			k.rod(root,Road.ground(centre-along*MARK_LENGTH)+lift,
+				Road.ground(centre+along*MARK_LENGTH)+lift,.036,PALE,6)
+		var emblem := Road.ground(start)+lift
+		k.cyl(root,emblem,.35,.35,.049,TEAL,8)
+		k.star(root,emblem+Vector3.UP*.031,.3,ROPE,8).rotation.x = -PI*.5
+	k.batch_town(root)
 
 func _sign(root:Node3D) -> void:
 	root.position = Road.ground(SIGN)
