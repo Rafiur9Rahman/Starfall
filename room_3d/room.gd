@@ -455,6 +455,7 @@ func update_prompts() -> void:
 
 func _refresh() -> void:
 	town.refresh(story)
+	atlas.delivery_route(story.flour.carrying())
 	lodge.house.supper_tray.visible = story.evening.supper
 	lodge.house.runner.refresh(story.apron)
 	hud.cloth.refresh()
@@ -621,6 +622,12 @@ func _respond(action: String) -> void:
 		return
 	# Directions only change this player's compass. Close the conversation
 	# on the host without filing an errand or handing back a room key.
+	if action=="find_suncrest" and who=="bridge":
+		if party and party.active:
+			party.respond("")
+		if atlas.mark(atlas.ROAD.COURT,atlas.ROAD.PIN):
+			hud.notify("Follow the trail to Suncrest Oven")
+		return
 	if (action=="find_guild" and furnishing=="desk") or (action=="find_bridge" and who=="guild"):
 		if party and party.active:
 			party.respond("")
@@ -644,6 +651,8 @@ func _respond(action: String) -> void:
 			_refresh()
 			hud.notify(notice)
 			_save()
+		return
+	if who=="bess" and (not outside or town.nearest()!="bess"):
 		return
 	if who in Story.Ties.PAIR:
 		story.ties.context(self)

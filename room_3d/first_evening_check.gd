@@ -251,7 +251,7 @@ func _light() -> void:
 			break
 		await get_tree().process_frame
 	room.interact()
-	verify(room.town.chatting=="bridge","arrived at the blocked bridge")
+	verify(room.town.chatting=="bridge","arrived at North Bridge")
 	await pad(JOY_BUTTON_A)
 	verify(s.evening.beacon and s.target()=="guild" and room.town.north._lit,"signal lit with route to Nell")
 	verify(is_instance_valid(room.town.north._beacon) and room.town.north._beacon.visible,"streamed beacon visible")

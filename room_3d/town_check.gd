@@ -732,10 +732,11 @@ func northern_visit(capture: bool) -> void:
 	verify(room.town.district()=="Northern Road","road has a district")
 	if capture:
 		await view(0,31,12,"bridge")
-	await talk("bridge",KEY_E)
+	# Read the sign and decline the optional Suncrest pin.
+	await talk("bridge",KEY_ESCAPE)
 	await hold(&"move_up",48)
-	verify(room.actor.position.z>Town.North.BRIDGE.z and room.town.nearest()=="bridge","repairs block the crossing")
-	verify(room.story.satiety<previous.satiety,"walking to the broken bridge builds an appetite")
+	verify(room.actor.position.z<Town.Layout.NORTH and room.outside,"walk onto the repaired crossing without an errand")
+	verify(room.story.satiety<previous.satiety,"walking to North Bridge builds an appetite")
 	verify(room.story.rest<=previous.rest,"walking uses rest")
 	previous.rest = room.story.rest
 	previous.satiety = room.story.satiety

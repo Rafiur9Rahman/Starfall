@@ -149,6 +149,10 @@ func build(k, who: String, variant := 0) -> void:
 		coat = Color("6869ab")
 		hair = Color("412036")
 		skin = Color("e6a469")
+	elif who=="bess":
+		coat = Color("b84c39")
+		hair = Color("57303b")
+		skin = Color("ce7452")
 	elif who=="sorrel":
 		coat = Color("345c66")
 		hair = Color("c87045")
@@ -210,6 +214,13 @@ func build(k, who: String, variant := 0) -> void:
 				var arc := TAU*i/7
 				k.ball(_head,Vector3(cos(arc)*.234,.58,sin(arc)*.234),Vector3(.217,.18,.21),CREAM)
 			k.ball(_head,Vector3.UP*.62,Vector3(.31,.193,.31),CREAM)
+		elif who=="bess":
+			# A flour-dusted apron, wheat pin and tied headscarf.
+			k.box(_torso,Vector3(0,.076,.188),Vector3(.32,.39,.042),CREAM,.018)
+			k.box(_torso,Vector3(0,-.052,.215),Vector3(.35,.064,.025),TEAL)
+			k.star(_torso,Vector3(.083,.16,.216),.047,k.GOLD,7)
+			k.ball(_head,Vector3(0,.318,-.082),Vector3(.41,.195,.37),coat,16)
+			k.ball(_head,Vector3(.277,.356,-.237),Vector3(.143,.11,.136),CREAM)
 		elif who=="orin":
 			k.star(_head,Vector3(.16,.405,.337),.074,k.GOLD,8)
 	k.batch_town(_head)

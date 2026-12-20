@@ -42,6 +42,7 @@ var _power: Array[float] = []
 var _halos: Array[Sprite3D] = []
 var _brightness := 1.0
 var _shower := MultiMeshInstance3D.new()
+var _rain_material := ShaderMaterial.new()
 var _rain := -1.0
 var _still := false
 
@@ -170,8 +171,12 @@ func apply(hour: float, cloud: float, rain: float) -> void:
 
 # One draw around the active camera. The shader wraps the drops in world
 # space as the camera moves, with no emitter per street or network traffic.
+func rain_level(y: float) -> void:
+	if _shower.visible:
+		_rain_material.set_shader_parameter("floor_y",y)
+
 func _build_rain(town) -> void:
-	var rain_material := ShaderMaterial.new()
+	var rain_material := _rain_material
 	rain_material.shader = preload("res://room_3d/rain.gdshader")
 	rain_material.set_shader_parameter("radius",RAIN_RADIUS)
 	rain_material.set_shader_parameter("height",RAIN_HEIGHT)
@@ -183,8 +188,10 @@ func _build_rain(town) -> void:
 		drops.set_instance_transform(i,Transform3D.IDENTITY)
 	var bounds := Rect2(town.Layout.WEST,town.Layout.NORTH,
 			town.Layout.EAST-town.Layout.WEST,town.Layout.SOUTH-town.Layout.NORTH).grow(RAIN_RADIUS)
+	var valley: Rect2 = town.Layout.Suncrest.LAND.grow(RAIN_RADIUS)
+	bounds = bounds.merge(valley)
 	drops.custom_aabb = AABB(Vector3(bounds.position.x,0,bounds.position.y),
-			Vector3(bounds.size.x,RAIN_HEIGHT,bounds.size.y))
+			Vector3(bounds.size.x,RAIN_HEIGHT+town.Layout.Suncrest.RISE,bounds.size.y))
 	_shower.multimesh = drops
 	_shower.material_override = rain_material
 	_shower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

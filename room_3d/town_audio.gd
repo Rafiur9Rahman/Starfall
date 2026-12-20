@@ -2,7 +2,7 @@ extends RefCounted
 ## Each listener mixes their own surroundings. No audio messages are sent
 ## over the network. Distances follow the traveller, never the zoom lens.
 const Layout := preload("res://room_3d/town_layout.gd")
-const Road := preload("res://room_3d/northern_road.gd")
+const Road := Layout.Suncrest
 const Quay := preload("res://room_3d/quayside.gd")
 const WALK := preload("res://room_3d/oracle_model.gd").WALK
 const Life := preload("res://room_3d/town_life.gd")
@@ -109,6 +109,8 @@ func advance(delta: float, here: Vector2, outdoors: bool) -> void:
 			targets.wind = wind
 			targets.leaves = wind*_canopy(here)
 			targets.river = _water(here)
+			if playing and here.y<=Road.STILE.y:
+				targets.hearth = 1.0-smoothstep(FIRE_FULL,FIRE_RANGE,here.distance_to(Road.OVEN))
 		else:
 			targets.wind = 0.0
 			targets.leaves = 0.0
@@ -136,12 +138,17 @@ func _canopy(here: Vector2) -> float:
 	return 1.0-smoothstep(TREE_FULL,TREE_RANGE,sqrt(nearest))
 
 func _water(here: Vector2) -> float:
-	# Water runs underneath the whole stone span and past the closed bridge.
+	# The brook and the sheep pond have no bearing on the harbour ferry.
 	if _bridge(here):
 		return 1.0
+	if here.y<=Road.LANDING.y:
+		var pond := Rect2(Road.POOL-Road.POOL_SIZE*.5,Road.POOL_SIZE)
+		var bank := here.clamp(pond.position,pond.end)
+		var far_shore := Vector2(clampf(here.x,Road.LAND.position.x,Road.LAND.end.x),Road.LANDING.y)
+		return 1.-smoothstep(WATER_FULL,WATER_RANGE,minf(here.distance_to(bank),here.distance_to(far_shore)))
 	var plan: Layout = _room.town.layout
 	var shore := Vector2(Layout.NORTH_END.x,Layout.NORTH)
-	var side := Vector2.RIGHT*Road.FAR_BANK_WIDTH*.5
+	var side := Vector2.RIGHT*Road.HALF_VALLEY
 	var nearest := here.distance_to(Geometry2D.get_closest_point_to_segment(here,shore-side,shore+side))
 	for bank: PackedVector2Array in [plan.north_bank,plan.south_bank]:
 		for i in range(1,bank.size()):
@@ -150,6 +157,8 @@ func _water(here: Vector2) -> float:
 	return 1.0-smoothstep(WATER_FULL,WATER_RANGE,nearest)
 
 func _bridge(p: Vector2) -> bool:
+	if Road.on_deck(p):
+		return true
 	if p.y>=Layout.QUAY and p.y<=Layout.SOUTH_QUAY:
 		for x in Layout.BRIDGE_X:
 			if absf(p.x-x)<=Layout.BRIDGE_WIDTH*.5:
@@ -167,6 +176,8 @@ func surface(at: Vector3, outdoors: bool) -> String:
 		return "wood"
 	if Layout.CENTRE.grow(MARKET_BLEND).has_point(p) or _bridge(p):
 		return "stone"
+	if p.y<Layout.NORTH:
+		return "stone" if p.y<=Road.STILE.y and _room.town.valley.weight(p)>.1 else "grass"
 	var uv := (p-Vector2(Layout.WEST,Layout.NORTH))/Vector2(Layout.EAST-Layout.WEST,Layout.SOUTH-Layout.NORTH)
 	var pixel := Vector2i((uv*Vector2(_mask.get_size())).floor()).clamp(Vector2i.ZERO,_mask.get_size()-Vector2i.ONE)
 	# The cart track around the mill is earth. Its footfall stays soft.

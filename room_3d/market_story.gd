@@ -16,15 +16,17 @@ const TOMA := "toma"
 const BOARD := "board"
 const STALL := "stall"
 const Mill := preload("res://room_3d/mill_yard.gd")
-const NAMES := {"sorrel":"Sorrel","fen":"Fen","guild":"Adventurers’ Guild","bridge":"Bridge repairs",MARA:"Mara Venn", TOMA:"Toma", BOARD:"Market notices", STALL:"The Honey Loaf"}
-const ROLES := {"sorrel":"Miller","fen":"Mill kitchen","guild":"Central Square","bridge":"Northern Road",MARA:"Baker", TOMA:"Scrivener", BOARD:"Central Square", STALL:"Stall 7"}
+const NAMES := {"bess":"Bess","sorrel":"Sorrel","fen":"Fen","guild":"Adventurers’ Guild","bridge":"North Bridge",MARA:"Mara Venn", TOMA:"Toma", BOARD:"Market notices", STALL:"The Honey Loaf"}
+const ROLES := {"bess":"Suncrest miller","sorrel":"Miller","fen":"Mill kitchen","guild":"Central Square","bridge":"Northern Road",MARA:"Baker", TOMA:"Scrivener", BOARD:"Central Square", STALL:"Stall 7"}
 const FIRST := "first"
 const READING := "reading"
 const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 20
+const VERSION := 21
+const Flour := preload("res://room_3d/suncrest_delivery.gd")
+var flour := Flour.new()
 const Whistle := preload("res://room_3d/horse_whistle.gd")
 const Apron := preload("res://room_3d/apron_cloth.gd")
 var apron := Apron.new()
@@ -149,6 +151,8 @@ func _lunch_invitation() -> bool:
 	return deliveries > 0 and not toma.shared_lunch() and not toma.postponed
 
 func objective() -> String:
+	if flour.carrying():
+		return "Flour to the Sleeping Stag   ·   Reception"
 	if evening.pinned:
 		return evening.objective(bag)
 	if order.active():
@@ -169,6 +173,8 @@ func objective() -> String:
 	return ""
 
 func target() -> String:
+	if flour.carrying():
+		return "door"
 	if evening.pinned:
 		return evening.target(bag)
 	if order.active():
@@ -186,6 +192,8 @@ func _page(line: String, options: Array = []) -> Dictionary:
 	return {"line":line, "options":options}
 
 func page(who: String) -> Dictionary:
+	if who=="bess":
+		return flour.page()
 	if who in Ward.PAGES:
 		return ward.page(self,who)
 	if who in After.PAGES:
@@ -234,10 +242,13 @@ func page(who: String) -> Dictionary:
 			desk.line = "Mara’s permit? I can issue a copy for two Silver, or stamp it for free if you have the two names from the notice board."
 		return desk
 	if who=="bridge":
+		var notice := _market_page(who)
 		if evening.pinned==Evening.WATCH and evening.watch==Evening.Stage.OPEN:
-			return evening.bridge_page()
-		if evening.beacon:
-			return _page("The lamp burns blue above the road. The missing boards are marked for repair. The crossing is still closed.")
+			notice = evening.bridge_page()
+		elif evening.beacon:
+			notice.line = "The lamp burns blue above North Bridge. Follow the cart tracks to Suncrest. Both lanes meet at the trough."
+		notice.options.append(["find_suncrest","Mark Suncrest Oven on my map"])
+		return notice
 	if who in Order.PAGES:
 		var sheet := order.page(self,who)
 		return evening.report_page(self,sheet) if who==Order.DESK else sheet
@@ -255,9 +266,9 @@ func page(who: String) -> Dictionary:
 func _market_page(who: String) -> Dictionary:
 	match who:
 		"guild":
-			return _page("The north bridge is closed. Nell needs someone to check the light on this side of the river. Ask at the front desk inside.",[["find_bridge","Mark the bridge on my map"]])
+			return _page("The teal banners lead to North Bridge. Walk across for Suncrest’s white sails. Nell still needs a hand with the lamp.",[["find_bridge","Mark the bridge on my map"]])
 		"bridge":
-			return _page("Crossing closed. The middle span needs new boards. Please turn back at the barrier and take the Northern Road to Central Square.")
+			return _page("Suncrest   ·   360 m north. Follow the cart tracks through the sheep gate. Both lanes meet at the trough. Keep the white sails ahead for the village oven.")
 		MARA:
 			match permit:
 				FIRST:
@@ -326,6 +337,8 @@ func act(who: String, action: String) -> String:
 			break
 	if not allowed:
 		return ""
+	if who=="bess":
+		return flour.choose(action)
 	if who in Ward.PAGES:
 		return ward.act(self,action)
 	if who in After.PAGES:
@@ -410,7 +423,7 @@ func act(who: String, action: String) -> String:
 	return ""
 
 func snapshot() -> Dictionary:
-	return {"version":VERSION,"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,
+	return {"version":VERSION,"flour":flour.snapshot(),"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,
 		"horse":horse,"rest":rest,"hungry_seconds":hungry_seconds,"last_breakfast":last_breakfast,"evening":evening.snapshot(),"coins":coins,"permit":permit,"method":method,
 		"toma":toma.snapshot(),"late_table":late_table,"bee_bags":bee_bags,
 		"guild":order.snapshot(),"in_guild":in_guild,"in_tavern":in_tavern,"shop_id":shop_id,"tea_order":tea_order,"bread_sign":bread_sign,
@@ -499,10 +512,13 @@ static func upgrade(data: Dictionary) -> void:
 		data.version = 19
 	if data.get("version")==19:
 		data.horse = ""
+		data.version = 20
+	if data.get("version")==20:
+		data.flour = Flour.new().snapshot()
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
-	if not Whistle.valid(data.get("horse")):
+	if not Whistle.valid(data.get("horse")) or not Flour.valid(data.get("flour")):
 		return false
 	if not Goods.valid_count(data.get("satiety"),Meals.CAP):
 		return false
@@ -561,6 +577,7 @@ func _valid(data: Dictionary) -> bool:
 
 func _restore_bag(data: Dictionary) -> void:
 	horse = data.horse
+	flour.restore(data.flour)
 	rest = int(data.rest)
 	hungry_seconds = int(data.hungry_seconds)
 	last_breakfast = int(data.last_breakfast)

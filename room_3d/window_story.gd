@@ -61,7 +61,7 @@ func page(story, who: String) -> Dictionary:
 	if who=="oar":
 		return story._page("LOW TIDE   ·   The first ferry ran aground so often that her passengers carried dry socks. The last set of oars hangs here. One is three inches shorter than the other.")
 	if who=="north_lens":
-		return story._page("NORTH GLASS   ·   Beyond the closed bridge, sunlight flashes twice on the hills. One glint is the weather vane at Suncrest. No one can place the other.")
+		return story._page("NORTH GLASS   ·   Beyond North Bridge, sunlight flashes twice on the hills. One glint is the weather vane at Suncrest. No one can place the other.")
 	if who=="glass":
 		return story._page("HARBOUR GLASS   ·   The harbour froze on the night this stone fell. By morning a perfect circle had melted in the ice. On loan from the ferry office.")
 	if who=="alma":

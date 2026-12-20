@@ -110,6 +110,15 @@ func _draw_chart(layout, fountain: Vector2) -> void:
 	# directly so a future road or bridge edit also moves it on the map.
 	var limits := Rect2(Vector2(layout.WEST,layout.NORTH),Vector2(layout.EAST-layout.WEST,layout.SOUTH-layout.NORTH))
 	_chart.draw_rect(limits,FOREST)
+	const Road := preload("res://room_3d/suncrest_route.gd")
+	_chart.draw_rect(Road.LAND,FOREST)
+	_chart.draw_rect(Rect2(Road.LAND.position.x,Road.LANDING.y,Road.LAND.size.x,Road.SPAN),BLUE)
+	_chart.draw_rect(Rect2(Road.POOL-Road.POOL_SIZE*.5,Road.POOL_SIZE),BLUE)
+	for i in layout.suncrest.paths.size():
+		var width := (Road.BRIDLE_RADIUS if i==1 else Road.TRACK_RADIUS)*2.
+		_chart.draw_polyline(layout.suncrest.paths[i],SHORE,width+.55)
+		_chart.draw_polyline(layout.suncrest.paths[i],ROAD,width)
+	_chart.draw_circle(Road.COURT,Road.COURT_RADIUS,PAVING)
 	_chart.draw_rect(layout.CENTRE,PAVING)
 	for road in layout.roads:
 		_chart.draw_polyline(road,Color("dfb181"),layout.ROAD_WIDTH+.55)

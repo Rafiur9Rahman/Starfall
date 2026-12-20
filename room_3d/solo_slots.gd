@@ -67,6 +67,11 @@ static func describe(number: int, fallback: Dictionary) -> Dictionary:
 	var who: String = appearance.name
 	var origin: String = Story.Evening.BACKGROUNDS.get(save.evening.origin,"New arrival")
 	var where := "Lantern Market" if save.outside else "Sleeping Stag"
+	if save.outside and save.street_point.size()==3:
+		var p := Vector2(save.street_point[0],save.street_point[1])
+		const Road := preload("res://room_3d/suncrest_route.gd")
+		if Road.contains(p):
+			where = Road.district(p)
 	if save.in_guild:
 		where = "Guild"
 	elif save.in_tavern:

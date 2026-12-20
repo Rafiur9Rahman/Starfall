@@ -479,7 +479,7 @@ func guide(room) -> void:
 		waypoint = town.north.waypoint(room.actor.position)
 		if waypoint.is_finite():
 			mission = town.north.mission()
-	elif outside and room.story.evening.pinned:
+	elif outside and room.story.evening.pinned and not room.story.flour.carrying():
 		waypoint = town.north.evening_turn(room.actor.position,town.target)
 	var route = room.atlas.routes
 	var pinned := false
@@ -487,7 +487,8 @@ func guide(room) -> void:
 		var next: Vector2 = route.follow(Vector2(room.actor.position.x,room.actor.position.z))
 		if next.is_finite():
 			waypoint = next
-			mission = route.label
+			if route.label!="Sleeping Stag" or not room.story.flour.carrying():
+				mission = route.label
 			pinned = true
 		var arrival: String = route.take_arrival()
 		if arrival:

@@ -104,6 +104,8 @@ func _settle(body, start: Vector3, point: Vector3, facing: float) -> void:
 	offset = body.actor.basis.inverse()*(start-point) if grace>0 else Vector3.ZERO
 
 func _fits(body, at: Vector3, big: bool, ignore: int) -> bool:
+	if at.z<=Layout.NORTH and not Layout.Suncrest.contains(Vector2(at.x,at.z),RADIUS if big else body.FOOT_RADIUS):
+		return false
 	var test := PhysicsShapeQueryParameters3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = RADIUS if big else body.FOOT_RADIUS

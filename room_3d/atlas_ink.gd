@@ -3,6 +3,7 @@ extends Node2D
 ## canvas item, so the trees and lanes do not need rebuilding under the pins.
 const Layout := preload("res://room_3d/town_layout.gd")
 const Plot := preload("res://room_3d/neighbourhood.gd")
+const Road := Layout.Suncrest
 const SAGE := Color("abbe88")
 const MOSS := Color("8ba877")
 const MEADOW := Color("bfca91")
@@ -70,6 +71,12 @@ func _draw() -> void:
 		draw_rect(span.grow_individual(-.55,0,-.55,0),BANK)
 		for z in range(int(Layout.QUAY),int(Layout.SOUTH_QUAY),2):
 			draw_line(Vector2(span.position.x,z),Vector2(span.end.x,z),Color("af7739"),.24)
+	# Trim the old thickets before extending ink through the north edge.
+	for edge in [Rect2(Layout.WEST-45,Layout.NORTH-45,45,300),Rect2(Layout.EAST,Layout.NORTH-45,45,300),
+			Rect2(Layout.WEST,Layout.NORTH-45,300,45),Rect2(Layout.WEST,Layout.SOUTH,300,45)]:
+		draw_rect(edge,Color("eed39c"))
+	draw_rect(BOUNDS,INK,false,.6)
+	_valley(plan.suncrest)
 	for block: Rect2 in plan.buildings:
 		var large := minf(block.size.x,block.size.y)>4.0
 		if large:
@@ -95,8 +102,21 @@ func _draw() -> void:
 		draw_circle(pos,r,Color("486c49"))
 		draw_circle(pos-Vector2(.05,.15),r*.80,Color("739957") if i%3 else Color("91ae5b"))
 		draw_circle(pos-Vector2(.29,.41)*r,r*.28,Color("bed279b0"))
-	# Trim the meadow's irregular thickets exactly at the chart neatline.
-	for edge in [Rect2(Layout.WEST-45,Layout.NORTH-45,45,300),Rect2(Layout.EAST,Layout.NORTH-45,45,300),
-			Rect2(Layout.WEST,Layout.NORTH-45,300,45),Rect2(Layout.WEST,Layout.SOUTH,300,45)]:
-		draw_rect(edge,Color("eed39c"))
-	draw_rect(BOUNDS,INK,false,.6)
+
+func _valley(survey: Road) -> void:
+	draw_rect(Road.LAND,MOSS)
+	draw_rect(Road.LAND,INK,false,.7)
+	var river := Rect2(Road.LAND.position.x,Road.LANDING.y,Road.LAND.size.x,Road.SPAN)
+	draw_rect(river,WATER)
+	draw_rect(Rect2(Road.POOL-Road.POOL_SIZE*.5,Road.POOL_SIZE),WATER)
+	for row in range(int(Road.STILE.y)+4,int(Road.MERGE.y)-8,5):
+		var start := Vector2(Road.LAND.position.x+2,row)
+		draw_line(start,start+Vector2.RIGHT*(Road.LAND.size.x-4),Color("e3bc5f"),3.9)
+	for i in survey.paths.size():
+		var width := (Road.BRIDLE_RADIUS if i==1 else Road.TRACK_RADIUS)*2.
+		draw_polyline(survey.paths[i],BORDER,width+.7)
+		draw_polyline(survey.paths[i],ROAD,width)
+	draw_circle(Road.COURT,Road.COURT_RADIUS,PAVING)
+	var span := Rect2(Road.LANDING-Vector2.RIGHT*Road.HALF_DECK,Vector2(Road.HALF_DECK*2,Road.SPAN))
+	draw_rect(span.grow(.4),INK)
+	draw_rect(span,BANK)

@@ -108,7 +108,7 @@ func page(story, who: String) -> Dictionary:
 				line += status()
 			options.append_array(contracts.options(story))
 		MAP:
-			line = "Pin a destination on your compass. The town apple basket is just east of the lodge. The Northern Road ends at a broken bridge."
+			line = "Pin a destination on your compass. The town apple basket is just east of the lodge. The Northern Road leads over North Bridge to Suncrest."
 			options = [["bakery","Honey Loaf"],["orchard","Apple basket"],["road","Northern Road"]]
 	return {line=line,options=options}
 

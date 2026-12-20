@@ -336,7 +336,7 @@ func _welcome(story) -> String:
 	if jobs.pinned==Story.Evening.WATCH:
 		if jobs.watch==Story.Evening.Stage.RETURN:
 			return "There it is, a spot of blue beyond the rooftops. Tell Nell you’ve seen to the lamp. She’s inside the hall by Ink & Quill."
-		return "The north watch needs a hand. Follow the teal banners round the guild to the broken bridge. Mind the loose boards."
+		return "Follow the teal banners round the guild to North Bridge. The watch keeps a lamp there for the walk back from Suncrest."
 	if story.apron.waiting(story)>=0:
 		return "There’s a thank-you note for you at the long table by the fire. Lift the corner of the cloth. See the stitches? Every one of those used to be somebody’s work apron."
 	if story.apron.patches.size()==Story.Apron.IDS.size():
@@ -377,8 +377,8 @@ func confirm_desk(action: String) -> bool:
 	if action==RELEASE:
 		offer = {line="Checking out frees the bed and ends breakfast service. Your luggage stays here at reception.",
 				options=[["return","Check out of "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"]],cancel="Back"}
-	elif action==BACK:
-		offer = page(story,"desk")
+	elif action==BACK or action==Story.Flour.ROOMS:
+		offer = page(story,"desk",true)
 	elif action.begins_with(QUOTE):
 		var id := action.trim_prefix(QUOTE).to_int()
 		if action!=QUOTE+str(id) or id<0 or id>=Story.ROOMS:
@@ -391,11 +391,13 @@ func confirm_desk(action: String) -> bool:
 	game.hud.role.text = "The Sleeping Stag"
 	return true
 
-func page(story, which: String) -> Dictionary:
+func page(story, which: String, rooms := false) -> Dictionary:
 	var text := ""
 	var options := []
 	match which:
 		"desk":
+			if story.flour.carrying() and not rooms:
+				return story.flour.reception(story.coins)
 			if story.room_key==KEY.RETURNED:
 				text = "Welcome back. Oak and Sun are 1 Gold. Acorn and Moon are 7 Silver. Which room would you like?"
 				for offset in Story.ROOMS:
@@ -440,6 +442,8 @@ func answer(story, which: String, choice: String) -> String:
 	if which=="breakfast" and choice.begins_with(Story.Apron.SEW):
 		return story.apron.stitch(story,choice)
 	if which=="desk":
+		if choice==Story.Flour.GIVE:
+			return story.flour.deliver(story)
 		if choice=="return" and story.room_key==KEY.CARRIED:
 			story.room_key = KEY.RETURNED
 			return "Checked out   ·   Collect luggage at reception"
@@ -490,6 +494,8 @@ func guide(story, p: Vector3) -> Array:
 		if game.orbit.lodge_camera.returning:
 			return [place,"Upstairs to the guest rooms",Vector3(Inn.STAIR_X,Inn.RISE,Inn.HALL_Z)]
 		return [place,"Downstairs to reception",STAIR_END]
+	if story.flour.carrying():
+		return [place,"Give the flour to the innkeeper",Inn.DESK]
 	if game.town.north.route=="guild":
 		return [place,"Leave for Central Square",game.Passage.INSIDE]
 	if story.evening.ready_to_serve(story.bag):

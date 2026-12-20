@@ -26,8 +26,8 @@ const STYLES := [
 	[Color("f0c891"),Color("216065"),Color("398785"),2.49,Vector2(-1.64,1.35)]
 ]
 
-func build(k, root: Node3D, variant: int) -> void:
-	var style: Array = STYLES[posmod(variant,STYLES.size())]
+func build(k, root: Node3D, variant: int, palette := []) -> void:
+	var style: Array = STYLES[posmod(variant,STYLES.size())] if palette.is_empty() else palette
 	var glow = k.lantern(GLASS[variant],.74,true)
 	var lit_side := 1 if variant%2==0 else -1
 	k.box(root,Vector3.UP*WALL.y*.5,WALL,style[0])

@@ -102,8 +102,8 @@ const PATH_LIGHTS := [
 const BENCH_APPROACH_Z := .46
 const SIGN := Vector3(0,3.08,3.53)
 const SHOP_NAMES := {"guild":"GUILD", "oracle":"SLEEPING STAG", "bakery":"HONEY  LOAF", "scribe":"INK  &  QUILL", "inn":"THE  STARLING"}
-const MARKERS := {"guild":North.GUILD,"bridge":North.BRIDGE,"door":DOOR,"mara":MARA,"toma":TOMA,"board":BOARD,"stall":STALL}
-const PROMPTS := {"guild":"Enter the guild","bridge":"Read bridge notice","mara":"Talk to Mara","toma":"Talk to Toma","board":"Read market notices","stall":"Visit the bread stall"}
+const MARKERS := {"bess":Layout.Suncrest.BESS,"guild":North.GUILD,"bridge":North.BRIDGE,"door":DOOR,"mara":MARA,"toma":TOMA,"board":BOARD,"stall":STALL}
+const PROMPTS := {"bess":"Talk to Bess by the oven","guild":"Enter the guild","bridge":"Read bridge notice","mara":"Talk to Mara","toma":"Talk to Toma","board":"Read market notices","stall":"Visit the bread stall"}
 const WAYPOINTS := [
 	[Vector3(-16,0,-1.7),Vector3(9,0,-1.7)],
 	[Vector3(18,0,0),Vector3(18,0,7),Vector3(26,0,7),Vector3(26,0,0)],
@@ -119,6 +119,7 @@ var wildlife := preload("res://room_3d/wildlife.gd").new()
 var meadow := preload("res://room_3d/town_meadow.gd").new()
 var layout := Layout.new()
 var north := North.new()
+var valley := preload("res://room_3d/suncrest_ground.gd").new()
 var stream := Stream.new()
 var entries := preload("res://room_3d/public_entries.gd").new()
 var sight := preload("res://room_3d/street_camera.gd").new()
@@ -191,6 +192,7 @@ func build(room) -> void:
 	fair.build(self)
 	quayside.build(self)
 	_path_lights()
+	valley.fixtures(self)
 	_fixtures()
 	ground.light_river(water_lights,moorings)
 	Scenery.new().build(self)
@@ -198,6 +200,7 @@ func build(room) -> void:
 		sight.crown(self,meadow.crowns[i],meadow.spreads[i])
 	meadow.build(self,ground.paving)
 	preload("res://room_3d/foothills.gd").new().build(self)
+	valley.build(self,ground)
 	wildlife.build(self,meadow.perches)
 	sound.build(room,ground.roads)
 	_people(room.FOOT_RADIUS)
@@ -209,6 +212,7 @@ func apply_weather(hour: float, cloud: float, rain: float) -> void:
 	schedule.rain = rain>=RAIN_THRESHOLD
 	weather.apply(hour,cloud,rain)
 	meadow.weather(cloud,rain,Settings.reduced_motion)
+	valley.paint.set_shader_parameter("rain",rain)
 	wildlife.weather(hour,rain,Settings.reduced_motion)
 	sound.weather(hour,cloud,rain)
 	if raining!=(rain>=RAIN_THRESHOLD):
@@ -401,7 +405,7 @@ func reserve_plot(area: Rect2) -> void:
 
 func _bench(at: Vector2, yaw := 0.0) -> void:
 	var district := layout.district(at)
-	var bench := kit.group(self,"%s bench %d" % [district,benches.size()+1],Vector3(at.x,0,at.y))
+	var bench := kit.group(self,"%s bench %d" % [district,benches.size()+1],Layout.Suncrest.ground(at))
 	bench.rotation.y = yaw
 	_block(bench,BENCH)
 	benches.append(bench)
@@ -566,7 +570,7 @@ func _path_lights() -> void:
 	# Keep a sightline down the orchard lane from its eastern junction.
 	reserve_plot(Rect2(-82,-14,12,6))
 
-func _lamp(at: Vector3, base_diameter := LAMP_DIAMETER) -> void:
+func _lamp(at: Vector3, base_diameter := LAMP_DIAMETER, reflect := true) -> void:
 	var lamp := kit.group(self,"Gaslight",at)
 	lamp_poses.append(lamp.transform)
 	sight.crown(self,at+Vector3.UP*LANTERN_Y,.43)
@@ -580,7 +584,8 @@ func _lamp(at: Vector3, base_diameter := LAMP_DIAMETER) -> void:
 	var centre := Vector3.UP*LANTERN_Y
 	_halo(lamp,centre,2.45,Color("ffb451"))
 	_pool(at+centre,Color("ffa84f"),2.8,5.75)
-	reflect_lantern(at)
+	if reflect:
+		reflect_lantern(at)
 
 func _fixtures() -> void:
 	# The shared seat anchors, lamp glow and collision remain independent
@@ -653,6 +658,8 @@ func _person(who: String, pos: Vector3, variant: int) -> Node3D:
 func _people(player_radius: float) -> void:
 	speakers.mara = _person("mara",MARA,0)
 	bakery.block = _block(speakers.mara,Vector3(.61,1.6,.61),true)
+	speakers.bess = _person("bess",Layout.Suncrest.BESS,Resident.ROUTE_ROLES.find(Resident.Role.FLORIST))
+	_block(speakers.bess,Vector3(.61,1.6,.61),true)
 	schedule.build(self,player_radius)
 	for who in MARKERS:
 		# Guild and bridge have physical signs at eye level.
@@ -774,6 +781,7 @@ func _process(delta: float) -> void:
 	sound.advance(delta,here,visible)
 	if not visible:
 		return
+	weather.rain_level(Layout.Suncrest.height(here.y) if here.y<Layout.NORTH else 0.)
 	meadow.advance(delta,here)
 	mill.present(delta)
 	stable.present(delta)
@@ -786,6 +794,12 @@ func _process(delta: float) -> void:
 				continue
 			boat.position.y = WATER_LEVEL+.052*sin(1.4*tide+boat.position.x)
 			boat.rotation.z = .033*cos(1.1*tide+boat.position.x)
+	var miller: Resident = speakers.bess
+	var toward := player.position-miller.position
+	if toward.length_squared()<ANIMATION_RANGE*ANIMATION_RANGE:
+		var look := atan2(toward.x,toward.z) if toward.length()<TALK_RADIUS*1.5 else -.4
+		miller.rotation.y = lerp_angle(miller.rotation.y,look,1.0-exp(-8*delta))
+		miller.pose(delta,0.,chatting=="bess")
 	if bakery.position==0:
 		var baker: Resident = speakers.mara
 		baker.show_bread(schedule.baking())
@@ -797,6 +811,8 @@ func _process(delta: float) -> void:
 	# Measure discovery from the player so zooming out keeps nearby names.
 	# Suppress labels behind the player or too close to the lens.
 	var camera := get_viewport().get_camera_3d()
+	valley.windmill.present(camera,here,delta)
+	valley.village.present(here,meadow.clock)
 	var forward := -camera.global_basis.z
 	forward.y = 0
 	forward = forward.normalized()

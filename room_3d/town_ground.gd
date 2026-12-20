@@ -197,11 +197,11 @@ func _round_junctions(mask: Image) -> void:
 				pixels[row+x] = mini(blend,255)
 	mask.set_data(width,height,false,Image.FORMAT_R8,pixels)
 
-func _paint(mask: Image, start: Vector2, end: Vector2, radius: float) -> void:
-	var origin := Vector2(Layout.WEST,Layout.NORTH)
+func _paint(mask: Image, start: Vector2, end: Vector2, radius: float,
+		origin := Vector2(Layout.WEST,Layout.NORTH), feather := EDGE_BAND) -> void:
 	var a := (start-origin)*TEXELS_PER_METRE
 	var b := (end-origin)*TEXELS_PER_METRE
-	var outer := (radius+EDGE_BAND)*TEXELS_PER_METRE
+	var outer := (radius+feather)*TEXELS_PER_METRE
 	var low := Vector2i((a.min(b)-Vector2.ONE*outer).floor()).max(Vector2i.ZERO)
 	var high := Vector2i((a.max(b)+Vector2.ONE*outer).ceil()).min(mask.get_size())
 	var direction := a.direction_to(b)
@@ -210,7 +210,7 @@ func _paint(mask: Image, start: Vector2, end: Vector2, radius: float) -> void:
 		for x in range(low.x,high.x):
 			var offset := Vector2(x+0.5,y+0.5)-a
 			var d := (offset-direction*clampf(offset.dot(direction),0.0,length)).length()
-			var strength := minf(1.0,(outer-d)/(EDGE_BAND*TEXELS_PER_METRE*2.0))
+			var strength := minf(1.0,(outer-d)/(feather*TEXELS_PER_METRE*2.0))
 			if strength>0 and strength>mask.get_pixel(x,y).r:
 				mask.set_pixel(x,y,Color(strength,0,0))
 
@@ -279,7 +279,7 @@ func _limits(town) -> void:
 	var right := Vector2(Layout.EAST,Layout.NORTH)
 	var a: PackedVector2Array = town.layout.north_bank
 	var b: PackedVector2Array = town.layout.south_bank
-	# Leave the closed bridge mouth free of through-running railings.
+	# North Bridge supplies the two side rails through this opening.
 	var mouth := Vector2(Layout.NORTH_END.x,Layout.NORTH)
 	var half := Vector2.RIGHT*Layout.NORTH_BANK_GAP
 	for segment in [[top,mouth-half],[mouth+half,right],[top,a[0]],[right,a[-1]],[bottom,b[0]],[bottom,b[-2]]]:

@@ -10,7 +10,7 @@ const ICONS := ["lantern","biscuit","parcel","chart"]
 const TINTS := [Color("256677"),Color("ac5435"),Color("684169"),Color("374778")]
 const WRITERS := ["Nell at the guild","The night shift","Toma","Nico"]
 const LEADS := [
-	"Track The last lantern in your journal. Tend the lamp at the broken bridge and tell Nell at the guild.",
+	"Track The last lantern in your journal. Tend the lamp at North Bridge and tell Nell at the guild.",
 	"Track A late supper in your journal. Bring an apple to Honey Loaf. Take the biscuit back to this table.",
 	"Help Mara reopen Stall Seven. Bring Toma a warm roll from the stall across the street.",
 	"Visit Safi at the Observatory. Take your star chart to Nico at Lantern Hospital."

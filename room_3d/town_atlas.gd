@@ -11,8 +11,11 @@ const LIST := Rect2(898,148,336,392)
 const ROW := 56
 const ROWS := 7
 const ZOOM := [2.46,4.38,7.7,13.5]
+const REGION := -1
+const REGION_SCALE := .83
+const ROAD := Layout.Suncrest
 const MID := Vector2((Layout.WEST+Layout.EAST)*.5,(Layout.NORTH+Layout.SOUTH)*.5)
-const LOW := Vector2(Layout.WEST+1,Layout.NORTH+1)
+const LOW := Vector2(Layout.WEST+1,ROAD.LIMIT+1)
 const HIGH := Vector2(Layout.EAST-1,Layout.SOUTH-1)
 const SNAP := 14.0
 const CURSOR_RATE := 345.0
@@ -41,6 +44,7 @@ var _old_mouse := Input.MOUSE_MODE_CAPTURED
 var _refresh := 0.0
 var _need_release := true
 var warning := ""
+var _carrying := false
 
 func build(owner_room) -> void:
 	room = owner_room
@@ -80,6 +84,7 @@ func _catalogue() -> void:
 		places[garden] = town.garden.pin(garden)
 	places["West Bridge"] = Vector2(Layout.BRIDGE_X[0],town.Ferry.LAST_PASS.y)
 	places["North Gate"] = Layout.NORTH_GATE+Vector2.DOWN*3
+	places.merge(ROAD.PINS)
 	titles = places.keys()
 
 func _shop(id: String) -> Vector2:
@@ -135,6 +140,15 @@ func close() -> void:
 	room.interact_queued = false
 	room.hud.guide(room)
 
+# Suggest the return walk once on pickup or resume. A chosen destination
+# takes priority. Clearing or replacing a pin stays local to this player.
+func delivery_route(carrying: bool) -> void:
+	if carrying==_carrying:
+		return
+	_carrying = carrying
+	if carrying and room.outside and not routes.goal.is_finite():
+		mark(places["Sleeping Stag"],"Sleeping Stag")
+
 func mark(point: Vector2, title: String) -> bool:
 	routes.build(room.town)
 	if not routes.set_pin(location(room),point,title):
@@ -164,7 +178,7 @@ func _recenter() -> void:
 	_pan()
 
 func _pin(pos: Vector2) -> int:
-	var best: float = SNAP/ZOOM[zoom]
+	var best: float = SNAP/scale_m()
 	var index := -1
 	for i in titles.size():
 		var distance := pos.distance_to(places[titles[i]])
@@ -178,9 +192,15 @@ func _scroll() -> void:
 		first = clampi(first,selected-ROWS+1,selected)
 	sheet.refresh()
 
+func scale_m() -> float:
+	return REGION_SCALE if zoom==REGION else ZOOM[zoom]
+
 func _pan() -> void:
-	var moveable: Vector2 = ((HIGH-LOW)*.5-WINDOW.size*.5/ZOOM[zoom]+Vector2.ONE*6).max(Vector2.ZERO)
-	centre = MID if zoom==0 else cursor.clamp(MID-moveable,MID+moveable)
+	# Open at the familiar town scale. One more notch out frames both
+	# settlements. A road pin scrolls north without shrinking town labels.
+	var mid := (HIGH+LOW)*.5
+	var moveable := ((HIGH-LOW)*.5-WINDOW.size*.5/scale_m()+Vector2.ONE*6).max(Vector2.ZERO)
+	centre = MID if zoom==0 and cursor.y>=Layout.NORTH else cursor.clamp(mid-moveable,mid+moveable)
 	warning = ""
 	sheet.refresh()
 
@@ -192,11 +212,11 @@ func _step(index: int) -> void:
 	_scroll()
 
 func _zoom(by: int) -> void:
-	zoom = clampi(zoom+by,0,ZOOM.size()-1)
+	zoom = clampi(zoom+by,REGION,ZOOM.size()-1)
 	_pan()
 
 func at(p: Vector2) -> Vector2:
-	return (p-centre)*ZOOM[zoom]+WINDOW.size*.5
+	return (p-centre)*scale_m()+WINDOW.size*.5
 
 func _mouse(event: InputEventMouse) -> void:
 	var p := (event.position-sheet.position)/sheet.scale
@@ -219,7 +239,7 @@ func _mouse(event: InputEventMouse) -> void:
 					sheet.refresh()
 				else:
 					if WINDOW.has_point(p):
-						cursor = ((p-WINDOW.get_center())/ZOOM[zoom]+centre).clamp(LOW,HIGH)
+						cursor = ((p-WINDOW.get_center())/scale_m()+centre).clamp(LOW,HIGH)
 						selected = _pin(cursor)
 					_zoom(by)
 			MOUSE_BUTTON_LEFT:
@@ -237,7 +257,7 @@ func _mouse(event: InputEventMouse) -> void:
 					_step(row)
 					_choose()
 				elif WINDOW.has_point(p):
-					cursor = ((p-WINDOW.get_center())/ZOOM[zoom]+centre).clamp(LOW,HIGH)
+					cursor = ((p-WINDOW.get_center())/scale_m()+centre).clamp(LOW,HIGH)
 					selected = _pin(cursor)
 					_choose()
 
@@ -286,7 +306,7 @@ func _process(delta: float) -> void:
 	if _need_release and move.length_squared()<.01:
 		_need_release = false
 	if not _need_release and move.length_squared()>.00001:
-		cursor = (cursor+move*delta*CURSOR_RATE/ZOOM[zoom]).clamp(LOW,HIGH)
+		cursor = (cursor+move*delta*CURSOR_RATE/scale_m()).clamp(LOW,HIGH)
 		selected = _pin(cursor)
 		hover = -1
 		_pan()

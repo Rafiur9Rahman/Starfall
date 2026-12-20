@@ -18,7 +18,10 @@ const DISTRICTS := {
 	"Windmill Farm":Vector2(-98,-68), "Observatory":Vector2(0,-74),
 	"Artisan Row":Vector2(91,-36), "Willowbank":Vector2(-98,47),
 	"Festival Green":Vector2(-9,100), "Starfall Harbour":Vector2(70,108),
-	"Lantern Market":Vector2(-37,-35)
+	"Lantern Market":Vector2(-37,-35),
+	"Suncrest":Vector2(5,-442), "Sheep Gate":Vector2(8,-159),
+	"Quiet Bank":Vector2(-15,-287), "Cart Lane":Vector2(87,-279),
+	"Watering Trough":Vector2(91,-328)
 }
 const WINDS := 16
 const ROSE := Vector2(48,61)
@@ -43,7 +46,7 @@ func build(host) -> void:
 
 func refresh() -> void:
 	ink.position = atlas.at(Vector2.ZERO)
-	ink.scale = Vector2.ONE*atlas.ZOOM[atlas.zoom]
+	ink.scale = Vector2.ONE*atlas.scale_m()
 	queue_redraw()
 	marks.queue_redraw()
 
@@ -71,7 +74,7 @@ func _draw() -> void:
 	draw_rect(Rect2(28,24,1224,672),Color("946b4e"),false,1)
 	_star(self,Vector2(59,56),16,GOLD)
 	_title(self,Vector2(87,68),"Starfall",37,PAPER,-1,true)
-	_title(self,Vector2(260,64),"T O W N    M A P",15,GOLD)
+	_title(self,Vector2(260,64),"R O A D    M A P" if atlas.centre.y<0 else "T O W N    M A P",15,GOLD)
 	var pad: bool = atlas.room.hints.using_pad
 	var close: Rect2 = atlas.CLOSE
 	_box(self,close,AUBERGINE,COPPER)
@@ -110,7 +113,7 @@ func _draw() -> void:
 	_title(self,Vector2(948,615),"X   Clear waypoint" if routed else ("A   Set waypoint" if pad else "Click the map or a place"),16,AQUA)
 	var guide := "Left stick   Move     D-pad   Places     LB / RB   Zoom     Y   Find me     A   Set waypoint" if pad else "WASD   Move      Arrows   Places      Wheel   Zoom      Y   Find me      Enter   Set waypoint"
 	_title(self,Vector2(45,673),guide,17,PAPER,1188,false,HORIZONTAL_ALIGNMENT_CENTER)
-	_title(self,Vector2(650,63),"NORTH UP     •     %d m"%roundi(atlas.WINDOW.size.x/atlas.ZOOM[atlas.zoom]),15,DIM,215,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	_title(self,Vector2(650,63),"NORTH UP     •     %d m"%roundi(atlas.WINDOW.size.x/atlas.scale_m()),15,DIM,215,false,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _draw_marks() -> void:
 	var room = atlas.room
@@ -137,6 +140,8 @@ func _draw_marks() -> void:
 		marks.draw_circle(pin,5,PAPER)
 		marks.draw_circle(pin,3,PIN)
 	for title in DISTRICTS:
+		if atlas.zoom==atlas.REGION and title not in ["Suncrest","Lantern Market","Quiet Bank","Cart Lane"]:
+			continue
 		var p: Vector2 = atlas.at(DISTRICTS[title])
 		if (area.has_point(p) and p.distance_to(target)>45 and p.distance_to(loc)>36
 				and (atlas.selected<0 or atlas.titles[atlas.selected]!=title)):

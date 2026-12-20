@@ -106,9 +106,10 @@ func _hills(town) -> void:
 			var setback := dist+SUMMIT_SETBACK
 			var x: float = offset if north_south else (Layout.WEST-setback if j==1 else Layout.EAST+setback)
 			var z: float = (Layout.NORTH-setback if j==0 else Layout.SOUTH+setback) if north_south else offset
-			# Set the ridgeline back far enough to see the opposite bank.
-			if j==0 and absf(x-Layout.NORTH_END.x)<FAR_EDGE+HILL_STEP:
-				z -= FAR_EDGE
+			# Keep the same random draws for all capital trees. Move only
+			# the peaks that would otherwise cover the new valley.
+			if j==0 and absf(x-Layout.NORTH_END.x)<Layout.Suncrest.HALF_VALLEY+dist:
+				z = Layout.Suncrest.LIMIT-setback
 			var h := rng.randf_range(14.,39.) if j!=3 else rng.randf_range(7.,16.)
 			var shade: Color = tones[rng.randi_range(0,tones.size()-1)]
 			k.cyl(ridges,Vector3(x,h*.5-2,z),dist*.84,1.3,h,shade,7)

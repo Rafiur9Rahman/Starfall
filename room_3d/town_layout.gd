@@ -1,9 +1,10 @@
 extends RefCounted
 ## Survey in metres. Map north is -Z, with the shop on the north side
 ## of the market. Roads, river meshes, collision and the HUD use this plan.
+const Suncrest := preload("res://room_3d/suncrest_route.gd")
 const WEST := -150.0
 const EAST := 150.0
-const NORTH := -90.0
+const NORTH := Suncrest.MOUTH.y
 const SOUTH := 120.0
 const ROAD_WIDTH := 6.0
 const Shops := preload("res://room_3d/shop_catalog.gd")
@@ -14,9 +15,9 @@ const GUILD_X := 32
 const NORTH_TURN := Vector2(GUILD_X,-18)
 const NORTH_MERGE := Vector2(GUILD_X,-39.25)
 const NORTH_FORK := Vector2(41,-54)
-const NORTH_BEND := Vector2(36,-68)
+const NORTH_BEND := Vector2(Suncrest.MOUTH.x,-68)
 const NORTH_GATE := Vector2(NORTH_BEND.x,-74)
-const NORTH_BANK_GAP := ROAD_WIDTH*.5
+const NORTH_BANK_GAP := Suncrest.HALF_DECK
 const NORTH_END := Vector2(NORTH_BEND.x,NORTH+2.5)
 const NORTH_ROUTE := [NORTH_TURN,NORTH_MERGE,Vector2(35,-43),NORTH_FORK,NORTH_BEND,NORTH_END]
 const QUAY := 22.0
@@ -66,6 +67,7 @@ var south_bank := PackedVector2Array([
 var buildings: Array[Rect2] = []
 var neighbourhood := preload("res://room_3d/neighbourhood.gd").new()
 var roads: Array[PackedVector2Array] = []
+var suncrest := Suncrest.new()
 
 static func willow_y(z: float) -> float:
 	# Both bridges have a level crest wide enough to pass a boat below.
@@ -82,10 +84,14 @@ static func on_span(p: Vector3) -> bool:
 	return p.z>QUAY and p.z<SOUTH_QUAY and (absf(p.x-BRIDGE_X[0])<=BRIDGE_WIDTH*.5 or absf(p.x-BRIDGE_X[1])<=BRIDGE_WIDTH*.5)
 
 static func street_y(p: Vector3) -> float:
+	if p.z<NORTH:
+		return Suncrest.height(p.z)
 	return willow_y(p.z) if on_span(p) else 0.
 
 static func bank(p: Vector3) -> Basis:
 	# Derivative of the deck curve. Keep the capsule upright.
+	if p.z<NORTH:
+		return Suncrest.slope(p.z)
 	if not on_span(p):
 		return Basis.IDENTITY
 	var d := minf(p.z-QUAY,SOUTH_QUAY-p.z)
@@ -193,6 +199,8 @@ func _south_roads() -> void:
 	])
 
 func district(at: Vector2) -> String:
+	if at.y<NORTH and Suncrest.contains(at):
+		return Suncrest.district(at)
 	if at.y >= SOUTH_QUAY:
 		if at.x < -43:
 			return "Willowbank"

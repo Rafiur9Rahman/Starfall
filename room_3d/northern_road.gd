@@ -1,12 +1,13 @@
 extends RefCounted
 ## Public street furniture and a personal route. Geometry may stream out,
-## but the arch posts and the barricade stay solid for every player.
+## but the arch posts and the bridge parapets stay solid for every player.
 const Layout := preload("res://room_3d/town_layout.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const TEAL := preload("res://room_3d/frontage.gd").GUILD_TEAL
 const TILE := Color("37315e")
 const FRAME := Color("713738")
-const WARNING := Color("b43c31")
+const SUN := Layout.Suncrest
+const COPING := Color("d59b78")
 const PIER := Color("756175")
 const GATE_HALF := Layout.ROAD_WIDTH*.5+.55
 const ARCH_HEIGHT := 5.2
@@ -28,14 +29,13 @@ const AT_BASKET := .38
 const GUILD_ROUTE := [Vector2(16,-2),Vector2(Layout.GUILD_X,-2),Vector2(GUILD.x,GUILD.z)]
 const AROUND_BLOCK := [Vector2(Layout.GUILD_X,-2),Vector2(40,-1),Vector2(40,-14),Vector2(34,-18)]
 const BAY_COUNT := 6
-const BAY_LENGTH := 3.0
-const BOARDS := 6
-const FAR_BANK_DEPTH := 23.0
-const FAR_BANK_WIDTH := 66.0
+const BAY_LENGTH := SUN.SPAN/BAY_COUNT
+const COURSES := 6
+const PARAPET := .5
 const BEACON_COLOUR := Color("62dfff")
 const BEACON_RANGE := 5.4
 const BEACON_ENERGY := 1.45
-const BEACON_POINT := BRIDGE+Vector3(0,2.71,0)
+const BEACON_POINT := BRIDGE+Vector3(-SUN.HALF_DECK,2.44,0)
 const GLOW_OFFSET := Vector3.BACK*.60
 var _glow: OmniLight3D
 var _beacon: Node3D
@@ -146,8 +146,12 @@ func build(town) -> void:
 		town._pool(post+Vector3(0,2.4,.65),Color("ffb466"),1.8,5.0)
 	town.reserve_plot(Rect2(Layout.NORTH_GATE-Vector2(5,3),Vector2(10,6)))
 	town.reserve_plot(Rect2(Layout.NORTH_END-Vector2(6,4),Vector2(12,8)))
-	# Overlap both parapet end posts so players cannot slip around the boards.
-	town._block(town,Vector3(BRIDGE_WIDTH+.24,2,.5)).position = BRIDGE
+	# Keep the full width of the opening. Overlap the end caps on both
+	# banks, so a sprint or a dismount cannot slip into the channel.
+	for side: int in [-1,1]:
+		var rail := Vector3(BRIDGE.x+side*SUN.HALF_DECK,0,Layout.NORTH-SUN.SPAN*.5)
+		town._block(town,Vector3(PARAPET,1.2,SUN.SPAN+1.7)).position = rail
+		town._pool(rail+Vector3(0,2.1,-SUN.SPAN*.5),Color("ffb466"),1.65,5.)
 	# Keep the light with the permanent lamps. It fades before the Low
 	# view limit, even when another guest lights it from across town.
 	_glow = OmniLight3D.new()
@@ -160,7 +164,7 @@ func build(town) -> void:
 	town._fade_light(_glow)
 	town.add_child(_glow)
 	town.stream.detail(Layout.NORTH_GATE,"Northern gate",_arch)
-	town.stream.detail(Layout.NORTH_END,"Bridge repairs",_crossing.bind(town))
+	town.stream.detail(Layout.NORTH_END,"North Bridge",_crossing.bind(town))
 	for point: Vector2 in [Vector2(28.35,-22),Vector2(27.8,-42.5),Vector2(44.7,-54),Vector2(32.3,-70.5)]:
 		town.reserve_plot(Rect2(point,Vector2.ONE))
 		town._block(town,Vector3(.45,3,.45)).position = _at(point)
@@ -212,33 +216,42 @@ func _arch(root: Node3D) -> void:
 	k.batch_town(root)
 
 func _crossing(root: Node3D, town) -> void:
-	# The unfinished span and distant bank are scenery beyond the boundary.
-	var shore := Vector3(BRIDGE.x,0,Layout.NORTH)
-	for bay in BAY_COUNT:
-		var start := shore+Vector3.FORWARD*bay*BAY_LENGTH
-		for side: int in [-1,1]:
-			var pier := start+Vector3.RIGHT*side*BRIDGE_WIDTH*.5
-			k.box(root,pier,Vector3(.43,3.3,.43),FRAME)
-			k.box(root,pier+Vector3.UP*1.65,Vector3(.56,.21,.56),k.BRASS)
-			if bay!=3:
-				for height in [.6,1.26]:
-					k.box(root,pier+Vector3(0,height,-BAY_LENGTH*.5),Vector3(.21,.19,BAY_LENGTH),k.WOOD)
-		var step := BAY_LENGTH/BOARDS
-		for plank in BOARDS:
-			if bay==3 and plank in [1,2,3,4]:
-				continue
-			k.box(root,start+Vector3(0,-.1,-(plank+.5)*step),Vector3(BRIDGE_WIDTH,.21,step-.025),k.WOOD if plank%2 else FRAME)
+	var shore := _at(SUN.MOUTH)
+	var middle := shore+Vector3.FORWARD*SUN.SPAN*.5
+	var stone := [Color("b58173"),Color("bc887b"),Color("a77974"),Color("c49082")]
+	k.box(root,middle+Vector3.DOWN*.33,Vector3(BRIDGE_WIDTH,.55,SUN.SPAN),PIER)
+	var course := BAY_LENGTH/COURSES
+	for row in BAY_COUNT*COURSES:
+		var start := shore+Vector3.FORWARD*(row+.5)*course
+		var joints := 6+row%2
+		var width := BRIDGE_WIDTH/joints
+		for n in joints:
+			var centre := start+Vector3.RIGHT*(width*(n+.5)-BRIDGE_WIDTH*.5)
+			k.box(root,centre+Vector3.DOWN*.065,Vector3(width-.014,.13,course-.013),stone[(row*3+n)%stone.size()],.016)
 	for side: int in [-1,1]:
-		var post := BRIDGE+Vector3.RIGHT*side*(BRIDGE_WIDTH*.5-.22)
-		k.box(root,post+Vector3.UP*1.14,Vector3(.34,2.28,.34),FRAME)
-		k.ball(root,post+Vector3.UP*2.32,Vector3.ONE*.21,k.lantern(Color("ff8945"),2))
-		k.box(root,BRIDGE+Vector3(0,1.08,side*.08),Vector3(BRIDGE_WIDTH,.33,.12),WARNING).rotation.z=side*.28
-	k.box(root,BRIDGE+Vector3(0,1.62,.16),Vector3(4.41,.91,.15),k.BRASS,.05)
-	k.box(root,BRIDGE+Vector3(0,1.62,.23),Vector3(4.28,.78,.07),TILE)
-	town._text(root,"BRIDGE CLOSED",BRIDGE+Vector3(0,1.62,.28),.007,false)
-	_far_bank(root,shore+Vector3.FORWARD*BAY_LENGTH*BAY_COUNT)
+		var edge := shore+Vector3.RIGHT*SUN.HALF_DECK*side
+		for i in BAY_COUNT:
+			var foot := edge+Vector3.FORWARD*BAY_LENGTH*(i+.5)
+			k.box(root,foot,Vector3(PARAPET,1.54,BAY_LENGTH),PIER)
+			k.box(root,foot+Vector3.UP*.80,Vector3(.61,.16,BAY_LENGTH-.02),COPING,.032)
+		for i in BAY_COUNT+1:
+			var pier := edge+Vector3.FORWARD*i*BAY_LENGTH
+			k.box(root,pier,Vector3(.72,2.06,.69),PIER,.045)
+			k.box(root,pier+Vector3.UP*1.06,Vector3(.83,.16,.81),COPING,.025)
+			if i==BAY_COUNT:
+				k.cyl(root,pier+Vector3.UP*1.42,.12,.081,.6,k.DARK,8)
+				k.box(root,pier+Vector3.UP*1.86,Vector3(.38,.51,.38),k.lantern(Color("ffc155"),2.1),.04)
+				k.cyl(root,pier+Vector3.UP*2.26,.46,.09,.31,TILE,4)
+				for x in [-1,1]:
+					for z in [-1,1]:
+						k.box(root,pier+Vector3(.19*x,1.86,.19*z),Vector3(.045,.55,.045),k.DARK)
+	k.cyl(root,BEACON_POINT+Vector3.DOWN*1.46,.23,.16,1.8,FRAME,8)
+	var post := BRIDGE+Vector3(SUN.HALF_DECK,0,0)
+	k.box(root,post+Vector3.UP*1.08,Vector3(.21,2.16,.24),FRAME)
+	k.box(root,post+Vector3.UP*1.84,Vector3(3.25,.84,.18),k.GOLD,.05)
+	k.box(root,post+Vector3(0,1.84,.08),Vector3(3.12,.73,.1),TEAL)
+	town._text(root,"SUNCREST   360 m",post+Vector3(0,1.84,.14),.0055,false)
 	k.batch_town(root)
-
 	_build_beacon(root)
 
 func set_beacon(lit: bool) -> void:
@@ -252,7 +265,7 @@ func set_beacon(lit: bool) -> void:
 func _build_beacon(root: Node3D) -> void:
 	var housing := k.group(root,"North light",BEACON_POINT)
 	k.cyl(housing,Vector3.DOWN*.54,.25,.34,.39,FRAME,8)
-	for side in [-1,1]:
+	for side: int in [-1,1]:
 		k.cyl(housing,Vector3.UP*.39*side,.45,.45,.1,k.BRASS,8)
 		for z in [-1,1]:
 			k.cyl(housing,Vector3(side*.25,0,z*.25),.034,.034,.78,k.GOLD,6)
@@ -263,20 +276,3 @@ func _build_beacon(root: Node3D) -> void:
 	k.ball(_beacon,Vector3.ZERO,Vector3(.25,.36,.25),k.lantern(BEACON_COLOUR,2.4))
 	k.star(_beacon,Vector3.BACK*.37,.36,k.lantern(Color("d1ffff"),2.1))
 	_beacon.visible = _lit
-
-func _far_bank(root: Node3D, edge: Vector3) -> void:
-	var middle := edge+Vector3.FORWARD*FAR_BANK_DEPTH*.5
-	k.box(root,middle+Vector3.DOWN*.7,Vector3(FAR_BANK_WIDTH,1.36,FAR_BANK_DEPTH),Color("795348"))
-	k.box(root,middle,Vector3(FAR_BANK_WIDTH,.18,FAR_BANK_DEPTH),Color("769546"))
-	k.box(root,middle+Vector3.UP*.1,Vector3(BRIDGE_WIDTH,.03,FAR_BANK_DEPTH),Color("c08d65"))
-	var fir := Foliage.new()
-	fir.pine(false)
-	for i in range(-8,9):
-		if i==0:
-			continue
-		var x := i*3.9
-		var size := 1.0+.25*cos(i*4.2)
-		var rock := edge+Vector3(x,0,.2+cos(i*2.0))
-		k.ball(root,rock,Vector3(2.55,1.3,1.68)*size,PIER,7)
-		var pine := edge+Vector3(x,.09,-4.0-absf(sin(i))*4)
-		fir.plant(k,root,pine,size*.87,i*Foliage.GOLDEN_ANGLE)

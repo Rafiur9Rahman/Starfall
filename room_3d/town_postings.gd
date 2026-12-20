@@ -19,9 +19,9 @@ static func market(story) -> Array:
 		_paper("Work in the square","Paid work","satchel","First guild card   ·   1 Silver","New requests",
 			"Need work? Take a look at the board in the guild hall. There’s no charge to read it. Register with me to take a job.\n\nThe apple order can be shared with friends. Your other deliveries belong to you.",
 			"Nell, Guild Hall","Guild Hall"),
-		_paper("The north crossing","Road watch","clasp","Closed beyond North Gate","Please read",
-			"The rain took two planks off the bridge. The market road is clear as far as the lamp. Please keep to this bank.\n\n"+("Thanks to the person who relit our signal. Everyone got home." if story.evening.beacon else "If you’re carrying the watch lantern, light the signal on this side."),
-			"Night watch","North Gate"),
+		_paper("The north crossing","Road watch","clasp","North Bridge is open","Please read",
+			"Past the teal banners you can cross for Suncrest again. Look for white sails and the village oven. Bess has flour for the Sleeping Stag.\n\n"+("Thanks to the person who relit our signal. Everyone got home." if story.evening.beacon else "If you’re carrying the watch lantern, light the signal on this side."),
+			"Night watch","Suncrest Oven"),
 		_paper("Late lunch" if story.late_table else "A table for one","The Starling","biscuit",
 			"Toma’s invitation" if story.late_table else "Find a seat by the fire","Everyone welcome",
 			"Bring a cup. I have the other one.\n\nI've saved a seat for anyone who's spent a whole day talking to customers and still hasn't had a conversation." if story.late_table else
@@ -75,10 +75,10 @@ static func guild(story) -> Array:
 			choice = [Jobs.TAKE+id,"Accept request"]
 		cards.append(_paper(job.title,"%s"%Money.amount(job.pay),job.icon,job.need,bottom,detail,
 			job.maker+", "+job.place,job.place,choice))
-	cards.append(_paper("Safe passage","Road watch","pin","Bridge work, north bank","Town bulletin",
-		"Both bridges over the market river are open. Only the crossing beyond North Gate is closed.\n\nThe watch is home safe." if story.evening.beacon else
-		"Both bridges over the market river are open. The damaged bridge lies beyond North Gate. The night watch will need a light to find its way home. Speak to the innkeeper about taking the watch.",
-		"Nell, Guild Hall","North Gate"))
+	cards.append(_paper("Safe passage","Road watch","pin","The road to Suncrest","Town bulletin",
+		"The road beyond North Gate is open. Follow either lane to Suncrest.\n\nThe watch is home safe." if story.evening.beacon else
+		"North Bridge has reopened. Both lanes lead to Suncrest. The watch still needs a light to find its way home. Ask at the lodge.",
+		"Nell, Guild Hall","Suncrest Oven"))
 	return cards
 
 

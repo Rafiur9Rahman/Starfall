@@ -223,7 +223,9 @@ func street_checkpoint(point: Vector3) -> Vector3:
 	return point
 
 func restore_street(point: Vector3) -> bool:
-	if not outside or not point.is_finite() or point.x<=Town.Layout.WEST or point.x>=Town.Layout.EAST or point.z<=Town.Layout.NORTH or point.z>=Town.Layout.SOUTH:
+	if not outside or not point.is_finite() or point.x<=Town.Layout.WEST or point.x>=Town.Layout.EAST or point.z>=Town.Layout.SOUTH:
+		return false
+	if point.z<=Town.Layout.NORTH and not Town.Layout.Suncrest.contains(Vector2(point.x,point.z),FOOT_RADIUS):
 		return false
 	var north := town.meadow._bank(town.layout.north_bank,point.x)
 	var south := town.meadow._bank(town.layout.south_bank,point.x)

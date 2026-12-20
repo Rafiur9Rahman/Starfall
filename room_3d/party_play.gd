@@ -308,6 +308,9 @@ func answer(number: int, action: String) -> void:
 	if m.story.coins != before and action not in ["register","collect"]:
 		message += "    "+Money.change(m.story.coins-before)
 	session.progress.request_save()
+	if who=="bess":
+		session.send_market(number,message)
+		return
 	if who in Market.After.PAGES:
 		var more := who==Market.After.TABLE and action=="route"
 		session.send_market(number,"" if more else message)

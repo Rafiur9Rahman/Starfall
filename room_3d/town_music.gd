@@ -75,7 +75,7 @@ func _area(here: Vector2, outdoors: bool) -> String:
 		return "tavern"
 	if Layout.CENTRE.grow(Layout.ROAD_WIDTH).has_point(here):
 		return "town"
-	if town.layout.district(here) in ["Market Bridge","Willow Bridge"]:
+	if town.layout.district(here) in ["Market Bridge","Willow Bridge",Layout.Suncrest.VILLAGE_TITLE]:
 		return "town"
 	for plaza in OUTLYING_PLAZAS:
 		if here.distance_to(Layout.DESTINATIONS[plaza])<=PLAZA_RADIUS:

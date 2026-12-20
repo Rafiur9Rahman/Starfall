@@ -397,7 +397,8 @@ func _check_stream() -> void:
 	print("SCENERY active at market ",counts," of ",stream.total_count)
 	print("SCENERY district groups ",details," of ",stream.detail_count)
 	_check(details[0] > 0 and details[0] < details[1] and details[1] <= details[2] and
-			details[2] == stream.detail_count,"view distance controls district groups")
+			details[2] < stream.detail_count,"even High leaves the far end of the road unloaded")
+	_check(_capital_loaded(stream),"High loads every capital group and only the adjacent road cells")
 	_check(town.animators.size() == 3 and town.skiffs.size() == 12,"High loads all three animated landmarks and twelve boats")
 	var groups := []
 	var window_mesh: Mesh
@@ -464,9 +465,20 @@ func _check_stream() -> void:
 	room.set_view_distance(2,false)
 	await _settle()
 	_check(town.animators.size() == 3 and town.skiffs.size() == 12 and
-			stream.loaded_details == stream.detail_count,"no duplicate or stale registrations on reload")
+			stream.loaded_details == details[2] and _capital_loaded(stream),"no duplicate or stale registrations on reload")
 	print("SCENERY failures: ",failures)
 	get_tree().quit(int(failures > 0))
+
+func _capital_loaded(stream) -> bool:
+	var radius: float = stream.FAR_METRES.back()+stream.PREFETCH_METRES
+	var expected := 0
+	for key in stream.catalog:
+		var near: bool = stream._distance_sq(key)<=radius*radius
+		for job in stream.catalog[key].details:
+			if job.loaded!=near or (job.at.y>=room.town.Layout.NORTH and not job.loaded):
+				return false
+			expected += int(near)
+	return expected==stream.loaded_details
 
 func _active_at(at: Vector3) -> bool:
 	var town = room.town

@@ -121,7 +121,7 @@ func instructions(job: String, bag: Dictionary) -> String:
 	if job==WATCH:
 		if watch==Stage.RETURN:
 			return "Go inside the guild in Central Square. Report to Nell at the desk."
-		return "Follow the teal banners past the guild. Check the lamp at the closed bridge, then report to Nell."
+		return "Follow the teal banners past the guild. Check the lamp at North Bridge, then report to Nell."
 	if tray==Stage.RETURN and bag.has("biscuit"):
 		return "Set a honey biscuit on the dining table by the fire at The Sleeping Stag."
 	if not bag.has("apple"):
@@ -129,9 +129,9 @@ func instructions(job: String, bag: Dictionary) -> String:
 	return "Trade an apple for Nia’s biscuit at the oven in Honey Loaf. Bring it back to the lodge table."
 
 func bridge_page() -> Dictionary:
-	var line := "The last blue light on the Northern Road has gone out. There’s a spare wick in the tin beneath the lamp. The bridge is still closed."
+	var line := "The last blue light on the Northern Road has gone out. There’s a spare wick in the tin beneath the lamp. Travellers coming down from Suncrest will need it."
 	if beacon:
-		line = "A blue flame shines above the boards. The bridge is still closed. Nell needs someone to check the wick will last the night."
+		line = "A blue flame shines above the stonework. Nell needs someone to check the wick will last the night."
 	return {line=line,options=[[LIGHT,"Check the wick" if beacon else "Light the blue beacon"]]}
 
 func report_page(story, page: Dictionary) -> Dictionary:

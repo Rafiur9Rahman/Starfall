@@ -6,6 +6,12 @@ const Layout := preload("res://room_3d/town_layout.gd")
 const Ground := preload("res://room_3d/town_ground.gd")
 const AREA := Rect2i(int(Layout.WEST)+1,int(Layout.NORTH)+1,
 	int(Layout.EAST-Layout.WEST)-1,int(Layout.SOUTH-Layout.NORTH)-1)
+const Road := Layout.Suncrest
+# Two bounded grids share exactly one clear cell on the capital side.
+# Do not rasterise hundreds of metres of fictitious sea or unbuilt towns.
+const LINK := Vector2i(Road.MOUTH)+Vector2i.DOWN
+const VALLEY := Rect2i(int(Road.LAND.position.x)+1,int(Road.LIMIT)+1,
+	int(Road.LAND.size.x)-1,LINK.y-int(Road.LIMIT))
 const FOOT_ROOM := .69
 const OFF_ROAD := 3.8
 const THRESHOLD_COST := 6.0
@@ -23,6 +29,8 @@ const DOT_COUNT := 9
 const DOT_SPACE := 1.45
 const DOT_RISE := .015
 var grid: AStarGrid2D
+var road_grid: AStarGrid2D
+var _town: Node3D
 var goal := Vector2.INF
 var label := ""
 var path := PackedVector2Array()
@@ -37,15 +45,20 @@ var _arrival := ""
 static func flat(p: Vector3) -> Vector2:
 	return Vector2(p.x,p.z)
 
+func _grid(area: Rect2i) -> AStarGrid2D:
+	var result := AStarGrid2D.new()
+	result.region = area
+	result.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	result.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	result.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	result.update()
+	return result
+
 func build(town) -> void:
 	if grid:
 		return
-	grid = AStarGrid2D.new()
-	grid.region = AREA
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grid.update()
+	_town = town
+	grid = _grid(AREA)
 	var mask: Image = town.sound._mask
 	var plan: Layout = town.layout
 	for x in range(AREA.position.x,AREA.end.x):
@@ -65,29 +78,53 @@ func build(town) -> void:
 				var uv := (cell-Vector2i(Layout.WEST,Layout.NORTH))*Ground.TEXELS_PER_METRE
 				if mask.get_pixelv(uv).r<STONE:
 					grid.set_point_weight_scale(cell,OFF_ROAD)
-	# A hollow facade has a path through the doorway down its middle.
-	# Indoors uses a separate scene. Never route *through* a building.
-	for block in plan.buildings:
-		var rect: Rect2 = block.grow(FOOT_ROOM)
-		var start := Vector2i(rect.position.ceil())
-		var stop := Vector2i(rect.end.floor())+Vector2i.ONE
-		grid.fill_solid_region(Rect2i(start,stop-start).intersection(AREA))
-	for node in town.find_children("*","StaticBody3D",true,false):
-		var body := node as StaticBody3D
-		if body.collision_layer&town.STREET==0 or body.has_meta(&"mobile"):
-			continue
-		for child in body.get_children():
-			if child is CollisionShape3D and not child.disabled:
-				_mark(child)
+	_obstacles(town,grid)
 	# Mara's solid body now moves to shelter. Always route around her
 	# usual pitch instead of baking her current position into the grid.
-	_mark(town.bakery.block.get_child(0),flat(town.MARA))
+	_mark(grid,town.bakery.block.get_child(0),flat(town.MARA))
 	# Give arrivals room to step clear before anyone crosses the lane.
 	# A destination at the door itself is still reachable from either side.
 	_reserve_approach(flat(town.DOOR),Vector2.DOWN)
 	for id in town.Shops.DOORS:
 		_reserve_approach(flat(town.Shops.DOORS[id]),flat(town.Shops.landing(id)).normalized())
 	_place_markers(town)
+
+func _obstacles(town, map: AStarGrid2D) -> void:
+	# Never walk through a hollow facade to get to the road on the other side.
+	for block: Rect2 in town.layout.buildings:
+		var rect := block.grow(FOOT_ROOM)
+		var start := Vector2i(rect.position.ceil())
+		var stop := Vector2i(rect.end.floor())+Vector2i.ONE
+		var clipped := Rect2i(start,stop-start).intersection(map.region)
+		if clipped.has_area():
+			map.fill_solid_region(clipped)
+	for node in town.find_children("*","StaticBody3D",true,false):
+		var body := node as StaticBody3D
+		if body.collision_layer&town.STREET==0 or body.has_meta(&"mobile"):
+			continue
+		for child in body.get_children():
+			if child is CollisionShape3D and not child.disabled:
+				_mark(map,child)
+
+func _map(point: Vector2) -> AStarGrid2D:
+	if point.y>Layout.NORTH:
+		return grid
+	if not road_grid:
+		road_grid = _grid(VALLEY)
+		for x in range(VALLEY.position.x,VALLEY.end.x):
+			for z in range(VALLEY.position.y,VALLEY.end.y):
+				var cell := Vector2i(x,z)
+				if z>=Road.LANDING.y:
+					if absf(x-Road.MOUTH.x)>Road.HALF_DECK-FOOT_ROOM:
+						road_grid.set_point_solid(cell)
+				else:
+					var path_weight: float = _town.valley.weight(Vector2(cell))
+					if path_weight<.15:
+						road_grid.set_point_weight_scale(cell,OFF_ROAD)
+					elif path_weight<.55:
+						road_grid.set_point_weight_scale(cell,1.25)
+		_obstacles(_town,road_grid)
+	return road_grid
 
 func _reserve_approach(door: Vector2, toward: Vector2) -> void:
 	for z in range(1,DOOR_RUN+1):
@@ -96,7 +133,7 @@ func _reserve_approach(door: Vector2, toward: Vector2) -> void:
 			if grid.is_in_boundsv(cell) and not grid.is_point_solid(cell):
 				grid.set_point_weight_scale(cell,THRESHOLD_COST)
 
-func _mark(collider: CollisionShape3D, anchor := Vector2.INF) -> void:
+func _mark(map: AStarGrid2D, collider: CollisionShape3D, anchor := Vector2.INF) -> void:
 	var shape := collider.shape
 	var transform := collider.global_transform
 	var at := anchor if anchor.is_finite() else flat(transform.origin)
@@ -111,20 +148,25 @@ func _mark(collider: CollisionShape3D, anchor := Vector2.INF) -> void:
 	else:
 		return
 	var bounds := axis.abs()*extent.x+axis.orthogonal().abs()*extent.y
-	var low := Vector2i((at-bounds).floor()).max(AREA.position)
-	var high := Vector2i((at+bounds).ceil()).min(AREA.end-Vector2i.ONE)
+	var low := Vector2i((at-bounds).floor()).max(map.region.position)
+	var high := Vector2i((at+bounds).ceil()).min(map.region.end-Vector2i.ONE)
 	for x in range(low.x,high.x+1):
 		for y in range(low.y,high.y+1):
 			var d := Vector2(x,y)-at
 			if radius>0:
 				if d.length_squared()<=radius*radius:
-					grid.set_point_solid(Vector2i(x,y))
+					map.set_point_solid(Vector2i(x,y))
 			elif absf(d.dot(axis))<=extent.x and absf(d.dot(axis.orthogonal()))<=extent.y:
-				grid.set_point_solid(Vector2i(x,y))
+				map.set_point_solid(Vector2i(x,y))
 
 func nearest(point: Vector2) -> Vector2:
-	var cell := Vector2i(point.round()).clamp(AREA.position,AREA.end-Vector2i.ONE)
-	if not grid.is_point_solid(cell):
+	if not point.is_finite():
+		return Vector2.INF
+	var map := _map(point)
+	var cell := Vector2i(point.round()).clamp(map.region.position,map.region.end-Vector2i.ONE)
+	if point.distance_to(Vector2(cell))>RELOCATE:
+		return Vector2.INF
+	if not map.is_point_solid(cell):
 		return Vector2(cell)
 	# A click on a roof or river should return the closest reachable spot,
 	# never a mark inside the wall. Named places already use the front mat.
@@ -136,7 +178,7 @@ func nearest(point: Vector2) -> Vector2:
 		for i in range(-r,r):
 			for d: Vector2i in [Vector2i(i,-r),Vector2i(r,i),Vector2i(-i,r),Vector2i(-r,-i)]:
 				var p := cell+d
-				if AREA.has_point(p) and not grid.is_point_solid(p):
+				if map.region.has_point(p) and not map.is_point_solid(p):
 					var dist := point.distance_to(Vector2(p))
 					if dist<score:
 						best = Vector2(p)
@@ -148,7 +190,16 @@ func route(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var end := nearest(b)
 	if not start.is_finite() or not end.is_finite():
 		return PackedVector2Array()
-	return grid.get_point_path(Vector2i(start),Vector2i(end))
+	var from := _map(start)
+	var to := _map(end)
+	if from==to:
+		return from.get_point_path(Vector2i(start),Vector2i(end))
+	var before := from.get_point_path(Vector2i(start),LINK)
+	var after := to.get_point_path(LINK,Vector2i(end))
+	if before.is_empty() or after.is_empty():
+		return PackedVector2Array()
+	before.append_array(after.slice(1))
+	return before
 
 func set_pin(from: Vector2, point: Vector2, title: String) -> bool:
 	var steps := route(from,point)
