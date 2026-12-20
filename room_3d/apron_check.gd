@@ -24,6 +24,8 @@ func _ready() -> void:
 	var book = room.hud.cloth
 	var story = room.story
 	verify(room.lodge.target(room,story)=="breakfast","reach the cloth on foot")
+	room.world_time.seconds = 8*room.WorldTime.HOUR_SECONDS
+	story.room_key = Story.KeyState.CARRIED
 	var balance: int = story.coins
 	story.satiety = 0
 	await press(KEY_E)
@@ -89,7 +91,7 @@ func _ready() -> void:
 func _open() -> void:
 	await press(KEY_E)
 	verify(room.lodge.focus=="breakfast","open the breakfast note")
-	await press(KEY_2)
+	await press(KEY_1)
 	await frames(3)
 	verify(room.hud.cloth.visible and room.hud.panel.visible and not room.hud.replies.visible,"unfold without closing the conversation")
 

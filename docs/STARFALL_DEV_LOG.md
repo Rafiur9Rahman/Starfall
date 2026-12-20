@@ -1286,3 +1286,146 @@ Fullness starts at 75%. A full bar lasts 20 minutes of walking in an open world,
 | `Starfall-0.12.0-Windows-x64.zip` | `361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc` |
 | `Starfall-0.12.0-macOS-Universal.zip` | `b2eb3331bb11221d552730941639a0d7bf115bd0899d96c98739b83929d0d1f0` |
 | `Starfall-0.12.0-Town-guide.zip` | `d7de215d96982382dcaf7a23d127184144e8601caf5bc2701bb886428d953aa1` |
+
+## 20 December 2026 · Phase 1.1 · Continue the existing game
+
+Started on master d888210. Archived and verified the source and kept a
+separate local backup of private saves. Used disposable profiles throughout.
+
+- Continue Saved Game lists solo games by most recent use. The original
+  file remains Save 1, with its own recovery copy. New Game creates a
+  separate numbered file. Unreadable and newer files keep their numbers.
+  A saved character is local to that adventure. The title character is
+  the starting look for a new game or co-op. Edit a particular solo
+  character from Pause. That never spends money or resets the town.
+- Camera style defaults to Assisted. Manual keeps the selected outdoor
+  zoom behind trees and buildings. Door and stair turns have a separate
+  switch. Both preferences stay on this computer. Map pins can be changed
+  or cleared while the map is open. B, Escape or Map returns to play.
+- All 27 original suites passed before changes. New tests cover 35 save
+  checks across a restart, 157 obstruction checks, 43 atlas checks, 82
+  character checks, 45 camera checks, 123 door checks and 38 hosted save
+  checks. Examined actual Godot title, chooser and settings captures.
+  Four players on loopback passed join, trade, full/duplicate rejection,
+  slot reuse and two world restarts. Repeat after the economy update.
+- The Codex project at D:\Programs\Starfall registers oracle_godot.
+  The earlier Oracle inc project does not. Direct MCP startup, reference,
+  checks and a controller walk/run/turn worked in the Starfall folder.
+
+### 20 Dec 2026 • Player phase, prices and journey time
+
+- Kept the capital and its saved lives. Old Coin converts to one Gold per Coin, once. Fresh lives get 5 Gold. 10 Copper buys an apple, 10 Silver makes 1 Gold. The single integer Copper balance preserves exact change through shops, jobs, prices, trading and all four host wallets. Solo schema 17, host 16, protocol 23. Use matching clients.
+- First room included. Acorn and Moon are 7 Silver, Oak and Sun are 1 Gold. Reception quotes an exact room and price before booking, rechecks inventory of rooms at payment and protects luggage on checkout. No midnight debits or handouts. The HUD, menu and trade labels now show denominations.
+- Journey clock stores an absolute game time, route progress and a possible recorded delay. A ten-minute simulated test on a three-point road includes two observers, unloading, resume and a midnight crossing. This is a tested helper for Phase 2. No new region or NPC departure has been enabled.
+- Passed all 30 suites in disposable profiles, including 55 economy checks and 21 journey checks. Local four-player party passed through full capacity, fifth rejection, multiple host restarts, trading and rejoining under a new slot. Reviewed rendered wallet, counter and trade captures. Adjusted wallet alignment after seeing overlap at large text.
+
+### 20 Dec 2026 • Personal Item Box
+
+- Existing bag controls open the Item Box. Capacity goes from 12 to 20 to 32 ordinary stacks, priced at 2 and 5 Gold. Each stack holds 99. Money, keys and delivery parcels stay separate. Space shows the current limit, permanent expansion and remaining balance. Cancel starts focused. The 32-space option is for later goods, since 14 exist today. Fruit loaf and trail nuts join the counters.
+- Pick fruit to eat on the spot if full. Validate net trades and crafts, starting supplies, luggage and purchases before changing the inventory. The host validates the old capacity and looks up prices. A replay of a payment fails without charging twice. Solo 18, host 17, protocol 24.
+- Inventory suite passed 289 checks including a second-process reopen, controller cancel/confirm, invalid capacity, last-stack exchanges and exact payments. Town passed 300, including preserving the original LB shortcut to a guild card. Reviewed rendered guide, expansion and counter. Tested ENet with four peers through three launches. Duplicate expansion requests by Nico’s visitor charged once. Only that guest kept the extra capacity after a host restart.
+
+### 20 Dec 2026 • A day in the capital
+
+- Room key holders may have one included breakfast roll per game day from 07:00 until 11:00. Both the table and Bea check the same entitlement. Late delivery honours a morning ticket, checkout and standing end it. Unused lodge seats start clean. The late shift note and the cloth remain available. Paid meals are charged on delivery.
+- Fullness at 25% or less prevents sprinting on foot. At zero the player sees a three-minute warning. Expiry recovers the player at Lantern Hospital with 30% fullness, the same money and belongings. Poverty alone never triggers recovery. Rest has a separate 24-game-hour reserve and an advisory reminder after 16 hours. A 10-second sleep fully restores it without skipping anyone else's day. Time advances while that player is in the game, except during solo pause. No time is charged while disconnected.
+- Schema 19, host 18, protocol 25. Needs passed all 38 cases headless and rendered, including 06:59/07:00/10:59/11:00/17:44, old records, the hunger warning and a hospital reload. Dining 74, apron 55, lodge, evening 105, economy 55, bag 289 and party-save 38 passed. Four real loopback players passed including a forced starvation test for a guest on the second restart. Test snapshots are private profiles. These timings are initial balance choices.
+
+### 20 December • Phase 1.5 • Tide & Tea
+
+- Juno serves the tables during harbour service. Each ticket belongs to a
+  kitchen, chair and player. The host takes 6–18 Copper at handover. A
+  sample remains available at the counter. Remembering the last tea does
+  not fill either table. Only served people and seated regulars get dishes.
+- Ask to join Lyra and Zella, or leave them to it. At a shared table, X/F
+  speaks and Y/I asks for a menu. Stand to cancel a pending order for free.
+  Protocol 26 carries the extra server with the other table state.
+- Passed 100 dining checks including all eight aisle routes, 302 town,
+  161 supper and 78 notices. Rendered a controller order at sunset and
+  checked the table and till. The four-person loopback passed through host
+  restarts and retained the guest's tea choice. The complete paid tea
+  sequence was exercised solo. Tests used isolated profiles.
+
+### 20 December • Phase 1.6 • Aisles, names and signs
+
+- Reproduced the missing body on Bea at the lodge stove. Bea, Mina and
+  Juno now have a solid personal space. The host checks both sides of a
+  blocked route against furniture and people. Staff wait when the gap
+  is too small. A rising player reserves the landing before stepping out.
+  Moving the handoff inward keeps the last exit at breakfast usable.
+- Pella and Toma stopped the player at the expected 0.92 m in a controlled
+  run at the west side of the fountain. Rechecked Toma's departure at
+  23:41. Could not reproduce the unnamed late-night overlap reliably.
+  Reserve label space for the person on the talk prompt even when the
+  view turns. Direction and café lettering now use the camera distance.
+- All 31 scopes passed in a disposable profile, including 85 room,
+  105 dining and 335 town checks. Rendered the west rim by day and night.
+
+### 20 December • Phase 1.7 • Whistle, riding and outdoor saves
+
+- Put the farm horses in separate bays. One permanent horse costs 8 Gold.
+  Confirm the coat before buying. The whistle uses no Item Box capacity
+  and stays on that character. A second player choosing the same coat
+  gets an independent mount. The host validates the price and ownership.
+- Call or recall with H, D-pad Left or the Item Box. On foot the horse
+  follows the owner's route, checks turns, stays clear of its rider and
+  waits when a path is blocked. Going indoors recalls it. Whistle tones
+  differ by direction. The dismount sound is a short CC0 field recording
+  credited in room_3d/audio/SOURCES.md. Reduced motion disables glints.
+- Solo now resumes on safe ground on the street, checking height and
+  clearance. A blocked or invalid point falls back to a safe landing.
+  Market schema 20, hosted save 19, network protocol 27. Keep both ends
+  on the same build. Old saves start without a paid mount.
+- All 31 scopes passed, including 68 stable checks. Rendered the stable
+  route and checked the sound files. Four processes rode over the bridge,
+  saw the guest's following horse and recalled it. The returning guest
+  kept their own whistle on a different slot after the host restarted.
+- Project MCP can take longer than 125 seconds with every suite. Allow
+  up to eight minutes per call locally. Leave enabled tools unchanged.
+
+### 20 December • Phase 1.8 • Artisan Row and local window views
+
+- Opened the lanes around Skyglass, moved the lamp and community garden clear of the walkway and replaced the scissors and music symbols with tailor and painter signs. The smith, florist, tailor and studio now have their own displays and staffed purchases instead of generic dining furniture. Dain trades practice swords, shields and skillets. The weapons are wearables awaiting combat.
+- Added a view of the actual nearby street to seven interiors. The small day and night captures use the Godot town, time blending and camera parallax. Only the occupied room loads its pair. People outside are not simulated in the glass. Rebuild with tools/starfall/window_views.tscn after moving a shop. The export includes the view resources. A blocking indoor rack now fades and restores when clear. Manual outdoor zoom still stays where the player put it.
+- Updated multiplayer protocol to 28. Passed artisan (149 checks including controller purchase and equip), bag (400), walks (299), town (335), garden (51), room (85), camera (45), sight (157) and the four-process party suite through reconnects and host restarts. Checked real rendered images of the shops, aisle, shield, windows and rack from multiple angles.
+
+### 20 December • Phase 1.9 • Residents after dark
+
+- The twelve regular walkers have staggered hours and assigned doors. Rain sends Kit to Skyglass. Lio finishes the lamps and Hal can keep fishing during a shower. A player blocking the doorstep delays a departure. People finish their conversation, appointments and table service. Mara walks in from the street and behind a new bakery curtain, keeping her street collision and leaving the middle of the landing clear. The fruit stall no longer blocks Lio’s house. Twelve neighbours can answer personal questions and suggest local places when their quest choices are clear.
+- The shared host clock carries long walks home, to an invitation or to Tide & Tea when nobody is close. At 55 m the physical walker takes over at the current point, with a 72 m release distance. Kept the current segment to stop Zella and Lyra turning back into each other. A returning companion earns credit for distance actually walked together. Sleep and shelter use the existing movement packet, protocol 29. The hour, shared weather and story restore shifts on reopen. Individual errands across towns and danger remain later stages.
+- At 15:01 the flower and yellow dress identify Pella. A held controller run toward her at the west rim of the fountain measured 0.931 m minimum centre spacing, above the 0.92 m collision limit. Her name was visible. The exact original overlap did not reproduce. Fixed an unrelated detour blocking the lodge exit by reserving through space at the public thresholds.
+- Passed homes (63, including Otis timed while unobserved, guest wake, all 11 bedtime arrivals while Lyra stays on watch, questions and shelter), shifts (26), hearth (136), town (335), atlas (43), garden (51), supper (161), journey (21) and the four-player restart and trading suite. A guest talks to Kit indoors before the rain clears, then sees the same painter outside. Reviewed Godot captures of Lyra, Kit, Mara and the midnight square.
+
+### 20 December • Phase 1.10 • The river crossings
+
+- Raised Willow and Market bridges to 2.60 m, using a single grade with a softened foot and crest for the stone courses, map directions, runners, horses, walkers and arriving friends. Market has a red sun and Willow keeps its green star. Added curved canvas and velvet backs on three moored launches.
+- The shared ferry goes under both bridges both ways, rings on schedule at the west bridge, and keeps one pilot and one wake as river cells load and unload. The player cannot yet book passage. Travel between destinations belongs with the Phase 2 routes.
+- Sampled 9,600 positions on a full lap including the pitched lamp and canopy. Minimum headroom was 0.273 m, closest bank 2.636 m and nearest moored hull 1.602 m. Both directions on both bridges kept the lens at least 12.42 m out for a 12.5 m setting. Reviewed Godot images of each approach, stairs, crest, pilot, water and evening lamps.
+- Passed water (58), stable (71), scenery (41), atlas (43), town (335), routes (50), homes (63), supper (161), garden (51), slots (38) and sight (157). Checks include the marker normals and heights along the ramps, the late-join resident pose, the real capsule above the paving and the mounted climb.
+
+### 20 December • Phase 1.11 • Seven days in Starfall and desktop verification
+
+- Advanced the existing project to 0.13.0, protocol 29. Updated the quick guide, project notes and the Codex tool list. Added `node tools/astra/verify.mjs` to check the trusted local registration, three named MCP tools, an offline engine lookup, a save/restart and a virtual pad. Passing a server check cannot attach tools to an existing thread opened under another folder.
+- Registered the week test as suite 34. Two Godot processes use one disposable profile. The test measures a traversable gathering circuit, compresses time between stops and calls the normal meal, key, Item Box, shop and horse rules. It does not render 168 real minutes. One example starts at 5 Gold. Four daily circuits earn 1,344 Copper in seven days. Lunch and supper cost 210, six optional new 7 Silver bookings cost 420, the first Item Box upgrade costs 200 and Honey costs 800. The final 214 Copper and horse survive a reload. No coin donations, job rewards or altered starting balance were needed.
+- All 34 source suites passed, including 60 checks for the week. The extracted Windows executable reached the menu and started and reloaded solo play. Checked both Mac binary slices, bundle metadata, permissions, required runtime resources and archive contents. Loaded Mac game data on Windows. Used unmodified 0.11.1 and 0.12.0 game packs to create real throwaway saves. Both new packs preserved the solo and four-player records, including an empty wallet, converted Coin once, retained a byte-identical backup and loaded a second time.
+
+### 20 December • Phase 1.12 • Town guide and footstep audit
+
+- Added a self-contained 14-page illustrated guide in the local build folder. Used in-game captures from disposable profiles. Checked image loading and navigation offline at desktop width and at 390 and 320 pixels.
+- The extra mixer run caught a real floor detection bug. The two angled display rugs at Silk & Thimble were being measured from their own shop entrance in the lodge. Now each boot contact is tested in carpet coordinates with the full shop and display transform. A narrow height band separates the lodge floors. The six new artisan assertions cover the two mats, the angled edges and the lodge. Artisan passed 155 checks.
+- Updated the sound test to open the actual luggage store at reception and exercise both public guild hinges through the entrance triggers. The day starts with a quiet upstairs room. The test now validates a clear floor under each walking sample and the selected sound at every foot contact. Moved the stone sample off a resident's walking line. All four footstep surfaces and the weather recording passed at real speed.
+
+### 20 December • Phase 1.13 • Verified local 0.13.0 packages
+
+- Four separate real-time mixer runs passed for contacts and weather, interactions, town life and music. The music run includes eight locations or times of day and needs longer than 5,000 frames at 60 fps. Checked the two orchard bird mixes and the transition indoors.
+- Rebuilt from the same source as checkpoint 12 after the carpet correction. The Windows x64 executable and Mac game data running in Windows Godot passed menu, fresh play and reload. Repeated the earlier 0.12.0 and 0.11.1 migrations with both final data packs. The launchers and every test used disposable profiles. Kept the original player files separate.
+- Four actual ENet processes on the same Windows host used the two exported game packs. Verified rejection of invalid and fifth connections, recovery after a trade disconnect, guest replacement, a host restart with the other pack, four saved horses, private letters, public town changes, rain, duplicate identity rejection and a new morning. The Mac app contains both Intel and Apple Silicon binaries. Native macOS launch, Gatekeeper, internet play between physical PCs and subjective feel on a physical controller remain unverified. Windows is unsigned. The Mac package uses ad-hoc signing without notarization.
+- Use the files in `build/`. The checked second copy is `D:\Programs\Starfall Backups\Starfall-0.13.0-Verified-20261220`. The earlier Release folder preserves the pre-audio test build. This is a local backup on the same drive. No public upload.
+
+| File | SHA-256 |
+| --- | --- |
+| Starfall-0.13.0-Windows-x64.zip | `88debc92bb8254571b2f15d21976e60c9662d2d811734fb81e74fabde5647077` |
+| Starfall-0.13.0-macOS-Universal.zip | `6bdae9379983a59c487beb10e6e80eb582f56ec36cae3f76a8e5256b8d651e49` |
+| Starfall-0.13.0-Town-guide.html | `275649024a834f18c725387828729458f7aae3c3b75fad07876ba0b5cfe88a8a` |
+
+Final connection check from the Starfall folder passed. `node tools/astra/verify.mjs --all` verified the registered MCP server, queried the local Godot 4.7.2 reference, completed all 34 suites (including 155 Artisan Row checks, 60 week checks and 38 slot checks), then ran the virtual controller route. For the next chat use the Starfall project in Codex. The older Oracle inc chat can reach the same server through this command.

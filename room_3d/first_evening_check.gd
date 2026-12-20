@@ -5,9 +5,10 @@ const Scene := preload("res://room_3d/room.tscn")
 const Story := preload("res://room_3d/market_story.gd")
 const Evening := Story.Evening
 const Market := preload("res://room_3d/party_market.gd")
-const SLOT := "user://first_evening_test.json"
+const SLOT := Story.SAVE
 const LODGE_BAG := {"shell":2}
-const LEGACY_BALANCE := 13
+const LEGACY_COINS := 13
+const LEGACY_BALANCE := LEGACY_COINS*Story.Money.GOLD
 const BAKE_STAND := Vector3.BACK*1.84
 const TABLE_STAND := Vector3.BACK*2.45
 const STREAM_FRAMES := 240
@@ -35,8 +36,8 @@ func _ready() -> void:
 		_legacy()
 	add_child(room)
 	room.setup_menu()
-	room.save_path = SLOT
 	await get_tree().process_frame
+	await pad(JOY_BUTTON_A) # Continue Saved Game
 	await pad(JOY_BUTTON_A)
 	if resume:
 		await _report()
@@ -97,7 +98,7 @@ func _legacy() -> void:
 	var d := Story.new().snapshot()
 	d.version = 8
 	d.erase("evening")
-	d.coins = LEGACY_BALANCE
+	d.coins = LEGACY_COINS
 	d.chest = LODGE_BAG.duplicate()
 	d.room_key = Story.KeyState.CARRIED
 	var file := FileAccess.open(SLOT,FileAccess.WRITE)
@@ -154,7 +155,7 @@ func _register() -> void:
 		return
 	await shot("register")
 	var journal = menu.journal
-	verify(("%d Coin"%LEGACY_BALANCE) in journal._intro.text,"register shows the existing wallet")
+	verify(("13 Gold") in journal._intro.text,"register shows the existing wallet")
 	for card in journal.cards:
 		for label in card.find_children("*","Label",false,false):
 			verify("Coin" not in label.text,"no fees or job payouts in the origin cards")
@@ -227,7 +228,7 @@ func _bake() -> void:
 	verify(room.lodge.focus=="breakfast","table reached")
 	await pad(JOY_BUTTON_A)
 	verify(s.coins==LEGACY_BALANCE+Evening.PAY and s.evening.supper and not s.bag.has("biscuit"),"supper paid and consumed one")
-	verify(room.lodge.house.supper_tray.visible and room.hud.balance.text=="%d Coin"%s.coins,"tray appears and balance refreshes")
+	verify(room.lodge.house.supper_tray.visible and room.hud.balance.text==Story.Money.wallet(s.coins),"tray appears and balance refreshes")
 	verify(room.lodge.answer(s,"breakfast",Evening.SERVE)=="" and s.coins==LEGACY_BALANCE+Evening.PAY,"supper pays once")
 	verify(s.page("nia").line.contains("regular") and room.lodge.page(s,"desk").line.contains("thank-you"),"baker and innkeeper remember the cook")
 	verify("optional" in room.lodge.guide(s,room.actor.position)[1],"returning a key stays optional")

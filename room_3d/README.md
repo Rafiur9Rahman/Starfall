@@ -8,23 +8,25 @@ The title shows your character by the fire. It leaves the clock and the room you
 
 ## The Sleeping Stag
 
-Choose **Play solo** or host or join a game. The lodge uses your regular character. **Character** lets you save a look. The default is Nightfall. Use a fresh desktop export for the current lodge and shop interiors.
+Use **Continue Saved Game** to pick a solo adventure, or **New Game** to begin a separate one. Your previous game stays in Save 1. The highlighted character, day, location and wallet help identify a save. **Character** on the title sets your next starting look and co-op profile. Pause a solo game to change the character in that save. Hosting and joining keep their own progress.
+
+Under **Settings**, **Assisted** moves the outdoor camera in when scenery blocks the player. **Manual** holds your chosen angle and zoom. Turn **Doors & stairs** on or off separately. Place a waypoint, compare another and replace it without closing the map. **X** clears the pin. **B**, **Esc** or **Map** returns to play. The default is Nightfall. Use a fresh desktop export for the current lodge and shop interiors.
 
 - Use **E / A** near a chair or bed. Press again to stand or wake. Rest ends after ten seconds and the world clock keeps running.
 - Take the key beside the open book. Use the desk again to read the book and toggle the candle. For private storage look for the leather case at reception downstairs. It opens your bag and luggage side by side. All items left in the old bedroom chest are here. Use the D-pad or arrows to choose an item. **A / Enter** moves one, **X / Space** moves as many as fit, **Y / Tab** changes sides, and **B / Esc** closes the case. Take off an accessory before storing the worn copy.
 - Open your numbered door with **A / E** and push forward to cross. The bedroom view starts 5.4 m back. The camera turns along the hall and down the stairs. Use the right stick or mouse to take over at any point. **LB / RB** or the wheel sets your own zoom. **R3** looks along your character's heading. Friends can meet at the table or outside. The other bedrooms stay locked to you.
-- Speak to the innkeeper for directions or to check out. The first stay is free. Keeping your key costs nothing. After checking out, book the same room or another available room for **1 Coin**. You can still get to your luggage for free. Other guests may have reserved the remaining rooms.
+- Speak to the innkeeper for directions or to check out. The first stay is free. Keeping your key costs nothing. After checking out, book the same room or another available room for **7 Silver** (Acorn or Moon) or **1 Gold** (Oak or Sun). You can still get to your luggage for free. Other guests may have reserved the remaining rooms.
 
 ### Your first evening
 
-A fresh character begins with 5 Coin at the lodge. Existing characters keep their balance. The upper-right balance stays visible while you choose a reply.
+A fresh character begins with 5 Gold at the lodge. Existing characters keep their balance. The upper-right balance stays visible while you choose a reply.
 
 At the guest register use the D-pad or arrows to preview your background and **A / Enter** to select and confirm. You can also use the mouse. Back out before confirming to decide later. **F2 / Start → Journal** reopens the register or lets you switch jobs. Stopping tracking keeps your progress. Confirming a background grants its supplies once in this save. You can always do both jobs.
 
 - **Adventurer** receives a pocket journal and honey biscuit. Follow the banners past the guild to the closed bridge, light the beacon or check the wick, then report to Nell inside the guild. No membership fee applies.
 - **Citizen** receives an apple and lavender. Take the apple to the orders board by Nia’s oven at Honey Loaf. Carry the honey biscuit back to the end of the lodge dining table by the fire. The basket east of the lodge has spare apples.
 
-Each job pays 4 Coin once per player. Everyone can see the light and the supper tray. Your journal and pay stay personal. Both starts use your existing room at The Sleeping Stag. The bridge remains closed.
+Each job pays 1 Gold once per player. Everyone can see the light and the supper tray. Your journal and pay stay personal. Both starts use your existing room at The Sleeping Stag. The bridge remains closed.
 
 ### A table everyone remembers
 
@@ -32,7 +34,9 @@ The lodge tablecloth has four empty squares. Follow the clues on the cloth or re
 
 ### Sit down to eat
 
-Press **E / A** at a free chair in the lodge dining area or Honey Loaf. Wait for Bea or Mina. Press **F / X** at the table to order, then stay seated while the server brings the dish. The lodge offers a free breakfast roll all day. The fullness gauge starts at 75% and goes down a little faster when running. At 25% or below the hospital also serves free soup. Apples, biscuits, pears and oranges are snacks in your bag. You can keep walking and working on an empty stomach.
+Press **E / A** at a free chair in the lodge, Honey Loaf or Tide & Tea. Use **F / X** to order. Stay seated while Bea, Mina or Juno brings your meal. The bill comes with the food. Show a room key at the lodge for one free breakfast roll between 07:00 and 11:00 per day.
+
+Fullness starts at 75% and drains faster when running. At 25% you can still walk and ride. Eat to sprint again. Buy a meal or eat a snack from your Item Box. If it’s full, you can eat fresh fruit where you find it. After three minutes at zero, you wake at Lantern Hospital with 30% Fullness, the same possessions and the same wallet. Rest drops separately. Ten seconds in your lodge bed restores it without moving the shared clock ahead.
 
 ## The Adventurers’ Guild and Northern Road
 
@@ -40,16 +44,16 @@ Ask the innkeeper **Where’s the guild?** before or after returning your key. L
 
 At the guild entrance use **F / X** to read the note or **E / A** to open the door. Walk through when ready. Try the ledger, chairs, map and board. The board has six papers, including individual jobs and the shared apple order. Open a paper for details or mark the destination without accepting the work.
 
-1. Talk to Nell at the desk. Joining costs 1 Coin once. Open your bag with I or Y and choose **Guild card** to see your record. On a controller, LB and RB change tabs.
+1. Talk to Nell at the desk. Joining costs 1 Silver once. Open your Item Box with I or Y and choose **Guild card** to see your record. On a controller, LB and RB change tabs.
 2. Read **Fresh Apples for Mara** on the request board. Choose **Take order** or **Join order**. Everyone who wants to earn the reward must sign up before the last delivery.
 3. Give Mara five apples **between you**. Gather at the sparkling basket east of the lodge or at Windmill Farm. Picking starts a personal 20-second wait at both baskets. You can bring apples from your bag or trade for them.
-4. Talk to Mara at Honey Loaf, indoors if it’s raining, and choose **Give apples**. She takes up to the remaining amount. Each signer earns 5 Coin once, including absent signers when they return. Look for tarts in the bakery window. The permit errand and honey roll delivery remain separate.
+4. Talk to Mara at Honey Loaf, indoors if it’s raining, and choose **Give apples**. She takes up to the remaining amount. Each signer earns 1 Gold once, including absent signers when they return. Look for tarts in the bakery window. The permit errand and honey roll delivery remain separate.
 
 For the Northern Road, follow the banners around the east side of the hall and under the lantern arch. The notice at the barricade explains the closure. Repairing the bridge belongs to Part 2.
 
 ## Town 1 through the day
 
-Fresh worlds start at 17:00. Take the bridge just south of Central Square, look west along the river and tilt the camera up a little. Sunset comes about a minute after starting. Wait for the lanterns, then head back towards the bakery. The first shower builds from 20:00 and clears after 22:00. Further forecasts vary by world. A whole day lasts 24 real minutes. The clock beside your Coin shows the current day, local town time and weather.
+Fresh worlds start at 17:00. Take the bridge just south of Central Square, look west along the river and tilt the camera up a little. Sunset comes about a minute after starting. Wait for the lanterns, then head back towards the bakery. The first shower builds from 20:00 and clears after 22:00. Further forecasts vary by world. A whole day lasts 24 real minutes. The clock beside your wallet shows the current day, local town time and weather.
 
 The host sets the time for everyone, even from inside the lodge. The sky, river, lights, wet paving, shop windows and mantel clock follow it. Reduced Motion stops moving rain and water while retaining the lighting changes. Each player still chooses their own view distance.
 
@@ -82,7 +86,7 @@ For development, `foothills.gd` builds the ridge mesh and the height map for the
 
 `town_audio.gd` holds the mix levels, fade rate and surface selection. It samples the same road mask as the ground shader. `lodge_set.gd` registers the rugs as it builds both interiors. The character model emits `landed` on each boot's contact frame. Each device plays its own mix from the existing animations and weather.
 
-The effects and ambience use 31 CC0 source recordings from Freesound. Six different recorded boot contacts per surface vary footsteps without repeating the same sample twice in a row. See [recording credits and rebuilding](audio/SOURCES.md) for source files, CC0 links and preparation instructions. Dialogue opens immediately. Each NPC greets you at most once every 12 seconds, at the recorded pitch.
+The effects and ambience use 32 CC0 source recordings from Freesound. Six different recorded boot contacts per surface vary footsteps without repeating the same sample twice in a row. See [recording credits and rebuilding](audio/SOURCES.md) for source files, CC0 links and preparation instructions. Dialogue opens immediately. Each NPC greets you at most once every 12 seconds, at the recorded pitch.
 
 `town_life.gd` sets hours, ranges and bell counts. The clock and the existing NPC poses drive sound locally. `rain_umbrella.gd` builds the shared umbrella meshes. Travellers use their outfit dye index. Mara, Toma and the six market walkers hold umbrellas in their free hands. The six district workers keep their two-handed equipment. Run `scenery_bench.tscn` with `-- --life --shot` to inspect rain, conversation and clear skies.
 
@@ -100,35 +104,42 @@ Run the following from the project root with the disposable profile and Godot ex
 & $godot --headless --path . --max-fps 60 --scene res://room_3d/scenery_bench.tscn -- --song --orchard-mix
 ```
 
-## Phase 8 · Backpack and trading
+## Item Box and trading
 
-Press **Y** on a controller or **I** on a keyboard while standing to open your bag. Near Mara or Toma the same button opens their counter. **LB / RB** or **PgUp / PgDn** switch tabs. **My bag** lists goods you carry. **Guide** lists the full collection. Use the D-pad or arrow keys to browse, then **A / Enter** to select an item and again on the action to confirm. You can also click the item and action. **B / Esc** closes the panel or cancels a trade.
+**Y / I** opens your Item Box. Use **LB / RB** or **PgUp / PgDn** to switch tabs. Select an item with **A / Enter**, then select its action to confirm. **B / Esc** closes the panel or cancels a trade. The Guide lists the full collection. Space offers a permanent increase from 12 to 20 spaces for 2 Gold and from 20 to 32 for 5 Gold. A space holds one type of good, up to 99 units. Your key, horse whistle and delivery parcel take no space.
 
-For your first sale, leave the lodge, walk to the sparkling apple basket just east of the door and press **A / E**. Go to Mara under the striped awning, open her counter and choose **Sell**. Mara and Toma buy goods from your bag. You can gather before the permit quest and with an empty wallet.
+Near Mara, Toma or Dain the button opens their counter. Try the apple basket east of the lodge for a first sale. Press **A / E** to pick a sparkling item, visit a counter and choose **Sell**. Market goods can be sold with an empty wallet. You can also eat fruit and provisions from your box while away from a counter.
+
+**1 Gold = 10 Silver = 100 Copper.** All prices below are in Copper. A legacy Coin converts to 1 Gold once.
 
 | Item | Where to get it | Sell for |
 | --- | --- | --- |
-| Orchard apple | East of the lodge door or Windmill Farm | 1 Coin |
-| Lavender | West flower stall or Festival Green | 2 Coin |
-| Sea shell | Riverside Walk or Starfall Harbour | 2 Coin |
-| Honey biscuit | Mara, 2 Coin | 1 Coin |
-| Pocket journal | Toma, 4 Coin | 2 Coin |
-| Sunflower pin | Mara, 5 Coin | 3 Coin |
-| Courier bag | Toma, 8 Coin, or a shell clasp and lavender at Silk & Thimble | 5 Coin |
-| Orchard posy | Apple and lavender at Briar & Bloom | 3 Coin |
-| Shell clasp | Sea shell and 1 Coin at Cinderbell Forge | 3 Coin |
-| Flower print | Orchard posy and pocket journal at Skyglass Studio | 6 Coin |
-| Golden pear | Windmill Farm orchard | 1 Coin |
-| Sun orange | Windmill Farm orchard | 1 Coin |
+| Orchard apple | East of the lodge, Windmill Farm or Mara for 10 | 6 |
+| Lavender | West flower stall or Festival Green | 15 |
+| Sea shell | Riverside Walk or Starfall Harbour | 12 |
+| Honey biscuit | Nia for an apple or Mara for 20 | 10 |
+| Pocket journal | Orin for lavender and a shell, or Toma for 40 | 20 |
+| Sunflower pin | Mara for 120 | 60 |
+| Courier bag | Toma for 180, or take a clasp and lavender to Sela | 90 |
+| Orchard posy | Iris at Briar & Bloom for an apple and lavender | 30 |
+| Shell clasp | Dain for a shell and 10 | 32 |
+| Flower print | Oriel for an orchard posy and pocket journal | 65 |
+| Golden pear | Windmill Farm orchard | 7 |
+| Sun orange | Windmill Farm orchard | 8 |
+| Fruit loaf | Mara for 26 | 13 |
+| Trail nuts | Toma for 8 | 4 |
+| Practice sword | Dain for 240 | 120 |
+| Sun shield | Dain for 160 | 80 |
+| Iron skillet | Dain for 40 | 20 |
 
-- Each player can gather one of each kind every 20 seconds. A sparkle marks a ready basket. Each stack holds 99. The delivery slot reserves Toma’s honey roll for his quest.
-- Choose **My bag → Sunflower pin** or **Courier bag → Equip accessory** to wear one with any free outfit. The worn copy is protected until you take it off. Accessories are cosmetic. You can sell a biscuit or eat it. Keep a journal if you want to press a flower.
-- In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, Coin or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as Coin. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and Coin in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 22.
+- Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. The blade and shield are worn for appearance. Combat will come later.
+
+- In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, money or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
+- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 29.
 
 ## Phase 7 · Choose a character
 
-Open **Character** just above **Play solo**. On a controller, press **Up** then **A**. Choose Wayfarer, Tidekeeper, Ember, Briar, Skylark or Nightfall and select **Save character**. Nightfall is the starting look if you have no profile.
+Open **Character** on the title screen. Choose Wayfarer, Tidekeeper, Ember, Briar, Skylark or Nightfall and select **Save character**. Nightfall is the starting look if you have no profile.
 
 - **Customise** lets you mix all eight outfits, including the hoodie and plate armour, with eight hair or hood choices, ten hair colours, eight skin tones and ten fabric dyes. The hood covers your face and hair. Clothing is cosmetic and keeps the same collision shape, speed and seating.
 - Use the D-pad or arrow keys to move. Press **A** or **Enter** to choose and left or right to cycle a row. Click **Name** to type or use the controller letter pad. A chosen name stays in place when you change presets.
@@ -149,11 +160,11 @@ For friends in different homes, an optional private network such as [Tailscale](
 
 Friends keep their chosen clothes. Name tags and minimap markers identify P1 in gold, P2 in mint, P3 in berry and P4 in blue. Players can pass one another in doorways. One person at a time can claim a chair or bench. You can split up between the lodge and the street or explore together. The host keeps the twelve residents moving while anyone is outdoors.
 
-The group helps Mara replace a washed-out permit. One person can start it, another can gather evidence or pay for a copy, and anyone can return to open the stall. Coin, the free-help discount and honey-roll deliveries are personal. New arrivals inherit the town's progress.
+The group helps Mara replace a washed-out permit. One person can start it, another can gather evidence or pay for a copy, and anyone can return to open the stall. Earnings, the free-help discount and honey-roll deliveries are personal. New arrivals inherit the town's progress.
 
-**Where progress lives.** The host keeps one co-op world in `user://starfall_coop.json` with a previous `.bak` checkpoint. It saves every 15 seconds, shortly after in-game changes, on disconnect and when hosting ends. It includes the clock, forecast, shared permit and each player's progress, inventory, equipment, Coin, gather cooldowns and safe return position. A seated player returns standing. Doors, seats, conversations and resident animations reset when the world reopens. Pre-update co-op sessions had no saved data to recover.
+**Where progress lives.** The host keeps one co-op world in `user://starfall_coop.json` with a previous `.bak` checkpoint. It saves every 15 seconds, shortly after in-game changes, on disconnect and when hosting ends. It includes the clock, forecast, shared permit and each player's progress, inventory, equipment, money, gather cooldowns and safe return position. A seated player returns standing. Doors, seats, conversations and resident animations reset when the world reopens. Pre-update co-op sessions had no saved data to recover.
 
-Each guest's local `user://starfall_visitor.key` identifies them across visits and name changes. Keep this private and back it up securely before moving PCs. Losing the key creates a new visitor. Two guests using the same key cannot join together. Starting a world on another PC gives it its own separate save. **Play solo** uses a separate checkpoint.
+Each guest's local `user://starfall_visitor.key` identifies them across visits and name changes. Keep this private and back it up securely before moving PCs. Losing the key creates a new visitor. Two guests using the same key cannot join together. Starting a world on another PC gives it its own separate save. Solo games use separate checkpoints.
 
 ## Playing
 
@@ -186,7 +197,7 @@ Look for marked entrances. Use **E / A** to open a public door, then walk across
 
 ### An afternoon in the capital
 
-* **Orchard Stables.** Travel west to Windmill Farm. Approach Bramble, Honey, Lark or Ink. **E / A** borrows a free horse. Hold **Shift / B** to gallop. Dismount in an open space, then use **F / X** beside your horse to return it. You can find your waiting horse on the map. Horses return to the stable at the end of the session.
+* **Orchard Stables.** At Windmill Farm, approach Bramble, Honey, Lark or Ink. **E / A** shows the temperament and a price of 8 Gold. Confirm once to own one horse per save. **H / D-pad Left** outdoors, or the Item Box’s Whistle tab, calls or recalls it. Walk close to mount or dismount with **E / A**. Hold **Shift / B** to gallop. Your horse follows you on foot, waits at an obstruction and returns to the whistle when you enter a building. **F / X** beside it also recalls it. Friends can choose the same coat and keep separate horses.
 * **Mill yard.** Take a pear and an orange from the orchard to Sorrel under the awning. Look for Fen at the kitchen. The mill stall is open from 06:00 to 21:30.
 * **A garden sign.** Find Pella in the market and Kit on Artisan Row. The two garden sites are Riverside and Artisan. Help with the sign and come back for lunch. A pocket journal gives you a place to press a flower.
 * **Festival Green.** Join Zella’s rehearsal in the afternoon. Follow her invitation to Tide & Tea. From 21:00 to 23:30, Juno saves a table for Zella and Lyra. Take the third chair and use **F / X** to join in.
@@ -236,7 +247,7 @@ The two lounge chairs, both desk chairs and the blue window bench are usable. Ap
 
 ## The baker’s permit in solo
 
-The wallet starts at 5 Coin. Helping Mara earns 1 Coin. Help for free and Mara will remember you when setting the price of her honey rolls. Toma can certify a copy for 2 Coin. The witness list on the board lets him file for free, even if the original was turned down. Return to Mara to open the stall across the street. Buy a roll there or from Mara and take it to Toma for 3 Coin. Only one roll can be carried at a time.
+The wallet starts at 5 Gold. Helping Mara for a fee earns 3 Silver. Help for free and Mara will remember you when setting the price of her honey rolls. Toma can certify a copy for 2 Silver. The witness list on the board lets him file for free, even if the original was turned down. Return to Mara to open the stall across the street. Buy a roll there or from Mara and take it to Toma for 3 Silver. Only one roll can be carried at a time.
 
 Mara and Toma have authored conversations and indoor clerks help cover their shops. Twelve neighbours walk the town. They can step aside when you approach or overtake, or wait for you to cross. If both sides are blocked, leave them space to move again.
 
@@ -244,11 +255,11 @@ Solo play autosaves after choices and door crossings to `user://starfall_market.
 
 ## Toma’s second lunch (solo and co-op)
 
-Ask Toma about his book or finish the permit first. Deliver one honey roll, collect the usual 3 Coin, then talk to him again. Earlier deliveries count. Choose **Another day** to leave the invitation open. **Lunch together?** offers a private lunch, an invitation on the market board or the drawing that ends up on Mara’s bags. Try another branch on a return visit. Follow Toma to talk wherever he stops. His desk still handles errands and purchases while he’s away.
+Ask Toma about his book or finish the permit first. Deliver one honey roll, collect the usual 3 Silver, then talk to him again. Earlier deliveries count. Choose **Another day** to leave the invitation open. **Lunch together?** offers a private lunch, an invitation on the market board or the drawing that ends up on Mara’s bags. Try another branch on a return visit. Follow Toma to talk wherever he stops. His desk still handles errands and purchases while he’s away.
 
 Toma heads to Honey Loaf at 06:30, returns at 08:30 and breaks for lunch from noon to 14:00. Look by the fountain in clear weather or inside **The Starling** in rain. Supper there runs from 18:00 to 20:00, or 17:30 to 20:15 in rain. Allow time to walk. Wait for Pella at the fountain to see what she thinks of the drawing.
 
-Press **E / A** at The Starling across from the bakery. Talk to Pip, order water for free or buy a honey biscuit for 2 Coin. Try the hearth, songbook and eight seats. Use the same button beside the twelve wandering residents. They stop to talk, with different lines on shift, during breaks and in rain.
+Press **E / A** at The Starling across from the bakery. Talk to Pip, order water for free or buy a honey biscuit for 2 Silver. Try the hearth, songbook and eight seats. Use the same button beside the twelve wandering residents. They stop to talk, with different lines on shift, during breaks and in rain.
 
 Toma can remember your answer about coming home, a shared break, a plan you kept and how you handled a confidence. Only the notice and bags appear for everyone. Conversations can change his memories throughout the day. Friendship counts one meaningful visit per in-game date, using the date the conversation began. Errands, shopping, opening a page and postponing earn no days. Absence costs nothing.
 
@@ -261,18 +272,18 @@ Follow the OPEN signs on the market street. Press **E / A** at a marked door, wa
 
 ## Artisan Row
 
-Take the road east past Central Square. Press **E / A** on an entrance mat. Inside, meet the artisan at the centre counter, craft on the left, inspect a sample on the right or sit with friends. Each shop has four chairs.
+Take the road east past Central Square. Open a door with **E / A** and walk inside. Speak to the artisan to buy supplies or leave an order at the workbench.
 
-- **Briar & Bloom** faces the music circle. Iris sells lavender for 3 Coin. Bring an apple from the basket east of the lodge or from Windmill Farm.
-- **Silk & Thimble** stands beside the florist. Sela sells lavender for 3 Coin. Bring Dain’s clasp and use the loom to make a wearable courier bag.
-- **Cinderbell Forge** is beside the east road beyond the pottery booth. Dain sells shells for 3 Coin. You can also gather one for free. The brass blank at the anvil costs 1 Coin.
-- **Skyglass Studio** is the gallery behind the stalls. Oriel sells journals for 4 Coin. You can bind one at Ink & Quill instead. Press a posy at the easel, or choose a sign for Honey Loaf at the lettering table. Each player sees their own choice in the bakery.
+- **Briar & Bloom** sells lavender for 3 Silver. Bring Iris lavender and an apple for a posy.
+- **Silk & Thimble** sells lavender for 3 Silver. Sela stitches a shell clasp and lavender into a wearable courier bag.
+- **Cinderbell Forge** sells shells for 3 Silver. You can gather one for free. Dain charges 1 Silver to set it in brass. Check the counter for a wearable practice sword, sun shield and cast iron skillet. Only the sword and shield can be worn. They do not enable combat.
+- **Skyglass Studio** is the gallery beside the music circle. Oriel sells journals for 4 Silver. Order one at Ink & Quill instead if you have a shell and lavender. Ask Oriel to press a posy or choose a sign for Honey Loaf at the lettering table.
 
 ## Tide & Tea
 
 Go south to Starfall Harbour. Look for the red door on the terrace under the striped awning. Press **E / A** by the mat and walk through. The tea counter is straight ahead, the harbour book is on the left and the spyglass is on the right.
 
-Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain. When you are nearby she finishes her terrace round first. The house pot stays available while she is away. Lemon and honey, garden mint and spiced harbour chai are free. The cup and last order are personal to each player. The eight seats are shared.
+Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain. When you are nearby she finishes her terrace round first. The counter has a free mint sample. While she’s inside, sit and order mint for 6 Copper, lemon and honey for 8, chai for 10 or tea and biscuits for 18. Only occupied places receive food. Speak to Lyra or Zella over supper or ask to share a table. Eight seats are shared and each last order stays private.
 
 ## Development notes
 
@@ -280,21 +291,24 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 
 | Feature | Scripts in this folder | Check scope |
 | --- | --- | --- |
+| Solo slots, wallet and weekly expenses | `solo_slots.gd`, `money.gd`, `goods.gd`, `market_story.gd` | slots, economy, week, bag |
 | Outdoor obstruction and recovery | `street_camera.gd`, `orbit.gd` | sight |
 | Public and bedroom entrances | `public_door.gd`, `public_entries.gd`, `passage.gd`, `lodging.gd` | doors, lodge, camera |
 | Cobbles, kerbs and garden paths | `town_ground.gd`, `verges.gd`, `town_scenery.gd`, `cottage.gd`, `road_mask.res` | walks, scenery |
 | Greetings and conversations | `hearthside.gd`, `speech_card.gd`, `market_hud.gd`, `orbit.gd`, `street_camera.gd` | hearth |
 | Map and route following | `town_atlas.gd`, `atlas_sheet.gd`, `atlas_ink.gd`, `town_routes.gd` | atlas, routes |
 | Paper boards and jobs | `notice_board.gd`, `town_postings.gd`, `town_contracts.gd` | postings |
-| Dining and hunger | `meal_plan.gd`, `food_meter.gd`, `table_service.gd`, `waiter.gd`, `dining_set.gd` | dining |
+| Dining and hunger | `meal_plan.gd`, `food_meter.gd`, `table_service.gd`, `waiter.gd`, `dining_set.gd`, `service_lane.gd` | needs, dining |
 | Rain, tea and the orchard | `bakery_day.gd`, `mill_yard.gd`, `forage.gd` | shifts, farm |
 | Garden and late table | `town_ties.gd`, `community_garden.gd`, `after_hours.gd`, `third_chair.gd` | garden, supper |
-| Riding | `orchard_stables.gd`, `trail_horse.gd`, `riding.gd` | stable |
+| Four artisans and shop windows | `artisan_shops.gd`, `shop_catalog.gd`, `shop_windows.gd`, `street_glass.gdshader` | artisan |
+| Riding | `orchard_stables.gd`, `trail_horse.gd`, `riding.gd`, `horse_whistle.gd`, `horse_follow.gd` | stable |
 | The ward and star wheel | `hospital.gd`, `window_story.gd`, `observatory.gd`, `star_wheel.gd`, `bent_oar.gd` | ward, museum |
+| Going home, timed walks, rain and local conversations | `home_time.gd`, `neighbour_chat.gd`, `social_walk.gd`, `route_clock.gd` | homes, shifts, journey |
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **22**. Story **16**. Hosted checkpoint **15**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **29**. Story **20**. Hosted checkpoint **19**.
 
 ### Existing systems
 
@@ -320,7 +334,7 @@ Run the [checks](../tools/astra/README.md) in a disposable profile. Current prot
 - `architecture.gd`, `fixtures.gd` and `kit.gd` build the room from meshes. `lighting.gd` controls ambient fill, shadows and lamp intensities. The rainy skyline beyond the windows is a shader.
 - `town.gd` places the streets, collision and residents. `frontage.gd`, `plaza_props.gd` and `resident.gd` build the models. Indoor and outdoor bodies use different collision layers so the camera and character survive each crossing.
 - `northern_road.gd` builds the pennants, arch, barricade and damaged crossing. It tracks each local walk from reception or the guild door. The road follows `town_layout.gd`. The compass and star use `market_hud.gd` and `minimap.gd`.
-- `town_layout.gd` holds the road centre lines, riverbanks, district boundaries, bridge widths, plazas and destination points in metres. X is east and Z is south. The west crossing uses `street_y()` to take walkers and riders over a 1.32 m rise. `bank()` gives horses the slope of the deck. The central Market Bridge is level. `town_ground.gd` builds both banks, calls `willow_bridge.gd` for the west span, adds solid railings and bakes the road mask once at startup. Moving a bridge moves the opening in both banks.
+- `town_layout.gd` holds the road centre lines, riverbanks, district boundaries, bridge widths, plazas and destination points in metres. X is east and Z is south. Both crossings use `street_y()` for a 2.60 m rise. `bank()` gives horses and route markers the slope of the deck. `town_ground.gd` builds both banks, calls `willow_bridge.gd` for both spans, adds solid railings and loads the road mask. Moving a bridge moves the opening in both banks.
 - `minimap.gd` draws the same layout, including the building footprints collected during construction. Only the moving overlay and map position need to update during play.
 - `town_scenery.gd` places the seeded trees and cottages. `scenery_stream.gd` groups them with crops, willows, stalls, benches and lamps in 32 m squares. Use `stream.prepare()` for repeated models and `stream.detail()` for one-off fixtures. The latter takes a builder that receives a fresh root at the town origin. Keep its owner alive and put only disposable visuals under the root. Register seats, map footprints, collision and reflected lights once when surveying the town.
 - The stream loads the nearest squares and details first. Each frame starts up to two jobs, checks the 850 µs budget between jobs and retires at most three squares. The 8 m prefetch and 12 m retention margins reduce churn at boundaries. After two seconds indoors the town starts releasing outdoor batches. The ground, bridges, market façades, interactive props, colliders, NPC simulation and minimap stay available.
@@ -332,7 +346,7 @@ Run the [checks](../tools/astra/README.md) in a disposable profile. Current prot
 - `pedestrian.gd` moves each neighbour on physics ticks. The original six use `Town.WAYPOINTS`. A 0.45 m radius and the player's 0.47 m radius give 0.92 m between centres at contact. `PERSONAL_SPACE` adds preferred clearance. `LOOK_AHEAD` sets how early a walker predicts a close pass. Animation follows the distance actually moved.
 - `routines.gd` sets the district routes. Each `Stop` holds a position, an optional point to face and seconds to spend working there. `district_walk.gd` starts a gesture after arrival and turning. If you cross during an activity, the resident can step aside and pick it up again. After `MAX_WAIT_FOR_SPOT` seconds away from an interrupted stop, they move on. They wait if you are already standing on their next destination.
 - `district_resident.gd` reuses the original joint and stride calculations. Costumes and prop motions live in `harbour_artist.gd`, `grower_keeper.gd` and `drummer_astronomer.gd`.
-- `market_story.gd` holds Coin tuning, permit choices, memories and the checkpoint format. `market_hud.gd` draws the compass and wallet and passes player actions back to the story for validation.
+- `market_story.gd` holds quest fees, permit choices, memories and the checkpoint format. `market_hud.gd` draws the compass and wallet and passes player actions back to the story for validation.
 - `traveller.gd` holds the shared player body, walking physics and seat logic. `room.gd` owns the local camera and input. `party.gd` sets up ENet, assigns party slots and separates reliable actions from 30 Hz motion frames. `party_menu.gd` owns the local menu, port and player cap.
 - `party_play.gd` runs all party bodies, the shared doorway and seat reservations on the host. Guests send direction and button presses and display interpolated poses from the host. `party_market.gd` separates the common permit from individual balances. It never writes a save.
 

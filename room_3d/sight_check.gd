@@ -26,6 +26,16 @@ func _ready() -> void:
 		_at(sample[0],sample[1],sample[2],15)
 		verify(eye.blocked and eye.arm<10 and eye.arm>1.6,sample[3]+" clears with a readable view")
 		verify(is_equal_approx(orbit.distance,15) and is_equal_approx(orbit.desired_distance,15),"keeps the zoom setting")
+		room.set_camera_assist(false,false)
+		_at(sample[0],sample[1],sample[2],15)
+		var arm: float = orbit.lens.position.distance_to(sample[0]+Vector3.UP*orbit.TARGET_Y)
+		verify(not eye.blocked and absf(arm-15.0)<EPS,sample[3]+" manual holds full zoom")
+		orbit.turn(Vector2(.3,0))
+		orbit.zoom(.75)
+		orbit._frame(1.0,false,1./60.)
+		verify(is_equal_approx(orbit.distance,11.25) and is_equal_approx(orbit.yaw,deg_to_rad(sample[1])-.3),
+				"manual still accepts rotation and zoom")
+		room.set_camera_assist(true,false)
 	for hz: int in HZ:
 		_test_recovery(hz)
 		_walk(hz)

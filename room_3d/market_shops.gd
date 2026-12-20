@@ -2,6 +2,7 @@ extends RefCounted
 ## Shared shop entrances, interaction prompts and camera dispatch.
 var museum := preload("res://room_3d/observatory.gd").new()
 var ward := preload("res://room_3d/hospital.gd").new()
+const Windows := preload("res://room_3d/shop_windows.gd")
 var artisan := preload("res://room_3d/artisan_shops.gd").new()
 var bread_label: Label3D
 const Plan := preload("res://room_3d/shop_catalog.gd")
@@ -23,7 +24,7 @@ const CHAIR_GAP := 1.66
 const TURN := 7.0
 const OVEN_VIEW := Vector3(4.5,3.8,6.3)
 const OVEN_AIM := Vector3(.2,.52,1.20)
-const PROMPTS := {"mara":"Talk to Mara","wren":"Join Wren for a chat","nia":"Talk to Nia","scribe":"Talk to Orin","oven":"Ask for an apple biscuit","recipe":"Open the cookbook","press":"Bind a journal","orrery":"Study the stars"}
+const PROMPTS := {"mara":"Talk to Mara","wren":"Join Wren for a chat","nia":"Talk to Nia","scribe":"Talk to Orin","oven":"Ask for an apple biscuit","recipe":"Open the cookbook","press":"Order a journal","orrery":"Study the stars"}
 var tearoom := preload("res://room_3d/tearoom.gd").new()
 var game
 var inn: Inn
@@ -55,6 +56,7 @@ func build(room) -> void:
 		else:
 			_build_room(root,id)
 		root.hide()
+		Windows.wire(id,root)
 
 func _build_room(root: Node3D, id: String) -> void:
 	var cafe := id=="loaf"
@@ -87,7 +89,10 @@ func _build_room(root: Node3D, id: String) -> void:
 		inn.fixtures.plant(k,plant)
 		inn._block(plant,Vector3(.75,1.5,.75))
 		k.batch(plant)
-		_shelf(rear,side*2.2,cafe,2.15)
+		if cafe and side<0:
+			_passage(rear,Plan.POINTS.loaf.mara.x)
+		else:
+			_shelf(rear,side*2.2,cafe,2.15)
 	game.guild._mark(rear,Plan.NAMES[id].to_upper(),Vector3(0,3.9,.22),3.27)
 	if cafe:
 		inn._window(rear,Plan.DISPLAY.x)
@@ -99,6 +104,22 @@ func _build_room(root: Node3D, id: String) -> void:
 	_counter(root,id)
 	inn._lamp(root,Vector3(0,3.14,4.68),1.73,7.55)
 	inn._lamp(root,Vector3(0,3.0,-3.08),1.47,5.4)
+
+# A short staff passage behind the second counter. The outdoor set is
+# separate, but both sides of the walk meet at a visible threshold.
+func _passage(wall: Node3D, x: float) -> void:
+	var at := Vector3(x,1.44,.104)
+	k.box(wall,at,Vector3(1.83,2.88,.14),Inn.WALNUT)
+	k.box(wall,at+Vector3.BACK*.102,Vector3(1.58,2.78,.08),Color("311c28"))
+	k.box(wall,at+Vector3(0,1.41,.16),Vector3(2.12,.21,.32),Inn.OAK)
+	for dir in [-1,1]:
+		k.box(wall,at+Vector3(.746*dir,0,.146),Vector3(.149,2.84,.23),Inn.OAK)
+		var hang := k.cyl(wall,at+Vector3(.702*dir,.36,.267),.21,.085,1.87,ROSE,9)
+		hang.rotation.z = dir*.15
+		k.cyl(wall,at+Vector3(.831*dir,-.88,.267),.098,.193,1.01,ROSE,9)
+		k.cyl(wall,at+Vector3(.834*dir,-.48,.267),.154,.154,.108,FOIL,10)
+	for panel in 6:
+		k.ball(wall,at+Vector3(.296*panel-.74,1.29,.31),Vector3(.196,.273,.114),ROSE,8)
 
 func _shelf(wall: Node3D, x: float, cafe: bool, width: float) -> void:
 	var rack := k.group(wall,"Cooling rack" if cafe else "Stacks",Vector3(x,0,.36))
@@ -168,6 +189,8 @@ func _chair(root: Node3D, id: String, at: Vector3, across: int) -> void:
 	seat.set_meta(&"lodge_chair",true)
 	if id=="loaf":
 		seat.set_meta(&"meal_table","loaf")
+	elif id=="tea":
+		seat.set_meta(&"meal_table","tea")
 	chairs[id].append(seat)
 	game.chairs.append(seat)
 
@@ -327,6 +350,8 @@ func target(body) -> String:
 	var closest := REACH
 	var focus := ""
 	for key in Plan.POINTS[id]:
+		if key=="kit" and not game.town.homes.in_studio():
+			continue
 		if id=="loaf" and not game.town.bakery.available(key):
 			continue
 		var distance := p.distance_to(Plan.POINTS[id][key])
@@ -341,6 +366,8 @@ func target(body) -> String:
 
 func prompt(body) -> String:
 	var key := target(body)
+	if key=="kit":
+		return "Talk to Kit"
 	if key=="street":
 		return "Leave "+Plan.NAMES[body.shop_id]
 	if body.shop_id=="museum":
@@ -375,7 +402,7 @@ func guide(body) -> Array:
 	if id=="tea":
 		if game.town.supper.table>=0:
 			return [Plan.NAMES.tea,"Join Lyra and Zella",Plan.ORIGINS.tea+game.town.supper.center()]
-		return [Plan.NAMES.tea,"Join Juno for tea" if game.town.juno_inside else "Help yourself to tea",Plan.ORIGINS.tea+Plan.POINTS.tea.service]
+		return [Plan.NAMES.tea,"Take a seat for tea" if game.town.juno_inside else "Taste the house blend",Plan.ORIGINS.tea+Plan.POINTS.tea.service]
 	return [Plan.NAMES[id],"Take a seat or talk to Nia" if id=="loaf" else "Browse books or talk to Orin",Plan.ORIGINS[id]+Plan.DESK]
 
 func show_page(who: String) -> void:
@@ -407,7 +434,7 @@ func show_page(who: String) -> void:
 			page.line += "\n"+("Clouds tonight. Come back when the sky clears." if game.town.raining else "Look for Lyra on night watch after five.")
 		"scribe":
 			if not game.story.carrying_roll:
-				page.line = "I handle copies and permits. The press on your left is free to use. Bring lavender and a shell."
+				page.line = "Copies, permits or a new notebook? Leave a sprig of lavender and a shell at my press. I’ll bind you a journal."
 			page.line += "\n"+("Toma’s just outside." if game.town.schedule.at(game.town.schedule.Stop.DESK) else game.town.schedule.directions())
 	game.hud.show_page("board",page)
 	game.hud.nameplate.text = Plan.LABELS[who]
@@ -423,6 +450,8 @@ func update_view(delta: float) -> void:
 		ward.update_view(self,delta)
 		return
 	if id in Plan.ROW:
+		if id=="studio":
+			game.town.homes.present(delta)
 		artisan.update_view(delta)
 		return
 	if id=="loaf":

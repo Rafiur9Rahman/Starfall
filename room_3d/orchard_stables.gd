@@ -1,6 +1,6 @@
 extends RefCounted
-## The four livery bays face the old west road. Rider and horse borrow
-## one player's body while travelling, so there is only one movement owner.
+## The four bays face the west road. Multiple friends can own the same
+## coat. A summoned companion always has its own post and animation.
 const Layout := preload("res://room_3d/town_layout.gd")
 const Horse := preload("res://room_3d/trail_horse.gd")
 const YARD := Vector3(-138,0,-18)
@@ -21,8 +21,18 @@ const STONE := Color("856063")
 const HOOF := Color("582438")
 const GOLD := Color("ffc15a")
 const STALLS := 4
+const MAX_HORSES := STALLS*4
+const RAIL_DEPTH := 2.58
+const POST_SIZE := Vector3(.66,1.22,1.43)
+const TRAIL_LAG := 16.
+const SPARK_AGE := .54
+const SPARKS := 12
+const NICKER_DISTANCE := 12.
+const PITCH := [.92,1.12,1.04,.87]
+var last_positions := PackedVector3Array()
+var pace := PackedFloat32Array()
 var town
-var borrowers := [null,null,null,null]
+var borrowers := []
 var posts: Array[StaticBody3D] = []
 var horses: Array[Horse] = []
 var game
@@ -41,14 +51,62 @@ func build(room) -> void:
 	town.meadow.clearings.append(bounds)
 	town.stream.detail(Vector2(YARD.x,YARD.z),"Orchard Stables",_exterior)
 	for i in STALLS:
-		var post: StaticBody3D = town._block(town,Vector3(.66,1.22,1.43))
-		post.position = tie(i)
-		post.set_meta(&"mobile",true)
-		post.rotation.y = PI
-		posts.append(post)
-		horses.append(null)
+		reserve(i)
+	# Five partitions leave almost three metres clear for each rider.
+	for i in range(STALLS+1):
+		var partition: StaticBody3D = town._block(town,Vector3(.17,1.22,RAIL_DEPTH))
+		partition.position = YARD+Vector3((2-i)*BAY,0,-BARN.z*.5-RAIL_DEPTH*.5)
 	for s in [-1,1]:
 		town._pool(YARD+Vector3(4.15*s,2.61,-3.89),Color("ffc077"),1.65,5.2)
+
+func reserve(i: int) -> void:
+	# Only allocate a second set of posts if two saved whistles of the
+	# same coat are active together. No duplicate is left out in the yard.
+	while posts.size()<=i and posts.size()<MAX_HORSES:
+		var n := posts.size()
+		var post: StaticBody3D = town._block(town,POST_SIZE)
+		post.position = tie(n%STALLS)
+		post.set_meta(&"mobile",true)
+		post.rotation.y = PI
+		if n>=STALLS:
+			post.collision_layer = 0
+		posts.append(post)
+		borrowers.append(null)
+		horses.append(null)
+		last_positions.append(post.position)
+		pace.append(0.)
+
+func available(style: int) -> int:
+	for i in range(style,MAX_HORSES,STALLS):
+		reserve(i)
+		if not borrowers[i]:
+			return i
+	return -1
+
+func greet(at: Vector3, i: int) -> void:
+	if not town.visible:
+		return
+	var gain := 1.-smoothstep(2.,NICKER_DISTANCE,at.distance_to(town.player.position))
+	game.fx.play("snort",PITCH[i%STALLS],gain)
+
+func shimmer(at: Vector3, returning: bool) -> void:
+	if not town.visible or Settings.reduced_motion or at.distance_to(town.player.position)>POSE:
+		return
+	var root: Node3D = town.kit.group(town,"Whistle glints",at)
+	var mat = town.kit.lantern(OAT if not returning else Color("98edfa"),1.55)
+	var animation := root.create_tween().set_parallel()
+	for i in SPARKS:
+		var side := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/SPARKS)
+		var shift := side*(.56+.24*sin(i*2.))
+		var start := shift+Vector3.UP*(.3+i%4*.24)
+		var end := shift*1.54+Vector3.UP*(1.38+i%3*.3)
+		var glint: MeshInstance3D = town.kit.star(root,end if returning else start,.086,mat)
+		glint.look_at(game.orbit.lens.global_position)
+		glint.scale = Vector3.ONE*.02
+		animation.tween_property(glint,"position",start if returning else end,SPARK_AGE)
+		animation.tween_property(glint,"scale",Vector3.ONE,SPARK_AGE*.31)
+		animation.tween_property(glint,"scale",Vector3.ONE*.02,SPARK_AGE*.69).set_delay(SPARK_AGE*.31)
+	animation.chain().tween_callback(root.queue_free)
 
 func _shoe(root: Node3D, centre: Vector3, r: float, gold: Color) -> void:
 	var k: Horse.Kit = town.kit
@@ -122,6 +180,10 @@ func _exterior(parent: Node3D) -> void:
 		k.box(post,Vector3(0,1.62,0),Vector3(.241,3.24,.245),RAIL,.024)
 		k.rod(post,Vector3(0,2.12,0),Vector3(0,3.02,.595),.082,PLANK)
 		k.box(post,Vector3(0,3,.482),Vector3(.195,.15,1.023),RAIL)
+		for y in [.48,1.01]:
+			k.box(post,Vector3(0,y,RAIL_DEPTH*.5),Vector3(.127,.14,RAIL_DEPTH),PLANK,.022)
+		k.box(post,Vector3(0,.6,RAIL_DEPTH),Vector3(.174,1.2,.174),RAIL,.026)
+		k.box(post,Vector3(0,1.17,RAIL_DEPTH),Vector3(.21,.12,.21),HONEY,.025)
 		if i==2:
 			continue
 		for y in [.439,1.875,2.182]:
@@ -143,7 +205,7 @@ func model(i: int) -> Horse:
 		town.add_child(horse)
 		horse.position = posts[i].position
 		horse.basis = Layout.bank(horse.position)*posts[i].basis
-		horse.build(town.kit,i)
+		horse.build(town.kit,i%STALLS)
 		town.light._shade(horse,Vector3.ZERO,Vector2(.876,1.78),.84)
 		horse.contact.connect(_hoof.bind(i))
 		horses[i] = horse
@@ -151,7 +213,7 @@ func model(i: int) -> Horse:
 
 func _hoof(leg: int, speed: float, i: int) -> void:
 	var body = borrowers[i]
-	if body and body.ride.mounted:
+	if body and (body.ride.mounted or pace[i]>.25):
 		town.sound.hoof(body,horses[i].hoof[leg],speed,leg)
 
 func led(body, i: int) -> void:
@@ -171,6 +233,8 @@ func led(body, i: int) -> void:
 func tether(i: int, where: Vector3, yaw: float) -> void:
 	var post := posts[i]
 	post.position = where
+	last_positions[i] = where
+	pace[i] = 0
 	post.rotation.y = yaw
 	post.collision_layer = town.STREET
 	var horse := horses[i]
@@ -180,17 +244,33 @@ func tether(i: int, where: Vector3, yaw: float) -> void:
 		horse.transform = Transform3D(Layout.bank(where)*post.basis,where)
 		horse.reset_physics_interpolation()
 
-func return_loan(body, i: int) -> void:
+func move_post(i: int, where: Vector3, yaw: float) -> void:
+	var post := posts[i]
+	post.position = where
+	post.rotation.y = yaw
+	if horses[i]:
+		horses[i].transform = Transform3D(Layout.bank(where)*post.basis,where)
+
+func return_home(body, i: int) -> void:
 	if not borrowers[i]==body:
 		return
 	borrowers[i] = null
-	tether(i,tie(i),PI)
+	tether(i,tie(i%STALLS),PI)
+	if i>=STALLS:
+		posts[i].collision_layer = 0
+		if horses[i]:
+			horses[i].hide()
 
 func present(dt: float) -> void:
 	var created := false
 	for i in horses.size():
+		if i>=STALLS and not borrowers[i]:
+			continue
 		if borrowers[i] and borrowers[i].ride.mounted:
 			continue
+		var travel := last_positions[i].distance_to(posts[i].position)
+		last_positions[i] = posts[i].position
+		pace[i] = lerpf(pace[i],minf(Horse.TROT*1.7,travel/maxf(dt,.0001)),1.-exp(-TRAIL_LAG*dt))
 		var distance: float = town.player.position.distance_to(posts[i].position)
 		if distance>VIEW:
 			if horses[i]:
@@ -203,4 +283,4 @@ func present(dt: float) -> void:
 			created = true
 		horses[i].show()
 		if distance<POSE:
-			horses[i].pose(dt,0)
+			horses[i].pose(dt,pace[i])

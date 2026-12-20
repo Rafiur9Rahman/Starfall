@@ -120,7 +120,7 @@ export async function play({route='controller',steps=[],screenshot=false,keep_op
     const status = failure ? 'FAIL '+failure : routes[route].length ? 'PASS input '+route : 'OK '+route;
     if (keep_open) expiry=setTimeout(()=>stop().catch(console.error),idleMs);
     else await stop();
-    return {text:status+' • '+samples.at(-1).coins+' Coin'+(keep_open?' • live':'')+'\n'+summary,png,failed:!!failure};
+    return {text:status+' • '+samples.at(-1).wallet+(keep_open?' • live':'')+'\n'+summary,png,failed:!!failure};
   } catch (err) {
     await stop();
     throw err;

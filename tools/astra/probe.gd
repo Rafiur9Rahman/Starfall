@@ -51,7 +51,7 @@ func sample() -> Dictionary:
 		"pitch":roundi(-cam.lens.rotation_degrees.x), "zoom":snappedf(cam.desired_distance,PRECISION),
 		"actual":snappedf(current,PRECISION), "min":snappedf(minf(closest,current),PRECISION),
 		"max":snappedf(maxf(farthest,current),PRECISION), "door":snappedf(room.passage.amount,PRECISION),
-		"seated":room.sitting, "talk":room.town.chatting, "coins":room.story.coins,
+		"seated":room.sitting, "talk":room.town.chatting, "coins":room.story.coins,"wallet":room.Story.Money.wallet(room.story.coins),
 		"hint":room.hints.text.text if room.hints.bar.visible else ""
 	}
 	if nearest_walker != INF:

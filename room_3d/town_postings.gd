@@ -1,5 +1,6 @@
 extends RefCounted
 ## Two public boards. Browsing never mutates a quest or sends a network action.
+const Money := preload("res://room_3d/money.gd")
 const Jobs := preload("res://room_3d/town_contracts.gd")
 const Guild := preload("res://room_3d/guild_order.gd")
 
@@ -15,7 +16,7 @@ static func market(story) -> Array:
 		_paper("Stall Seven","Town register","journal","Mara Venn, baker",signed,
 			register.line.split("\n")[0]+("" if open else "\n\nWitnesses   ·   Nia of Honey Loaf and Nell at the guild."),
 			"Orin, keeper of records","Stall Seven" if open else "Ink & Quill",register.options[0] if register.options else []),
-		_paper("Work in the square","Paid work","satchel","First guild card   ·   1 Coin","New requests",
+		_paper("Work in the square","Paid work","satchel","First guild card   ·   1 Silver","New requests",
 			"Need work? Take a look at the board in the guild hall. There’s no charge to read it. Register with me to take a job.\n\nThe apple order can be shared with friends. Your other deliveries belong to you.",
 			"Nell, Guild Hall","Guild Hall"),
 		_paper("The north crossing","Road watch","clasp","Closed beyond North Gate","Please read",
@@ -27,7 +28,7 @@ static func market(story) -> Array:
 			"Travelling alone? Pull up a chair. The one by the stove gets the evening light. First glass of water’s on me.\n\nThere’s a songbook at the far end if you know a tune.",
 			"Toma" if story.late_table else "Pip at the bar","The Starling"),
 		_paper("Beneath the sails","Windmill Farm","apple","An orchard walk","Fruit in season",
-			"Follow the windmill to the orchard west of Lantern Market. Pick a pear and an orange and I’ll give you 4 Coin for the pair.\n\nLook for my scales under the awning between six in the morning and half past nine at night.",
+			"Follow the windmill to the orchard west of Lantern Market. Pick a pear and an orange and I’ll give you 4 Silver for the pair.\n\nLook for my scales under the awning between six in the morning and half past nine at night.",
 			"Sorrel, at the mill","Windmill Farm"),
 		_paper("Petals on paper","Artisan Row","print","An afternoon in the studio","Open workshop",
 			"Bring lavender and an apple to Iris. She’ll show you how to tie a posy. Add a pocket journal and I can help you press its colours onto paper.\n\nMy studio is across the road.",
@@ -50,7 +51,7 @@ static func guild(story) -> Array:
 		if choice[0]=="sign":
 			action = choice
 	var status := "Signed" if record.active() else "Paid" if record.signed_sheet==Guild.PAID else "Shared order"
-	var cards := [_paper("Apples for Mara","%d Coin each"%Guild.REWARD,"apple","%d apples for Honey Loaf"%Guild.REQUIRED,
+	var cards := [_paper("Apples for Mara","%s each"%Money.amount(Guild.REWARD),"apple","%d apples for Honey Loaf"%Guild.REQUIRED,
 		status,apple.line,"Mara Venn, Stall Seven","Honey Loaf",action)]
 	var work = record.contracts
 	for id in Jobs.JOBS:
@@ -72,7 +73,7 @@ static func guild(story) -> Array:
 			detail += "\n\nFinish or return your current delivery first."
 		else:
 			choice = [Jobs.TAKE+id,"Accept request"]
-		cards.append(_paper(job.title,"%d Coin"%job.pay,job.icon,job.need,bottom,detail,
+		cards.append(_paper(job.title,"%s"%Money.amount(job.pay),job.icon,job.need,bottom,detail,
 			job.maker+", "+job.place,job.place,choice))
 	cards.append(_paper("Safe passage","Road watch","pin","Bridge work, north bank","Town bulletin",
 		"Both bridges over the market river are open. Only the crossing beyond North Gate is closed.\n\nThe watch is home safe." if story.evening.beacon else
@@ -87,14 +88,14 @@ static func around(story,hour: float) -> Array:
 	var ward = story.ward
 	var supper = story.after
 	var meal: bool = story.satiety<=story.Meals.LOW
-	var notice := "The smell of warm bread is free. If you want a proper meal, sit at an empty table and order from your seat. We’ll bring it to you.\n\nStaying at the lodge? You can order breakfast there too."
+	var notice := "The smell of warm bread is free. If you want a proper meal, sit at an empty table and order from your seat. We’ll bring it to you.\n\nAt The Sleeping Stag your room key includes one roll each morning, 07:00–11:00."
 	var cards := [
-		_paper("A horse for the day","Orchard Stables","shoe","Ride the west road","Free to borrow",
-			"Bramble, Honey, Lark and Ink know these streets by heart. Pick a free saddle by the windmill.\n\nYour horse waits where you dismount. Look on your map if you part ways. You can send your horse home by standing beside it.",
+		_paper("A horse of your own","Orchard Stables","shoe","Ride the west road",Money.amount(story.Whistle.PRICE),
+			"Bramble, Honey, Lark and Ink are at the stables west of Windmill Farm. Choose one companion. The price includes a whistle.\n\nOpen your Item Box to call your horse outdoors. Dismount and they’ll follow. Whistle again to send them home.",
 			"Orchard Stables","Orchard Stables"),
 		_paper("Hot soup" if meal else "Lavender wanted","Lantern Hospital","lavender",
 			"A bowl by the ward door" if meal else "Two sprigs for the linen",
-			"Free while hungry" if meal else "Thank you" if ward.helped else "%d Coin"%story.Ward.THANKS,
+			"Free while hungry" if meal else "Thank you" if ward.helped else "%s"%Money.amount(story.Ward.THANKS),
 			("There’s hot barley soup by the door. If you’re down to a quarter full or less, please help yourself. No charge.\n\nSit a while with Nico if you have time." if meal else
 			"The pillows smell like a summer evening. Come back and see us when the lamps are lit. Nico’s been counting down to the last ferry." if ward.helped else
 			"Could somebody bring two sprigs of lavender to the ward? I tuck them inside the pillowcases to help people sleep. You’ll find some by the paths.\n\nWe’re just west of the Sleeping Stag."),

@@ -75,6 +75,14 @@ func _ready() -> void:
 	verify(atlas.titles[atlas.selected]=="Starfall Harbour","scroll places with pad and arrows")
 	await pad_button(JOY_BUTTON_A,true)
 	await pad_button(JOY_BUTTON_A,false)
+	verify(atlas.visible and routes.label=="Starfall Harbour","pin stays open for comparison")
+	var previous_zoom: int = atlas.zoom
+	await press(KEY_UP)
+	await press(KEY_ENTER)
+	verify(atlas.visible and atlas.zoom==previous_zoom and routes.label!="Starfall Harbour","change the pin without leaving or losing zoom")
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	await press(KEY_M)
 	verify(not atlas.visible and routes.label=="Starfall Harbour" and room.hud.minimap.objective=="pin" and routes._markers.visible,"pin on map, HUD and pavement")
 	var crossed := 0
 	for p in routes.path:

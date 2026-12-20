@@ -23,7 +23,7 @@ func _ready() -> void:
 	verify(shift.position==0.0 and town.chatting=="mara","rain waits for the conversation")
 	await press(KEY_ESCAPE)
 	await frames(40)
-	verify(shift.position>0 and shift.position<1,"Mara walks towards shelter")
+	verify(shift.position>0 and shift.position<1 and shift.block.collision_layer==town.STREET,"Mara walks towards shelter with solid feet")
 	await frames(80)
 	verify(not town.speakers.mara.visible and shift.inside and not shift.block.collision_layer,"Mara took the tray in")
 	verify(town.nearest()!="mara" and not room.vendor_here(),"no invisible vendor")
@@ -45,6 +45,7 @@ func _ready() -> void:
 	await press(KEY_1)
 	await frames(7)
 	verify(room.story.permit==Story.READING and not shift.inside,"actual market quest from inside the bakery")
+	verify(shift.mara.visible and shift.position>shift.AT_DOOR and shift.mara.position.z<Shop.POINTS.loaf.mara.z+shift.COUNTER.z,"Mara walks away from the counter before reappearing outside")
 	room.actor.position = Shop.ORIGINS.loaf+Shop.DESK+Vector3.BACK*1.64
 	verify(room.shops.target(room)=="nia","Nia keeps her station")
 	room.actor.position = shift.seat.global_position+Vector3.BACK*1.22
@@ -93,6 +94,10 @@ func _ready() -> void:
 	town.receive_walkers(packet)
 	town._follow_walkers(0)
 	verify(shift.inside and shift.seated and not shift.block.collision_layer,"join mid-service")
+	room.actor.position = Shop.DOORS.loaf+Shop.landing("loaf")
+	town.apply_weather(Evening,.22,0)
+	await frames(126)
+	verify(not shift.inside and shift.position==0.0 and shift.block.collision_layer==town.STREET,"player on the landing leaves space for Mara to exit")
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("SHIFTS failures: ",errors)

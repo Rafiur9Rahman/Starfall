@@ -18,7 +18,9 @@ func _ready() -> void:
 	await frames(8)
 	room.lodge.place(room,room.story,room.SPAWN)
 	await story_checks()
-	if "--artisan" in OS.get_cmdline_user_args():
+	if "--square" in OS.get_cmdline_user_args():
+		await square_contact(true)
+	elif "--artisan" in OS.get_cmdline_user_args():
 		await artisan_visit("--capture" in OS.get_cmdline_user_args())
 	elif "--tea" in OS.get_cmdline_user_args():
 		await tea_visit("--capture" in OS.get_cmdline_user_args())
@@ -45,6 +47,7 @@ func _ready() -> void:
 	else:
 		await traverse()
 		await pedestrian_checks()
+		await square_contact(false)
 		await northern_visit(false)
 		await guild_visit(false)
 	# Release the scene before quitting. The audio server can still hold a
@@ -248,7 +251,7 @@ func doorway(capture := false, walk_into_street := false) -> void:
 					capture_pending = false
 			var one_step: float = room.Model.WALK/Engine.physics_ticks_per_second
 			verify(absf(room.actor.position.x-start.x)<EPS and absf(room.actor.position.z-Town.OUTSIDE.z)<one_step,
-					"held movement continues straight out of the shop")
+					"held movement continues straight out of the shop %s to %s in %d ticks"%[start,room.actor.position,ticks])
 	Input.action_release(&"move_up")
 	for i in CLOSE_TICKS:
 		await frames(1)
@@ -392,6 +395,8 @@ func traverse() -> void:
 	loaded.restore(temp_path)
 	var home := loaded.snapshot()
 	verify(home.satiety>=room.story.satiety and home.satiety-room.story.satiety<=2,"saved hunger within the doorway transition")
+	verify(home.rest>=room.story.rest and home.rest-room.story.rest<=2,"rest saved at the doorway")
+	home.rest = room.story.rest
 	home.satiety = room.story.satiety
 	verify(home==room.story.snapshot() and not loaded.outside,"home checkpoint")
 	await doorway()
@@ -444,12 +449,16 @@ func traverse() -> void:
 # the route open even when a street bend falls between the sampled points.
 func sweep(query: PhysicsShapeQueryParameters3D, start: Vector2, finish: Vector2) -> float:
 	var space: PhysicsDirectSpaceState3D = room.actor.get_world_3d().direct_space_state
-	query.transform.origin = Vector3(start.x,room.BODY_HEIGHT*.5,start.y)
+	var foot := Vector3(start.x,0,start.y)
+	var end := Vector3(finish.x,0,finish.y)
+	foot.y = Town.Layout.street_y(foot)
+	end.y = Town.Layout.street_y(end)
+	query.transform.origin = foot+Vector3.UP*(room.BODY_HEIGHT*.5)
 	query.motion = Vector3.ZERO
 	# cast_motion ignores an initial overlap.
 	if not space.intersect_shape(query,1).is_empty():
 		return 0.0
-	query.motion = Vector3(finish.x-start.x,0,finish.y-start.y)
+	query.motion = end-foot
 	return space.cast_motion(query)[0]
 
 func route_checks() -> void:
@@ -727,6 +736,8 @@ func northern_visit(capture: bool) -> void:
 	await hold(&"move_up",48)
 	verify(room.actor.position.z>Town.North.BRIDGE.z and room.town.nearest()=="bridge","repairs block the crossing")
 	verify(room.story.satiety<previous.satiety,"walking to the broken bridge builds an appetite")
+	verify(room.story.rest<=previous.rest,"walking uses rest")
+	previous.rest = room.story.rest
 	previous.satiety = room.story.satiety
 	verify(room.story.snapshot()==previous and room.town.north.route.is_empty(),"directions preserve existing errand")
 
@@ -984,6 +995,69 @@ func neighbour_checks() -> void:
 
 # These cases run after the timed story route so its normal walker timings
 # and input distances remain a separate regression check.
+func square_contact(capture: bool) -> void:
+	var town: Town = room.town
+	var day = town.schedule
+	var old_hour: float = town.schedule.hour
+	var old_weather: bool = town.raining
+	var prior: int = town.stream.distance
+	var walker = town.locals.pella
+	room._travel(false,false)
+	set_shift(12.3)
+	await frames(6)
+	room._travel(true,false)
+	var p: Vector3 = day.PAVEMENT[day.Stop.FOUNTAIN]
+	verify(day.at(day.Stop.FOUNTAIN),"lunch at the west rim")
+	room.exit_input = Vector2.ZERO
+	town.set_physics_process(false)
+	var saved: Vector3 = walker.npc.position
+	var index: int = walker.index
+	place_walker(walker,Vector3(18,0,3))
+	var old_yaw: float = room.orbit.yaw
+	room.orbit.yaw = 0
+	room.orbit.pitch = deg_to_rad(22)
+	for entry in [["toma",day.walker],["pella",walker]]:
+		var who: String = entry[0]
+		var other: CharacterBody3D = entry[1].npc
+		room.actor.velocity = Vector3.ZERO
+		room.actor.position = other.position+Vector3.LEFT*2.26
+		room.actor.reset_physics_interpolation()
+		room.orbit._frame(1.)
+		await frames(4)
+		await hold(&"move_right",58)
+		await frames(6)
+		var distance: float = room.actor.position.distance_to(other.position)
+		verify(absf(distance-room.FOOT_RADIUS-Town.Pedestrian.RADIUS)<.006,who+" solid at fountain "+str(distance))
+		var chosen := town.nearest()
+		if not chosen:
+			chosen = town.neighbour_at(room.actor.position)
+		verify(chosen==who,who+" approachable on the square")
+		verify(town.signs[who].visible and town.contact_name==who,who+" keeps a visible name when beside the lens")
+		if capture:
+			await view(-90,22,11,"square_"+who)
+			room.orbit.yaw = 0
+	for i in Town.Stream.FAR_METRES.size():
+		room.set_view_distance(i,false)
+		var faces := 0
+		for label: Label3D in town.find_children("*","Label3D",true,false):
+			if label.get_parent().name.begins_with("Directions") or label.get_parent().name.begins_with("Enamel sign"):
+				faces += 1
+				verify(label.visibility_range_end==0 or label.visibility_range_end>=Town.Stream.FAR_METRES[i],"whole sign at distance "+str(i))
+		verify(faces>=4,"both sides of both direction boards")
+	room.set_view_distance(prior,false)
+	set_shift(23.68)
+	place_walker(walker,saved,index)
+	room.actor.position = p+Vector3.LEFT*2.48
+	town.set_physics_process(true)
+	await wait_stop(day.Stop.DESK)
+	verify(day.walker.npc.position.distance_to(p)>3,"no double at the lunch spot after work")
+	if capture:
+		await view(-90,22,11,"square_late")
+	room._travel(false,false)
+	set_shift(old_hour,old_weather)
+	room.orbit.yaw = old_yaw
+	await frames(4)
+
 func pedestrian_checks() -> void:
 	const LAMP := Vector3(-9,0,-3)
 	const STANDING_TICKS := 375
@@ -1177,12 +1251,78 @@ func wait_stop(stop: int) -> void:
 		await get_tree().physics_frame
 	verify(day.at(stop),"scheduled stop %d from %d at %s"%[stop,day.stop,day.walker.npc.position])
 
+func _rack_sightline(origin: Vector3, interior: Node3D) -> void:
+	var display := interior.get_node("Copper kitchen")
+	var previous: Vector3 = room.actor.position
+	room.actor.position = origin+Vector3(-5.26,0,4.23)
+	room.orbit.lens.position = room.actor.position+Vector3(0,1.3,-5.1)
+	room.orbit._clear_view()
+	var covered: bool = room.orbit.faded.has(display) and not room.orbit.faded[display].is_empty()
+	var changes: Array = room.orbit.faded.get(display,[])
+	for change in changes:
+		if change[1]>=0:
+			covered = covered and change[0].get_active_material(change[1]).albedo_color.a<.3
+	verify(covered,"the combined pan rack clears the player's sightline")
+	room.orbit.lens.position = room.actor.position+Vector3(0,2.4,1.4)
+	room.orbit._clear_view()
+	var restored: bool = not room.orbit.faded.has(display)
+	for change in changes:
+		if change[1]>=0:
+			restored = restored and change[0].get_surface_override_material(change[1])==change[2]
+	verify(restored,"the pan rack regains its original materials after turning")
+	room.actor.position = previous
+
+func _forge_stock(capture: bool) -> void:
+	var wallet: int = room.story.coins
+	var pieces := ["wood_blade","sun_shield","iron_pan"]
+	await press(KEY_E)
+	verify(room.hud.panel.visible and room.hud.shop.visible,"Dain offers his stock in conversation")
+	for button in [JOY_BUTTON_Y,JOY_BUTTON_DPAD_RIGHT]:
+		await pad_button(button,true)
+		await pad_button(button,false)
+	var counter = room.bag
+	verify(counter.is_open() and counter.vendor=="dain" and counter._cards.keys()==pieces and counter.selected=="sun_shield","controller opens Dain’s shelf and focuses the shield")
+	if capture:
+		await shot("forge_stock")
+	for repeat in 2:
+		await pad_button(JOY_BUTTON_A,true)
+		await pad_button(JOY_BUTTON_A,false)
+	var price: int = Story.Goods.ITEMS.sun_shield.buy
+	verify(room.story.coins==wallet-price and room.story.bag.get("sun_shield")==1,"pay Dain the quoted price once")
+	await press(KEY_I)
+	room.inventory_action("equip","sun_shield")
+	verify(room.worn=="sun_shield" and room.story.inventory_action("sell","sun_shield","dain").is_empty(),"cannot sell a worn shield")
+	if capture:
+		await view(0,14,5.9,"worn_shield")
+	room.inventory_action("unequip","sun_shield")
+	room.inventory_action("sell","sun_shield","dain")
+	verify(not room.story.bag.has("sun_shield") and room.story.coins==wallet-price+Story.Goods.ITEMS.sun_shield.sell,"Dain buys his shield back")
+	var balance: int = room.story.coins
+	room.inventory_action("buy","apple","mara")
+	verify(room.story.coins==balance and not room.story.bag.has("apple"),"no buying from Mara at Dain’s desk")
+
 func artisan_visit(capture: bool) -> void:
 	var s: Story = room.story
 	var plan = Story.Shops
 	room._travel(true,false)
 	set_shift(10)
-	s.coins = 20
+	s.coins = Story.START_COIN
+	# Two people can pass between the craft booths and the studio.
+	for lane in [-14.94,-13.71]:
+		var clear := true
+		for step in 45:
+			var foot := Vector3(78+step*.5,0,lane)
+			if not room._free(foot):
+				print("LANE ",foot)
+				clear = false
+		verify(clear,"through lane along Skyglass at "+str(lane))
+	if capture:
+		room.actor.position = Vector3(88.85,0,-4.73)
+		await frames(38)
+		await view(19,16,14.7,"artisan_approach")
+		await view(0,9,14,"studio_front")
+		room.actor.position = Vector3(94,0,-1.7)
+		await view(180,13,8.5,"tailor_front")
 	for id in plan.ROW:
 		var origin: Vector3 = plan.ORIGINS[id]
 		var master: String = plan.MASTERS[id]
@@ -1205,6 +1345,8 @@ func artisan_visit(capture: bool) -> void:
 		verify(room.shop_id==id and room.shops.roots[id].visible,"enter "+id)
 		if room.shop_id!=id:
 			return
+		var interior: Node3D = room.shops.roots[id]
+		verify(interior.get_meta(&"pane_count",0)>=6 and interior.get_meta(&"view_sheet","")==id,"only the visitor’s windows load at "+id)
 		if capture:
 			await view(0,24,13,id)
 		await hold(&"move_up",203)
@@ -1220,6 +1362,8 @@ func artisan_visit(capture: bool) -> void:
 		verify(s.bag.get(item)==1 and s.coins==before-plan.SUPPLIES[master][item],"buy "+item)
 		if room.town.chatting:
 			await press(KEY_ESCAPE)
+		if master=="dain":
+			await _forge_stock(capture)
 		for spot in [sample,station]:
 			room.actor.position = origin+plan.POINTS[id][spot]+Vector3.BACK*1.78
 			await frames(9)
@@ -1260,19 +1404,50 @@ func artisan_visit(capture: bool) -> void:
 		verify(saved.shop_id==id and saved.bag==s.bag and saved.bread_sign==s.bread_sign,"saved "+id)
 		room.begin_solo()
 		verify(room.shop_id==id and room.shops.target(room)==station,"restore "+station)
-		for seat in room.shops.chairs[id]:
-			room.actor.position = seat.global_position+Vector3.BACK*1.15
-			await frames(6)
-			await press(KEY_E)
-			await frames(95)
-			verify(room.occupied==seat and room.sit_amount==1,"sit at "+id)
-			await press(KEY_E)
-			await frames(40)
-			verify(not room.occupied and room._free(room.actor.position),"stand at "+id)
+		verify(room.shops.chairs[id].is_empty(),"no dining chairs in "+id)
+		for title in room.shops.artisan.DISPLAYS[id]:
+			var island: Node3D = room.shops.roots[id].get_node_or_null(NodePath(title))
+			verify(island and not room._free(island.global_position),title+" stops the player")
+			if id=="tailor" and island:
+				var mat := island.to_global(Vector3.BACK*1.19)
+				var edge := island.to_global(Vector3.BACK*1.39)
+				verify(room.town.sound.surface(mat,false)=="rug" and room._free(mat),title+" carpet by the display")
+				verify(room.town.sound.surface(edge,false)=="wood",title+" angled edge returns to wood")
+				verify(room.town.sound.surface(island.position,false)=="wood",title+" cannot change the lodge floor")
+		for lane in [-1.32,0,1.32]:
+			var clear := true
+			for step in 20:
+				# Start one metre in front of the closed door. Its opening
+				# and crossing are exercised separately above.
+				var foot := Vector3(lane,0,plan.EXIT.z-1.-.48*step)
+				if not room._free(origin+foot):
+					print("LANE ",id,foot)
+					clear = false
+			verify(clear,id+" clear access all the way to the counter")
+		if id=="smith":
+			await _rack_sightline(origin,interior)
+		if capture:
+			room.actor.position = origin+Vector3(0,0,3.35)
+			await frames(19)
+			await view(0,20,11.5,id+"_look")
+			await view(48,11,6.9,id+"_west")
+			await view(-48,11,6.9,id+"_east")
+			if id=="smith":
+				room.actor.position = origin+Vector3(-5.26,0,4.23)
+				await frames(11)
+				await view(90,5,3.55,"forge_glass")
+				await view(76,6,4.5,"forge_glass_turn")
+				set_shift(23,true)
+				await frames(4)
+				await view(90,5,3.55,"forge_glass_night")
+				set_shift(11)
+				await view(180,4,4.9,"forge_glass_front")
+			room.orbit.yaw = 0
 		room.actor.position = origin+plan.EXIT+Vector3.FORWARD*1.45
 		await frames(9)
 		await through_public_door()
 		verify(room.outside and room.town.nearest()==id and room._free(room.actor.position),"exit "+id)
+		verify(not interior.has_meta(&"view_sheet"),"release "+id+" views on exit")
 	room.guild.place(room,s,true,Vector3.INF,false,"loaf")
 	await frames(8)
 	verify(room.shops.bread_label.text=="STILL WARM","bakery hangs the studio sign")
@@ -1441,7 +1616,7 @@ func shop_visit(capture: bool) -> void:
 		await frames(9)
 		await through_public_door()
 		verify(room.outside and not room.shop_id and room.town.nearest()==id and room._free(room.actor.position),"exit "+id)
-		s.coins = 8
+		s.coins = 8*Story.Money.GOLD
 
 func starling_visit(capture: bool) -> void:
 	var pub = room.tavern

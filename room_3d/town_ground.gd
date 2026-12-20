@@ -1,6 +1,6 @@
 extends RefCounted
 ## Both banks are strips cut at the same vertices as their solid railings.
-## Only Willow Bridge rises above the quays. Its deck and movement share a grade.
+## The two arches share a grade with player, horse and resident movement.
 const Willow := preload("res://room_3d/willow_bridge.gd")
 const Layout := preload("res://room_3d/town_layout.gd")
 const Kit := preload("res://room_3d/kit.gd")
@@ -24,9 +24,6 @@ const CHANNEL_ROWS := 36
 const QUAY_OVERLAP := .45
 const MOUTH_START := 100.0
 const MOUTH_END := 111.0
-const BRIDGE_STONES := 18
-const BRIDGE_BEACONS := 3
-const PIER_RADIUS := .51
 const GLOW_RADIUS := 1.55
 const GLOW_TEXELS_PER_METRE := 4
 var roads: Image
@@ -44,10 +41,7 @@ func build(town) -> void:
 	_bank(town,plan.north_bank,Layout.NORTH,paving)
 	_bank(town,plan.south_bank,Layout.SOUTH,paving)
 	for x: float in Layout.BRIDGE_X:
-		if x==Layout.WILLOW_X:
-			Willow.new().build(town)
-		else:
-			_bridge(town,x)
+		Willow.new().build(town,x)
 	river.shader = preload("res://room_3d/river.gdshader")
 	river.set_shader_parameter("flow",0.0 if Settings.reduced_motion else 1.0)
 	_channel(town,plan)
@@ -276,28 +270,6 @@ func _rail(town, a: Vector2, b: Vector2, bridge: bool) -> void:
 				var stone := k.box(rail,Vector3(x+gap*.5,.55,0),Vector3(.4,.4,.12),k.GOLD)
 				stone.rotation.z = PI*.25
 	k.batch_town(rail)
-
-func _bridge(town, x: float) -> void:
-	var k: Kit = town.kit
-	var span := Layout.SOUTH_QUAY-Layout.QUAY
-	var half := Layout.BRIDGE_WIDTH*.5
-	var centre := Vector3(x,0,Layout.QUAY+span*.5)
-	var deck := k.group(town,"Market Bridge",centre)
-	k.box(deck,Vector3(0,-.31,0),Vector3(Layout.BRIDGE_WIDTH,.54,span),BRICK)
-	for j in BRIDGE_STONES:
-		var z := -span*.5+span*(j+.5)/BRIDGE_STONES
-		var tone := Color("ba8069") if j%2 else Color("c68e72")
-		k.box(deck,Vector3(0,-.025,z),Vector3(2*half,.05,span/BRIDGE_STONES-.014),tone,.012)
-	for side in [-1,1]:
-		var edge: float = x+side*half
-		_rail(town,Vector2(edge,Layout.QUAY),Vector2(edge,Layout.SOUTH_QUAY),true)
-		k.box(deck,Vector3(side*(half-.66),.004,0),Vector3(.09,.008,span),k.GOLD)
-		for j in BRIDGE_BEACONS:
-			var post := Vector3(edge,0,Layout.QUAY+span*j/(BRIDGE_BEACONS-1))
-			town._lamp(post,PIER_RADIUS*2)
-			k.cyl(deck,post-centre+Vector3.UP*.16,PIER_RADIUS,.43,1.85,BRICK,8)
-			k.cyl(deck,post-centre+Vector3.UP*1.09,.46,.46,.11,k.GOLD,8)
-	k.batch_town(deck)
 
 func _limits(town) -> void:
 	# Boundary walls sit on the last walkable metre. The ocean closes the

@@ -55,6 +55,7 @@ func _ready() -> void:
 				"relaunch restored the solo clock and weather")
 		verify(room.outside and room.worn == "pin" and room.story.equipped == "pin" and
 				room.story.bag.get("pin") == 1 and room.story.coins == 1,"relaunch restored bag, apparel, location and Coin")
+		verify(room.story.box_slots==20,"relaunch restored paid capacity")
 		_finish()
 		return
 	DataChecks.run(verify)
@@ -78,8 +79,20 @@ func _solo() -> void:
 	await shot("empty")
 	await key(KEY_PAGEDOWN)
 	verify(bag.tab == bag.Tab.GUIDE and bag._cards.size() == bag.Goods.ITEMS.size(),"collection guide is separate")
+	await shot("guide")
 	await key(KEY_PAGEUP)
 	verify(bag.tab == bag.Tab.BAG and bag._cards.is_empty(),"back to empty bag")
+	await pad(JOY_BUTTON_LEFT_SHOULDER)
+	verify(bag.tab==bag.Tab.SPACE and not bag._action.disabled and get_viewport().gui_get_focus_owner()==bag._action,"LB shows the capacity offer")
+	await pad(JOY_BUTTON_A)
+	verify(bag._review_space and room.story.box_slots==12 and get_viewport().gui_get_focus_owner()!=bag._action,"review opens on safe choice")
+	await shot("expand")
+	await pad(JOY_BUTTON_B)
+	verify(bag.tab==bag.Tab.SPACE and not bag._review_space and room.story.coins==room.Story.START_COIN,"B cancels without payment")
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_DPAD_RIGHT)
+	await pad(JOY_BUTTON_A)
+	verify(room.story.box_slots==20 and room.story.coins==300 and bag._action.disabled,"one payment and next expansion unaffordable")
 	await key(KEY_ESCAPE)
 	verify(not bag.is_open(),"keyboard closes bag")
 	room._travel(true,false)
@@ -116,10 +129,10 @@ func _solo() -> void:
 	verify(bag._cards.size() == 1 and bag.tab == bag.Tab.SELL and bag.selected == "apple","RB selects sale")
 	await pad(JOY_BUTTON_A)
 	await pad(JOY_BUTTON_A)
-	verify(room.story.coins == 1 and room.story.bag.is_empty(),"earn from zero with a gathered apple")
+	verify(room.story.coins == 6 and room.story.bag.is_empty(),"earn from zero with a gathered apple")
 	await pad(JOY_BUTTON_B)
 	# Seed a private wallet so the same short route can test both accessories.
-	room.story.coins = 6
+	room.story.coins = 121
 	room._refresh()
 	await key(KEY_E)
 	verify(room.hud.panel.visible and room.hud.shop.visible,"dialogue links to counter")
@@ -141,12 +154,12 @@ func _solo() -> void:
 	await shot("worn")
 	room.save_path = ""
 	_place(TOMA)
-	room.story.coins = 30
+	room.story.coins = 300
 	await key(KEY_I)
 	verify(bag.vendor == "toma" and bag._cards.has("satchel") and not bag._cards.has("pin"),"different sellers")
 	await click(bag._cards.satchel)
 	await click(bag._action)
-	verify(room.story.bag.get("satchel")==1 and room.story.coins==22,"click to buy bag")
+	verify(room.story.bag.get("satchel")==1 and room.story.coins==120,"click to buy bag")
 	await click(bag._tabs[bag.Tab.BAG])
 	await click(bag._cards.satchel)
 	await click(bag._action)
@@ -174,7 +187,7 @@ func _solo() -> void:
 		var look := Looks.preset(index%Looks.PRESETS.size())
 		look.outfit = index
 		room.apply_look(look)
-		for accessory in ["pin","satchel",""]:
+		for accessory in room.Accessories.ITEMS:
 			room.wear(accessory)
 			room.model.pose(.1,room.Model.RUN,0)
 			room.model.pose(.1,0,1)
@@ -221,10 +234,11 @@ func _trade() -> void:
 	party.trades.action(1,"offer",{id=bag.trade.id,revision=bag.trade.revision,offer={item="journal",qty=1,coins=0}})
 	party.trades.action(1,"confirm",{id=bag.trade.id,revision=bag.trade.revision})
 	await shot("trade")
-	await pad(JOY_BUTTON_DPAD_DOWN)
+	for step in 3:
+		await pad(JOY_BUTTON_DPAD_DOWN)
 	await pad(JOY_BUTTON_A)
-	verify(not bag.is_open() and friend.bag=={"apple":2} and friend.coins==6 and
-			room.story.bag=={"journal":1,"lavender":1} and room.story.coins==4,"confirm via controller, both bags settle")
+	verify(not bag.is_open() and friend.bag=={"apple":2} and friend.coins==room.Story.START_COIN+1 and
+			room.story.bag=={"journal":1,"lavender":1} and room.story.coins==room.Story.START_COIN-1,"confirm via controller, both bags settle")
 	if bag.is_open():
 		await pad(JOY_BUTTON_B)
 	party.trades.action(1,"invite",{target=0})

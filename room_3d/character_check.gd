@@ -138,7 +138,7 @@ func _title() -> void:
 	var clock: float = room.world_time.seconds
 	await _settle_menu()
 	var solo := get_viewport().gui_get_focus_owner() as Button
-	verify(solo!=null and solo.text=="Play solo" and "Wake up" in solo.get_child(0).text,
+	verify(solo!=null and solo.text=="New Game" and "Wake up" in solo.get_child(0).text,
 			"new local player sees the lodge invitation")
 	var lens: Camera3D = room.orbit.lens
 	var face := lens.unproject_position(room.actor.position+Vector3.UP*room.orbit.HEAD)
@@ -154,7 +154,7 @@ func _title() -> void:
 	menu.show_home("Couldn't read the co-op world or its backup. Both files have been preserved.")
 	await _settle_menu()
 	solo = get_viewport().gui_get_focus_owner() as Button
-	verify(solo.text=="Play solo" and "Continue" in solo.get_child(0).text,
+	verify(solo.text=="Continue Saved Game" and "Choose" in solo.get_child(0).text,
 			"returning solo sees Continue even with a hosting warning")
 	_menu_fits("return and connection message")
 	await shot("return-large")
@@ -175,7 +175,7 @@ func _menu_fits(label: String) -> void:
 	verify(get_viewport().get_visible_rect().grow(1).encloses(menu._column.get_global_rect()),label+" fits")
 
 func _title_options() -> void:
-	for step in 3:
+	for step in (4 if menu._has_solo else 3):
 		await pad(JOY_BUTTON_DPAD_DOWN)
 	var focus := get_viewport().gui_get_focus_owner() as Button
 	verify(focus.text=="Settings","D-pad down keeps Quit out of the join path")

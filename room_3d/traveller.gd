@@ -210,6 +210,38 @@ func _seat_size() -> Vector3:
 		return BENCH_SIZE
 	return Furniture.READING_SIZE if occupied in [chairs[0],chairs[1]] else Furniture.LOUNGE_SIZE
 
+func street_checkpoint(point: Vector3) -> Vector3:
+	const STALL_CLEARANCE := 1.34
+	const AISLE := 1.76
+	if passage.crossing:
+		point = passage.landing(point.x,true)
+	# A horse is stored in its whistle across a restart. The owner returns
+	# on foot, just outside the pen if they logged off in a stall.
+	for i in town.stable.STALLS:
+		if point.distance_to(town.stable.tie(i))<STALL_CLEARANCE:
+			return town.stable.tie(i)+Vector3.FORWARD*AISLE
+	return point
+
+func restore_street(point: Vector3) -> bool:
+	if not outside or not point.is_finite() or point.x<=Town.Layout.WEST or point.x>=Town.Layout.EAST or point.z<=Town.Layout.NORTH or point.z>=Town.Layout.SOUTH:
+		return false
+	var north := town.meadow._bank(town.layout.north_bank,point.x)
+	var south := town.meadow._bank(town.layout.south_bank,point.x)
+	if point.z>north and point.z<south:
+		var deck := false
+		for x in Town.Layout.BRIDGE_X:
+			if absf(point.x-x)<Town.Layout.BRIDGE_WIDTH*.5-FOOT_RADIUS:
+				deck = true
+		if not deck:
+			return false
+	point.y = Town.Layout.street_y(point)
+	if not _free(point):
+		return false
+	actor.position = point
+	actor.velocity = Vector3.ZERO
+	actor.reset_physics_interpolation()
+	return true
+
 func _free(point: Vector3) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = body_shape

@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 22
+const PROTOCOL := 29
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -50,7 +50,7 @@ func build(scene) -> void:
 	trades.session = self
 	add_child(menu)
 	menu.build()
-	var has_solo := FileAccess.file_exists(room.Story.SAVE) or FileAccess.file_exists(room.Story.SAVE+".bak")
+	var has_solo := not Menu.Slots.numbers().is_empty()
 	menu.set_saved_world(progress.exists(),Visitor.last_host(),has_solo)
 	menu.display_requested.connect(room.orbit.fullscreen)
 	menu.solo_requested.connect(_solo)
@@ -94,9 +94,22 @@ func _resume() -> void:
 	menu.close_menu()
 	_overlay(false)
 
-func _solo() -> void:
+func _solo(number: int = 0) -> void:
+	# A choice from Continue is always an existing slot. A new game gets a
+	# fresh ID on confirmation. The command-line shortcut keeps its old save.
+	var fresh := number == Menu.NEW_GAME
+	if fresh:
+		number = Menu.Slots.next_free()
+	elif number > 0 and not Menu.Slots.occupied(number):
+		menu.show_home("That save has moved. Choose another journey.")
+		return
+	room.begin_solo(number)
+	if not room._solo_running:
+		return
+	menu.character = room.look.duplicate()
 	_resume()
-	room.begin_solo()
+	if fresh:
+		room._save()
 	_offer_register()
 
 func _offer_register() -> void:
@@ -138,7 +151,7 @@ func _record_choice(number: int, action: String) -> void:
 	var story = play.members[number].story
 	var message: String = story.evening.choose(story,action)
 	if not message:
-		send_market(number,"Your journal changed. Check your bag and reopen the journal.")
+		send_market(number,"Your journal changed. Check your Item Box and reopen the journal.")
 		return
 	send_market(number,message)
 	progress.request_save()
@@ -472,18 +485,6 @@ func _serve(number: int, dish: String) -> void:
 		return
 	cue(number,"notice",room.dining.request(guest.body,guest.story,dish))
 
-func return_ride() -> void:
-	if hosting:
-		play.return_ride(slot)
-	else:
-		_return_ride.rpc_id(SERVER)
-
-@rpc("any_peer","call_remote","reliable")
-func _return_ride() -> void:
-	var id := multiplayer.get_remote_sender_id()
-	if hosting and _slots.has(id):
-		play.return_ride(_slots[id])
-
 func join_table() -> void:
 	if hosting:
 		play.join_table(slot)
@@ -599,7 +600,9 @@ func cue(number: int, kind: String, detail := "") -> void:
 func _cue(kind: String, detail: String) -> void:
 	match kind:
 		"notice": room.hud.notify(detail)
+		"revive": room.dining.recovery_notice()
 		"sound": room.fx.action(detail)
+		"whistle": room.fx.play(detail)
 		"door": room.orbit.show_door(room.outside)
 		"hall":
 			if menu.is_open() or room.bag.is_open() or room.atlas.visible:

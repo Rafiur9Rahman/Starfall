@@ -56,11 +56,26 @@ func _ready() -> void:
 	room.actor.position = chair.global_position+chair.global_basis.x*1.15
 	room.actor.reset_physics_interpolation()
 	await frames(12)
+	var placed := []
+	for i in room.dining.staff.tea.chairs.size():
+		var settings: Dictionary = room.dining.staff.tea.set_piece.settings[room.dining.staff.tea.chairs[i]]
+		if settings.values().any(func(dish): return dish.visible):
+			placed.append(i)
+	verify(placed.size()==2 and placed.all(func(i): return i in supper.seats),"only Lyra and Zella have place settings")
+	verify("Ask to join" in room.hints.text.text,"share the table by invitation")
+	await pad(JOY_BUTTON_A)
+	verify(town.chatting==supper.INVITE and not room.occupied,"ask before sitting")
+	await pad(JOY_BUTTON_B)
+	verify(not room.occupied and not room.hud.panel.visible,"give them space")
+	await pad(JOY_BUTTON_A)
 	await pad(JOY_BUTTON_A)
 	await frames(100)
 	verify(room.occupied==chair and supper.invited(room),"sit in the third chair")
 	town.sound.enabled = true
-	verify("Join" in room.hints.text.text,"seated action hint")
+	verify("Join" in room.hints.text.text and "Order" in room.hints.text.text,"conversation and meal both reachable")
+	await pad(JOY_BUTTON_Y)
+	verify(town.chatting==room.dining.ORDER,"tea orders at the shared table")
+	await pad(JOY_BUTTON_B)
 	await pad(JOY_BUTTON_X)
 	await frames(9)
 	verify(cues.count("duck")==2,"the same sound at supper")
@@ -81,13 +96,20 @@ func _ready() -> void:
 	verify(supper.table==1 and room.hud.panel.visible,"guests finish a conversation past closing")
 	await pad(JOY_BUTTON_B)
 	await frames(15)
-	verify(supper.table<0 and room.occupied==chair and not town.juno_inside,"closing never takes a player's chair")
+	verify(supper.table<0 and room.occupied==chair,"closing never takes a player's chair")
+	for tick in 840:
+		if not town.juno_inside:
+			break
+		await frames(1)
+	verify(not town.juno_inside,"finish the current round before returning outside")
 	await pad(JOY_BUTTON_A)
 	await frames(57)
 	verify(not room.occupied,"stand after late tea")
+	# Advance across midnight instead of rewinding an active journey.
+	room.world_time.day += 1
 	set_shift(14)
 	await frames(12)
-	verify(supper.indoors.is_empty() and drummer.npc.collision_layer==town.STREET,"return to town")
+	verify(supper.indoors.is_empty() and drummer.npc.collision_layer==town.STREET and not supper.trips.has("zella"),"on the green after a night away")
 	room.guild.place(room,room.story,false,Vector3.INF,false,"tea")
 	room.actor.position = drummer.npc.position+Vector3.BACK*1.23
 	await frames(3)

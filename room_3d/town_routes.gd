@@ -8,6 +8,9 @@ const AREA := Rect2i(int(Layout.WEST)+1,int(Layout.NORTH)+1,
 	int(Layout.EAST-Layout.WEST)-1,int(Layout.SOUTH-Layout.NORTH)-1)
 const FOOT_ROOM := .69
 const OFF_ROAD := 3.8
+const THRESHOLD_COST := 6.0
+const DOOR_RUN := 4
+const DOOR_SIDES := 1
 const RELOCATE := 24
 const UPDATE_DISTANCE := .33
 const REJOIN_DISTANCE := 2.15
@@ -76,12 +79,27 @@ func build(town) -> void:
 		for child in body.get_children():
 			if child is CollisionShape3D and not child.disabled:
 				_mark(child)
+	# Mara's solid body now moves to shelter. Always route around her
+	# usual pitch instead of baking her current position into the grid.
+	_mark(town.bakery.block.get_child(0),flat(town.MARA))
+	# Give arrivals room to step clear before anyone crosses the lane.
+	# A destination at the door itself is still reachable from either side.
+	_reserve_approach(flat(town.DOOR),Vector2.DOWN)
+	for id in town.Shops.DOORS:
+		_reserve_approach(flat(town.Shops.DOORS[id]),flat(town.Shops.landing(id)).normalized())
 	_place_markers(town)
 
-func _mark(collider: CollisionShape3D) -> void:
+func _reserve_approach(door: Vector2, toward: Vector2) -> void:
+	for z in range(1,DOOR_RUN+1):
+		for x in range(-DOOR_SIDES,DOOR_SIDES+1):
+			var cell := Vector2i((door+toward*z+toward.orthogonal()*x).round())
+			if grid.is_in_boundsv(cell) and not grid.is_point_solid(cell):
+				grid.set_point_weight_scale(cell,THRESHOLD_COST)
+
+func _mark(collider: CollisionShape3D, anchor := Vector2.INF) -> void:
 	var shape := collider.shape
 	var transform := collider.global_transform
-	var at := flat(transform.origin)
+	var at := anchor if anchor.is_finite() else flat(transform.origin)
 	var axis := flat(transform.basis.x).normalized()
 	var extent := Vector2.ZERO
 	var radius := 0.0
@@ -241,10 +259,15 @@ func _show_route() -> void:
 		var b := path[i]
 		var p := a.lerp(b,inverse_lerp(_travelled[i-1],_travelled[i],along))
 		var scale := 1.35 if along==_travelled[-1] else 1.0
-		var turn := Basis(Vector3.UP,atan2(b.x-a.x,b.y-a.y)).scaled(Vector3.ONE*scale)
-		_markers.multimesh.set_instance_transform(shown,Transform3D(turn,Vector3(p.x,DOT_HEIGHT,p.y)))
+		_markers.multimesh.set_instance_transform(shown,marker_pose(a,b,p,scale))
 		shown += 1
 		if along==_travelled[-1]:
 			break
 	_markers.multimesh.visible_instance_count = shown
 	_markers.visible = shown>0
+
+static func marker_pose(a: Vector2,b: Vector2,p: Vector2,scale: float) -> Transform3D:
+	var turn := Basis(Vector3.UP,atan2(b.x-a.x,b.y-a.y)).scaled(Vector3.ONE*scale)
+	var point := Vector3(p.x,DOT_HEIGHT,p.y)
+	point.y += Layout.street_y(point)
+	return Transform3D(Layout.bank(point)*turn,point)

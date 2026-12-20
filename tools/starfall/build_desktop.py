@@ -52,7 +52,7 @@ def stage_game(stage):
     for path in (ROOT / "room_3d").iterdir():
         if path.stem.endswith("check") or path.stem in {"scenery_bench", "lodge_preview"}:
             continue
-        if path.name in GAME or path.suffix in {".gd", ".gdshader", ".gdshaderinc"}:
+        if path.name in GAME or path.match("view_*.res") or path.suffix in {".gd", ".gdshader", ".gdshaderinc"}:
             shutil.copyfile(path, game / path.name)
     for path in (ROOT / "room_3d/audio").rglob("*.res"):
         dest = stage / path.relative_to(ROOT)
@@ -113,9 +113,12 @@ def build(root, args):
             bundle.write(notices, notices.name)
     tests = [os.sys.executable, "-B", str(HERE / "test_desktop.py"), str(win_zip), str(mac_zip),
              "--godot", str(args.godot)]
-    previous = args.previous or ROOT / "build/Starfall-0.11.1-Windows-x64.zip"
-    if args.previous or previous.is_file():
-        tests.extend(["--previous", str(previous.resolve())])
+    previous = args.previous or [
+        p for p in (ROOT / "build/Starfall-0.12.0-Windows-x64.zip",
+                    ROOT / "build/Starfall-0.11.1-Windows-x64.zip") if p.is_file()
+    ]
+    for archive in previous:
+        tests.extend(["--previous", str(archive.resolve())])
     subprocess.run(tests, check=True, cwd=HERE)
     args.output.mkdir(parents=True, exist_ok=True)
     sums = []
@@ -132,7 +135,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--templates", type=Path, required=True)
     parser.add_argument("--godot", type=Path, default=Path.home() / "Desktop" / f"Godot_v{ENGINE}-stable_win64_console.exe")
-    parser.add_argument("--previous", type=Path, help="Verified older Windows ZIP for migration tests")
+    parser.add_argument("--previous", action="append", type=Path, help="Verified older Windows ZIP for migration tests")
     parser.add_argument("--output", type=Path, default=ROOT / "build")
     options = parser.parse_args()
     options.godot = options.godot.resolve()

@@ -36,7 +36,7 @@ func _ready() -> void:
 	await _wait(SETTLE)
 	await _press(JOY_BUTTON_A)
 	var register = room.party.menu.journal
-	_check(register!=null and ("start at the lodge with %d Coin"%Story.START_COIN) in register._intro.text,
+	_check(register!=null and ("start at the lodge with 5 Gold") in register._intro.text,
 			"fresh register states the starting balance and lodge")
 	if register:
 		await _press(JOY_BUTTON_A)
@@ -93,7 +93,7 @@ func _wallet() -> void:
 	for scale in [1.0,1.5,.8]:
 		get_window().content_scale_factor = scale
 		await _wait(.05)
-		_check(hud.balance.is_visible_in_tree() and hud.balance.text=="%d Coin"%room.story.coins and
+		_check(hud.balance.is_visible_in_tree() and hud.balance.text==Story.Money.wallet(room.story.coins) and
 				get_viewport().get_visible_rect().encloses(hud.wallet.get_global_rect()) and
 				not hud.wallet.get_global_rect().intersects(hud.top.get_global_rect()),"distinct wallet at scale "+str(scale))
 	get_window().content_scale_factor = 1.5
@@ -102,7 +102,7 @@ func _wallet() -> void:
 		room.story.coins = coins
 		room._refresh()
 		await _wait(SETTLE)
-		_check(hud.balance.text=="%d Coin"%coins and hud.balance.is_visible_in_tree()
+		_check(hud.balance.text==Story.Money.wallet(coins) and hud.balance.is_visible_in_tree()
 				and not hud.wallet.get_global_rect().intersects(hud.top.get_global_rect())
 				and (coins!=0 or hud.day_label.visible),"full compact wallet and clear objective at "+str(coins))
 	room.story.coins = saved

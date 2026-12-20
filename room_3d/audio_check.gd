@@ -7,6 +7,7 @@ const SOUND := preload("res://room_3d/town_audio.gd")
 const WOOD := Vector3(4,0,2)
 const RUG := Vector3(0,0,4.45)
 const MARKET := Vector3(7,0,0)
+const PAVING := Vector3(5,0,0)
 const GRASS := Vector3(-104,0,1)
 const BRIDGE := Vector3(22.5,0,31)
 const SAMPLE_SECONDS := 2.0
@@ -79,7 +80,7 @@ func _ready() -> void:
 	await _walk(RUG,"rug",MODEL.WALK)
 	room._travel(true,false)
 	room.town.apply_weather(16,.16,0)
-	var run := await _walk(MARKET,"stone",MODEL.RUN)
+	var run := await _walk(PAVING,"stone",MODEL.RUN)
 	_check(run>walk,"running lands more frequently")
 	await _walk(GRASS,"grass",MODEL.WALK)
 	var before := contacts
@@ -306,12 +307,15 @@ func _interactions() -> void:
 	_check(cues.is_empty() and not mix.beds.hearth.playing,"quiet initial load upstairs")
 	record.set_recording_active(true)
 	var bedroom: Node3D = room.lodge.house.rooms[0]
-	room.lodge.place(room,room.story,bedroom.to_global(Vector3(-.91,0,1.3)))
+	room.lodge.place(room,room.story,INN.BAGGAGE_STAND)
 	room.interact()
 	await _pause(.78)
-	room.bag.storage.switch_side(room.bag)
-	await _pause(.26)
-	room.bag.close()
+	var opened: bool = room.bag.is_open() and room.bag.storage!=null
+	_check(opened,"reception luggage opens the storage panel")
+	if opened:
+		room.bag.storage.switch_side(room.bag)
+		await _pause(.26)
+		room.bag.close()
 	await _pause(.62)
 	_check(cues==["lid","shut"],"chest opens and closes once while browsing")
 	room.lodge.place(room,room.story,bedroom.to_global(Vector3(1,0,.45)))
@@ -357,6 +361,7 @@ func _interactions() -> void:
 	_check(cues.count("hinge")==2 and cues.count("shut")==3,"street door swing and latch")
 	room._travel(true,false)
 	room.actor.position = room.Town.MARA+Vector3.BACK
+	room.story.coins = room.story.Goods.ITEMS.pin.buy
 	room.inventory_action("buy","pin","mara")
 	await _pause(.85)
 	room.inventory_action("buy","pin","mara")
@@ -364,20 +369,31 @@ func _interactions() -> void:
 	_check(cues.count("coins")==1 and room.story.coins==0,"only the successful purchase jingles")
 	room.inventory_action("sell","pin","mara")
 	await _pause(1.12)
-	_check(cues.count("coins")==2 and room.story.coins==3,"sale jingles once")
+	_check(cues.count("coins")==2 and room.story.coins==room.story.Goods.ITEMS.pin.sell,"sale jingles once")
 	_check(not mix.beds.hearth.playing,"hearth fades out on the street")
 	_save("interactions")
 	AudioServer.remove_bus_effect(master,slot)
-	room.guild.place(room,room.story,true)
-	await _pause(.3)
+	await _cross_guild(room.town.entries.outside.guild)
+	_check(room.in_guild and not room.outside,"walk through the guild entrance")
 	_check(cues.count("hinge")==3 and not mix.beds.hearth.playing,"guild door and no lodge fire")
-	room.guild.place(room,room.story,false)
-	await _pause(.35)
+	await _cross_guild(room.town.entries.inside.guild)
+	_check(not room.in_guild and room.outside,"walk back to the square")
 	_check(cues.count("hinge")==4,"guild exit")
 	room._travel(false,false)
 	room.actor.position = INN.BEDROOM
 	await _pause(2.4)
 	print("INTERACTIONS ",cues," failures: ",failures)
+
+func _cross_guild(mat: Dictionary) -> void:
+	room.actor.position = mat.at+mat.normal*1.65
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	await _pause(.14)
+	room.interact()
+	await _pause(.72)
+	_check(room.portal.opening and room.portal.swing>=1.0,"guild door swings open")
+	room.actor.position = mat.at
+	await _pause(.56)
 
 func _guest_steps() -> void:
 	var guest := preload("res://room_3d/traveller.gd").new()
@@ -404,13 +420,20 @@ func _guest_steps() -> void:
 # Hold the actor over a known swatch while exercising the real boot animation.
 func _walk(point: Vector3, material: String, speed: float) -> int:
 	room.actor.position = point
+	await get_tree().physics_frame
+	_check(mix.surface(point,room.outside)==material and room._free(point),"walkable "+material+" test patch")
 	room.actor.rotation.y = 0
 	var before := contacts
+	var correct := true
 	for i in roundi(SAMPLE_SECONDS*Engine.physics_ticks_per_second):
 		await get_tree().physics_frame
+		var prior := contacts
 		room.model.pose(1.0/Engine.physics_ticks_per_second,speed,0)
-	var boots = room.actor.get_node_or_null("Boots")
-	_check(contacts>before and boots and boots.bus==&"SFX" and boots.stream==SOUND.STEPS[material],
+		if prior!=contacts:
+			var boots = room.actor.get_node_or_null("Boots")
+			if not boots or boots.bus!=&"SFX" or boots.stream!=SOUND.STEPS[material]:
+				correct = false
+	_check(contacts>before and correct,
 			material+" boot contacts "+str(contacts-before))
 	return contacts-before
 

@@ -1,4 +1,4 @@
-// A project-local MCP surface for the 3D demo. Keep broad editor and file
+// Project-local MCP tools for Starfall 3D. Keep broad editor and file
 // operations private. The inner session speaks MCP to the pinned Godot server.
 import { createRequire } from 'node:module';
 import { execFile } from 'node:child_process';
@@ -13,7 +13,7 @@ const { serveStdio } = require('@modelcontextprotocol/server/stdio');
 const exec = promisify(execFile);
 const axis = {type:'number',minimum:-1,maximum:1};
 const obj = (properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
-const scopes = ['room','lodge','camera','sight','doors','walks','hearth','atlas','postings','dining','shifts','farm','garden','supper','stable','ward','museum','water','apron','town','clock','saves','character','bag','evening','routes','scenery','both','all'];
+const scopes = ['room','lodge','camera','sight','doors','walks','hearth','atlas','postings','needs','dining','shifts','homes','farm','garden','supper','stable','ward','museum','water','apron','artisan','town','clock','saves','character','slots','week','economy','journey','bag','evening','routes','scenery','both','all'];
 const tools = [
   {name:'godot_playtest',description:'Starfall 3D isolated gamepad tests. controller walks, runs and turns, door exits, market runs to square. shop/street start free play. Steps hold sticks (up = ly -1) and buttons for ms then release. Keep open to continue within 75s. Optional final PNG.',
     inputSchema:obj({
@@ -24,7 +24,7 @@ const tools = [
       },['ms'])},
       screenshot:{type:'boolean'},keep_open:{type:'boolean'}
     },['route'])},
-  {name:'godot_checks',description:'Run isolated Starfall tests. Default both runs room and town. All adds lodge, outdoor visibility, 120 Hz camera and wallet, world time, co-op saves, character creation, bag, first evening, restart, walking routes and scenery streaming.',
+  {name:'godot_checks',description:'Run isolated Starfall tests. Default both runs room and town. All runs every registered check, including save relaunches and town streaming. Allow several minutes.',
     inputSchema:obj({scope:{type:'string',enum:scopes}})},
   {name:'godot_reference',description:'Look up one Godot 4.7.2 class or Class.member offline, e.g. Input.get_vector.',
     inputSchema:obj({query:{type:'string',pattern:'^[A-Za-z_][A-Za-z0-9_.]{0,120}$'}},['query']),

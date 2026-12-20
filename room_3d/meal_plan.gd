@@ -1,49 +1,82 @@
 extends RefCounted
-## One minute of fullness is one minute of real play. Going hungry never
-## takes away the controls a visitor needs to reach the inn for a free meal.
+## The host advances each active visitor. Saved counters never consult wall time.
+const Clock := preload("res://room_3d/world_time.gd")
+const BREAKFAST_START := 7.0
+const BREAKFAST_END := 11.0
+const BREAKFAST_HOURS := "07:00–11:00"
+const REST_CAP := int(Clock.REAL_MINUTES_PER_DAY*60.0)
+const TIRED := int(8*Clock.HOUR_SECONDS/Clock.SPEED)
+const GRACE := 180
+const RECOVERY := 30
+const Money := preload("res://room_3d/money.gd")
 const CAP := 1200
 const POINT := CAP/100
 const START := 75*POINT
 const LOW := 25*POINT
 const SPRINT_BONUS := .25
-const RESTORE := {"apple":15,"biscuit":27,"pear":17,"orange":14}
+const RESTORE := {"loaf":46,"nuts":13,"apple":15,"biscuit":27,"pear":17,"orange":14}
 const LODGE := "inn"
 const CAFE := "loaf"
-const NAMES := {LODGE:"The Sleeping Stag",CAFE:"Honey Loaf"}
-const HOSTS := {LODGE:"Bea",CAFE:"Mina"}
+const TEA := "tea"
+const NAMES := {LODGE:"The Sleeping Stag",CAFE:"Honey Loaf",TEA:"Tide & Tea"}
+const HOSTS := {LODGE:"Bea",CAFE:"Mina",TEA:"Juno"}
 const MENU := {
 	LODGE:["bread","barley","pie"],
-	CAFE:["toast","stack","tart"]
+	CAFE:["toast","stack","tart"],
+	TEA:["lemon","mint","spice","biscuits"]
 }
 const FARE := {
 	"bread":{title="Breakfast roll",price=0,points=25},
-	"barley":{title="Barley & leek soup",price=1,points=48},
-	"pie":{title="Orchard pot pie",price=2,points=75},
-	"toast":{title="Honey toast",price=1,points=32},
-	"stack":{title="Berry pancakes",price=2,points=60},
-	"tart":{title="Warm apple tart",price=2,points=54}
+	"barley":{title="Barley & leek soup",price=Money.SILVER,points=48},
+	"pie":{title="Orchard pot pie",price=2*Money.SILVER,points=75},
+	"toast":{title="Honey toast",price=Money.SILVER,points=32},
+	"stack":{title="Berry pancakes",price=2*Money.SILVER,points=60},
+	"tart":{title="Warm apple tart",price=2*Money.SILVER,points=54},
+	"lemon":{title="Lemon & honey",price=8,points=10},
+	"mint":{title="Mint tea",price=6,points=8},
+	"spice":{title="Harbour chai",price=Money.SILVER,points=15},
+	"biscuits":{title="Lemon tea & biscuits",price=18,points=34}
 }
-const IDS := ["","bread","barley","pie","toast","stack","tart"]
-const GREETING := {LODGE:"Breakfast is on us. Shall I bring you something hot?",CAFE:"Welcome! What would you like me to bring you?"}
+const IDS := ["","bread","barley","pie","toast","stack","tart","lemon","mint","spice","biscuits"]
+const GREETING := {LODGE:"Fancy something hot? I can bring it to your seat.",CAFE:"Welcome! What would you like me to bring you?",TEA:"What would you like? I can bring biscuits with the lemon and honey tea."}
 
 static func percent(story) -> int:
 	return ceili(float(story.satiety)/POINT)
 
+static func rest_percent(story) -> int:
+	return ceili(float(story.rest)*100.0/REST_CAP)
+
+static func can_run(story, mounted: bool) -> bool:
+	return mounted or story.satiety>LOW
+
+static func rest_tick(story, delta: float, seconds_in_bed: float, sleep_duration: float) -> void:
+	if seconds_in_bed>0:
+		story.rest_clock = maxf(0.0,story.rest_clock)+delta*REST_CAP/sleep_duration
+		story.rest = REST_CAP if seconds_in_bed<=delta else mini(REST_CAP,story.rest+floori(story.rest_clock))
+		story.rest_clock = fmod(story.rest_clock,1.0)
+		return
+	story.rest_clock = minf(0.0,story.rest_clock)-delta
+	if story.rest_clock<=-1.0:
+		var spent := floori(-story.rest_clock)
+		story.rest_clock += spent
+		story.rest = maxi(0,story.rest-spent)
+
 static func tick(story, delta: float, running: bool) -> bool:
-	if story.satiety<=0:
-		return false
-	story.appetite_clock += delta*(1.0+SPRINT_BONUS if running else 1.0)
+	story.appetite_clock += delta*(1.0+SPRINT_BONUS if running and story.satiety>LOW else 1.0)
 	if story.appetite_clock<1.0:
 		return false
 	var spend := floori(story.appetite_clock)
 	story.appetite_clock -= spend
 	var before: int = story.satiety
 	story.satiety = maxi(0,before-spend)
+	if before==0:
+		story.hungry_seconds = mini(GRACE,story.hungry_seconds+spend)
 	return before>LOW and story.satiety<=LOW
 
 static func restore(story, amount: int) -> void:
 	story.satiety = mini(CAP,story.satiety+amount*POINT)
 	story.appetite_clock = 0.0
+	story.hungry_seconds = 0
 
 static func snack(story, id: String) -> String:
 	if story.satiety>=CAP or id not in RESTORE or story.bag.get(id,0)<1:
@@ -54,27 +87,56 @@ static func snack(story, id: String) -> String:
 	restore(story,RESTORE[id])
 	return "Fullness   ·   %d%%"%percent(story)
 
-static func can_order(story, site: String, dish: String) -> bool:
-	return site in MENU and dish in MENU[site] and story.coins>=FARE[dish].price and story.satiety<CAP
+static func guest_morning(story, clock) -> bool:
+	return clock!=null and story.room_key==story.KeyState.CARRIED and clock.hour()>=BREAKFAST_START and clock.hour()<BREAKFAST_END and story.last_breakfast!=clock.day
 
-static func serve(story, site: String, dish: String) -> String:
-	if not can_order(story,site,dish):
+static func hours(story, clock) -> String:
+	if story.room_key!=story.KeyState.CARRIED:
+		return "Guests with a room key get one breakfast roll each morning, "+BREAKFAST_HOURS+"."
+	if clock and story.last_breakfast==clock.day:
+		return "You’ve had today’s roll. Breakfast starts again at 07:00."
+	if not guest_morning(story,clock):
+		return "Your room includes a breakfast roll each morning, "+BREAKFAST_HOURS+"."
+	return "Your room includes a warm roll. I can bring one until 11:00."
+
+static func can_order(story, site: String, dish: String, clock=null) -> bool:
+	return site in MENU and dish in MENU[site] and story.coins>=FARE[dish].price and story.satiety<CAP and (dish!="bread" or guest_morning(story,clock))
+
+static func serve(story, site: String, dish: String, clock=null, reserved_day:=0) -> String:
+	if dish=="bread" and reserved_day>0:
+		# A server may arrive after the kitchen closes. Only a ticket created
+		# by the host during service can override the hour, never a client.
+		if site!=LODGE or not clock or reserved_day!=clock.day or story.last_breakfast==reserved_day or story.room_key!=story.KeyState.CARRIED or story.satiety>=CAP:
+			return ""
+	elif not can_order(story,site,dish,clock):
 		return ""
+	if dish=="bread":
+		story.last_breakfast = clock.day
+	if site==TEA:
+		story.tea_order = "lemon" if dish=="biscuits" else dish
 	var recipe: Dictionary = FARE[dish]
 	story.coins -= recipe.price
 	restore(story,recipe.points)
-	var cost := "On the house" if recipe.price==0 else "−%d Coin"%recipe.price
+	var cost := "On the house" if recipe.price==0 else "−%s"%Money.amount(recipe.price)
 	return "%s   ·   %s   ·   %d%% full"%[recipe.title,cost,percent(story)]
 
-static func page(story, site: String) -> Dictionary:
+static func page(story, site: String, clock=null) -> Dictionary:
 	var options := []
 	for dish in MENU[site]:
+		if dish=="bread" and not guest_morning(story,clock):
+			continue
 		var data: Dictionary = FARE[dish]
-		var price := "Free" if data.price==0 else "%d Coin"%data.price
-		options.append([dish,"%s   ·   %s   +%d%%"%[data.title,price,data.points],can_order(story,site,dish)])
+		var price := "Free" if data.price==0 else "%s"%Money.amount(data.price)
+		if data.price>Money.SILVER and data.price%Money.SILVER!=0:
+			price = Money.short(data.price)
+		options.append([dish,"%s   ·   %s   +%d%%"%[data.title,price,data.points],can_order(story,site,dish,clock)])
 	var line: String = GREETING[site]+"\nFullness   ·   %d%%"%percent(story)
+	if site==TEA and story.tea_order:
+		line = "Another "+FARE[story.tea_order].title.to_lower()+"? The lemon and honey also comes with biscuits."
+	if site==LODGE:
+		line = hours(story,clock)
 	if story.satiety==CAP:
 		line = "Already full? Stay as long as you like."
 	elif site==CAFE and story.coins==0:
-		line = "The inn across the lane serves free breakfast all day. You’re welcome to sit here and rest."
+		line = "You’re welcome to rest here. The orchard has fruit you can pick yourself."
 	return {line=line,options=options,cancel="Just sitting"}

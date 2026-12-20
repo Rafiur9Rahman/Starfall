@@ -1,6 +1,7 @@
 extends RefCounted
 ## Each guest chooses a background once. Work and earnings are personal.
 ## Only the two visible changes in town travel between different guests.
+const Money := preload("res://room_3d/money.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const ADVENTURER := "adventurer"
 const CITIZEN := "citizen"
@@ -11,7 +12,7 @@ const UNPIN := "unpin"
 const LIGHT := "light_beacon"
 const REPORT := "report_beacon"
 const SERVE := "set_tray"
-const PAY := 4
+const PAY := Money.GOLD
 const PACKS := {ADVENTURER:["journal","biscuit"], CITIZEN:["apple","lavender"]}
 const STARTS := {ADVENTURER:WATCH, CITIZEN:TRAY}
 const TITLES := {WATCH:"The last lantern", TRAY:"A late supper"}
@@ -62,11 +63,14 @@ func signed_in() -> bool:
 func stage(job: String) -> Stage:
 	return watch if job==WATCH else tray
 
-func pack_fits(bag: Dictionary, background: String) -> bool:
+func pack_fits(bag: Dictionary, background: String, spaces := Goods.BASE_SPACE) -> bool:
+	var needed := bag.size()
 	for item in PACKS[background]:
 		if bag.get(item,0)>=Goods.STACK_LIMIT:
 			return false
-	return true
+		if not bag.has(item):
+			needed += 1
+	return needed<=spaces
 
 # Only the local solo game or the host calls this. A guest can send a choice,
 # never a grant, an inventory, a progress counter or another player's ID.
@@ -75,13 +79,13 @@ func choose(story, action: String) -> String:
 		if action==LATER and origin=="":
 			origin = LATER
 			return "Choose a background later   ·   F2 / Start   ·   Journal"
-		if action not in PACKS or not pack_fits(story.bag,action):
+		if action not in PACKS or not pack_fits(story.bag,action,story.box_slots):
 			return ""
 		origin = action
 		for item in PACKS[origin]:
 			story.bag[item] = story.bag.get(item,0)+1
 		pinned = STARTS[origin]
-		return "%s   ·   Supplies in your bag   ·   %s"%[BACKGROUNDS[origin],TITLES[pinned]]
+		return "%s   ·   Supplies in your Item Box   ·   %s"%[BACKGROUNDS[origin],TITLES[pinned]]
 	if action==UNPIN and pinned:
 		pinned = ""
 		return "Following your usual town errands"
@@ -135,7 +139,7 @@ func report_page(story, page: Dictionary) -> Dictionary:
 		page.line = "Your lamp got the watch home. "+page.line
 	elif pinned==WATCH and watch==Stage.RETURN:
 		page.line = "I can see the blue light from my desk! That’s how the night watch finds the turn in the rain. Did the wick hold?"
-		page.options.push_front([REPORT,"Hand in report   +%d Coin"%PAY,story.coins<=Goods.MAX_COIN-PAY])
+		page.options.push_front([REPORT,"Hand in report   +%s"%Money.amount(PAY),story.coins<=Goods.MAX_COIN-PAY])
 	return page
 
 func baked() -> void:

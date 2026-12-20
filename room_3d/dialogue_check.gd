@@ -32,7 +32,7 @@ func _run() -> void:
 	room.update_prompts()
 	hud._process(6.0)
 	check(hud.balance.is_visible_in_tree() and hud.coin_icon.is_visible_in_tree() and
-			hud.balance.text=="%d Coin"%room.story.coins,"Wallet stays visible beyond four seconds")
+			hud.balance.text==room.Story.Money.wallet(room.story.coins),"Wallet stays visible beyond four seconds")
 	hud.notify("A new message")
 	room.hints.hide()
 	hud.show_page("board",{"line":"Welcome back!","options":[["stay","Take the key"],
@@ -51,7 +51,7 @@ func _run() -> void:
 	check(not hud.panel.visible and hud.top.visible and hud.wallet.visible and hud.clock_label.visible,"Cancel restores HUD")
 	room.story.coins = 0
 	room._refresh()
-	check(hud.balance.text=="0 Coin" and hud.balance.is_visible_in_tree(),"Empty wallet still has a balance")
+	check(hud.balance.text=="0g  0s  0c" and hud.balance.is_visible_in_tree(),"Empty wallet still has a balance")
 	room.hints.hide()
 	hud.show_page("mara",{"line":"Guild order   ·   3/5 apples delivered. Look for the basket east of the lodge.\nMorning, did you notice the clerk? See that shuttered stall? It was Mum’s. The ink’s washed off my permit and the bell’s due any minute. Could you help me get a fresh copy?",
 			"options":[["order","Give apples",false],["accept","Take the tip   +1 Coin"],

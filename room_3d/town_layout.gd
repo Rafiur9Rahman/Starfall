@@ -25,8 +25,10 @@ const BRIDGE_WIDTH := 8.0
 const WILLOW_X := -40.0
 const BRIDGE_X := [WILLOW_X,22.5]
 const WILLOW_MIDDLE := (QUAY+SOUTH_QUAY)*.5
-const WILLOW_RISE := 1.32
-const WILLOW_RUN := 8.0
+const WILLOW_RISE := 2.60
+const WILLOW_RUN := 8.2
+const BRIDGE_EASE := 1.35
+const BRIDGE_GRADE := WILLOW_RISE/(WILLOW_RUN-BRIDGE_EASE)
 const RIVER_WALK := 18.5
 const GARDEN_LANE := 16.35
 const WILLOW_LANE := -26.5
@@ -66,22 +68,29 @@ var neighbourhood := preload("res://room_3d/neighbourhood.gd").new()
 var roads: Array[PackedVector2Array] = []
 
 static func willow_y(z: float) -> float:
-	return WILLOW_RISE*smoothstep(0.,WILLOW_RUN,minf(z-QUAY,SOUTH_QUAY-z))
+	# Both bridges have a level crest wide enough to pass a boat below.
+	# Ease onto the straight ramp and off again, without a kink at the quay.
+	var d := clampf(minf(z-QUAY,SOUTH_QUAY-z),0.,WILLOW_RUN)
+	if d<BRIDGE_EASE:
+		return BRIDGE_GRADE*.5*d*d/BRIDGE_EASE
+	if d>WILLOW_RUN-BRIDGE_EASE:
+		var rest := WILLOW_RUN-d
+		return WILLOW_RISE-BRIDGE_GRADE*.5*rest*rest/BRIDGE_EASE
+	return BRIDGE_GRADE*(d-BRIDGE_EASE*.5)
+
+static func on_span(p: Vector3) -> bool:
+	return p.z>QUAY and p.z<SOUTH_QUAY and (absf(p.x-BRIDGE_X[0])<=BRIDGE_WIDTH*.5 or absf(p.x-BRIDGE_X[1])<=BRIDGE_WIDTH*.5)
 
 static func street_y(p: Vector3) -> float:
-	if p.z<=QUAY or p.z>=SOUTH_QUAY or absf(p.x-WILLOW_X)>BRIDGE_WIDTH*.5:
-		return 0.
-	return willow_y(p.z)
+	return willow_y(p.z) if on_span(p) else 0.
 
 static func bank(p: Vector3) -> Basis:
-	# The derivative of smoothstep gives zero tilt on both level quays
-	# and at the crown. Only the visible horse tilts, never its capsule.
-	if absf(p.x-WILLOW_X)>BRIDGE_WIDTH*.5:
+	# Derivative of the deck curve. Keep the capsule upright.
+	if not on_span(p):
 		return Basis.IDENTITY
-	var t := minf(p.z-QUAY,SOUTH_QUAY-p.z)/WILLOW_RUN
-	if t<=0. or t>=1.:
-		return Basis.IDENTITY
-	var gradient := signf(WILLOW_MIDDLE-p.z)*WILLOW_RISE*6.*t*(1.-t)/WILLOW_RUN
+	var d := minf(p.z-QUAY,SOUTH_QUAY-p.z)
+	var blend := clampf(minf(d,WILLOW_RUN-d)/BRIDGE_EASE,0.,1.)
+	var gradient := signf(WILLOW_MIDDLE-p.z)*BRIDGE_GRADE*blend
 	return Basis(Vector3.RIGHT,-atan(gradient))
 
 func _init() -> void:

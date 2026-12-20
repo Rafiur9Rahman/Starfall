@@ -4,7 +4,7 @@ extends RefCounted
 const Kit := preload("res://room_3d/kit.gd")
 const Model := preload("res://room_3d/oracle_model.gd")
 const Garment := preload("res://room_3d/character_outfit.gd")
-const ITEMS := ["","pin","satchel"]
+const ITEMS := ["","pin","satchel","wood_blade","sun_shield"]
 const CAPES := [Garment.BRIAR, Garment.NIGHTFALL, Garment.PLATE]
 const FRONT_TRIM := [Garment.BRIAR, Garment.NIGHTFALL, Garment.TIDEKEEPER, Garment.PLATE]
 const PETALS := 12
@@ -13,6 +13,7 @@ const SUN := Color("ffe049")
 const SEED := Color("672c26")
 const LEAF := Color("53bb69")
 const LEATHER := Color("79382a")
+const BRASS := Color("c78031")
 const PIPING := Color("da8748")
 const BLUE := Color("146486")
 const LINING := Color("113a54")
@@ -60,10 +61,39 @@ func mount(k: Kit, model: Model, item: String) -> void:
 		elif outfit == Garment.HOODIE:
 			back.position = Vector3(0,.042,-.286)
 		back.rotation = Vector3(-.19 if draped else 0.0,PI,-.09)
-		_courier(k,back)
+		match item:
+			"sun_shield":
+				_shield(k,back)
+			"wood_blade":
+				_sheath(k,back)
+			_:
+				_courier(k,back)
 	if model.is_inside_tree():
 		k.batch_town(front)
 		k.batch_town(back)
+
+func _shield(k: Kit, node: Node3D) -> void:
+	# The back faces +Z in this space. Stay inside the player's shoulder width.
+	for i in 3:
+		var radius := .297-i*.035
+		k.cyl(node,Vector3.BACK*(.046+i*.029),radius,radius,.046,[LEATHER,SUN,WAX][i],16).rotation.x = PI*.5
+	k.star(node,Vector3.BACK*.133,.195,SUN,8)
+	k.ball(node,Vector3.BACK*.136,Vector3(.059,.059,.032),BRASS)
+	for i in 8:
+		k.ball(node,Vector3(.244*cos(i*PI*.25),.244*sin(i*PI*.25),.108),Vector3.ONE*.012,PAPER,6)
+
+func _sheath(k: Kit, node: Node3D) -> void:
+	var sword := k.group(node,"Blunt practice sword",Vector3(-.046,-.044,.087))
+	sword.rotation.z = -.723
+	k.box(sword,Vector3.DOWN*.119,Vector3(.099,.741,.092),LEATHER,.019)
+	k.box(sword,Vector3(0,-.123,.047),Vector3(.012,.713,.009),PIPING)
+	for y in [-.459,.214]:
+		k.box(sword,Vector3.UP*y,Vector3(.114,.062,.113),BRASS,.015)
+	k.box(sword,Vector3.UP*.279,Vector3(.353,.06,.112),SUN,.017)
+	k.cyl(sword,Vector3.UP*.436,.039,.039,.263,LINING)
+	for i in 5:
+		k.cyl(sword,Vector3.UP*(.313+i*.055),.041,.041,.016,PIPING)
+	k.ball(sword,Vector3.UP*.586,Vector3.ONE*.056,SUN)
 
 func _flower(k: Kit, root: Node3D, radius: float) -> void:
 	var yellow := k.mat(SUN,0,ENAMEL_GLOW)

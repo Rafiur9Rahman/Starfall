@@ -20,10 +20,17 @@ const SIGNS := {"bouquet":"POSIES","anvil":"ANVIL","loom":"LOOM","easel":"PRINTS
 	"seed_book":"SEED BOOK","armour":"BLADES","pattern":"PATTERNS","signboard":"SIGN PAINTING"}
 const NOTES := {
 	"seed_book":"Pella’s notes   ·   Pick lavender when the bottom flowers open. Leave the top ones to the bees. Try the apple basket just east of the lodge or the orchard at Windmill Farm.",
-	"armour":"The edges are rounded. A note from Wren reads ‘The guild wants six practice blades. I’ve sent seven. I remember my first lesson.’",
+	"armour":"Dain has rounded every edge. A note on the rack reads ‘The guild asked for six practice swords. I made seven. I remember my first lesson.’",
 	"pattern":"Edie’s pencilled a little pocket into the lining of this courier bag. Just big enough for a honey biscuit, if you snap it in half."}
-const TABLE_X := 4.85
-const TABLE_Z := 1.68
+const DISPLAY_X := 4.78
+const DISPLAY_Z := 1.63
+const DISPLAY_ANGLE := .196
+const ISLAND := Vector3(3.32,2.48,1.27)
+const CART := Vector3(3.33,2.29,1.43)
+const EASEL := Vector3(2.39,2.77,1.39)
+const DISPLAYS := {"florist":["Orchard barrow","Market flowers"],
+	"smith":["Copper kitchen","Training rack"],"tailor":["Coat rail","Mannequins"],
+	"studio":["Sunset easel","Night easel"]}
 const HEARTH := Rect2(-8.5,-6.84,7.38,12.1)
 const SPARK_COUNT := 18
 const EMBER_SIZE := Vector3(.026,.062,.024)
@@ -40,7 +47,7 @@ var clock := 0.0
 
 func prompt(id: String, key: String) -> String:
 	if key==Plan.MASTERS[id]:
-		return "Talk to "+key.capitalize()
+		return "Talk to "+key.capitalize()+("   ·   I / Y Shop" if key in Plan.VENDORS else "")
 	if key in Plan.RECIPES:
 		return Plan.RECIPES[key].label
 	return Plan.TITLES.get(key,"")
@@ -52,6 +59,7 @@ func show_page(who: String) -> void:
 	game.hud.show_page("board",page)
 	game.hud.nameplate.text = Plan.TITLES.get(who,who.capitalize())
 	game.hud.role.text = Plan.NAMES[game.shop_id]
+	game.hud.shop.visible = who in Plan.VENDORS
 
 func update_view(delta: float) -> void:
 	var id: String = game.shop_id
@@ -89,6 +97,7 @@ func build(manager, root: Node3D, id: String) -> void:
 	inn._floor(root,Plan.SIZE)
 	if id=="smith":
 		_smith_floor(root)
+		_smith_tools(root)
 	elif id=="studio":
 		inn._rug(root,Vector3.FORWARD*1.1,Vector2(5.18,4.15),TRIM[id])
 	else:
@@ -113,15 +122,16 @@ func build(manager, root: Node3D, id: String) -> void:
 		inn._lamp(root,Vector3(side*4,3.42,-4.06),2.1,7.1,glow)
 		_wall_art(wall,id,side)
 		k.batch_town(wall)
-		_seating(root,id,side)
+		_display(root,id,side)
 		if id=="florist":
 			_planter(root,side)
-		elif id=="smith":
-			_stock_rack(root,side)
 		var pot := k.group(root,"Corner",Vector3(side*7.96,0,6.48))
 		if id=="smith":
-			_sword(pot,Vector3(0,1.18,0),side*.23)
-			_ingots(pot,Vector3.ZERO)
+			k.box(pot,Vector3.UP*.42,Vector3(.69,.84,.66),Inn.OAK,.046)
+			for y in [.12,.72]:
+				k.box(pot,Vector3.UP*y,Vector3(.72,.09,.69),IRON)
+			for i in [-1,0,1]:
+				k.rod(pot,Vector3(i*.16,.84,0),Vector3(i*.29,1.61+.29*sin(i),0),.046,STEEL)
 		else:
 			inn.fixtures.plant(k,pot)
 		inn._block(pot,Vector3(.86,1.5,.86))
@@ -152,7 +162,12 @@ func _counter(root: Node3D, id: String) -> void:
 		var p := Vector3(side*1.62,0,0)
 		match id:
 			"florist": _vase(top,p,side+2)
-			"smith": _ingots(top,p)
+			"smith":
+				k.cyl(top,p+Vector3.UP*.086,.336,.42,.18,IRON)
+				k.cyl(top,p+Vector3.UP*.188,.438,.438,.056,GOLD)
+				k.cyl(top,p+Vector3.UP*.216,.38,.38,.032,INK)
+				for index in 4:
+					k.ball(top,p+Vector3(.147*index-.221,.251,0),Vector3(.071,.061,.09),STEEL,6)
 			"tailor": _spools(top,p)
 			"studio": _paints(top,p)
 	k.batch_town(top)
@@ -165,38 +180,141 @@ func _counter(root: Node3D, id: String) -> void:
 	k.box(step,Vector3.UP*.12,Vector3(1.52,.24,1.17),Inn.OAK)
 	inn._block(step,Vector3(1.52,1.93,1.17))
 
-func _seating(root: Node3D, id: String, side: int) -> void:
-	var p := Vector3(side*TABLE_X,0,TABLE_Z)
-	if id=="smith":
-		p = Vector3(TABLE_X,0,TABLE_Z+side*1.87)
-	elif id=="studio":
-		p.z += side*1.28
+# Shopfront islands face the entrance, leaving a wide, uninterrupted
+# central aisle. The plinth and its solid footprint use the same size.
+func _display(root: Node3D, id: String, side: int) -> void:
+	var at := Vector3(side*DISPLAY_X,0,DISPLAY_Z)
+	var booth := k.group(root,DISPLAYS[id][0 if side<0 else 1],at)
+	booth.rotation.y = -side*DISPLAY_ANGLE
+	var size := ISLAND
+	if id=="studio":
+		size = EASEL
+		booth.position.z += side*.93
 	elif id=="florist":
-		p.x -= side*.46
-	else:
-		inn._rug(root,p,Vector2(5.24,3.33),TRIM[id])
-	var table: Node3D
-	if id=="florist":
-		var pedestal := k.group(root,"Potting stand",p)
-		inn._block(pedestal,Vector3(1.75,.89,1.75))
-		inn._shade(pedestal,Vector2(2.17,2.17))
-		k.cyl(pedestal,Vector3.UP*.34,.47,.2,.68,LEAF,12)
-		k.cyl(pedestal,Vector3.UP*.73,.69,1,.18,TRIM[id],16)
-		k.cyl(pedestal,Vector3.UP*.83,1,1,.095,GOLD,16)
-		k.cyl(pedestal,Vector3.UP*.88,.95,.95,.04,PAPER,16)
-		k.batch_town(pedestal)
-		table = k.group(pedestal,"Posy",Vector3.UP*.9)
-	else:
-		table = inn._table(root,p,Vector3(1.87,.89,1.63))
-		k.box(table,Vector3.UP*.015,Vector3(.95,.02,1.58),TRIM[id])
+		size = CART
+	inn._block(booth,size)
+	inn._shade(booth,Vector2(size.x+.38,size.z+.39))
 	match id:
-		"florist": _vase(table,Vector3.ZERO,side+4)
-		"smith": _ingots(table,Vector3.ZERO)
-		"tailor": _spools(table,Vector3.ZERO)
-		"studio": _paints(table,Vector3.ZERO)
-	k.batch_town(table)
-	for across in [-1,1]:
-		game.shops._chair(root,id,p+Vector3.RIGHT*across*game.shops.CHAIR_GAP,across)
+		"florist": _barrow(booth,side)
+		"smith":
+			_shelf(booth)
+			if side<0:
+				_kitchenware(booth)
+			else:
+				_armoury(booth)
+		"tailor":
+			inn._rug(booth,Vector3.ZERO,Vector2(4.34,2.62),TRIM[id])
+			_shelf(booth)
+			if side<0:
+				_coats(booth)
+			else:
+				for i in [-1,1]:
+					var figure := k.group(booth,"Dress form",Vector3(i*.79,.36,0))
+					figure.rotation.y = i*.29
+					_dress(figure,Vector3.ZERO,PALETTE[3+i])
+		"studio": _plein_air(booth,side)
+	k.batch_town(booth)
+
+func _shelf(node: Node3D) -> void:
+	k.box(node,Vector3.UP*.18,Vector3(ISLAND.x,.34,ISLAND.z),Inn.OAK,.055)
+	for y in [.08,.34]:
+		k.box(node,Vector3.UP*y,Vector3(ISLAND.x+.025,.05,ISLAND.z+.025),GOLD)
+	for x in [-1,1]:
+		k.star(node,Vector3(x*1.41,.21,ISLAND.z*.5+.006),.12,GOLD)
+
+func _barrow(node: Node3D, side: int) -> void:
+	for end in [-1,1]:
+		var axle := Vector3(end*1.15,.43,.59)
+		for layer in 3:
+			var radius: float = [.43,.34,.11][layer]
+			k.cyl(node,axle+Vector3.BACK*layer*.056,radius,radius,.105,[Inn.OAK,TRIM.florist,GOLD][layer],12).rotation.x = PI*.5
+		for spoke in 4:
+			k.box(node,axle+Vector3.BACK*.117,Vector3(.68,.038,.035),PAPER).rotation.z = spoke*PI*.25
+		k.box(node,Vector3(end*1.46,.94,-.56),Vector3(.12,1.88,.12),Inn.OAK)
+	k.box(node,Vector3(0,.54,0),Vector3(3.23,.44,1.29),LEAF,.043)
+	k.box(node,Vector3(0,.75,0),Vector3(3.33,.068,1.33),GOLD)
+	k.box(node,Vector3(0,1.21,-.38),Vector3(3.21,.91,.53),Inn.OAK,.03)
+	for height in [.98,1.38,1.66]:
+		k.box(node,Vector3(0,height,-.1),Vector3(3.25,.053,.049),PAPER)
+	for i in 5:
+		var p := Vector3((i-2)*.615,.79,.25)
+		var bunch := k.group(node,"Cut stems",p)
+		bunch.scale = Vector3.ONE*.68
+		_vase(bunch,Vector3.ZERO,i*2+(1 if side<0 else 0))
+	for i in 10:
+		var top := Vector3((i-4.5)*.308,2.04+.18*sin(4.2*i),-.34)
+		var petals: Color = PALETTE[([0,7,6] if side>0 else [1,2,0])[i%3]]
+		k.rod(node,top-Vector3.UP*.6,top,.031,LEAF)
+		k.ball(node,top-Vector3.UP*.24,Vector3(.15,.28,.082),LEAF,6).rotation.z = cos(i)
+		_bloom(node,top,petals,.235)
+	game.guild._mark(node,"IN BLOOM" if side<0 else "CUT TODAY",Vector3(0,.51,.69),1.76)
+
+func _kitchenware(node: Node3D) -> void:
+	const COPPER := Color("d57b47")
+	for side in [-1,1]:
+		k.rod(node,Vector3(side*1.48,.37,-.32),Vector3(side*1.48,2.46,-.32),.073,IRON)
+		k.ball(node,Vector3(side*1.48,2.46,-.32),Vector3.ONE*.106,GOLD,8)
+	k.rod(node,Vector3(-1.49,2.41,-.32),Vector3(1.49,2.41,-.32),.059,GOLD)
+	for i in 4:
+		var pan := Vector3((i-1.5)*.728,1.59+(i%2)*.165,-.23)
+		var tint := COPPER if i%2 else IRON
+		k.rod(node,pan,Vector3(pan.x,2.42,-.25),.057,Inn.OAK)
+		k.ball(node,Vector3(pan.x,2.32,-.25),Vector3.ONE*.048,GOLD)
+		for layer in 3:
+			var r := .346-.037*layer
+			k.cyl(node,pan+Vector3.BACK*.039*layer,r,r,.074,[tint,GOLD,INK][layer],16).rotation.x = PI*.5
+	for i in 3:
+		var base := Vector3((i-1)*1.065,.364,.24)
+		var tin := IRON if i==1 else COPPER
+		k.cyl(node,base+Vector3.UP*.21,.31,.402,.42,tin,16)
+		k.cyl(node,base+Vector3.UP*.43,.415,.415,.055,GOLD,16)
+		k.cyl(node,base+Vector3.UP*.501,.4,.206,.104,tin,16)
+		k.ball(node,base+Vector3.UP*.588,Vector3(.095,.056,.095),INK,8)
+		for end in [-1,1]:
+			k.box(node,base+Vector3(end*.41,.35,0),Vector3(.21,.063,.141),IRON,.025)
+
+func _armoury(node: Node3D) -> void:
+	for end in [-1,1]:
+		k.box(node,Vector3(end*1.35,1.12,-.29),Vector3(.14,1.56,.23),Inn.OAK,.036)
+	for y in [.59,1.64]:
+		k.box(node,Vector3(0,y,-.31),Vector3(2.89,.22,.21),Inn.OAK,.043)
+	for i in [-2,-1,1,2]:
+		_sword(node,Vector3(i*.588,1.53,-.156),-i*.056)
+	_arms(node,Vector3(0,1.47,.12))
+
+func _coats(node: Node3D) -> void:
+	for end in [-1,1]:
+		k.rod(node,Vector3(end*1.41,.35,0),Vector3(end*1.41,2.34,0),.06,Inn.OAK)
+		k.ball(node,Vector3(end*1.41,2.43,0),Vector3.ONE*.124,GOLD)
+	k.rod(node,Vector3(-1.53,2.34,0),Vector3(1.53,2.34,0),.05,GOLD)
+	for i in 6:
+		var hanger := k.group(node,"Wool coat",Vector3((i-2.5)*.446,2.34,0))
+		hanger.rotation.y = 1.14
+		var dye: Color = PALETTE[[6,5,4,3,1,0][i]]
+		k.rod(hanger,Vector3.UP*.03,Vector3.DOWN*.24,.021,GOLD)
+		for arm in [-1,1]:
+			k.rod(hanger,Vector3.DOWN*.17,Vector3(arm*.46,-.44,0),.04,Inn.OAK)
+			k.rod(hanger,Vector3(arm*.34,-.41,0),Vector3(arm*.5,-1.12,0),.134,dye)
+			k.box(hanger,Vector3(arm*.51,-1.1,0),Vector3(.29,.089,.29),GOLD,.035)
+		k.box(hanger,Vector3.DOWN*.924,Vector3(.741,1.174,.345),dye,.067)
+		k.box(hanger,Vector3.DOWN*1.428,Vector3(.752,.083,.352),PAPER,.028)
+		k.box(hanger,Vector3(0,-.969,.18),Vector3(.044,1.11,.031),GOLD)
+		k.ball(hanger,Vector3.DOWN*.378,Vector3(.264,.168,.226),dye.lightened(.19),8)
+
+func _plein_air(node: Node3D, side: int) -> void:
+	var hinge := Vector3(0,2.91,-.16)
+	for foot in [-1,1]:
+		k.rod(node,Vector3(foot*.94,0,.38),hinge,.068,Inn.OAK)
+	k.rod(node,Vector3(0,0,-.68),hinge,.072,Inn.OAK)
+	k.box(node,Vector3(0,.94,.25),Vector3(2.39,.105,.42),Inn.OAK,.034)
+	var painting := k.group(node,"On the easel",Vector3(0,1.87,.14))
+	painting.rotation.x = -.161
+	_landscape(painting,Vector3.ZERO,side,1.04)
+	var tray := Vector3(0,.44,.34)
+	k.box(node,tray,Vector3(1.79,.11,.56),Inn.OAK,.025)
+	var palette := k.group(node,"Mixing palette",tray+Vector3.UP*.061)
+	palette.scale = Vector3.ONE*.56
+	_paints(palette,Vector3.ZERO)
 
 func _planter(root: Node3D, side: int) -> void:
 	var box := k.group(root,"Window garden",Vector3(side*8.22,0,.73))
@@ -223,17 +341,27 @@ func _smith_floor(root: Node3D) -> void:
 		k.box(floor_panel,Vector3(3.7*side,.014,0),Vector3(.046,.012,12.11),GOLD)
 	k.batch_town(floor_panel)
 
-func _stock_rack(root: Node3D, side: int) -> void:
-	var rack := k.group(root,"Stock metal",Vector3(-7.86,0,1.4+side*1.67))
-	inn._block(rack,Vector3(1.58,1.6,2.34))
-	k.box(rack,Vector3.UP*.38,Vector3(1.53,.7,2.26),Inn.OAK,.06)
-	for height in [.16,.69]:
-		k.box(rack,Vector3.UP*height,Vector3(1.58,.11,2.33),IRON)
-	for i in 5:
-		var metal := GOLD if side>0 else STEEL
-		k.cyl(rack,Vector3(-.37,.96+.07*i,(i-2)*.383),.12,.12,1.91+.14*i,metal,8).rotation.z = .21
-	for end in [-1,1]:
-		_ingots(rack,Vector3(.29,.75,end*.59))
+func _smith_tools(root: Node3D) -> void:
+	var stand := k.group(root,"Quenching tub",Vector3(-7.88,0,-.51))
+	inn._block(stand,Vector3(1.28,.95,1.28))
+	k.cyl(stand,Vector3.UP*.42,.54,.64,.83,Inn.OAK,12)
+	for y in [.21,.74]:
+		k.cyl(stand,Vector3.UP*y,.565+y*.12,.567+y*.12,.084,IRON,12)
+	k.cyl(stand,Vector3.UP*.852,.554,.554,.042,Color("4c8fa7"),12)
+	k.rod(stand,Vector3(-.35,.87,0),Vector3(.49,1.44,.11),.055,IRON)
+	k.batch_town(stand)
+	var rack := k.group(root,"Hammer pegs",Vector3(-8.22,0,2.07))
+	rack.rotation.y = PI*.5
+	inn._block(rack,Vector3(2.55,2.02,.96))
+	for x in [-1,1]:
+		k.box(rack,Vector3(1.13*x,.99,0),Vector3(.11,1.97,.3),Inn.OAK)
+	k.box(rack,Vector3(0,1.69,0),Vector3(2.55,.33,.26),Inn.OAK,.055)
+	k.box(rack,Vector3(0,.26,0),Vector3(2.55,.51,.96),IRON,.055)
+	for x in [-1,0,1]:
+		var p := Vector3(.77*x,1.71,.26)
+		k.rod(rack,p,p+Vector3.DOWN*.98,.056,Inn.OAK)
+		k.box(rack,p,Vector3(.52,.276,.311),STEEL,.034)
+		k.box(rack,p+Vector3.BACK*.161,Vector3(.084,.285,.017),GOLD)
 	k.batch_town(rack)
 
 func _wall_art(wall: Node3D, id: String, side: int) -> void:
@@ -298,7 +426,7 @@ func _ingots(parent: Node3D, p: Vector3) -> void:
 	for layer in 3:
 		for i in 3-layer:
 			var pos := p+Vector3((i-1+layer*.5)*.29,.091+layer*.184,0)
-			k.box(parent,pos,Vector3(.28,.18,.61),GOLD if layer==2 else STEEL,.039)
+			k.box(parent,pos,Vector3(.28,.18,.61),IRON if layer==2 else STEEL,.039)
 
 func _sword(parent: Node3D, p: Vector3, angle: float) -> void:
 	var blade := k.group(parent,"Practice blade",p)
@@ -348,6 +476,7 @@ func _forge(root: Node3D, rear: Node3D, bench: Node3D, display: Node3D) -> void:
 	k.cyl(bench,Vector3(-.91,1,0),.2,.025,.58,IRON).rotation.z = PI*.5
 	k.rod(bench,Vector3(.59,.1,.46),Vector3(1.19,.19,-.24),.055,Inn.OAK)
 	k.box(bench,Vector3(1.19,.2,-.24),Vector3(.55,.36,.32),IRON,.04).rotation.y = -.69
+	# One set of steel blanks beside the anvil.
 	_ingots(bench,Vector3(-1.12,0,0))
 	for i in 5:
 		_sword(display,Vector3((i-2)*.54,1.17,0),(2-i)*.19)

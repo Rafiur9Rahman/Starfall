@@ -1,7 +1,8 @@
 extends Control
 const Meals := preload("res://room_3d/meal_plan.gd")
 const FONT := preload("res://data/theme/shop_serif.tres")
-const SIZE := Vector2(229,34)
+const SIZE := Vector2(229,62)
+const MOON := Color("a6c6ff")
 const GOLD := Color("ffe29b")
 const HOT := Color("f88166")
 const MINT := Color("84ecbd")
@@ -9,6 +10,8 @@ const LINE := Color("785571")
 const PAPER := Color("fff3da")
 const BG := Color("1b152bf2")
 var level := -1
+var rest := -1
+var remaining := 0
 
 func build(edge: int) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -20,7 +23,11 @@ func build(edge: int) -> void:
 
 func sync(story) -> void:
 	var next := Meals.percent(story)
-	if next!=level:
+	var energy := Meals.rest_percent(story)
+	var grace: int = Meals.GRACE-story.hungry_seconds if story.satiety==0 else 0
+	if next!=level or rest!=energy or grace!=remaining:
+		rest = energy
+		remaining = grace
 		level = next
 		queue_redraw()
 
@@ -40,10 +47,25 @@ func _draw() -> void:
 	for i in range(-1,2):
 		var a := centre+Vector2(i*4,-3)
 		draw_polyline(PackedVector2Array([a,a+Vector2(1,-2),a+Vector2(0,-5-i%2)]),c,1.3,true)
-	draw_string(FONT,Vector2(38,22),"Hungry" if low else "Fullness",HORIZONTAL_ALIGNMENT_LEFT,70,14,PAPER)
+	var food := "Starving" if level==0 else ("Hungry" if low else "Fullness")
+	draw_string(FONT,Vector2(38,22),food,HORIZONTAL_ALIGNMENT_LEFT,75,14,PAPER)
+	if level==0:
+		var minutes := floori(float(remaining)/60)
+		draw_string(get_theme_default_font(),Vector2(118,22),"Eat in %d:%02d"%[minutes,remaining%60],HORIZONTAL_ALIGNMENT_RIGHT,101,14,HOT)
+	else:
+		_bar(13,level,HOT if low else MINT,c)
+	var tired := rest<=floori(100.0*Meals.TIRED/Meals.REST_CAP)
+	centre.y += 28
+	draw_circle(centre,8,HOT if tired else MOON,true,-1,true)
+	draw_circle(centre+Vector2(3,-3),7,BG,true,-1,true)
+	draw_circle(centre+Vector2(6,-5),1.6,PAPER)
+	draw_string(FONT,Vector2(38,50),"Tired" if tired else "Rest",HORIZONTAL_ALIGNMENT_LEFT,70,14,PAPER)
+	_bar(41,rest,HOT if tired else MOON,HOT if tired else MOON)
+
+func _bar(y: int, amount: int, tint: Color, text_tint: Color) -> void:
 	for i in 5:
-		var rect := Rect2(113+i*13,13,11,9)
+		var rect := Rect2(113+i*13,y,11,9)
 		draw_rect(rect,LINE)
-		rect.size.x *= clampf(level*.05-i,0,1)
-		draw_rect(rect,HOT if low else MINT)
-	draw_string(get_theme_default_font(),Vector2(177,22),"%d%%"%level,HORIZONTAL_ALIGNMENT_RIGHT,42,14,c)
+		rect.size.x *= clampf(amount*.05-i,0,1)
+		draw_rect(rect,tint)
+	draw_string(get_theme_default_font(),Vector2(177,y+9),"%d%%"%amount,HORIZONTAL_ALIGNMENT_RIGHT,42,14,text_tint)

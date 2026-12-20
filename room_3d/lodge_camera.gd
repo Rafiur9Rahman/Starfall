@@ -102,6 +102,9 @@ func advance(room, delta: float) -> void:
 	_open = room.open_room
 	if previous!=_zone or _open<0:
 		_through_yaw = INF
+	if not room.orbit.guide_entries:
+		_through_yaw = INF
+		return
 	if _zone==Zone.AWAY or room.occupied or room.rest_left>0 or room.passage.crossing:
 		return
 	var orbit = room.orbit

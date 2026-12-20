@@ -1,5 +1,6 @@
 extends RefCounted
 ## Shared by solo and the co-op host. The client only displays actions and sends intent.
+const Money := preload("res://room_3d/money.gd")
 const Inn := preload("res://room_3d/lodge_set.gd")
 const Story := preload("res://room_3d/market_story.gd")
 const Goods := preload("res://room_3d/goods.gd")
@@ -14,7 +15,10 @@ const SLEEP_SECONDS := 10.0
 const REACH := 1.57
 const BED_END := .54
 const BAGGAGE_HALF := .56
-const ROOM_PRICE := 1
+const QUOTE := "quote_"
+const BOOK := "book_"
+const RELEASE := "release"
+const BACK := "rooms"
 const HEARTH_REACH := 1.87
 const SHELF_REACH := 1.89
 const KEY_REACH := 1.83
@@ -43,7 +47,7 @@ const TITLE_HEADING := -87.0
 const PROMPTS := {
 	"bed":"Lie down", "wake":"Wake up", "chest":"Leave or collect luggage", "book":"Read the guest book",
 	"desk":"Talk to the innkeeper", "key":"Take room key", "hearth":"Warm up by the fire",
-	"shelf":"Browse books", "breakfast":"Have breakfast", "plant":"Water the fern",
+	"shelf":"Browse books", "breakfast":"Visit the dining table", "plant":"Water the fern",
 	"bell":"Ring the bell", "window":"Look outside",
 }
 const DIALOGUES := ["chest","book","desk","shelf","breakfast","window"]
@@ -256,7 +260,9 @@ func prompt(body,story) -> String:
 		if story.apron.waiting(story)>=0:
 			return "Visit the supper table"
 		if story.evening.supper:
-			return "Share supper"
+			return "Read the supper note"
+		if Story.Meals.guest_morning(story,game.world_time):
+			return "Have breakfast"
 	return PROMPTS.get(which,"")
 
 func use(body,story,which: String) -> String:
@@ -307,6 +313,8 @@ func transfer(body, story, action: String, id: String) -> String:
 	if target(body,story)!="chest":
 		return ""
 	var taking := action.begins_with("take")
+	if taking and not Goods.can_add(story,id):
+		return ""
 	var source: Dictionary = story.chest if taking else story.bag
 	var dest: Dictionary = story.bag if taking else story.chest
 	var spare: int = source.get(id,0) if taking else Goods.available(story,id)
@@ -341,19 +349,47 @@ func _welcome(story) -> String:
 		return "Your bags are still here. Look for the little leather case on this desk. You can collect them even after you check out."
 	return GREETING
 
-func alternate(story) -> int:
-	# Online guests keep one reserved room apiece. Re-evaluate when the
-	# request reaches the host, since a friend could have joined since.
-	var taken := [story.room_id]
+func vacant(story, id: int) -> bool:
+	if id<0 or id>=Story.ROOMS:
+		return false
 	if game and game.party and game.party.active:
 		for member in game.party.play.members.values():
-			if member.story!=story:
-				taken.append(member.story.room_id)
-	for offset in range(1,Story.ROOMS):
-		var slot: int = (story.room_id+offset)%Story.ROOMS
-		if slot not in taken:
-			return slot
-	return -1
+			var other = member.story
+			if other!=story and other.room_key!=KEY.RETURNED and other.room_id==id:
+				return false
+	return true
+
+func _quote(story, id: int) -> Dictionary:
+	var title: String = Inn.DOOR_NAMES[id]
+	if not vacant(story,id):
+		return {line=title+" was just taken. Can I show you another room?",options=[[BACK,"See rooms"]]}
+	var cost: int = Money.ROOM[id]
+	var line := "%s costs %s for this stay. No nightly charge. Breakfast is served from 07:00 to 11:00."%[title,Money.amount(cost)]
+	return {line=line,options=[[BOOK+str(id),"Book "+title+"   ·   −"+Money.short(cost)+"   ·   "+Money.after(story.coins,cost),story.coins>=cost],[BACK,"Other rooms"]],cancel="Leave"}
+
+# Confirmation changes the presentation only. The host keeps the original
+# desk interaction open and checks the exact room again on payment.
+func confirm_desk(action: String) -> bool:
+	if focus!="desk":
+		return false
+	var story = game.story
+	var offer: Dictionary
+	if action==RELEASE:
+		offer = {line="Checking out frees the bed and ends breakfast service. Your luggage stays here at reception.",
+				options=[["return","Check out of "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"]],cancel="Back"}
+	elif action==BACK:
+		offer = page(story,"desk")
+	elif action.begins_with(QUOTE):
+		var id := action.trim_prefix(QUOTE).to_int()
+		if action!=QUOTE+str(id) or id<0 or id>=Story.ROOMS:
+			return false
+		offer = _quote(story,id)
+	else:
+		return false
+	game.hud.show_page("board",offer)
+	game.hud.nameplate.text = "Innkeeper"
+	game.hud.role.text = "The Sleeping Stag"
+	return true
 
 func page(story, which: String) -> Dictionary:
 	var text := ""
@@ -361,21 +397,20 @@ func page(story, which: String) -> Dictionary:
 	match which:
 		"desk":
 			if story.room_key==KEY.RETURNED:
-				var same: String = Inn.DOOR_NAMES[story.room_id]
-				var other := alternate(story)
-				var can_pay: bool = story.coins>=ROOM_PRICE
-				text = "Welcome back! Would you like %s again? A stay is %d Coin, breakfast included."%[same,ROOM_PRICE]
-				if not can_pay:
-					text = "Welcome back. A room is %d Coin. You can leave your bags here for free. Have some breakfast before you head out."%ROOM_PRICE
-				elif other<0:
-					text = "I kept %s for you. Your friends have the other rooms. Would you like to stay for %d Coin?"%[same,ROOM_PRICE]
-				options = [["stay","Stay in %s   −%d Coin"%[same,ROOM_PRICE],can_pay]]
-				if other>=0:
-					options.append(["change_room","Try %s instead   −%d Coin"%[Inn.DOOR_NAMES[other],ROOM_PRICE],can_pay])
+				text = "Welcome back. Oak and Sun are 1 Gold. Acorn and Moon are 7 Silver. Which room would you like?"
+				for offset in Story.ROOMS:
+					var id: int = (story.room_id+offset)%Story.ROOMS
+					if vacant(story,id):
+						var label: String = Inn.DOOR_NAMES[id]+(" again" if offset==0 else "")
+						options.append([QUOTE+str(id),label+"   ·   "+Money.amount(Money.ROOM[id]),story.coins>=Money.ROOM[id]])
+				if options.is_empty():
+					text = "All four rooms are in use. I can keep your luggage here until a bed opens up."
+				elif story.coins<Money.ROOM.min():
+					text = "Rooms start at 7 Silver. You can leave your luggage here for free. The guild has work in the square."
 				options.append(["find_guild","Where’s the guild?"])
 				return {line=text,options=options,cancel="Not tonight"}
 			text = _welcome(story)
-			options = [["return","Check out of "+Inn.DOOR_NAMES[story.room_id]],["","I’ll keep the key"],["find_guild","Where’s the guild?"]]
+			options = [[RELEASE,"Check out of "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"],["find_guild","Where’s the guild?"]]
 		"book":
 			text = "Room %s. The first stay is on us. Leave bags at the little suitcase on the reception desk, even after check-out. Breakfast is by the fire."%_name(story.room_id)
 			if story.evening.pinned:
@@ -386,51 +421,53 @@ func page(story, which: String) -> Dictionary:
 		"shelf":
 			text = "A Walk Through Town  ·  Follow the river south to Starfall Harbour. Look for shells on the bank. Head west from the lodge for Windmill Farm."
 		"breakfast":
-			text = "A warm roll and a cup of tea are included with your stay."
-			var free := "   ·   Free   +%d%%"%Story.Meals.FARE.bread.points
-			options = [["eat","Breakfast roll"+free,story.satiety<Story.Meals.CAP],["","Later"]]
+			text = Story.Meals.hours(story,game.world_time)
+			options = [[Story.Apron.VIEW,"Read the apron cloth"],["","Later"]]
+			if Story.Meals.guest_morning(story,game.world_time):
+				var title := "Breakfast roll   ·   Included   +%d%%"%Story.Meals.FARE.bread.points
+				options.push_front(["eat",title if story.satiety<Story.Meals.CAP else "Already full",story.satiety<Story.Meals.CAP])
 			if story.evening.supper:
-				text = "A crumb trail leads to a note under the plate. “Saved you the one with the most honey.  — The late shift”"
-				options[0][1] = "Have a bite"+free
+				text = "A note under the plate reads, “Saved you the one with the most honey.  — The late shift”"
 			var next: int = story.apron.waiting(story)
 			if next>=0:
-				text = "A scrap of an old work apron is tucked under your plate. “One square for every story that brought us home.” There’s a note for you from "+Story.Apron.WRITERS[next]+"."
-			if story.satiety>=Story.Meals.CAP:
-				options[0][1] = "Already full"
-			options.insert(1,[Story.Apron.VIEW,"Read the apron cloth"])
+				text = "A scrap of an old work apron is tucked into the cloth. “One square for every story that brought us home.” There’s a note for you from "+Story.Apron.WRITERS[next]+"."
 			if story.evening.ready_to_serve(story.bag):
 				text = "Someone’s left a plate by the fire and a few coins under a saucer. “For whoever remembers the late shift.”"
-				options.push_front([Story.Evening.SERVE,"Set out a biscuit   +%d Coin"%Story.Evening.PAY,story.coins<=Goods.MAX_COIN-Story.Evening.PAY])
+				options.push_front([Story.Evening.SERVE,"Set out a biscuit   +%s"%Money.amount(Story.Evening.PAY),story.coins<=Goods.MAX_COIN-Story.Evening.PAY])
 	return {line=text,options=options}
 
 func answer(story, which: String, choice: String) -> String:
 	if which=="breakfast" and choice.begins_with(Story.Apron.SEW):
 		return story.apron.stitch(story,choice)
+	if which=="desk":
+		if choice=="return" and story.room_key==KEY.CARRIED:
+			story.room_key = KEY.RETURNED
+			return "Checked out   ·   Collect luggage at reception"
+		if choice.begins_with(BOOK) and story.room_key==KEY.RETURNED:
+			var id := choice.trim_prefix(BOOK).to_int()
+			if choice!=BOOK+str(id) or id<0 or id>=Story.ROOMS:
+				return ""
+			if not vacant(story,id):
+				return "That room was just taken. Your wallet is unchanged."
+			var cost: int = Money.ROOM[id]
+			if story.coins<cost:
+				return ""
+			story.coins -= cost
+			story.room_id = id
+			story.room_key = KEY.CARRIED
+			return "%s   ·   Key collected   −%s"%[_name(id),Money.amount(cost)]
 	for option in page(story,which).options:
 		if option[0]!=choice or (option.size()>2 and not option[2]):
 			continue
 		match choice:
 			Story.Evening.SERVE:
 				var result: String = story.evening.finish(story,choice)
-				return result+"   ·   +%d Coin"%Story.Evening.PAY if result else ""
-			"stay","change_room":
-				if story.room_key!=KEY.RETURNED or story.coins<ROOM_PRICE:
-					return ""
-				var id: int = story.room_id if choice=="stay" else alternate(story)
-				if id<0:
-					return ""
-				story.coins -= ROOM_PRICE
-				story.room_id = id
-				story.room_key = KEY.CARRIED
-				return "Room %s   ·   Key collected   −%d Coin"%[_name(id),ROOM_PRICE]
-			"return":
-				story.room_key = KEY.RETURNED
-				return "Checked out   ·   Collect bags at the suitcase on the desk"
+				return result+"   ·   +%s"%Money.amount(Story.Evening.PAY) if result else ""
 			"candle":
 				story.candle_lit = not story.candle_lit
 				return "You light the candle." if story.candle_lit else "You blow out the candle."
 			"eat":
-				return Story.Meals.serve(story,Story.Meals.LODGE,"bread")
+				return Story.Meals.serve(story,Story.Meals.LODGE,"bread",game.world_time)
 	return ""
 
 func guide(story, p: Vector3) -> Array:
@@ -478,7 +515,7 @@ func show_page(which: String) -> void:
 	game.hints.hide()
 	game.hud.show_page("board",page(game.story,which))
 	game.hud.nameplate.text = {"desk":"Innkeeper","book":"Guest book",
-		"window":"From your window","breakfast":"Breakfast","shelf":"The bookshelf"}[which]
+		"window":"From your window","breakfast":"Dining table","shelf":"The bookshelf"}[which]
 	if which=="breakfast" and (game.story.evening.ready_to_serve(game.story.bag) or game.story.evening.supper):
 		game.hud.nameplate.text = Story.Evening.TITLES[Story.Evening.TRAY]
 	game.hud.role.text = "The Sleeping Stag"
@@ -553,7 +590,8 @@ func update_view(delta: float) -> void:
 		key.visible = true
 	if game.party and game.party.active:
 		for member in game.party.play.members.values():
-			house.rack_keys[member.story.room_id].visible = member.story.room_key==KEY.RETURNED
+			if member.story.room_key!=KEY.RETURNED:
+				house.rack_keys[member.story.room_id].visible = false
 			if member.body.open_room>=0:
 				open[member.body.open_room] = true
 	elif game.open_room>=0:
@@ -568,7 +606,7 @@ func update_view(delta: float) -> void:
 		house.rooms[i].visible = inside==i or (owned and upper and game.open_room==i)
 		house.flames[i].visible = owned and game.story.candle_lit
 		house.keys[i].visible = owned and game.story.room_key==KEY.ON_DESK
-		if owned:
-			house.rack_keys[i].visible = game.story.room_key==KEY.RETURNED
+		if owned and game.story.room_key!=KEY.RETURNED:
+			house.rack_keys[i].visible = false
 		angles[i] = move_toward(angles[i],1.0 if open.has(i) else 0.0,delta/SWING_TIME)
 		house.leaves[i].rotation.y = PI*.5*smoothstep(0,1,angles[i])

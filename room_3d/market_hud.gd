@@ -32,6 +32,9 @@ signal shop_requested
 var location := Label.new()
 var top := PanelContainer.new()
 var goal := Label.new()
+const NORMAL_BALANCE := 20
+const LONG_BALANCE := 15
+const WIDE_MONEY := 100000000
 var balance := Label.new()
 var compass := Control.new()
 var minimap := Minimap.new()
@@ -143,7 +146,7 @@ func build() -> void:
 	money.add_child(coin_icon)
 	coin_icon.custom_minimum_size = Vector2(28,28)
 	coin_icon.draw.connect(_coin)
-	_label(money,balance,20,GOLD,true)
+	_label(money,balance,NORMAL_BALANCE,GOLD,true)
 	_label(money,bag_hint,TEXT_SIZE,MINT)
 	add_child(food)
 	food.build(EDGE)
@@ -193,6 +196,12 @@ func _resize() -> void:
 	_fit_day()
 	if toast.visible:
 		Hints.fit_line(toast,42)
+
+func set_wallet(copper: int) -> void:
+	balance.text = Story.Money.wallet(copper)
+	balance.add_theme_font_size_override("font_size",LONG_BALANCE if copper>=WIDE_MONEY else NORMAL_BALANCE)
+	balance.tooltip_text = Story.Money.amount(copper)+"\n"+Story.Money.RULE
+	_resize()
 
 func _fit_day() -> void:
 	# Always budget for the day, even when hidden. Otherwise the row can
@@ -336,7 +345,7 @@ func _device(gamepad: bool) -> void:
 	papers.device(_pad)
 	sky_dial.device(_pad)
 	cloth.device(_pad)
-	bag_hint.text = "   Y   Bag     View   Map" if _pad else "   I   Bag     M   Map"
+	bag_hint.text = "   Y  Item Box   View  Map" if _pad else "   I  Item Box   M  Map"
 	shop.text = "Y   Shop" if _pad else "I   Shop"
 	cancel.text = ("B" if _pad else "Esc")+"   "+(_cancel_label if _cancel_label else "Leave" if options.visible else "Close")
 	for i in choices.size():

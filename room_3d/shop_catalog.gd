@@ -1,5 +1,6 @@
 extends RefCounted
 ## Append to IDS only. The host sends the index in each movement frame.
+const Money := preload("res://room_3d/money.gd")
 const Quay := preload("res://room_3d/quayside.gd")
 const IDS := ["","loaf","quill","tea","florist","smith","tailor","studio","hospital","museum"]
 const ROW := ["florist","smith","tailor","studio"]
@@ -10,15 +11,15 @@ const STATIONS := {"florist":"bouquet","smith":"anvil","tailor":"loom","studio":
 const SAMPLES := {"florist":"seed_book","smith":"armour","tailor":"pattern","studio":"signboard"}
 const TITLES := {"seed_book":"Pella’s seed book","armour":"Training blades","pattern":"Edie’s patterns","signboard":"Mara’s sign"}
 const SIGNS := {"warm":"WARM","still":"STILL WARM"}
-const SUPPLIES := {"iris":{"lavender":3},"dain":{"shell":3},"sela":{"lavender":3},"oriel":{"journal":4}}
+const SUPPLIES := {"iris":{"lavender":30},"dain":{"shell":30},"sela":{"lavender":30},"oriel":{"journal":40}}
 const LESSONS := {
-	"iris":"Hold the stems loose. Pella taught me that. Bring lavender and an orchard apple to the bench. Oriel can press your posy into a print.",
-	"dain":"That little shell can catch the light like silver. Set it in one of my brass blanks at the anvil. Sela can use the clasp.",
-	"sela":"A bag should sit quietly against the hip. Bring a clasp from Dain and lavender for the lining. The loom is yours.",
+	"iris":"A gift, or a picture for your wall? Leave lavender and an apple by the posies. I’ll tie them for you. Oriel does the prints.",
+	"dain":"Looking for a practice blade or a pan? Take a look at my stock. If you need a clasp, leave a shell at my anvil. One Silver covers the brass.",
+	"sela":"Need a bag for the road? Leave Dain’s clasp and some lavender by the loom. I’ll stitch a pocket inside for the things you keep losing.",
 	"oriel":"Bring a posy from Iris and a pocket journal. We’ll lift the colours onto a page. Or help me choose the lettering on Mara’s sign."}
 const CALLBACKS := {
 	"iris":"Keep the stems out of the sun until you reach Skyglass Studio. Oriel likes to work with the petals still cool.",
-	"dain":"You got the catch to click on the first try. Take it to Silk & Thimble. Sela’s expecting you.",
+	"dain":"Give the clasp a tug. Hear that click? That’ll hold. Sela at Silk & Thimble can sew it onto a bag for you.",
 	"sela":"See that little bend in the seam? That’s how I’ll know it’s yours. You can put it on from your bag.",
 	"oriel":"I’d hang your print where the morning light hits it. Don’t frame it until the ink dries."}
 const TEAS := {"lemon":"Lemon & honey","mint":"Garden mint","spice":"Spiced harbour chai"}
@@ -55,21 +56,21 @@ const POINTS := {
 	"florist":{"street":EXIT,"iris":DESK,"bouquet":BENCH,"seed_book":SAMPLE},
 	"smith":{"street":EXIT,"dain":DESK,"anvil":BENCH,"armour":SAMPLE},
 	"tailor":{"street":EXIT,"sela":DESK,"loom":BENCH,"pattern":SAMPLE},
-	"studio":{"street":EXIT,"oriel":DESK,"easel":BENCH,"signboard":SAMPLE},
+	"studio":{"street":EXIT,"oriel":DESK,"kit":DESK+Vector3.LEFT*1.72,"easel":BENCH,"signboard":SAMPLE},
 	"loaf":{"street":EXIT,"nia":DESK,"mara":DESK+Vector3.LEFT*1.93,"wren":Vector3(6.1,0,-.48),"oven":WORK,"recipe":DISPLAY},
 	"quill":{"street":EXIT,"scribe":DESK,"press":WORK,"orrery":DISPLAY},
 	"tea":{"street":EXIT,"service":Vector3(0,0,-3.84),"logbook":Vector3(-6.58,0,-5.48),"spyglass":Vector3(6.58,0,-5.48)}}
-const VENDORS := {"mara":"mara","nia":"mara","scribe":"toma"}
+const VENDORS := {"mara":"mara","nia":"mara","scribe":"toma","dain":"dain"}
 const LABELS := {"wren":"Wren","mara":"Mara","nia":"Nia","scribe":"Orin","oven":"Honey oven","recipe":"Mara’s cookbook","press":"Binding press","orrery":"The wandering stars","service":"Juno","logbook":"Harbour book","spyglass":"Look out to sea"}
 const RECIPES := {
-	"bouquet":{cost=["lavender","apple"],product="posy",label="Tie a posy",line="Curl the apple peel into a rose. Nestle it in the lavender, wrap the stems in green paper and tie with ribbon."},
-	"anvil":{cost=["shell"],fee=1,product="clasp",label="Forge a clasp",line="Dain charges one Coin for a brass blank. Hammer it into a clasp and set the polished shell in the centre."},
-	"loom":{cost=["clasp","lavender"],product="satchel",label="Weave a courier bag",line="Weave lavender through the linen and attach a shell clasp from Cinderbell Forge. Equip the bag when you’re done."},
-	"easel":{cost=["posy","journal"],product="print",label="Pull a flower print",line="Press a fresh posy from Briar & Bloom between journal leaves. Lift the top sheet slowly to keep the veins intact."},
+	"bouquet":{cost=["lavender","apple"],product="posy",label="Order a posy",line="Iris will curl apple peel into a rose and tie it in with your lavender. Take the posy to Oriel for a print."},
+	"anvil":{cost=["shell"],fee=Money.SILVER,product="clasp",label="Order a clasp",line="Dain sets your shell in brass. He charges one Silver for the metal."},
+	"loom":{cost=["clasp","lavender"],product="satchel",label="Order a courier bag",line="Sela will stitch your clasp onto a linen bag and tuck a sprig of lavender into the lining. Wear it from your Item Box."},
+	"easel":{cost=["posy","journal"],product="print",label="Order a flower print",line="Oriel will press your posy between journal leaves and lift the colour onto a page."},
 	"oven":{cost=["apple"],product="biscuit",label="Give Nia an apple",
 		line="Nia trades one freshly baked honey biscuit for an orchard apple. Leave the apple on the board by the oven."},
-	"press":{cost=["lavender","shell"],product="journal",label="Bind a pocket journal",
-		line="Press lavender into the paper and polish the spine with a sea shell. Orin will show you how."}}
+	"press":{cost=["lavender","shell"],product="journal",label="Order a journal",
+		line="Orin will press your lavender into the paper and polish the spine with your shell."}}
 
 # The gallery is one continuous flight, with no rail gaps. The body
 # follows the average height of the treads, avoiding seven camera kicks.
@@ -104,17 +105,20 @@ static func entrance(p: Vector3) -> String:
 
 static func recipe_page(story, station: String) -> Dictionary:
 	var recipe: Dictionary = RECIPES[station]
-	var ready: bool = story.bag.get(recipe.product,0)<story.Goods.STACK_LIMIT
+	var fits: bool = story.Goods.can_add(story,recipe.product,recipe.cost)
+	var ready := fits
 	var parts := PackedStringArray()
 	for item in recipe.cost:
 		var have: int = story.Goods.available(story,item)
 		parts.append("%s  %d/1"%[story.Goods.ITEMS[item].name,have])
 		ready = ready and have>0
 	if recipe.has("fee"):
-		parts.append("Coin  %d/%d"%[story.coins,recipe.fee])
+		parts.append("Fee   "+Money.amount(recipe.fee))
 		ready = ready and story.coins>=recipe.fee
 	if story.bag.get(recipe.product,0)>=story.Goods.STACK_LIMIT:
 		parts.append("Stack full")
+	elif not fits:
+		parts.append("Make space in your Item Box")
 	return {line=recipe.line+"\n"+"     ".join(parts),options=[["make",recipe.label,ready]]}
 
 static func make(story, station: String) -> String:
@@ -126,15 +130,15 @@ static func make(story, station: String) -> String:
 			story.bag.erase(item)
 	story.coins -= recipe.get("fee",0)
 	story.bag[recipe.product] = story.bag.get(recipe.product,0)+1
-	return "Made   ·   "+story.Goods.ITEMS[recipe.product].name
+	return "Collected   ·   "+story.Goods.ITEMS[recipe.product].name
 
 static func lesson(story, who: String) -> Dictionary:
 	var id: String = MASTERS.find_key(who)
 	var item: String = SUPPLIES[who].keys().front()
 	var cost: int = SUPPLIES[who][item]
 	var made: bool = story.bag.has(RECIPES[STATIONS[id]].product)
-	var label := "%s   −%d Coin"%[story.Goods.ITEMS[item].name,cost]
-	return {line=CALLBACKS[who] if made else LESSONS[who],options=[["supply",label,story.coins>=cost and story.bag.get(item,0)<story.Goods.STACK_LIMIT]]}
+	var label := "%s   −%s"%[story.Goods.ITEMS[item].name,Money.amount(cost)]
+	return {line=CALLBACKS[who] if made else LESSONS[who],options=[["supply",label,story.coins>=cost and story.Goods.can_add(story,item)]]}
 
 static func supply(story, who: String) -> String:
 	var item: String = SUPPLIES[who].keys().front()

@@ -82,7 +82,7 @@ func page(story, who: String) -> Dictionary:
 	if who==DRUM:
 		if supper=="boot" and not biscuit:
 			return _line("I told Juno you found my boot. She baked you one. I checked the laces. They’re orange peel.",[
-				["boot_biscuit","Take the honey biscuit",story.bag.get("biscuit",0)<Goods.STACK_LIMIT]])
+				["boot_biscuit","Take the honey biscuit",Goods.can_add(story,"biscuit")]])
 		if supper and (supper!="route" or sequel):
 			return _walk()
 		if not rehearsal and clock>=14 and clock<20:

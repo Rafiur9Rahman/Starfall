@@ -1,7 +1,23 @@
 # Starfall 3D playtests
 
 The project registers three tools under `oracle_godot` in [Codex settings](../../.codex/config.toml).
-A fresh Codex thread in this checkout loads them. The commands below also work in PowerShell from the repository root. Use the game window for manual play and the tools for disposable runs.
+Open the trusted **Starfall** project in Codex and start a fresh thread there. A thread attached to the older Oracle inc folder has a different project configuration. From the Starfall root, `codex mcp get oracle_godot` shows the enabled tools and paths. If MCP tools are missing in an existing thread, use the CLI equivalents below. Keep these tools scoped to this project. A full check uses separate profiles and takes several minutes, so the project sets an eight-minute tool timeout. The commands below also work in PowerShell from the repository root. Use the game window for manual play and the tools for disposable runs.
+
+### Check the connection
+
+In a terminal in the Starfall folder, run `node tools/astra/verify.mjs`.
+This verifies Codex points to this copy and that all three tools respond
+over MCP. It looks up `Input.get_vector`, tests a week of play across a
+restart and runs the walking, sprint and camera route. The save test uses
+a temporary profile. Keep the pad and mouse still while the game runs.
+
+Use `node tools/astra/verify.mjs --all` to run all the registered suites
+in the same tool call. Run the four-player test separately. If the check
+passes but a chat has no Godot tools, open a new chat inside Starfall in
+the project list. The check talks to the local server and cannot change
+the tool list of a running chat.
+
+### Commands
 
 | Task | Tool and example arguments | Command |
 | --- | --- | --- |
@@ -9,6 +25,11 @@ A fresh Codex thread in this checkout loads them. The commands below also work i
 | Room and town | `godot_checks {}` | `node tools/astra/check.mjs` |
 | Clock and weather | `godot_checks {"scope":"clock"}` | `node tools/astra/check.mjs clock` |
 | Co-op save recovery | `godot_checks {"scope":"saves"}` | `node tools/astra/check.mjs saves` |
+| Rest, hunger and breakfast | `godot_checks {"scope":"needs"}` | `node tools/astra/check.mjs needs` |
+| Seven days of living costs, a restart and a mount | `godot_checks {"scope":"week"}` | `node tools/astra/check.mjs week` |
+| Wallet and room quotes | `godot_checks {"scope":"economy"}` | `node tools/astra/check.mjs economy` |
+| Timed journeys and handoffs | `godot_checks {"scope":"journey"}` | `node tools/astra/check.mjs journey` |
+| Solo slots and character recovery | `godot_checks {"scope":"slots"}` | `node tools/astra/check.mjs slots` |
 | Character creation | `godot_checks {"scope":"character"}` | `node tools/astra/check.mjs character` |
 | Bag, trading and restart | `godot_checks {"scope":"bag"}` | `node tools/astra/check.mjs bag` |
 | Lodge, bedrooms and stairs | `godot_checks {"scope":"lodge"}` | `node tools/astra/check.mjs lodge` |
@@ -21,7 +42,7 @@ A fresh Codex thread in this checkout loads them. The commands below also work i
 | Open the lodge door and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
 | Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
 
-`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 27 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the Windows temporary directory. The bag and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 34 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the Windows temporary directory. The bag, slots, week and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
 
 Additional Part 1 scopes work in both `godot_checks` and the CLI.
 
@@ -31,6 +52,8 @@ Additional Part 1 scopes work in both `godot_checks` and the CLI.
 | Speech, map and paper boards | `hearth`, `atlas`, `postings` |
 | Orders, weather routines and harvests | `dining`, `shifts`, `farm` |
 | Pella and Kit, third chair and horses | `garden`, `supper`, `stable` |
+| Walking home, night work and rain shelter | `homes` |
+| Artisan Row doors, stock and clear aisles | `artisan` |
 | Hospital, charts, river and shared tablecloth | `ward`, `museum`, `water`, `apron` |
 
 For example, run `node tools/astra/check.mjs sight` after a camera change.
@@ -64,3 +87,22 @@ The optional screenshot is a final frame. MCP returns it inline. The CLI prints 
 - This machine uses Node 22, pnpm and Godot 4.7.2 on the Desktop. The server's source lives in `%LOCALAPPDATA%\OracleIncTools\godot-mcp`. Its generated receiver requires a per-run session key and permits only the limited test commands. The Codex interface accepts no code, scene paths or arbitrary output paths.
 - If rebuilding that exact revision, run `pnpm.cmd install --ignore-scripts --frozen-lockfile` and `npm.cmd run build` in the MCP directory. Then run `node tools/astra/secure-mcp.mjs` from the game root to reapply the local guard to generated files. Review the receiver and guard before upgrading.
 - Project registration uses absolute Windows paths. On another computer, install that revision, update the paths in the project config, open the project once to populate Godot's cache and test `codex mcp get oracle_godot`. No separate API key is required for the local server.
+
+### Rebuilding shop views
+
+`room_3d/view_*.res` contains the street outside each shop at noon and
+night. Add facades or move buildings before rebaking. Run the command in a
+disposable Godot profile with a renderer. Use the town's default 16:9
+aspect. This writes the generated assets in the checkout. Keep the
+`--preview` flag to also save PNG sheets in the disposable profile.
+
+```powershell
+& $godot --fixed-fps 60 --disable-vsync --scene res://tools/starfall/window_views.tscn -- --bake-views --preview
+node tools/astra/check.mjs artisan
+```
+
+The columns are noon and night. Rows correspond to the four wall
+directions. Check the door frame, gutters and neighbouring buildings for
+clipping. Moving people and signs over their heads are excluded. The retail
+room binds its own sheet on entry and releases it on exit. The glass shader
+shares the town lighting, weather and reduced-motion settings.

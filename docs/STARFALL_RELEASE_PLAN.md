@@ -1,4 +1,89 @@
-# Starfall 1.0 · Four playable releases
+# Starfall • A life in the kingdom
+
+Agreed direction, 20 December 2026. Build on the existing Godot 4.7.2
+game, its town and its saves. One region first. Eight places appear on
+the [working atlas](../ideas.txt). Only Starfall is playable today.
+The previous four-release outline is preserved below as design history.
+
+## Eight phases
+
+1. **The player.** Spend a week living in Starfall. Start or continue a
+   character, choose the camera, sleep, eat, gather, trade and make rent.
+   A permanent Item Box can grow. Horses belong to their owners. Make
+   every shop legible and give residents somewhere appropriate to be.
+   A friend can join, keep their own possessions and return tomorrow.
+   Finish and playtest the capital before expanding it.
+2. **The kingdom.** Map Starfall, Suncrest, Mossbell, Cinderstep,
+   Cairnwatch, Crownmere, Tideglass and Driftlight as one connected region.
+   Make the first journey to Suncrest work both ways, with roads, places
+   to stop, streaming, an arrival and a return on foot. Test players
+   splitting up. Extend the roads, water routes and coach network one
+   practical destination at a time. Leave room for later regions.
+3. **Combat and survival.** Give the player tools to deal with real
+   danger outside the safe town. Develop equipment, melee and ranged
+   attacks, spells, enemies, injury, food, rescue and recovery. Review
+   the separate weapon experiments with Momin before integrating them.
+4. **Monster habitats.** Creatures forage, travel and defend their
+   territory independently of quest acceptance. Some are peaceful until
+   disturbed. Let population and local danger respond to the players.
+5. **Living world.** Add personal goals, jobs, homes, money, memory,
+   travel and mortality. People can take a coach or walk. A real closure
+   or threat can change a journey. Guards only know what was witnessed
+   or reported. Test face, name and restitution rules before penalties.
+6. **Adventurers’ Guild.** Offer optional direction through a guild card,
+   conversations, local requests and escorts. A job points at a need that
+   already exists. The guild can buy whole monsters or quote a fee to
+   separate meat, hides and other parts. Check space for retained goods
+   before accepting. Keep a receipt for anything left for collection.
+7. **Growing dungeons.** A sustained local toll of monster kills can open
+   a dungeon. Kills inside can grow it. Other adventurers can clear rooms,
+   sell their finds or fail. Telegraph changes to nearby settlements.
+   The Way Home and its nine floors remain optional design material.
+8. **A world of your own.** Homes, professions, businesses, customisation,
+   broader travel, optional stories and polish. Profile four people spread
+   across the map before considering a twenty-player service.
+
+These phases describe dependencies. A small feature such as a shopkeeper
+clearing a table belongs in the capital now. Simulating a merchant's
+income, stock, memories and trips across the region comes later. No
+mandatory story campaign or next region is required to enjoy the town.
+
+## How a distant traveller gets home
+
+Keep the route in the atlas. The host records the traveller ID, route ID,
+departure on the world's clock, time needed to walk it and any planned
+delay. Most journeys are uneventful. A future incident is resolved once
+by the host, with its outcome saved. Never roll the dice again when a
+camera turns, someone reconnects or a region is reloaded.
+
+While a player is nearby, use real movement and collisions. When the
+last player leaves, record actual distance along the road and remaining
+delay. Outside active areas, schedule the next relevant event, such as
+entering another district or arriving. No per-character physics or
+frame tick is necessary. Look up the current point by distance along the
+road when an observer gets close. Start the actor beyond viewing range
+and use a wider boundary for putting the actor away. Each client draws
+its own view. The host simulates a single shared encounter if any player
+is there. An escort stays active as long as a member of the party stays
+close. Closing the world pauses the clock for everybody.
+
+The [route clock](../room_3d/route_clock.gd) and its
+[test](../room_3d/journey_check.gd) exercise the time and distance maths,
+a late observer, a saved delay and a handover. In the example Ilias
+leaves at 17:00, walks 900 m in ten real minutes and arrives at 03:00
+the following day. This uses the current 24-minute day. It is a timing
+fixture. The same clock now carries residents on distant walks to supper,
+the community garden and their front doors. Physical movement takes over
+when any player comes within 55 metres and hands back to the timer at 72.
+On reopening, shifts are reconstructed from the hour and weather.
+Saving an exact long-distance journey, crossing towns, route streaming and
+danger are future work.
+
+See [the development log](STARFALL_DEV_LOG.md) for built and tested work.
+
+---
+
+# Historical four-release outline • 18 December 2026
 
 Agreed 18 December 2026 · Godot 4.7.2 · Solo or one host and up to three friends
 
@@ -7,7 +92,7 @@ to the same town. A cook can pack supper, a merchant can arrange a delivery
 and two explorers can bring back a story. A player who stays home should
 have as much to tell at supper as the person who went underground.
 
-This is the release order. The [earlier roadmap](STARFALL_ROADMAP.md) and
+This was the earlier release order. The [earlier roadmap](STARFALL_ROADMAP.md) and
 [design book](../ideas.txt) retain their original numbering for reference.
 Earlier phases 11–20 describe features, not the four releases below.
 Look in [the development log](STARFALL_DEV_LOG.md) for what actually shipped

@@ -22,11 +22,11 @@ const WELCOME := {
 	"quill":["Orin","Welcome to Ink & Quill. Looking for a book or a little help with the paperwork?"],
 	"guild":["Nell","Welcome to the guild! The board’s open to everyone. See me if you’d like to join."],
 	"starling":["Pip","Welcome to the Starling! Come warm yourself by the fire."],
-	"tea":["Juno","Good to see you at Tide & Tea. There’s a pot on the counter."],
+	"tea":["Juno","Welcome to Tide & Tea. Find a seat and I’ll bring the menu."],
 	"florist":["Iris","Mind the bucket. Welcome to Briar & Bloom!"],
 	"smith":["Dain","Welcome to Cinderbell. Come round the anvil, away from the sparks."],
 	"tailor":["Sela","Welcome to Silk & Thimble. How’s that stitching holding up?"],
-	"studio":["Oriel","Come in. The paint on that stool is still wet!"],
+	"studio":["Oriel","Welcome to Skyglass. Which do you like best, morning light or moonlight?"],
 	"lodging":["Innkeeper","Welcome back to the Sleeping Stag. Come to the desk if you need a room."]
 }
 var bubble := Card.new()
@@ -62,6 +62,8 @@ func _host(room) -> Node3D:
 func _speaker(room) -> Node3D:
 	var town = room.town
 	var who: String = town.chatting
+	if who==town.supper.INVITE:
+		return town.supper.models.zella
 	if who==room.Story.After.TABLE:
 		return town.supper.models[room.story.after.speaker()]
 	if who==room.dining.ORDER:
@@ -75,6 +77,8 @@ func _speaker(room) -> Node3D:
 			return _host(room)
 		if who=="mara":
 			return town.bakery.mara
+		if who=="kit":
+			return town.homes.artist
 		if who=="wren":
 			return town.bakery.wren
 		if who in Shop.VENDORS or who in Shop.MASTERS.values() or who=="service":

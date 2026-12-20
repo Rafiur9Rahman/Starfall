@@ -1,15 +1,16 @@
 extends RefCounted
 ## The wallet belongs to the visiting player. The permit belongs to the town.
 ## Actions are checked against the current conversation before money changes hands.
+const Money := preload("res://room_3d/money.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
-const START_COIN := 5
+const START_COIN := Money.START
 const MAX_DELIVERIES := 2147483647
-const READING_FEE := 1
-const COPY_FEE := 2
-const ROLL_PRICE := 2
-const FRIEND_PRICE := 1
-const LUNCH_TIP := 3
+const READING_FEE := 3*Money.SILVER
+const COPY_FEE := 2*Money.SILVER
+const ROLL_PRICE := 2*Money.SILVER
+const FRIEND_PRICE := Money.SILVER
+const LUNCH_TIP := 3*Money.SILVER
 const MARA := "mara"
 const TOMA := "toma"
 const BOARD := "board"
@@ -23,7 +24,8 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 16
+const VERSION := 20
+const Whistle := preload("res://room_3d/horse_whistle.gd")
 const Apron := preload("res://room_3d/apron_cloth.gd")
 var apron := Apron.new()
 const Ward := preload("res://room_3d/window_story.gd")
@@ -54,11 +56,16 @@ var room_id := 0
 var room_key := KeyState.ON_DESK
 var chest := {}
 var candle_lit := true
-# Solo uses its own indoor checkpoint. The host already records world positions.
+# Solo keeps optional positions outside the commerce and network snapshot.
 var indoor_point := []
-const SAVE := "user://starfall_market.json"
+var street_point := []
+const Looks := preload("res://room_3d/character_look.gd")
+# Local only. Player appearance never enters a hosted wallet.
+var traveller := {}
+const SAVE := Looks.LEGACY_GAME
 
 var coins := START_COIN
+var box_slots := Goods.BASE_SPACE
 var bag: Dictionary = {}
 var equipped := ""
 var permit := FIRST
@@ -66,6 +73,11 @@ var method := ""
 var gifted := false
 var found_notice := false
 var satiety := Meals.START
+var horse := ""
+var rest := Meals.REST_CAP
+var hungry_seconds := 0
+var last_breakfast := 0
+var rest_clock := 0.0
 var appetite_clock := 0.0
 var seeking_witness := false
 var met_toma := false
@@ -83,7 +95,12 @@ func price() -> int:
 
 # The room or host checks proximity and pickup availability. The same inventory
 # rules apply in both modes, independent of the permit and Toma's delivery.
+func can_eat_here(item: String) -> bool:
+	return item in Goods.GATHERABLE and item in Meals.RESTORE and satiety<Meals.CAP and not Goods.can_add(self,item)
+
 func inventory_action(kind: String, item: String, who: String = "") -> String:
+	if kind=="expand":
+		return Goods.expand(self,item)
 	if not Goods.ITEMS.has(item):
 		return ""
 	var entry: Dictionary = Goods.ITEMS[item]
@@ -91,26 +108,31 @@ func inventory_action(kind: String, item: String, who: String = "") -> String:
 	match kind:
 		"eat":
 			return Meals.snack(self,item)
+		"eat_here":
+			if not can_eat_here(item):
+				return ""
+			Meals.restore(self,Meals.RESTORE[item])
+			return "Ate %s   ·   %d%% full"%[entry.name.to_lower(),Meals.percent(self)]
 		"gather":
-			if item not in Goods.GATHERABLE or count >= Goods.STACK_LIMIT:
+			if item not in Goods.GATHERABLE or not Goods.can_add(self,item):
 				return ""
 			bag[item] = count + 1
 			return "Picked up %s"%entry.name
 		"buy":
-			if who != entry.vendor or entry.buy <= 0 or coins < entry.buy or count >= Goods.STACK_LIMIT:
+			if who != entry.vendor or entry.buy <= 0 or coins < entry.buy or not Goods.can_add(self,item):
 				return ""
 			coins -= entry.buy
 			bag[item] = count + 1
-			return "Bought %s   ·   −%d Coin"%[entry.name,entry.buy]
+			return "Bought %s   ·   −%s"%[entry.name,Money.amount(entry.buy)]
 		"sell":
-			if who not in [MARA,TOMA] or Goods.available(self,item) == 0 or coins > Goods.MAX_COIN - entry.sell:
+			if who not in Shops.VENDORS.values() or Goods.available(self,item) == 0 or coins > Goods.MAX_COIN - entry.sell:
 				return ""
 			if count == 1:
 				bag.erase(item)
 			else:
 				bag[item] = count - 1
 			coins += entry.sell
-			return "Sold %s   ·   +%d Coin"%[entry.name,entry.sell]
+			return "Sold %s   ·   +%s"%[entry.name,Money.amount(entry.sell)]
 		"equip":
 			if not entry.wearable or count < 1 or equipped == item:
 				return ""
@@ -130,7 +152,7 @@ func objective() -> String:
 	if evening.pinned:
 		return evening.objective(bag)
 	if order.active():
-		return "Mara’s apples   %d/%d   ·   Bag %d"%[order.delivered,order.REQUIRED,bag.get("apple",0)]
+		return "Mara’s apples   %d/%d   ·   In box %d"%[order.delivered,order.REQUIRED,bag.get("apple",0)]
 	match permit:
 		FIRST: return "Meet Mara outside the bakery"
 		READING: return "Copy the names from the board" if seeking_witness else "Find Toma or visit Ink & Quill"
@@ -181,7 +203,7 @@ func page(who: String) -> Dictionary:
 		var options := []
 		for tea in Shops.TEAS:
 			options.append([tea,Shops.TEAS[tea]])
-		var greeting := "The first pot is on the house. So is the second. Which shall I pour?"
+		var greeting := "Would you like a taste before choosing? Take a seat for a full pot and biscuits."
 		if tea_order:
 			greeting = "%s again? I remember. Or would you like to try something new?"%Shops.TEAS[tea_order]
 		return _page(greeting,options)
@@ -196,20 +218,20 @@ func page(who: String) -> Dictionary:
 		elif evening.tray==Evening.Stage.PAID:
 			hello = "Someone came in asking for ‘the biscuit from the lodge’. Looks like you’ve got a regular."
 		return _page(hello,[
-			["biscuit","Honey biscuit   −%d Coin"%BISCUIT_PRICE,coins>=BISCUIT_PRICE and bag.get("biscuit",0)<Goods.STACK_LIMIT]])
+			["biscuit","Honey biscuit   −%s"%Money.amount(BISCUIT_PRICE),coins>=BISCUIT_PRICE and Goods.can_add(self,"biscuit")]])
 	if who == "bar":
 		return _page("Mara’s honey biscuits for the road? Water’s on the house.",[
-			["biscuit","Honey biscuit   −%d Coin"%BISCUIT_PRICE,coins>=BISCUIT_PRICE and bag.get("biscuit",0)<Goods.STACK_LIMIT],
+			["biscuit","Honey biscuit   −%s"%Money.amount(BISCUIT_PRICE),coins>=BISCUIT_PRICE and Goods.can_add(self,"biscuit")],
 			["water","Glass of water"]])
 	if who == "scribe":
 		var desk := _market_page(TOMA)
 		desk.line = "I’m Orin. Looking for a book? I keep the town register when Toma steps out."
 		if carrying_roll:
-			desk.line = "Toma left three coins in this envelope. I can pass the roll along if you like."
+			desk.line = "Toma left three Silver in this envelope. I can pass the roll along if you like."
 		elif permit==FIRST:
 			desk.options = []
 		elif permit in [READING,DELAYED]:
-			desk.line = "Mara’s permit? I can issue a copy for two coins, or stamp it for free if you have the two names from the notice board."
+			desk.line = "Mara’s permit? I can issue a copy for two Silver, or stamp it for free if you have the two names from the notice board."
 		return desk
 	if who=="bridge":
 		if evening.pinned==Evening.WATCH and evening.watch==Evening.Stage.OPEN:
@@ -240,8 +262,8 @@ func _market_page(who: String) -> Dictionary:
 			match permit:
 				FIRST:
 					return _page("Mum sold her first roll at Stall 7, just across the lane. Now it’s mine, but the rain ruined my permit. Can you take it to Toma?", [
-						["charge","I’ll go   +%d Coin"%READING_FEE,coins <= Goods.MAX_COIN - READING_FEE],
-						["gift","Keep the coin. I’ll help."]])
+						["charge","I’ll go   +%s"%Money.amount(READING_FEE),coins <= Goods.MAX_COIN - READING_FEE],
+						["gift","No charge. I’ll help."]])
 				READING:
 					return _page("Toma keeps a copy at Ink & Quill, past the notice board. Ask Orin at the desk if he’s out.")
 				FILED:
@@ -252,14 +274,14 @@ func _market_page(who: String) -> Dictionary:
 				DELAYED:
 					return _page("Even one name would do. Have a look on the notice board by the square, then take it back to Toma.")
 				OPEN:
-					var welcome := "You wouldn’t take my coin. Let me give you the family price." if gifted else "See the rolls across the lane? Same recipe as Mum’s. Thank you."
+					var welcome := "You helped me for free. Let me give you the family price." if gifted else "See the rolls across the lane? Same recipe as Mum’s. Thank you."
 					if delayed_once:
 						welcome += " Thanks for coming back."
 					return _bread(welcome)
 		TOMA:
 			if carrying_roll:
-				return _page("Is that warm honey I smell? I’ve been writing since dawn. Three coins for the roll and the trip. Mind the ink!",[
-					["deliver","Hand over the roll   +%d Coin"%LUNCH_TIP,coins <= Goods.MAX_COIN - LUNCH_TIP and deliveries < MAX_DELIVERIES]])
+				return _page("Is that warm honey I smell? I’ve been writing since dawn. Three Silver for the roll and the trip. Mind the ink!",[
+					["deliver","Hand over the roll   +%s"%Money.amount(LUNCH_TIP),coins <= Goods.MAX_COIN - LUNCH_TIP and deliveries < MAX_DELIVERIES]])
 			match permit:
 				FIRST:
 					if met_toma:
@@ -267,7 +289,7 @@ func _market_page(who: String) -> Dictionary:
 					return _page("I’m Toma. Here, have a look. There should be a name beside Stall 7. Have you met Mara at the bakery?",[["meet","I’ll look for her"]])
 				READING, DELAYED:
 					var intro := "Back about that smudge?" if met_toma else "Mara’s stall, is it?"
-					var actions := [["copy","Pay for a copy   −%d Coin"%COPY_FEE, coins >= COPY_FEE]]
+					var actions := [["copy","Pay for a copy   −%s"%Money.amount(COPY_FEE), coins >= COPY_FEE]]
 					if found_notice:
 						actions.append(["witness","Show the witness list   ·   Free"])
 					if permit == READING:
@@ -275,11 +297,11 @@ func _market_page(who: String) -> Dictionary:
 					if not found_notice:
 						actions.append(["seek","Look for witnesses"])
 					var detail := "Or I can use the names you found for free." if found_notice else "Find two witnesses on the board outside and I’ll do it for free."
-					return _page("%s I can rush a certified copy for %d Coin. %s"%[intro,COPY_FEE,detail], actions)
+					return _page("%s I can rush a certified copy for %s. %s"%[intro,Money.amount(COPY_FEE),detail], actions)
 				FILED:
 					return _page("Decision’s in that envelope. Let Mara break the seal herself, will you?")
 				OPEN:
-					return _page("If you pass the stall, bring me another honey roll. Three coins, just like last time." if deliveries else "I’ve spent all morning writing ‘honey rolls’. Think you could bring me one from Stall 7? Three coins, including the walk.")
+					return _page("If you pass the stall, bring me another honey roll. Three Silver, just like last time." if deliveries else "I’ve spent all morning writing ‘honey rolls’. Think you could bring me one from Stall 7? Three Silver, including the walk.")
 		BOARD:
 			if permit == OPEN:
 				return _page("STALL 7   ·   Permit granted to Mara Venn, baker. Trading from the first bell. Fresh rolls until the tray runs out.")
@@ -294,7 +316,7 @@ func _market_page(who: String) -> Dictionary:
 func _bread(line: String) -> Dictionary:
 	if carrying_roll:
 		return _page(line+" Hurry, Toma’s roll is still warm.")
-	return _page(line+" Toma pays three coins for a delivery.",[["buy","Buy a honey roll   −%d Coin"%price(),coins >= price() and deliveries < MAX_DELIVERIES]])
+	return _page(line+" Toma pays three Silver for a delivery.",[["buy","Buy a honey roll   −%s"%Money.amount(price()),coins >= price() and deliveries < MAX_DELIVERIES]])
 
 func act(who: String, action: String) -> String:
 	var allowed := false
@@ -321,7 +343,7 @@ func act(who: String, action: String) -> String:
 		return Shops.supply(self,who)
 	if who=="service" and action in Shops.TEAS:
 		tea_order = action
-		return "Tea is ready   ·   "+Shops.TEAS[tea_order]
+		return "A taste of "+Shops.TEAS[tea_order]
 	if who == TOMA and action.begins_with("lunch_"):
 		met_toma = true
 		toma.choose(self,action)
@@ -388,10 +410,11 @@ func act(who: String, action: String) -> String:
 	return ""
 
 func snapshot() -> Dictionary:
-	return {"version":VERSION,"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,"evening":evening.snapshot(),"coins":coins,"permit":permit,"method":method,
+	return {"version":VERSION,"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,
+		"horse":horse,"rest":rest,"hungry_seconds":hungry_seconds,"last_breakfast":last_breakfast,"evening":evening.snapshot(),"coins":coins,"permit":permit,"method":method,
 		"toma":toma.snapshot(),"late_table":late_table,"bee_bags":bee_bags,
 		"guild":order.snapshot(),"in_guild":in_guild,"in_tavern":in_tavern,"shop_id":shop_id,"tea_order":tea_order,"bread_sign":bread_sign,
-		"bag":bag.duplicate(),"equipped":equipped,
+		"box_slots":box_slots,"bag":bag.duplicate(),"equipped":equipped,
 		"room_id":room_id,"room_key":room_key,"chest":chest.duplicate(),"candle_lit":candle_lit,
 		"gifted":gifted,"found_notice":found_notice,"met_toma":met_toma,"seeking_witness":seeking_witness,
 		"delayed_once":delayed_once,"carrying_roll":carrying_roll,
@@ -459,11 +482,33 @@ static func upgrade(data: Dictionary) -> void:
 			data.ward.charted = false
 			data.ward.memory = ""
 	if data.get("version")==15:
-		data.version = VERSION
+		data.version = 16
 		data.apron = Apron.new().snapshot()
+	if data.get("version")==16:
+		if not Goods.valid_count(data.get("coins"),Money.OLD_LIMIT):
+			return
+		data.coins = int(data.coins)*Money.GOLD
+		data.version = 17
+	if data.get("version")==17:
+		data.box_slots = Goods.BASE_SPACE
+		data.version = 18
+	if data.get("version")==18:
+		data.rest = Meals.REST_CAP
+		data.hungry_seconds = 0
+		data.last_breakfast = 0
+		data.version = 19
+	if data.get("version")==19:
+		data.horse = ""
+		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
+	if not Whistle.valid(data.get("horse")):
+		return false
 	if not Goods.valid_count(data.get("satiety"),Meals.CAP):
+		return false
+	if not Goods.valid_count(data.get("rest"),Meals.REST_CAP) or not Goods.valid_count(data.get("last_breakfast"),WorldTime.MAX_DAY):
+		return false
+	if not Goods.valid_count(data.get("hungry_seconds"),Meals.GRACE) or (data.satiety>0 and data.hungry_seconds>0):
 		return false
 	var shape := snapshot()
 	for key in shape:
@@ -475,6 +520,8 @@ func _valid(data: Dictionary) -> bool:
 				return false
 		elif typeof(value) != typeof(shape[key]):
 			return false
+	if int(data.box_slots) not in Goods.SPACES or data.bag.size()>int(data.box_slots):
+		return false
 	if data.bread_sign!="" and data.bread_sign not in Shops.SIGNS:
 		return false
 	if data.tea_order!="" and data.tea_order not in Shops.TEAS:
@@ -513,6 +560,11 @@ func _valid(data: Dictionary) -> bool:
 	return data.permit == OPEN or (not data.carrying_roll and data.deliveries == 0)
 
 func _restore_bag(data: Dictionary) -> void:
+	horse = data.horse
+	rest = int(data.rest)
+	hungry_seconds = int(data.hungry_seconds)
+	last_breakfast = int(data.last_breakfast)
+	box_slots = int(data.box_slots)
 	tea_order = data.tea_order
 	bread_sign = data.bread_sign
 	evening.restore(data.evening)
@@ -536,7 +588,7 @@ func _restore_bag(data: Dictionary) -> void:
 func restore(path: String) -> String:
 	if path.is_empty():
 		return ""
-	for file in [path,path+".bak"]:
+	for file in [path,path+".bak",path+".tmp"]:
 		if not FileAccess.file_exists(file):
 			continue
 		save_locked = true
@@ -557,10 +609,15 @@ func restore(path: String) -> String:
 		var point = data.get("indoor_point",[])
 		if point is Array and point.size()==3 and point.all(func(v): return (v is float or v is int) and is_finite(v)):
 			indoor_point = point
+		street_point = []
+		var street = data.get("street_point",[])
+		if street is Array and street.size()==3 and street.all(func(v): return (v is float or v is int) and is_finite(v)) and absf(street[2])<=TAU:
+			street_point = street
+		traveller = Looks.from_checkpoint(data.get("traveller"))
 		saved_time = data.get("world",{})
 		var shape := snapshot()
 		for key in shape:
-			if key not in ["version","evening","guild","toma","ties","after","ward","apron","bag","equipped","chest","room_id","room_key","candle_lit"]:
+			if key not in ["version","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","candle_lit"]:
 				set(key, int(data[key]) if shape[key] is int else data[key])
 		_restore_bag(data)
 		save_locked = false
@@ -577,6 +634,10 @@ func save(path: String) -> Error:
 	if not file:
 		return FileAccess.get_open_error()
 	var checkpoint := snapshot()
+	if Looks.valid(traveller):
+		checkpoint.traveller = traveller
+	if outside and street_point.size()==3:
+		checkpoint.street_point = street_point
 	if not outside and not indoor_point.is_empty():
 		checkpoint.indoor_point = indoor_point
 	if not saved_time.is_empty():

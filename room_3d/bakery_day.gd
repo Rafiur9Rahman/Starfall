@@ -6,7 +6,14 @@ const Resident := preload("res://room_3d/resident.gd")
 const Walker := preload("res://room_3d/pedestrian.gd")
 const FRAME := 3
 const DOOR := Plan.DOORS.loaf+Vector3.BACK*(Walker.RADIUS+.46)
+# Keep the centre of the landing clear for someone exiting the shop.
+const STAFF_DOOR := Plan.DOORS.loaf+Vector3(.665,0,.702)
 const DOOR_TIME := 1.53
+const STAFF_TIME := 1.18
+const AT_DOOR := 1.0
+const AT_COUNTER := 2.0
+const WORKDAY := Vector2(5.84,21.15)
+const BEHIND_CURTAIN := Vector3(0,0,-1.91)
 const COUNTER := Vector3(0,.23,-1.22)
 const ROUTE_START := 0
 const TEA_SEAT := 5
@@ -37,6 +44,7 @@ func build(room) -> void:
 	var shop = room.shops
 	var root: Node3D = shop.roots.loaf
 	_clock(shop,root)
+	block.set_meta(&"mobile",true)
 	root.add_child(mara)
 	mara.position = Plan.POINTS.loaf.mara+COUNTER
 	mara.build(room.kit,"mara")
@@ -93,26 +101,70 @@ func _street_busy(p: Vector3, distance: float) -> bool:
 			return true
 	return false
 
+func _watching() -> bool:
+	if not town.party_active:
+		return game.shop_id=="loaf"
+	for m in game.party.play.members.values():
+		if m.body.shop_id=="loaf":
+			return true
+	return false
+
+func _beside_path(at: Vector3, here: Vector3) -> bool:
+	if _street_busy(at,CLEAR):
+		if not town.party_active:
+			return town.player.position.distance_to(at)<town.player.position.distance_to(here) or here==STAFF_DOOR
+		for person in town.visitors:
+			if person.position.distance_to(at)<CLEAR and (person.position.distance_to(at)<person.position.distance_to(here) or here==STAFF_DOOR):
+				return true
+	for w in town.walkers:
+		if w.npc.collision_layer and w.npc.position.distance_to(at)<CLEAR and (w.npc.position.distance_to(at)<w.npc.position.distance_to(here) or here==STAFF_DOOR):
+			return true
+	return false
+
+# One number covers the walk to the bakery and the walk out of its
+# staff passage. The two appearances never stand in both rooms at once.
+func _next(delta: float) -> float:
+	var dry: bool = not town.raining and town.schedule.hour>=WORKDAY.x and town.schedule.hour<WORKDAY.y
+	var goal := 0.0 if dry else AT_COUNTER
+	if position==goal:
+		return goal
+	var phase := position
+	if dry and phase>AT_DOOR:
+		phase = move_toward(phase,AT_DOOR,delta/STAFF_TIME) if _watching() else AT_DOOR
+		if phase>AT_DOOR:
+			return phase
+	if dry or phase<AT_DOOR:
+		var path_end := 0.0 if dry else AT_DOOR
+		var proposal := move_toward(phase,path_end,delta/DOOR_TIME) if _street_busy(town.MARA,SHOP_VIEW) else path_end
+		if _beside_path(town.MARA.lerp(STAFF_DOOR,proposal),town.MARA.lerp(STAFF_DOOR,phase)):
+			return phase
+		phase = proposal
+		if dry or phase<AT_DOOR:
+			return phase
+	return move_toward(phase,AT_COUNTER,delta/STAFF_TIME) if _watching() else AT_COUNTER
+
 func _baker(alpha: float, indoor: bool, dt: float) -> void:
 	var actor: Resident = town.speakers.mara
 	var going_in := alpha>position
+	var moving := alpha!=position
 	position = alpha
 	inside = indoor
-	var walking := position>0 and not inside
-	actor.position = town.MARA.lerp(DOOR,position)
-	actor.visible = not inside
-	mara.visible = inside
-	if walking:
-		var heading: Vector3 = town.MARA.direction_to(DOOR)
+	actor.position = town.MARA.lerp(STAFF_DOOR,minf(position,AT_DOOR))
+	actor.visible = position<AT_DOOR
+	mara.visible = position>AT_DOOR
+	if actor.visible and position>0:
+		var heading: Vector3 = town.MARA.direction_to(STAFF_DOOR)
 		var yaw := atan2(heading.x,heading.z)+(0.0 if going_in else PI)
-		actor.rotation.y = lerp_angle(actor.rotation.y,yaw,1.0-exp(-TURN*dt))
-		actor.pose(dt,town.MARA.distance_to(DOOR)/DOOR_TIME,false)
+		if moving:
+			actor.rotation.y = lerp_angle(actor.rotation.y,yaw,1.0-exp(-TURN*dt))
+		actor.pose(dt,town.MARA.distance_to(STAFF_DOOR)/DOOR_TIME if moving else 0.0,false)
+	elif mara.visible:
+		mara.position = Plan.POINTS.loaf.mara+COUNTER+BEHIND_CURTAIN*(AT_COUNTER-position)
+		if not inside:
+			mara.rotation.y = lerp_angle(mara.rotation.y,0.0 if going_in else PI,1.0-exp(-TURN*dt))
+			mara.pose(dt,BEHIND_CURTAIN.length()/STAFF_TIME,false)
 	town.signs.mara.position = actor.position+Vector3.UP*town.signs.mara.position.y
-	# Never squeeze a player between a returning baker and the façade.
-	if position>0:
-		block.collision_layer = 0
-	elif not block.collision_layer and not _street_busy(town.MARA,CLEAR):
-		block.collision_layer = town.STREET
+	block.collision_layer = town.STREET if actor.visible else 0
 
 func _sit(value: bool) -> void:
 	if seated==value:
@@ -128,13 +180,16 @@ func _sit(value: bool) -> void:
 	walker.npc.velocity = Vector3.ZERO
 	walker.npc.reset_physics_interpolation()
 
-func _visit() -> void:
-	if town.engaged("wren"):
-		return
-	var due := false
+func tea_time() -> bool:
 	for span in SHIFT_BREAKS:
 		if town.schedule.hour>=span.x and town.schedule.hour<span.y:
-			due = true
+			return true
+	return false
+
+func _visit() -> void:
+	if town.engaged("wren") or town.homes.owns("wren"):
+		return
+	var due := tea_time()
 	var walker: Walker = town.locals.wren
 	if seated:
 		if due or _street_busy(DOOR,CLEAR):
@@ -173,10 +228,8 @@ func advance(delta: float) -> void:
 	if not game:
 		return
 	if not town.engaged("mara"):
-		var phase := 1.0 if town.raining else 0.0
-		if _street_busy(town.MARA,SHOP_VIEW):
-			phase = move_toward(position,phase,delta/DOOR_TIME)
-		_baker(phase,phase>=1.0,delta)
+		var phase := _next(delta)
+		_baker(phase,phase==AT_COUNTER,delta)
 	_visit()
 
 func present(delta: float, who: String) -> void:

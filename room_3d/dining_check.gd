@@ -17,8 +17,11 @@ func _ready() -> void:
 	await frames(20)
 	_records()
 	_walks()
+	await _bodies()
 	_waitlist()
 	var server: Waiter = room.dining.staff.inn
+	room.world_time.seconds = 8*room.WorldTime.HOUR_SECONDS
+	room.story.room_key = Story.KeyState.CARRIED
 	room.story.coins = 0
 	room._refresh()
 	room.story.satiety = Meals.LOW
@@ -51,7 +54,7 @@ func _ready() -> void:
 	verify(not room.occupied and server.visits.is_empty(),"release chair on leaving")
 	verify(room.hud.guiding and room.hud.distance.visible,"standing restores directions")
 	room.guild.place(room,room.story,true,Vector3.INF,false,"loaf")
-	room.story.coins = 5
+	room.story.coins = 500
 	room._refresh()
 	room.story.satiety = 5*Meals.POINT
 	var chair: Node3D = room.shops.chairs.loaf[2]
@@ -80,14 +83,14 @@ func _ready() -> void:
 	if capture:
 		await shot("loaf_menu")
 	await press(KEY_2)
-	verify(room.story.coins==5 and room.dining.code(chair)<0,"reserve pancakes, no advance charge")
+	verify(room.story.coins==500 and room.dining.code(chair)<0,"reserve pancakes, no advance charge")
 	verify("Check" in room.dining.request(room,room.story,"tart"),"one ticket per diner")
 	await wait_for_food(server,"stack")
-	verify(room.story.coins==3 and room.story.satiety>Meals.LOW,"pay correct price and refill")
+	verify(room.story.coins==480 and room.story.satiety>Meals.LOW,"pay correct price and refill")
 	verify(server.set_piece.settings[chair].stack.visible and not server.set_piece.tray.visible,"handover from tray to the table")
 	var saved := Story.new()
 	saved.restore(temp_path)
-	verify(saved.coins==3 and absi(saved.satiety-room.story.satiety)<3,"save paid once")
+	verify(saved.coins==480 and absi(saved.satiety-room.story.satiety)<3,"save paid once")
 	await press(KEY_E)
 	await frames(70)
 	verify(not server.set_piece.settings[chair].stack.visible,"empty after leaving")
@@ -100,12 +103,71 @@ func _ready() -> void:
 	verify(room.dining.code(chair)<0,"second visit")
 	await press(KEY_E)
 	await frames(140)
-	verify(room.story.coins==3 and room.dining.code(chair)==0,"stand and cancel before delivery")
+	verify(room.story.coins==480 and room.dining.code(chair)==0,"stand and cancel before delivery")
+	await _tea_service()
 	verify(room.dining.pack().size()==room.dining.packet_size,"fixed-width service update")
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("DINING failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+func _tea_service() -> void:
+	room.guild.place(room,room.story,true,Vector3.INF,false,"tea")
+	set_shift(18.5)
+	var juno: Waiter = room.dining.staff.tea
+	var server = room.shops.tearoom.keeper
+	var place: Node3D = room.shops.chairs.tea[6]
+	var plates: Dictionary = juno.set_piece.settings[place]
+	room.actor.position = place.global_position+place.global_basis.x*1.15
+	room.actor.reset_physics_interpolation()
+	room.story.coins = 42
+	room.story.satiety = 240
+	room._refresh()
+	await frames(12)
+	verify(server==juno.set_piece.staff and room.town.juno_inside and juno.chairs.size()==8,"the same Juno serves all eight places")
+	verify(plates.values().all(func(dish):return not dish.visible),"unoccupied tea table")
+	await press(KEY_E)
+	await frames(100)
+	verify(room.occupied==place,"the player sits at the window")
+	await ask(juno)
+	verify(server.position.distance_to(place.position)<1.7,"Juno walked to the correct chair")
+	await pad(JOY_BUTTON_X)
+	verify(room.hud.panel.visible and room.hud.choices.size()==4,"tea and biscuits menu")
+	if capture:
+		await frames(15)
+		await shot("tea_menu")
+	for step in 3:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	verify(room.dining.code(place)<0 and room.story.coins==42,"no advance tea charge")
+	for tick in 1800:
+		if room.dining.code(place)>0:
+			break
+		await frames(1)
+	verify(room.story.tea_order=="lemon" and room.story.coins==24 and plates.biscuits.visible,"lemon tea and biscuits charged on handover")
+	verify(not room.dining.deliver(room,"tea","biscuits") and room.story.coins==24,"no duplicate handover")
+	var settings := 0
+	for table in juno.set_piece.settings.values():
+		for plate in table.values():
+			settings += int(plate.visible)
+	verify(settings==1,"one guest gets one place setting")
+	await frames(2)
+	verify(not room.shops.tearoom.cups.lemon.visible,"table service never fills the counter cup")
+	if capture:
+		await view(-35,22,8,"tea_served")
+	await press(KEY_E)
+	await frames(74)
+	verify(not plates.biscuits.visible and not juno.visits.has(place),"clear the guest's place")
+	room.actor.position = place.global_position+place.global_basis.x*1.15
+	await frames(6)
+	await press(KEY_E)
+	await frames(92)
+	await press(KEY_F)
+	await press(KEY_1)
+	verify(room.dining.code(place)<0,"tea ticket created")
+	await press(KEY_E)
+	await frames(90)
+	verify(room.story.coins==24 and room.dining.code(place)==0,"standing cancels unpaid tea")
 
 func pad(key: JoyButton) -> void:
 	await pad_button(key,true)
@@ -139,6 +201,47 @@ func wait_for_food(server: Waiter, dish: String) -> void:
 	verify(tray,"carry "+dish+" to diner")
 	verify(room.occupied!=null and room.dining.code(room.occupied)==Meals.IDS.find(dish),"serve "+dish)
 
+func _bodies() -> void:
+	var saved: Vector3 = room.actor.position
+	var server: Waiter = room.dining.staff.inn
+	var lane = server.set_piece.lane
+	var home: Vector3 = server.set_piece.staff.global_position
+	var separation: float = lane.RADIUS+room.FOOT_RADIUS
+	room.actor.position = home+Vector3.BACK*1.27
+	room.actor.reset_physics_interpolation()
+	await frames(2)
+	var hit := KinematicCollision3D.new()
+	verify(room.actor.test_move(room.actor.global_transform,Vector3.FORWARD*.98,hit) and hit.get_collider()==lane.blocker,"Bea is solid by the stove")
+	verify(not room.actor.test_move(room.actor.global_transform,Vector3.FORWARD*.28),"can approach Bea without an invisible wall")
+	var start := Vector3(-1.66,0,3.4)
+	var stop := Vector3(server.INN_EAST,0,3.4)
+	var middle := start.lerp(stop,.5)
+	room.actor.position = server.set_piece.root.to_global(middle)
+	room.actor.reset_physics_interpolation()
+	await frames(2)
+	for heading in [1,-1]:
+		var a := start if heading>0 else stop
+		var b := stop if heading>0 else start
+		lane.reset()
+		var closest := INF
+		for t in 200:
+			lane.watch(1./60)
+			a = lane.toward(a,b,server.WALK/60.)
+			closest = minf(closest,a.distance_to(middle))
+			if a.is_equal_approx(b):
+				break
+		verify(closest>=separation and a.is_equal_approx(b),"staff pass a stationary player in both directions "+str(heading)+" minimum "+str(closest))
+	lane.reset()
+	var blocked := start
+	for tick in 120:
+		lane.watch(1./60)
+		blocked = lane.toward(blocked,middle,server.WALK/60.)
+	verify(blocked.distance_to(middle)>=separation,"wait rather than occupy the player's space")
+	lane.reset()
+	room.actor.position = saved
+	room.actor.reset_physics_interpolation()
+	await frames(2)
+
 func _walks() -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	var shape := CylinderShape3D.new()
@@ -146,8 +249,8 @@ func _walks() -> void:
 	shape.height = 1.42
 	query.shape = shape
 	query.collision_mask = room.FURNITURE_LAYER|room.PERIMETER_LAYER
-	query.exclude = [room.actor.get_rid()]
 	for server: Waiter in room.dining.staff.values():
+		query.exclude = [room.actor.get_rid(),server.set_piece.lane.blocker.get_rid()]
 		for chair in server.chairs:
 			var points := server.route(chair)
 			var result := ""
@@ -179,11 +282,14 @@ func _records() -> void:
 	s.satiety = Meals.CAP
 	verify(s.inventory_action("eat","biscuit")=="" and s.bag.biscuit==2,"full diner keeps food")
 	s.satiety = 1
+	var clock := Story.WorldTime.new()
+	clock.seconds = 9*clock.HOUR_SECONDS
+	s.room_key = Story.KeyState.CARRIED
 	for venue in Meals.MENU:
 		for id in Meals.MENU[venue]:
-			s.coins = 20
+			s.coins = 500
 			s.satiety = 0
-			verify(Meals.serve(s,venue,id)!="" and s.coins==20-Meals.FARE[id].price and Meals.percent(s)==Meals.FARE[id].points,"priced portion "+id)
+			verify(Meals.serve(s,venue,id,clock)!="" and s.coins==500-Meals.FARE[id].price and Meals.percent(s)==Meals.FARE[id].points,"priced portion "+id)
 	verify(Meals.serve(s,Meals.CAFE,"barley")=="" and Meals.serve(s,Meals.LODGE,"stack")=="","menu limited to the kitchen")
 
 # A deterministic kitchen, in addition to the actual P4 loopback order
@@ -209,7 +315,7 @@ func _waitlist() -> void:
 			break
 	verify(broke_off and receipts==[0,2,3],"one cook, cancelled soup, next ticket in order")
 	for guest in diners:
-		verify(guest.wallet.coins==(5 if guest.id==1 else 4),"only served diner pays "+str(guest.id+1))
+		verify(guest.wallet.coins==(500 if guest.id==1 else 490),"only served diner pays "+str(guest.id+1))
 		server.forget(guest.occupied)
 	verify(server.visits.is_empty() and server.state==Waiter.Phase.HOME,"clear tables and return to kitchen")
 

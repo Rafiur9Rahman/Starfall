@@ -1,6 +1,10 @@
 extends CanvasLayer
 ## Local controls only. The session decides when it is safe to enter or leave.
-signal solo_requested
+
+signal solo_requested(number: int)
+signal camera_selected(enabled: bool)
+signal guidance_selected(enabled: bool)
+signal preview_requested(look: Dictionary)
 signal host_requested
 signal join_requested(address: String)
 signal leave_requested
@@ -15,6 +19,9 @@ signal character_saved(look: Dictionary)
 signal journal_requested
 signal journal_decided(action: String)
 
+const Money := preload("res://room_3d/money.gd")
+const Slots := preload("res://room_3d/solo_slots.gd")
+const NEW_GAME := -1
 const Creator := preload("res://room_3d/character_creator.gd")
 const Journal := preload("res://room_3d/first_evening_view.gd")
 const PORT := 24736
@@ -51,7 +58,7 @@ var _effects: Button
 var _music: Button
 var music_level := DEFAULT_AMBIENCE
 var effects := DEFAULT_AMBIENCE
-enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL }
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES }
 
 var character: Dictionary
 var creator: Creator
@@ -67,7 +74,13 @@ var _distance := DEFAULT_DISTANCE
 var _distance_buttons: Array[Button] = []
 var _has_world := false
 var _has_solo := false
+var _editing_slot := false
 var _display: Button
+var assist_outdoors := true
+var guide_entries := true
+var _guidance: Button
+var _preview_money: Label
+var _camera: Button
 var _motion: Button
 var _last_host := ""
 var _address := LOOPBACK
@@ -172,7 +185,7 @@ func _screen(page: Page, caption: String, title: String, warning := false) -> vo
 	brand.custom_minimum_size.y = 38
 	brand.add_theme_stylebox_override("normal",_box(Color.TRANSPARENT,Color.TRANSPARENT,97,0))
 	brand.draw.connect(_crest.bind(brand))
-	brand.visible = not compact or (not warning and page not in [Page.SETTINGS,Page.JOIN])
+	brand.visible = not compact or (not warning and page not in [Page.SETTINGS,Page.JOIN,Page.SAVES])
 	var heading := _label(title,66 if page == Page.HOME and not compact else 39,PAPER)
 	heading.add_theme_font_override("font",SERIF)
 
@@ -195,9 +208,11 @@ func _button(parent: Container, words: String, action: Callable, detail := "") -
 		button.add_child(sub)
 		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sub.text = detail
+		sub.clip_text = true
 		sub.add_theme_color_override("font_color",MUTED)
 		sub.add_theme_font_size_override("font_size",15)
 		sub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		sub.offset_right = -44
 		sub.offset_left = 20
 		sub.offset_top = -35
 		sub.offset_bottom = -11
@@ -228,14 +243,20 @@ func set_saved_world(has_world: bool, last_address: String, has_solo: bool) -> v
 	_address = _last_host if not _last_host.is_empty() else LOOPBACK
 
 func show_home(message: String = "") -> void:
+	if _page == Page.SAVES:
+		preview_requested.emit(character)
 	_screen(Page.HOME,HOME_BRAND,"Starfall",not message.is_empty())
 	if not message.is_empty():
 		_label(message,16,COLOURS[2])
 	var edit := _button(_column,"Character   ·   "+character.name,_open_character)
 	edit.add_theme_color_override("font_color",MINT)
 	edit.clip_text = true
-	var detail := "Continue your own save" if _has_solo else "Wake up at The Sleeping Stag"
-	var solo := _button(_column,"Play solo",solo_requested.emit,detail)
+	var solo: Button
+	if _has_solo:
+		solo = _button(_column,"Continue Saved Game",_show_saves,"Choose a solo save")
+		_button(_column,"New Game",solo_requested.emit.bind(NEW_GAME))
+	else:
+		solo = _button(_column,"New Game",solo_requested.emit.bind(NEW_GAME),"Wake up at The Sleeping Stag")
 	var host_detail := "Resume your town" if _has_world else "Start a shared town"
 	_button(_column,"Continue hosting" if _has_world else "Host a game",host_requested.emit,
 			host_detail+"   ·   Up to %d players"%CAPACITY)
@@ -259,18 +280,62 @@ func show_home(message: String = "") -> void:
 		_label("F2  /  Start    ·    Game menu        v"+str(ProjectSettings.get_setting("application/config/version")),15,MUTED)
 	solo.grab_focus()
 
+func _show_saves(page: int = 0, select: int = 0) -> void:
+	var ids := Slots.numbers()
+	if ids.is_empty():
+		_has_solo = false
+		show_home("No solo saves found.")
+		return
+	var pages := ceili(float(ids.size()) / Slots.PER_PAGE)
+	page = clampi(page,0,pages-1)
+	var heading := "S O L O    ·    %d  /  %d" % [page+1,pages] if pages>1 else "S O L O"
+	_screen(Page.SAVES,heading,"Saved games")
+	var first := page * Slots.PER_PAGE
+	var focus: Button
+	for i in range(first,mini(ids.size(),first+Slots.PER_PAGE)):
+		var id := ids[i]
+		var info := Slots.describe(id,character)
+		var open := solo_requested.emit.bind(id)
+		if info.locked:
+			open = show_home.bind("Save %d is unavailable. Its files are untouched." % id)
+		var row := _button(_column,info.title,open,info.detail)
+		row.clip_text = true
+		row.focus_entered.connect(_preview_slot.bind(info))
+		row.mouse_entered.connect(_preview_slot.bind(info))
+		if info.locked:
+			row.add_theme_color_override("font_color",COLOURS[2])
+		if focus == null or id == select:
+			focus = row
+	_preview_money = _label("",16,MINT)
+	var actions := HBoxContainer.new()
+	_column.add_child(actions)
+	if page > 0:
+		_button(actions,"Previous",_show_saves.bind(page-1))
+	_button(actions,"Back",back)
+	if page+1 < pages:
+		_button(actions,"Next",_show_saves.bind(page+1))
+	focus.grab_focus()
+
+func _preview_slot(info: Dictionary) -> void:
+	if _page != Page.SAVES or not is_instance_valid(_preview_money):
+		return
+	_preview_money.text = "Cannot play this save" if info.locked else "Wallet   ·   "+Money.wallet(info.coins)
+	preview_requested.emit(character if info.locked else info.look)
+
 func _quit() -> void:
 	# Only the title can quit. The pause page always saves or leaves first.
 	if _page == Page.HOME and _veil.visible:
 		get_tree().quit()
 
 func _open_character() -> void:
+	_editing_slot = _page == Page.PAUSE
 	_page = Page.CHARACTER
 	_veil.hide()
 	creator = Creator.new()
 	add_child(creator)
 	creator.saved.connect(_save_character)
 	creator.cancelled.connect(_finish_character)
+	creator.profile = not _editing_slot
 	creator.build(character)
 
 func _save_character(look: Dictionary) -> void:
@@ -282,7 +347,10 @@ func _finish_character() -> void:
 	creator.hide()
 	creator.queue_free()
 	creator = null
-	show_home()
+	if _editing_slot:
+		show_pause(false,"",0)
+	else:
+		show_home()
 
 func _join_screen() -> void:
 	_screen(Page.JOIN,"S T A R F A L L","Join a game")
@@ -369,11 +437,17 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 	# Friends can arrive or leave while Settings is open. Read the live count on return.
 	var reopen := func(): show_pause(is_host,address,_count)
 	_button(_column,"Settings",_show_settings.bind(reopen))
+	if solo:
+		_button(_column,"Character   ·   "+character.name,_open_character).clip_text = true
 
 func _show_settings(return_to: Callable) -> void:
 	_settings_return = return_to
 	_screen(Page.SETTINGS,"S E T T I N G S","View & sound")
-	_label("A shorter view loads fewer trees and cottages.",16,MUTED)
+	var camera_row := HBoxContainer.new()
+	_column.add_child(camera_row)
+	_camera = _button(camera_row,"",_toggle_camera)
+	_guidance = _button(camera_row,"",_toggle_guidance)
+	_camera_label()
 	for i in DISTANCES.size():
 		var option := _button(_column,DISTANCES[i],_select_distance.bind(i),DISTANCE_DETAILS[i])
 		_distance_buttons.append(option)
@@ -382,6 +456,7 @@ func _show_settings(return_to: Callable) -> void:
 	_sound = _button(row,"Ambience   ·   "+AMBIENCE[ambience],_cycle_ambience)
 	_effects = _button(row,"Effects   ·   "+AMBIENCE[effects],_cycle_effects)
 	# Always move down from High to the left-hand sound control.
+	_distance_buttons.front().focus_neighbor_top = _distance_buttons.front().get_path_to(_camera)
 	_distance_buttons.back().focus_neighbor_bottom = _distance_buttons.back().get_path_to(_sound)
 	var bottom := HBoxContainer.new()
 	_column.add_child(bottom)
@@ -404,6 +479,23 @@ func _sync_display() -> void:
 func _toggle_display() -> void:
 	display_requested.emit()
 	_sync_display()
+
+func _toggle_guidance() -> void:
+	guide_entries = not guide_entries
+	guidance_selected.emit(guide_entries)
+	_camera_label()
+
+func _camera_label() -> void:
+	_guidance.text = "Doors & stairs   ·   "+("On" if guide_entries else "Off")
+	_guidance.tooltip_text = "Guide the view as you open doors and approach the lodge stairs."
+	_camera.text = "Camera style   ·   "+("Assisted" if assist_outdoors else "Manual")
+	_camera.tooltip_text = ("Moves closer when trees or buildings hide you." if assist_outdoors
+			else "Keeps your outdoor angle and zoom behind trees and buildings.")
+
+func _toggle_camera() -> void:
+	assist_outdoors = not assist_outdoors
+	camera_selected.emit(assist_outdoors)
+	_camera_label()
 
 func _motion_label() -> String:
 	return "Reduce motion   ·   "+("On" if Settings.reduced_motion else "Off")
@@ -478,7 +570,7 @@ func is_open() -> bool:
 
 func back() -> void:
 	match _page:
-		Page.JOIN: show_home()
+		Page.JOIN, Page.SAVES: show_home()
 		Page.CONNECTING: cancel_requested.emit()
 		Page.PAUSE: resume_requested.emit()
 		Page.SETTINGS: _settings_return.call()

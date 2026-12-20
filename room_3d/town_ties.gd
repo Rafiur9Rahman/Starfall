@@ -1,6 +1,7 @@
 extends RefCounted
 ## The public flower beds belong to the town. A pressed flower, a private
 ## joke or an invitation belongs only to the person who was there.
+const Money := preload("res://room_3d/money.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Clock := preload("res://room_3d/world_time.gd")
 const Neighbours := preload("res://room_3d/neighbour_day.gd")
@@ -8,9 +9,9 @@ enum Step { NEW, POSTED, MEASURE, PAINTED, FRIENDS }
 const PAIR := ["pella","kit"]
 const QUAY := "Riverside garden"
 const STUDIO := "Artisan garden"
-const SITES := {QUAY:Vector2(25.32,15.08),STUDIO:Vector2(85.33,-13.91)}
+const SITES := {QUAY:Vector2(25.32,15.08),STUDIO:Vector2(85.65,-16.22)}
 const TITLES := ["Open Hands","Stay Awhile"]
-const FEE := 2
+const FEE := 5*Money.SILVER
 const LUNCH_TIME := Vector2(12,13.5)
 const NEW_FRIENDS := 2.0
 const DRY_TIME := .25
@@ -99,8 +100,8 @@ func page(story, who: String) -> Dictionary:
 			if not together:
 				return _line("Meet us at the "+site.to_lower()+". We need two people to hold the tape and one to read the numbers.")
 			return _line("Kit says we have room for two words." if florist else "Pella’s got her thumb on the zero again. Never mind. What shall we call it?",[
-				["hands","Open Hands  +%d Coin"%FEE,story.coins<=Goods.MAX_COIN-FEE],
-				["awhile","Stay Awhile  +%d Coin"%FEE,story.coins<=Goods.MAX_COIN-FEE]])
+				["hands","Open Hands  +%s"%Money.amount(FEE),story.coins<=Goods.MAX_COIN-FEE],
+				["awhile","Stay Awhile  +%s"%Money.amount(FEE),story.coins<=Goods.MAX_COIN-FEE]])
 		Step.PAINTED:
 			if not together:
 				return _line("I left the sign to dry at the "+site.to_lower()+". Meet me there?")

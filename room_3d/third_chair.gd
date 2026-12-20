@@ -19,6 +19,9 @@ const FAR := 37.0
 const ALONE := -1
 const PERSONS := ["zella","lyra"]
 const ROOM := "tea"
+const INVITE := "tea_invitation"
+var offered_seat: Node3D
+var captured := false
 const THANK_YOU := "Zella finds her rhythm   ·   Ask her about the new verse"
 var game
 var town
@@ -77,8 +80,12 @@ func _attend(who: String, dt: float, hour: float, wait: bool) -> void:
 	var at_door := DOOR+Vector3.RIGHT*(.69 if who=="zella" else -.69)
 	var town_walk = town.bakery
 	if due and not trips.has(who):
+		var resume: Vector3 = town.homes.hand_over(who)
+		if not resume.is_finite():
+			return
 		game.atlas.routes.build(town)
 		trips[who] = Trip.new(walker,game.atlas.routes,at_door)
+		trips[who].home = resume
 	var trip: Trip = trips[who]
 	if not due:
 		if indoors.has(who) and town_walk._street_busy(at_door,.98):
@@ -94,7 +101,7 @@ func _attend(who: String, dt: float, hour: float, wait: bool) -> void:
 		trip.start(at_door)
 	# When there is nobody in either neighbourhood a clock jump (joining
 	# after closing, sleeping) can settle directly into the correct scene.
-	if not town_walk._street_busy(npc.position,FAR) and not town_walk._street_busy(trip.target,FAR) and (not due or hour>=START):
+	if not (game._solo_running or town.party_active) and not town_walk._street_busy(npc.position,FAR) and not town_walk._street_busy(trip.target,FAR) and (not due or hour>=START):
 		npc.position = trip.target
 		npc.reset_physics_interpolation()
 	if trip.arrived():
@@ -104,7 +111,8 @@ func _attend(who: String, dt: float, hour: float, wait: bool) -> void:
 			trips.erase(who)
 			npc.velocity = Vector3.ZERO
 		return
-	trip.advance(dt,false,trip.target)
+	if not trip.from_clock(town,dt):
+		trip.advance(dt,false,trip.target)
 
 func _arrange(new_seats: PackedInt32Array) -> void:
 	if seats==new_seats:
@@ -112,6 +120,7 @@ func _arrange(new_seats: PackedInt32Array) -> void:
 	for index in seats:
 		if index>=0:
 			chairs[index].set_meta(&"reserved",false)
+			game.dining.staff.tea.set_piece.show_plate(chairs[index],"")
 	seats = new_seats
 	table = ALONE if seats[0]<0 else floori(float(seats[0])/GROUP)
 	for i in PERSONS.size():
@@ -120,6 +129,7 @@ func _arrange(new_seats: PackedInt32Array) -> void:
 		if model.visible:
 			var seat: Node3D = chairs[seats[i]]
 			seat.set_meta(&"reserved",true)
+			game.dining.staff.tea.set_piece.show_plate(seat,"mint" if i else "biscuits")
 			model.transform = seat.transform
 			model.position += model.basis.z*.06
 	if table!=ALONE:
@@ -156,7 +166,8 @@ func update(dt: float) -> void:
 	elif table!=ALONE:
 		_arrange(PackedInt32Array([ALONE,ALONE]))
 	var drum: CharacterBody3D = town.locals.zella.npc
-	var here := not indoors.has("zella") and not trips.has("zella")
+	# Time spent accompanying Zella back from the café is still a walk together.
+	var here: bool = not town.homes.owns("zella") and not indoors.has("zella")
 	if town.party_active:
 		for number in game.party.play.members:
 			var m = game.party.play.members[number]
@@ -166,6 +177,40 @@ func update(dt: float) -> void:
 	elif game._solo_running and game.story.after.follow(game,drum,here,dt):
 		game.hud.notify(THANK_YOU)
 		game._save()
+
+func ask_first(body) -> bool:
+	if table==ALONE or body.shop_id!=ROOM or body.occupied or game.shops.target(body)!="seat":
+		return false
+	var index := chairs.find(body.nearest_chair())
+	return index>=0 and floori(float(index)/GROUP)==table and index not in seats
+
+func offer() -> void:
+	offered_seat = game.nearest_chair()
+	game.actor.velocity = Vector3.ZERO
+	town.chatting = INVITE
+	captured = Input.mouse_mode==Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	game.hints.hide()
+	game.hud.show_page("board",{line="We're trying to settle a debate. Can you see a shooting star through a teapot?",
+		options=[["join","Mind if I join you?"]],cancel="Give them space"})
+	game.hud.nameplate.text = "Zella"
+	game.hud.role.text = "Tide & Tea"
+
+func accept(choice: String) -> void:
+	town.chatting = ""
+	game.hud.panel.hide()
+	game.hints.show()
+	if captured and game.get_window().has_focus():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if choice=="join":
+		if ask_first(game) and offered_seat==game.nearest_chair():
+			# Both modes use the usual seat request. The host still checks
+			# the physical chair and any competing players before seating.
+			game.interact_queued = true
+			game.hud.hearth.welcome(models.zella,"Zella","Of course. I'll move my things. Mind the boot!",3.2)
+		else:
+			game.hud.notify("That place is taken. Try another chair.")
+	offered_seat = null
 
 func invited(body) -> bool:
 	if table==ALONE or body.shop_id!=ROOM or not body.occupied or not body.sitting or body.sit_amount<1.0:

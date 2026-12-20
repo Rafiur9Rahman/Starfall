@@ -64,6 +64,11 @@ func advance(delta: float) -> void:
 			day = 1
 		seconds = fmod(seconds,DAY_SECONDS)
 
+# One continuous timeline for timers, including a route crossing midnight.
+# Pausing the world or loading a save never consults the machine's clock.
+func elapsed_seconds() -> float:
+	return (day-1)*DAY_SECONDS+seconds
+
 func hour() -> float:
 	return seconds/HOUR_SECONDS
 

@@ -112,6 +112,7 @@ func step(delta: float, player: CharacterBody3D) -> void:
 	var target := lane + _offset + forward * minf(remaining,lead)
 	if pace == 0.0:
 		target = lane + _offset if detour else npc.position
+	target.y = npc.position.y
 	var goal := ((target - npc.position) * (WALK / pass_lead)).limit_length(WALK)
 	npc.velocity = npc.velocity.move_toward(goal,(YIELD_ACCELERATION if urgent else ACCELERATION) * delta)
 	var before := npc.position
@@ -122,6 +123,7 @@ func step(delta: float, player: CharacterBody3D) -> void:
 	if speed > WAIT_SPEED:
 		model.rotation.y = lerp_angle(model.rotation.y,atan2(motion.x,motion.z),1.0-exp(-TURN_RESPONSE*delta))
 	model.pose(delta,speed,false)
+	dest.y = npc.position.y
 	if pause == 0.0 and npc.position.distance_to(dest + _offset) < ARRIVAL:
 		index = (index+1)%path.size()
 		pause = STOP_SECONDS
@@ -140,6 +142,7 @@ func _passing_lane(lane: Vector3, forward: Vector3, encounter: Vector3, remainin
 	for side: float in [direction,-direction]:
 		var shift := across * (lateral + side * clearance)
 		var motion := lane + shift - npc.position
+		motion.y = 0.
 		if npc.test_move(npc.global_transform,motion):
 			continue
 		# Room for the sidestep alone can lead straight into a lamp or tree.

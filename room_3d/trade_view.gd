@@ -1,12 +1,12 @@
 extends RefCounted
 ## Render only the host's signed-off quantities. Each edit proposes a complete
 ## replacement offer against the last revision visible to this player.
+const Money := preload("res://room_3d/money.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
-const STEPS := ["Item","Quantity","Coin"]
-const CANCEL := 3
-const CONFIRM := 4
-const ROW_HEIGHT := 63
+const STEPS := ["Item","Quantity","Copper","Silver","Gold"]
+enum { ITEM, QUANTITY, COPPER, SILVER, GOLD, CANCEL, CONFIRM }
+const ROW_HEIGHT := 43
 var controls: Array[Button] = []
 
 func show_state(ui, message: String, fresh: bool) -> void:
@@ -40,26 +40,27 @@ func show_state(ui, message: String, fresh: bool) -> void:
 	_side(ui,Rect2(145,181,481,308),"You give",state.ready)
 	_side(ui,Rect2(649,181,481,308),"You receive",state.other_ready)
 	var stock := _items(ui)
-	var title := "Coin only" if mine.item == "" else str(Goods.ITEMS[mine.item].name)
+	var title := "Money only" if mine.item == "" else str(Goods.ITEMS[mine.item].name)
 	if stock.size() == 1:
 		title = "No spare items"
-	var values := [title,str(mine.qty),str(mine.coins)]
+	var parts := Money.pieces(mine.coins)
+	var values := [title,str(mine.qty),str(parts[2]),str(parts[1]),str(parts[0])]
 	for i in STEPS.size():
 		var next := _edit.bind(ui,i,1)
-		var row: Button = ui.button(ui.page,Rect2(165,253+i*ROW_HEIGHT,441,52),"",next)
+		var row: Button = ui.button(ui.page,Rect2(165,239+i*ROW_HEIGHT,441,39),"",next)
 		controls.append(row)
-		ui.label(row,Rect2(15,0,95,52),STEPS[i],16,ui.MUTED)
-		ui.label(row,Rect2(157,0,226,52),values[i],17,ui.PAPER,true,HORIZONTAL_ALIGNMENT_CENTER)
+		ui.label(row,Rect2(15,0,95,39),STEPS[i],16,ui.MUTED)
+		ui.label(row,Rect2(157,0,226,39),values[i],17,ui.PAPER,true,HORIZONTAL_ALIGNMENT_CENTER)
 		for direction in [-1,1]:
-			var arrow: Button = ui.button(row,Rect2(110 if direction<0 else 390,4,44,44),
+			var arrow: Button = ui.button(row,Rect2(110 if direction<0 else 390,1,38,36),
 					"‹" if direction<0 else "›",_edit.bind(ui,i,direction))
 			arrow.focus_mode = Control.FOCUS_NONE
 			arrow.add_theme_font_size_override("font_size",26)
 			arrow.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
 		row.gui_input.connect(_step_input.bind(ui,i))
-	var spare := Goods.available(ui.room.story,mine.item)
-	var limit := "%d available    ·    %d Coin in wallet"%[spare,ui.room.story.coins] if mine.item else "Select an item or offer Coin on its own."
-	ui.label(ui.page,Rect2(167,444,436,29),limit,15,ui.MUTED)
+	var net: int = ui.room.story.coins-mine.coins+theirs.coins
+	var limit := "Offer   "+Money.short(mine.coins)+"    ·    After   "+Money.short(net)
+	ui.label(ui.page,Rect2(167,455,440,29),limit,15,ui.MUTED)
 	var gift: bool = theirs.item == "" and theirs.coins == 0
 	if theirs.item:
 		Icon.place(ui.page,theirs.item,Rect2(835,238,107,107))
@@ -67,7 +68,7 @@ func show_state(ui, message: String, fresh: bool) -> void:
 		Icon.place(ui.page,"coin" if not gift else "satchel",Rect2(835,238,107,107))
 	var incoming_goods := "No items" if not theirs.item else "%s   × %d"%[Goods.ITEMS[theirs.item].name,theirs.qty]
 	ui.label(ui.page,Rect2(655,345,469,43),incoming_goods,23,ui.PAPER,true,HORIZONTAL_ALIGNMENT_CENTER)
-	ui.label(ui.page,Rect2(655,391,469,39),"+%d Coin"%theirs.coins,21,ui.GOLD,true,HORIZONTAL_ALIGNMENT_CENTER)
+	ui.label(ui.page,Rect2(655,391,469,39),"+"+Money.short(theirs.coins),21,ui.GOLD,true,HORIZONTAL_ALIGNMENT_CENTER)
 	if gift:
 		ui.label(ui.page,Rect2(655,439,469,32),"You will get nothing in return.",16,ui.ROSE,false,HORIZONTAL_ALIGNMENT_CENTER)
 	var cancel: Button = ui.button(ui.page,Rect2(145,510,228,54),"Cancel trade",ui.send.bind("cancel"))
@@ -113,16 +114,21 @@ func _edit(ui, i: int, direction: int) -> void:
 	var offer: Dictionary = ui.trade.mine.duplicate()
 	var story = ui.room.story
 	match i:
-		0:
+		ITEM:
 			var choices := _items(ui)
 			offer.item = choices[wrapi(choices.find(offer.item)+direction,0,choices.size())]
 			offer.qty = 0 if offer.item == "" else 1
-		1:
+		QUANTITY:
 			if offer.item == "":
 				ui.status.text = "Choose an item first."
 				return
 			offer.qty = clampi(offer.qty+direction,1,Goods.available(story,offer.item))
-		2:
-			offer.coins = clampi(offer.coins+direction,0,story.coins)
+		COPPER,SILVER,GOLD:
+			var step: int = Money.UNITS[STEPS.size()-1-i]
+			var amount: int = offer.coins+direction*step
+			if amount<0 or amount>story.coins:
+				ui.status.text = "Adjust a smaller denomination or check your balance."
+				return
+			offer.coins = amount
 	if offer != ui.trade.mine:
 		ui.send("offer",offer)

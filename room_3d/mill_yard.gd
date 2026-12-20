@@ -1,6 +1,7 @@
 extends RefCounted
 ## The mill exterior is a workplace. Off-shift the awning stays up, with
 ## its trading hours on the beam. No access through a private mill door.
+const Money := preload("res://room_3d/money.gd")
 const Resident := preload("res://room_3d/resident.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Meals := preload("res://room_3d/meal_plan.gd")
@@ -10,9 +11,9 @@ const WORK := {"sorrel":Vector3(-1.04,.22,-.33),"fen":Vector3(1.04,.22,-.33)}
 const SHIFT := Vector2(6.0,21.5)
 const REACH := 2.15
 const ROUTE := "mill_mix"
-const FEE := 4
+const FEE := 4*Money.SILVER
 const CAKE := "seedcake"
-const PRICE := 1
+const PRICE := Money.SILVER
 const NUTRITION := 36
 const LINEN := Color("ffeab7")
 const OAK := Color("8b4842")
@@ -32,10 +33,10 @@ static func page(story, who: String) -> Dictionary:
 	if who=="sorrel":
 		var ready: bool = Goods.available(story,"pear")>0 and Goods.available(story,"orange")>0 and story.coins<=Goods.MAX_COIN-FEE
 		return story._page("I grind the grain. Fen dries orange peel for the dough. Bring us a pear and an orange from the orchard behind you.",[
-			[ROUTE,"Give both fruits   +%d Coin"%FEE,ready]])
+			[ROUTE,"Give both fruits   +%s"%Money.amount(FEE),ready]])
 	var hungry: bool = story.satiety<Meals.CAP
 	return story._page("My sister weighs everything. Even the crumbs. Want a slice of seed cake? The crunchy end is the best.",[
-		[CAKE,"Eat here   −%d Coin"%PRICE,hungry and story.coins>=PRICE]])
+		[CAKE,"Eat here   −%s"%Money.amount(PRICE),hungry and story.coins>=PRICE]])
 
 static func serve(story, action: String) -> String:
 	if action==ROUTE:
@@ -48,7 +49,7 @@ static func serve(story, action: String) -> String:
 		return "Sorrel sets the fruit on her scales."
 	if action==CAKE:
 		story.coins -= PRICE
-		story.satiety = mini(Meals.CAP,story.satiety+NUTRITION*Meals.POINT)
+		Meals.restore(story,NUTRITION)
 		return "Seed cake, still warm from the tin"
 	return ""
 

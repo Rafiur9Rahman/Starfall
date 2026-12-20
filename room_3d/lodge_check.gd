@@ -111,6 +111,8 @@ func _ready() -> void:
 	await use()
 	verify(guest.hud.panel.visible,"return to desk")
 	await press_choice(KEY_1)
+	verify(guest.story.room_key==KeyState.CARRIED,"checkout awaits confirmation")
+	await press_choice(KEY_1)
 	verify(guest.story.room_key==KeyState.RETURNED and guest.lodge.house.rack_keys[0].visible,"check out")
 	await walk_to(Set.DESK.x,Set.FOOT+1)
 	await walk_to(Set.STAIR_X,Set.FOOT+1)
@@ -146,18 +148,21 @@ func bookings() -> void:
 	guest.lodge.place(guest,s,Vector3(Set.DESK.x,0,COUNTER_Z))
 	await use()
 	await shot("returning")
-	verify("Oak" in guest.hud.speech.text and "1 Coin" in guest.hud.speech.text,"named offer with price")
+	verify("Oak" in guest.hud.speech.text and "1 Gold" in guest.hud.speech.text,"named offer with price")
 	await press_choice(KEY_ESCAPE)
 	verify(s.room_key==KeyState.RETURNED and s.coins==before,"decline without charge")
 	s.coins=0
-	verify(guest.lodge.answer(s,"desk","stay").is_empty() and guest.lodge.answer(s,"desk","change_room").is_empty() and s.coins==0,"no debt for a room")
+	verify(guest.lodge.answer(s,"desk","book_0").is_empty() and guest.lodge.answer(s,"desk","book_1").is_empty() and s.coins==0,"no debt for a room")
 	s.coins=before
 	await use()
 	await press_choice(KEY_2)
-	verify(s.room_key==KeyState.CARRIED and s.room_id!=old and s.coins==before-1,"another room for one Coin")
+	verify(s.room_key==KeyState.RETURNED and s.coins==before,"quote is free")
+	await press_choice(KEY_1)
+	verify(s.room_key==KeyState.CARRIED and s.room_id==1 and s.coins==before-70,"Acorn charges seven Silver")
 	verify(s.chest.shell==1 and s.bag.shell>=1,"luggage follows traveller")
-	verify(guest.lodge.answer(s,"desk","stay").is_empty() and s.coins==before-1,"second click cannot charge twice")
+	verify(guest.lodge.answer(s,"desk","book_0").is_empty() and s.coins==before-70,"second click cannot charge twice")
 	await use()
+	await press_choice(KEY_1)
 	await press_choice(KEY_1)
 	verify(s.room_key==KeyState.RETURNED,"return second room")
 	s.room_id = old
@@ -177,7 +182,9 @@ func check_common_room() -> void:
 		await use()
 		if which in guest.Lodging.DIALOGUES:
 			verify(guest.lodge.focus==which,"read "+which)
-			await press_choice(KEY_1 if which!="shelf" else KEY_ESCAPE)
+			await press_choice(KEY_ESCAPE if which in ["shelf","breakfast"] else KEY_1)
+			if which=="desk":
+				await press_choice(KEY_1)
 		else:
 			verify(guest.hud.toast.visible,"interact with "+which)
 	verify(guest.story.room_key==KeyState.CARRIED,"take a room again")
@@ -309,6 +316,7 @@ func check_storage() -> void:
 	bag.close()
 	story.equipped = ""
 	story.chest = {}
+	story.box_slots = guest.Story.Goods.BIG_SPACE
 	for id in guest.Story.Goods.ITEMS:
 		story.bag[id] = 1
 	await use()

@@ -7,7 +7,7 @@ const SEED := 1
 const Ferry := Town.Ferry
 const SOUND_HOUR := 19.
 const SHIP_PASS := SOUND_HOUR*Ferry.HOUR+Ferry.AT_WARD
-const COURSE_TICKS := 3600
+const COURSE_TICKS := 9600
 const JETTY := Vector3(-36.86,0,35.36)
 const WATCH := Vector3(-5.25,0,21.04)
 const ACROSS := 175.
@@ -47,7 +47,10 @@ func _ready() -> void:
 	await examine("sunset",SUNSET,BRIDGE,YAW,13.5,8.14)
 	await examine("shower",SHOWER,EAST,-YAW,28,7.1)
 	await examine("wharf",NIGHT,BRIDGE,YAW,21,8.6)
-	await examine("pilot",14.48,WATCH,ACROSS,24,7.5)
+	await examine("pilot",14.25+(WATCH.x-Ferry.LAST_PASS.x)/Ferry.LAP,WATCH,ACROSS,24,7.5)
+	await examine("market_ascent",15.8,Vector3(22.5,0,20.7),175.,15,6.2)
+	await examine("market_span",16.25+(25.75-Ferry.LAST_PASS.x)/Ferry.LAP,Vector3(35,0,21.5),136.,10.,5.5)
+	await examine("willow_span",15.25+(-36.9-Ferry.LAST_PASS.x)/Ferry.LAP,Vector3(-24.5,0,21.5),121.,9.,5.4)
 	await examine("approach",17.18,Vector3(-40,0,19.35),172,16,7.4)
 	await examine("steps",DAY,Vector3(-43.01,0,24.2),-167,24,5.7)
 	await examine("crown",17.54,Vector3(-40,0,32),96,28,11.5)
@@ -56,6 +59,7 @@ func _ready() -> void:
 	_sail()
 	_ring()
 	_climb()
+	_crossings()
 	Settings.reduced_motion = true
 	room.refresh_weather()
 	verify(room.town.weather._river.get_shader_parameter("flow")==0.0,"freeze for reduced motion")
@@ -77,47 +81,81 @@ func _ready() -> void:
 
 func _climb() -> void:
 	const Plan := Town.Layout
-	const STEPS := Plan.WILLOW_X-2.86
+	const RUN := preload("res://room_3d/oracle_model.gd").RUN
 	const RAIL_TEST := 4.
-	const MAX_VERTICAL_SPEED := 2.
+	const MAX_VERTICAL_SPEED := RUN*Plan.BRIDGE_GRADE+.01
 	const VIEW := 12.5
 	# This scene freezes automatic physics to keep the sun angle stable.
 	# Drive the real traveller to check the surface, handrail and lens.
 	var turn = room.orbit
 	turn.desired_distance = VIEW
 	turn.pitch = deg_to_rad(25)
-	for facing in [1.,-1.]:
-		var at := Vector3(STEPS,0,Plan.QUAY-1. if facing>0 else Plan.SOUTH_QUAY+1.)
-		room.actor.position = at
-		room.actor.rotation.y = PI if facing<0. else 0.
-		room.actor.velocity = Vector3.ZERO
-		room.actor.reset_physics_interpolation()
-		turn.yaw = PI if facing>0 else 0.
-		turn._frame(1.)
-		var highest := 0.
-		var jump := 0.
-		var err := 0.
-		var lens := INF
-		var dt := 1./Engine.physics_ticks_per_second
-		for j in ceili(4./dt):
-			var before: Vector3 = room.actor.position
-			room.move_body(dt,Vector3.BACK*facing,true)
-			turn._frame(1.-exp(-turn.RESPONSE*dt),false,dt)
-			var next: Vector3 = room.actor.position
-			highest = maxf(highest,next.y)
-			jump = maxf(jump,absf(next.y-before.y)/dt)
-			err = maxf(err,absf(Plan.street_y(next)-next.y))
-			lens = minf(lens,room.town.sight.arm)
-			if (next.z-at.z)*facing>Plan.SOUTH_QUAY-Plan.QUAY+1.:
-				break
-		verify(is_equal_approx(highest,Plan.WILLOW_RISE),"walk up Willow Bridge")
-		verify(jump<MAX_VERTICAL_SPEED and err<EPS and room.actor.position.y==0.,"smooth return to the quay, peak %.2f m/s"%jump)
-		verify((room.actor.position.z-at.z)*facing>Plan.SOUTH_QUAY-Plan.QUAY and lens>2.8 and turn.desired_distance==VIEW,
-				"clear steps without zoom loss, minimum lens %.2f"%lens)
-		room.actor.position = Vector3(Plan.WILLOW_X,Plan.WILLOW_RISE,Plan.WILLOW_MIDDLE+1.)
-		verify(room.actor.test_move(room.actor.global_transform,Vector3.RIGHT*facing*RAIL_TEST),"no river exit at the high rail")
+	for mid: float in Plan.BRIDGE_X:
+		for facing in [1.,-1.]:
+			var at := Vector3(mid-2.86,0,Plan.QUAY-1. if facing>0 else Plan.SOUTH_QUAY+1.)
+			room.actor.position = at
+			room.actor.rotation.y = PI if facing<0. else 0.
+			room.actor.velocity = Vector3.ZERO
+			room.actor.reset_physics_interpolation()
+			turn.yaw = PI if facing>0 else 0.
+			turn._frame(1.)
+			var highest := 0.
+			var jump := 0.
+			var err := 0.
+			var lens := INF
+			var dt := 1./Engine.physics_ticks_per_second
+			for j in ceili(4./dt):
+				var before: Vector3 = room.actor.position
+				room.move_body(dt,Vector3.BACK*facing,true)
+				turn._frame(1.-exp(-turn.RESPONSE*dt),false,dt)
+				var next: Vector3 = room.actor.position
+				highest = maxf(highest,next.y)
+				jump = maxf(jump,absf(next.y-before.y)/dt)
+				err = maxf(err,absf(Plan.street_y(next)-next.y))
+				lens = minf(lens,room.town.sight.arm)
+				if (next.z-at.z)*facing>Plan.SOUTH_QUAY-Plan.QUAY+1.:
+					break
+			verify(is_equal_approx(highest,Plan.WILLOW_RISE),"run up bridge at %.1f"%mid)
+			verify(jump<MAX_VERTICAL_SPEED and err<EPS and room.actor.position.y==0.,"smooth return to the quay, peak %.2f m/s"%jump)
+			verify((room.actor.position.z-at.z)*facing>Plan.SOUTH_QUAY-Plan.QUAY and lens>2.8 and turn.desired_distance==VIEW,
+					"clear steps without zoom loss, minimum lens %.2f"%lens)
+			room.actor.position = Vector3(mid,Plan.WILLOW_RISE,Plan.WILLOW_MIDDLE+1.)
+			verify(room.actor.test_move(room.actor.global_transform,Vector3.RIGHT*facing*RAIL_TEST),"no river exit at the high rail")
 	room.actor.velocity = Vector3.ZERO
 
+
+func _crossings() -> void:
+	const Routes := preload("res://room_3d/town_routes.gd")
+	const Plan := Town.Layout
+	const Field := Town.WalkerField
+	var town: Town = room.town
+	var saved := town.pack_walkers()
+	var crossing := saved.duplicate()
+	var at: int = town.walker_ids.find("pella")*Field.COUNT
+	for mid: float in Plan.BRIDGE_X:
+		var on_stone := true
+		for i in 201:
+			var z := Plan.QUAY+i*.1
+			var aim := Vector2(mid,z)
+			var mark := Routes.marker_pose(aim,aim+Vector2.DOWN,aim,1.)
+			var incline := Vector3(0.,Plan.willow_y(z+.01)-Plan.willow_y(z-.01),.02)
+			if absf(mark.origin.y-Plan.willow_y(z)-Routes.DOT_HEIGHT)>.001 or absf(mark.basis.y.dot(incline.normalized()))>.002:
+				on_stone = false
+		verify(on_stone,"waypoint trail stays on the slope at %.1f"%mid)
+		crossing[at+Field.X] = mid
+		crossing[at+Field.Z] = Plan.WILLOW_MIDDLE
+		crossing[at+Field.PERFORMING] = 0.
+		town.receive_walkers(crossing)
+		town._follow_walkers(0.)
+		var pella: CharacterBody3D = town.locals.pella.npc
+		verify(is_equal_approx(pella.position.y,Plan.WILLOW_RISE),"new guest sees a resident above the ferry")
+		crossing[at+Field.Z] = Plan.QUAY
+		town.receive_walkers(crossing)
+		town._follow_walkers(.05)
+		verify(pella.position.y>0. and pella.position.y<Plan.WILLOW_RISE and is_equal_approx(pella.position.y,Plan.street_y(pella.position)),
+			"guest follows the slope between updates")
+	town.receive_walkers(saved)
+	town._follow_walkers(0.)
 
 func examine(label: String, hour: float, p: Vector3, yaw: float, pitch: float, distance: float) -> void:
 	p.y = Town.Layout.street_y(p)
@@ -157,23 +195,53 @@ func examine(label: String, hour: float, p: Vector3, yaw: float, pitch: float, d
 
 
 func _sail() -> void:
-	var bank := true
-	var slip := true
+	const Plan := Town.Layout
+	const Shell := preload("res://room_3d/willow_bridge.gd")
+	# Test the full swept width of the hull and the rolled, bobbing roof
+	# against the actual decks. Include the finial and its radius.
+	const HIGH_WATER := Town.WATER_LEVEL+.052
+	const ROLL := .033
+	const LID := 2.24+ROLL*2.24
+	const CANVAS := 1.85+ROLL*1.4
+	const BANK_GAP := .25
+	var shore := INF
+	var overhead := INF
+	var moored := INF
+	var passes := 0
 	var continuous := true
-	var against := Vector2(3,27)
 	var prior := Ferry.state(SHIP_PASS)
 	for i in range(1,COURSE_TICKS+1):
 		var step := Ferry.state(SHIP_PASS+i*Ferry.HOUR/COURSE_TICKS)
 		var at := Vector2(step.x,step.y)
-		var bow := at+Vector2(step.z,step.w)*Town.SKIFF_SIZE.x
-		var stern := at-Vector2(step.z,step.w)*Town.SKIFF_SIZE.x
-		slip = slip and Geometry2D.get_closest_point_to_segment(against,bow,stern).distance_to(against)>Town.SKIFF_SIZE.y*3.2
-		for pt in [bow,stern]:
-			bank = bank and pt.x>-35 and pt.x<17.5 and pt.y>23 and pt.y<41
-		continuous = continuous and at.distance_to(Vector2(prior.x,prior.y))<.028 and Vector2(prior.z,prior.w).dot(Vector2(step.z,step.w))>.9999
+		var along := Vector2(step.z,step.w)
+		var bow := at+along*Town.SKIFF_SIZE.x
+		var stern := at-along*Town.SKIFF_SIZE.x
+		for launch: Transform2D in room.town.moorings:
+			if absf(launch.origin.x-at.x)>launch.x.length()+8.:
+				continue
+			var ends := Geometry2D.get_closest_points_between_segments(stern,bow,launch.origin-launch.x,launch.origin+launch.x)
+			moored = minf(moored,ends[0].distance_to(ends[1])-launch.y.length()-Town.SKIFF_SIZE.y)
+		for pt: Vector2 in [bow,at,stern]:
+			var river: Plan = room.town.layout
+			shore = minf(shore,minf(pt.y-room.town.meadow._bank(river.north_bank,pt.x),
+					room.town.meadow._bank(river.south_bank,pt.x)-pt.y)-Town.SKIFF_SIZE.y)
+		for j in Plan.BRIDGE_X.size():
+			var mid: float = Plan.BRIDGE_X[j]
+			if absf(at.x-mid)>Plan.BRIDGE_WIDTH*.5+Town.SKIFF_SIZE.x:
+				continue
+			passes |= 1<<(2*j+int(along.x<0.))
+			var deck := Plan.willow_y(at.y+signf(at.y-Plan.WILLOW_MIDDLE)*.24)
+			var margin := Shell.THICK+Shell.BED+HIGH_WATER+.03
+			overhead = minf(overhead,deck-margin-LID)
+			var rim := Plan.willow_y(at.y+signf(at.y-Plan.WILLOW_MIDDLE)*.84)
+			overhead = minf(overhead,rim-margin-CANVAS)
+		continuous = (continuous and at.distance_to(Vector2(prior.x,prior.y))<=Ferry.LAP/COURSE_TICKS+.00002
+				and Vector2(prior.z,prior.w).dot(along)>.9999)
 		prior = step
-	verify(slip and bank,"hull clears bridges, quays and mooring for a full lap")
-	verify(continuous and Vector2(prior.x,prior.y).is_equal_approx(Ferry.LAST_PASS),"continuous lap and west turn at quarter past")
+	print("FERRY minimum overhead %.3f m, shore %.3f m, other hulls %.3f m"%[overhead,shore,moored])
+	verify(passes==15 and overhead>.18,"pass under both arches both ways, even at high water")
+	verify(moored>.3 and shore>BANK_GAP,"hull clears the actual quays and every mooring")
+	verify(continuous and Vector2(prior.x,prior.y).is_equal_approx(Ferry.LAST_PASS),"continuous lap, west bell at quarter past")
 	var boat: Node3D = room.town.ferry.node
 	var position := Ferry.state(room.world_time.seconds)
 	verify(Vector2(boat.position.x,boat.position.z).distance_to(Vector2(position.x,position.y))<.03,"streamed ferry follows town clock")

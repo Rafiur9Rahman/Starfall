@@ -16,10 +16,11 @@ const COUNTER_SIZE := Vector3(2.23,.93,.83)
 const COUNTER := Vector3(-2.96,0,-5.19)
 const INN_START := Vector3(-3,0,-4.09)
 const CAFE_START := Vector3(1.72,0,-3.21)
-const TOP := {"inn":.962,"loaf":.95}
-const PLACE := {"inn":1.04,"loaf":1.0}
+const TOP := {"inn":.962,"loaf":.95,"tea":.99}
+const PLACE := {"inn":1.04,"loaf":1.0,"tea":1.04}
 const TRAY_LIFT := .063
-var staff := Resident.new()
+var lane := preload("res://room_3d/service_lane.gd").new()
+var staff: Resident
 var k
 var root: Node3D
 var tray: Node3D
@@ -32,14 +33,23 @@ func build(game, venue: String) -> void:
 	k = game.kit
 	site = venue
 	var cafe := site==Meals.CAFE
-	root = game.shops.roots.loaf if cafe else game.lodge.house.downstairs
-	home = CAFE_START if cafe else INN_START
-	if not cafe:
-		_kitchen(game)
-	root.add_child(staff)
-	staff.name = Meals.HOSTS[site]
-	staff.position = home
-	staff.build(k,staff.name.to_lower(),Resident.ROUTE_ROLES.find(Resident.Role.FLORIST if cafe else Resident.Role.SEAMSTRESS))
+	if site==Meals.TEA:
+		root = game.shops.roots.tea
+		staff = game.shops.tearoom.keeper
+		home = staff.position
+	else:
+		root = game.shops.roots.loaf if cafe else game.lodge.house.downstairs
+		home = CAFE_START if cafe else INN_START
+		if not cafe:
+			_kitchen(game)
+		staff = Resident.new()
+		root.add_child(staff)
+		staff.name = Meals.HOSTS[site]
+		staff.position = home
+		staff.build(k,staff.name.to_lower(),Resident.ROUTE_ROLES.find(Resident.Role.FLORIST if cafe else Resident.Role.SEAMSTRESS))
+	lane.attach(game,root,staff)
+	if site==Meals.TEA:
+		lane.on_shift(game.town.juno_inside)
 	game.lodge.house._shade(staff,Vector2(1.12,1.08))
 	tray = k.group(staff,"Service tray")
 	var board: Node3D = k.group(tray,"Walnut")
@@ -63,15 +73,20 @@ func build(game, venue: String) -> void:
 			dishes[dish] = trays[dish].duplicate(0)
 			place.add_child(dishes[dish])
 			dishes[dish].position = Vector3.ZERO
-			dishes[dish].visible = dish=="bread"
+			dishes[dish].hide()
 		settings[chair] = dishes
 
 func show_plate(chair: Node3D, id: String) -> void:
-	var choice := "bread" if not id and site==Meals.LODGE else id
+	var choice := id
 	for key in settings[chair]:
 		settings[chair][key].visible = key==choice
 
 func pose(delta: float, speed: float, speak: bool, dish: String) -> void:
+	if site==Meals.TEA:
+		# Juno's rig already carries a pot and cup and has a pouring action.
+		staff.set("performing",speak and speed<.05)
+		staff.pose(delta,speed,speak)
+		return
 	staff.carrying_tray = dish!=""
 	staff.pose(delta,speed,speak)
 	tray.visible = staff.carrying_tray
@@ -113,6 +128,20 @@ func _plate(parent: Node3D, dish: String) -> Node3D:
 	k.cyl(plate,Vector3.UP*.042,.273,.272,.022,STRAW,20)
 	k.cyl(plate,Vector3.UP*.055,.247,.247,.011,SNOW,20)
 	match dish:
+		"lemon","mint","spice","biscuits":
+			var tint := GREEN if dish=="mint" else (BISQUE if dish=="spice" else STRAW)
+			k.cyl(plate,Vector3.UP*.156,.102,.153,.19,POT,16)
+			k.cyl(plate,Vector3.UP*.244,.154,.156,.02,STRAW,16)
+			k.cyl(plate,Vector3.UP*.255,.139,.142,.012,tint,16)
+			k.ball(plate,Vector3(.148,.166,0),Vector3(.09,.065,.046),POT,9)
+			k.ball(plate,Vector3(.042,.266,.046),Vector3(.072,.009,.032),GREEN)
+			if dish=="biscuits":
+				var p := Vector3.LEFT*.397
+				k.cyl(plate,p+Vector3.UP*.029,.174,.192,.035,POT,16)
+				for j in 3:
+					k.cyl(plate,p+Vector3.UP*(.075+j*.053),.139,.14,.05,BISQUE,10)
+					k.cyl(plate,p+Vector3.UP*(.099+j*.053),.12,.12,.012,STRAW,10)
+				k.ball(plate,p+Vector3.UP*.22,Vector3(.038,.012,.038),BERRY)
 		"bread":
 			k.ball(plate,Vector3.UP*.137,Vector3(.186,.101,.144),BISQUE,14)
 			for i in [-1,0,1]:

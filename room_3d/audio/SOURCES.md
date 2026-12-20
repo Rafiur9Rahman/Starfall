@@ -39,6 +39,15 @@ The following nine Freesound recordings were marked [CC0 1.0 Universal](https://
 
 The two crowd loops combine different excerpts from each location, with a two-second crossfade. The bells use a single church strike. Three steel plate impacts make up the smith’s phrase. The drum and voices are trimmed single performances. All clips are filtered, levelled and converted to 24 kHz PCM. The cue names in parentheses preserve the original filenames.
 
+## Orchard Stables
+
+The horse answers on dismount with [Horse(snort)_2.wav by o_ciz](https://freesound.org/people/o_ciz/sounds/475479/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/) on 20 December 2026. The [HQ MP3](https://cdn.freesound.org/previews/475/475479_7009965-hq.mp3) has SHA-256 `dce1343f04d414e521eeb0edaf52084926b4df069f0ef85ff1465337cdc431fd`. The two whistle melodies are generated locally in `horse_whistle.gd`. To rebuild the filtered mono snort from the MP3 saved as `$sources/475479.mp3`, run the commands below.
+
+```powershell
+ffmpeg -i "$sources/475479.mp3" -ac 1 -ar 24000 -af 'highpass=f=65,lowpass=f=8600,volume=9dB,afade=t=in:d=0.006,afade=t=out:st=0.485:d=0.079' -n "$prepared/snort.wav"
+& $godot --headless --path . --script res://tools/audio/stable.gd -- $prepared
+```
+
 ## Weather, wildlife, footsteps and objects
 
 These 22 source pages also listed their recordings under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) when checked on 17 December 2026. The links in the last column point to the exact Freesound HQ files used for editing. Each file is listed once even when it supplies multiple sounds.

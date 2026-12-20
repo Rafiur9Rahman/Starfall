@@ -104,7 +104,7 @@ func location(body) -> Vector2:
 func _open() -> void:
 	_catalogue()
 	if room.ride.index>=0 and not room.ride.mounted:
-		var horse: String = room.ride.Horse.NAMES[room.ride.index]
+		var horse: String = room.ride.mount_name()
 		var label := horse+"  ·  Horse"
 		places[label] = Routes.flat(room.ride.tied)
 		titles.insert(0,label)
@@ -141,8 +141,9 @@ func mark(point: Vector2, title: String) -> bool:
 		warning = "That spot is out of reach."
 		sheet.refresh()
 		return false
+	warning = ""
 	if visible:
-		close()
+		sheet.refresh()
 	else:
 		room.hud.guide(room)
 	return true

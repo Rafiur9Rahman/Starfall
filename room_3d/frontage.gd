@@ -451,10 +451,14 @@ func _crest(wall: Node3D, kind: String, upper: float) -> void:
 			k.box(wall,motif+Vector3(.21,.29,.06),Vector3(1.02,.42,.21),BUTTER,.05).rotation.z = -.67
 			k.star(wall,motif+Vector3(-.47,.22,0),.32,gold)
 		"tailor":
+			# A tunic, cuffs and a V collar are recognisable from the square.
+			k.box(wall,motif+Vector3.DOWN*.027,Vector3(.77,1.11,.114),gold,.056)
+			k.box(wall,motif+Vector3(0,-.434,.069),Vector3(.76,.084,.039),fabric)
 			for side in [-1,1]:
-				_disk(wall,motif+Vector3(side*.26,-.36,0),.225,gold)
-				_disk(wall,motif+Vector3(side*.26,-.36,.07),.13,fabric)
-				k.rod(wall,motif+Vector3(side*.21,-.25,0),motif+Vector3(-side*.34,.55,0),.047,BUTTER)
+				k.box(wall,motif+Vector3(side*.472,.233,0),Vector3(.337,.54,.102),gold,.044).rotation.z = side*.55
+				k.rod(wall,motif+Vector3(side*.231,.524,.082),motif+Vector3(0,.286,.082),.046,fabric)
+			_disk(wall,motif+Vector3(0,.49,.086),.151,fabric)
+			k.star(wall,motif+Vector3(0,-.034,.085),.214,fabric)
 		"guild":
 			k.star(wall,motif,.75,gold).rotation.z=PI*.25
 			k.star(wall,motif+Vector3.BACK*.07,1.04,k.mat(Color("ffda7b"),.12,.44))

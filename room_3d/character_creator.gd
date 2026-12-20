@@ -39,6 +39,7 @@ var _values: Array[Label] = []
 var _swatches := {}
 var _hint: Label
 var _pose: Button
+var profile := true
 var _save: Button
 var _back: Button
 var _keyboard: Panel
@@ -247,7 +248,7 @@ func _next_pose() -> void:
 	_pose.text = "Pose   ·   "+Stage.POSES[stage.pose]
 
 func _commit() -> void:
-	if Looks.save(draft) != OK:
+	if profile and Looks.save(draft) != OK:
 		_error.text = "Couldn’t save your character. Check your storage and try again."
 		return
 	saved.emit(draft)

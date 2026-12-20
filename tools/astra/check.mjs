@@ -18,7 +18,9 @@ const suites = {
   hearth: ['room_3d/hearth_check', 'HEARTH failures: 0'],
   atlas: ['room_3d/atlas_check', 'ATLAS failures: 0'],
   postings: ['room_3d/postings_check', 'POSTINGS failures: 0'],
+  needs: ['room_3d/needs_check', 'NEEDS failures: 0'],
   dining: ['room_3d/dining_check', 'DINING failures: 0'],
+  homes: ['room_3d/home_check', 'HOMES failures: 0'],
   shifts: ['room_3d/shifts_check', 'SHIFTS failures: 0'],
   farm: ['room_3d/farm_check', 'FARM failures: 0'],
   garden: ['room_3d/garden_check', 'GARDEN failures: 0'],
@@ -28,9 +30,14 @@ const suites = {
   museum: ['room_3d/museum_check', 'MUSEUM failures: 0'],
   water: ['room_3d/water_check', 'WATER failures: 0'],
   apron: ['room_3d/apron_check', 'APRON failures: 0'],
+  artisan: ['room_3d/town_check', 'TOWN failures: 0', '--artisan'],
   town: ['room_3d/town_check', 'TOWN failures: 0'],
   clock: ['room_3d/world_time_check', 'WORLD TIME failures: 0'],
   saves: ['room_3d/party_save_check', 'PARTY SAVE failures: 0'],
+  week: ['room_3d/week_check', 'WEEK failures: 0'],
+  economy: ['room_3d/economy_check', 'ECONOMY failures: 0'],
+  journey: ['room_3d/journey_check', 'JOURNEY failures: 0'],
+  slots: ['room_3d/slots_check', 'SLOTS failures: 0'],
   character: ['room_3d/character_check', 'CHARACTER failures: 0'],
   bag: ['room_3d/bag_check', 'BAG failures: 0'],
   evening: ['room_3d/first_evening_check', 'EVENING failures: 0'],
@@ -79,7 +86,7 @@ function run(name) {
   try {
     let count = launch(name, profile);
     // The second process must use the checkpoint from this same suite.
-    if (name === 'bag' || name === 'evening') count += launch(name, profile, true);
+    if (['bag','evening','slots','week'].includes(name)) count += launch(name, profile, true);
     return count ? `${name} ${count}` : name;
   } finally {
     if (dirname(realpathSync(profile)) === temp && realpathSync(profile) === profile)

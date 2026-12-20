@@ -78,7 +78,8 @@ const BAGGAGE := DESK+Vector3.RIGHT*1.26
 const BAGGAGE_STAND := BAGGAGE+Vector3.BACK*1.42
 const JOURNAL_AT := Vector3(1.94,0,-2.08)
 var live := false
-var rugs: Array[AABB] = []
+const RUG_BOUNDS := AABB(-Vector3.ONE*.5,Vector3.ONE)
+var rug_frames: Array[Transform3D] = []
 var rooms: Array[Node3D] = []
 var keys: Array[Node3D] = []
 var rack_keys: Array[Node3D] = []
@@ -195,15 +196,20 @@ func _floor(root: Node3D, size: Vector2) -> void:
 
 func _rug(root: Node3D, at: Vector3, size: Vector2, tint := MOSS) -> void:
 	architecture._carpet(root,at+Vector3.UP*.013,size,tint)
-	# Keep the actual footprints, including rotated bedrooms and the
-	# offset guild hall. The height band distinguishes stacked floors.
+	# Map a boot in game coordinates back to the actual carpet. The tailor's
+	# displays are angled and nested under a shop, unlike the inn bedrooms.
+	# Bake the inverse once before mesh batching. A narrow band separates floors.
 	const RUG_BAND := .09
-	var span := Vector3(size.x,RUG_BAND,size.y)
-	rugs.append(root.transform*AABB(at-span*.5,span))
+	var frame := Transform3D(Basis.from_scale(Vector3(size.x,RUG_BAND,size.y)),at)
+	var part := root
+	while part and part!=downstairs.get_parent():
+		frame = part.transform*frame
+		part = part.get_parent_node_3d()
+	rug_frames.append(frame.affine_inverse())
 
 func on_rug(point: Vector3) -> bool:
-	for rug in rugs:
-		if rug.has_point(point):
+	for local in rug_frames:
+		if RUG_BOUNDS.has_point(local*point):
 			return true
 	return false
 

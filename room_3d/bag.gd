@@ -3,19 +3,28 @@ extends "res://room_3d/bag_panel.gd"
 ## commit it. A visitor never sends a balance, a price or a new inventory.
 const Storage := preload("res://room_3d/storage_view.gd")
 const Receipt := preload("res://room_3d/trade_view.gd")
-const TABS := ["My bag","Buy","Sell","Friends","Guide","Guild card"]
-const VENDORS := {"mara":"Mara’s counter","toma":"Toma’s counter"}
+const TABS := ["Item Box","Buy","Sell","Friends","Guide","Space","Guild card","Whistle"]
+const VENDORS := {"mara":"Mara’s counter","toma":"Toma’s counter","dain":"Cinderbell Forge"}
 const GRID_ORIGIN := Vector2(146,260)
 const CARD := Vector2(139,99)
-const SHOP_CARD := Vector2(290,224)
+const SHOP_CARD := Vector2(290,145)
+const DENSE_CARD := Vector2(139,70)
+const WIDE_STOCK := 16
+const WIDE_COLUMNS := 5
+const WIDE_CARD := Vector2(109,70)
+const TALL_CARD_COUNT := 12
+const SHOP_COLUMNS := 2
+const TAB_STRIDE := 113
 const GAP := 12
 const COLUMNS := 4
 const EMPTY := "Look for sparkling baskets in town. Sell your finds to Mara or Toma."
-const VISIT := "The host saves your bag and Coin with this world."
+const VISIT := "Your Item Box and money are saved with this world."
 const FRIEND_REFRESH := .4
-enum Tab { BAG, BUY, SELL, FRIENDS, GUIDE, GUILD }
+enum Tab { BAG, BUY, SELL, FRIENDS, GUIDE, SPACE, GUILD, WHISTLE }
 
 var tab := Tab.BAG
+var _review_space := false
+var _columns := COLUMNS
 var vendor := ""
 var trade: Dictionary = {}
 var selected := ""
@@ -60,6 +69,7 @@ func _online() -> bool:
 func _show_tab(index: int) -> void:
 	if pending or not trade.is_empty():
 		return
+	_review_space = false
 	tab = index
 	selected = ""
 	_build()
@@ -67,45 +77,168 @@ func _show_tab(index: int) -> void:
 func _build(message := "") -> void:
 	var online := _online()
 	var counter := VENDORS.has(vendor)
-	var caption := "Your backpack" if tab == Tab.BAG else "Trade with friends"
+	var caption := "Item Box" if tab == Tab.BAG else "Trade with friends"
 	if tab in [Tab.BUY,Tab.SELL]:
 		caption = room.Shops.NAMES[room.shop_id] if room.shop_id else VENDORS[vendor]
 	if tab==Tab.GUILD:
 		caption = "Adventurers’ Guild"
 	if tab == Tab.GUIDE:
 		caption = "Collection guide"
+	if tab == Tab.SPACE:
+		caption = "Item Box space"
+	if tab==Tab.WHISTLE:
+		caption = "Horse whistle"
 	var hint := VISIT if online else EMPTY
-	if tab == Tab.GUIDE:
-		hint = "All known goods. Open My bag to use the items you carry."
+	if tab==Tab.WHISTLE:
+		hint = "A personal keepsake from Orchard Stables. Takes no space and stays with you."
+	elif tab == Tab.GUIDE:
+		hint = "Select a good you own to find it in your Item Box."
 	elif tab == Tab.BUY:
-		hint = "Purchases go straight into your bag. Equip accessories from My bag."
+		hint = "Open your Item Box to use purchases and equip accessories."
 	elif tab == Tab.SELL:
 		hint = "You can sell one at a time. Take off worn items before selling them."
 	elif tab == Tab.FRIENDS:
 		hint = "Both players review and confirm the same offer. You can cancel at any time."
 	elif tab==Tab.GUILD:
 		hint = "Your guild record travels with your character in this world."
+	elif tab==Tab.SPACE:
+		hint = "Room keys, money and delivery parcels take no space."
 	sheet("S T A R F A L L     /     "+("CO-OP VISIT" if online else "SOLO"),caption,message if message else hint)
 	_tabs.clear()
 	_cards.clear()
 	_detail = null
 	_action = null
 	_friends.clear()
+	var stride := TAB_STRIDE if not room.story.horse else 99
 	for i in TABS.size():
-		var locked: bool = (i==Tab.GUILD and not room.story.order.member) or (i in [Tab.BUY,Tab.SELL] and not counter) or (i == Tab.FRIENDS and not online)
+		var locked: bool = (i==Tab.WHISTLE and not room.story.horse) or (i==Tab.GUILD and not room.story.order.member) or (i in [Tab.BUY,Tab.SELL] and not counter) or (i == Tab.FRIENDS and not online)
 		var name_tag: String = TABS[i]
 		var tone := DISABLED if locked else (SELECTED if i == tab else 0)
-		var b := button(page,Rect2(146+i*133,172,123,47),name_tag,_show_tab.bind(i),tone)
+		var b := button(page,Rect2(146+i*stride,172,stride-8,47),name_tag,_show_tab.bind(i),tone)
+		b.add_theme_font_size_override("font_size",16 if stride==TAB_STRIDE else 15)
+		if i==Tab.WHISTLE and locked:
+			b.hide()
 		_tabs.append(b)
 	_exit = button(page,Rect2(992,585,140,48),"Close",close)
 	var help := "LB / RB    Tabs" if room.hints.using_pad else "PgUp / PgDn    Tabs"
 	label(page,Rect2(948,173,184,45),help,15,MUTED,false,HORIZONTAL_ALIGNMENT_RIGHT)
-	if tab==Tab.GUILD:
+	if tab==Tab.WHISTLE:
+		_whistle()
+	elif tab==Tab.GUILD:
 		_guild_card()
+	elif tab==Tab.SPACE:
+		_space()
 	elif tab == Tab.FRIENDS:
 		_build_friends()
 	else:
 		_grid()
+
+func _whistle() -> void:
+	var horse: String = room.story.horse
+	var style: int = room.ride.Horse.NAMES.find(horse)
+	var follow: bool = room.ride.index>=0 and not room.ride.mounted
+	var available: bool = room.outside and not room.ride.mounted and not room.portal.opening
+	var profile := panel(page,Rect2(146,251,432,310),Color("163e43"),Color("489889"),17)
+	label(profile,Rect2(26,20,382,30),"O R C H A R D    S T A B L E S",15,GOLD)
+	var seal := Control.new()
+	profile.add_child(seal)
+	seal.position = Vector2(92,124)
+	seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seal.draw.connect(_insignia.bind(seal,style))
+	label(profile,Rect2(177,81,230,42),horse,29,PAPER,true)
+	var state := "In the saddle" if room.ride.mounted else ("At your side" if follow else "In the whistle")
+	label(profile,Rect2(177,124,230,36),state,18,MINT)
+	var intro := label(profile,Rect2(27,201,375,86),room.story.Whistle.NOTES[style],17,PAPER)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var usage := panel(page,Rect2(598,251,534,310))
+	var key := "D-pad Left" if room.hints.using_pad else "H"
+	label(usage,Rect2(31,24,476,40),"Whistle   ·   "+key,24,PAPER,true)
+	var words := "Call your horse on open ground. Walk up to ride. When you dismount, your horse will follow until you whistle again or go inside."
+	words += " If the path is blocked, recall and call again."
+	var help := label(usage,Rect2(32,80,468,125),words,18,MUTED)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var action := ("Recall " if follow else "Call ")+horse
+	if not available:
+		action = "Dismount first" if room.ride.mounted else "Use outdoors"
+	_action = button(usage,Rect2(30,227,474,55),action,_call_horse,PRIMARY if available else DISABLED)
+	if available:
+		link(_action,SIDE_TOP,_tabs[tab])
+		link(_action,SIDE_BOTTOM,_exit)
+		link(_exit,SIDE_TOP,_action)
+		_action.grab_focus()
+	else:
+		_tabs[tab].grab_focus()
+
+func _insignia(seal: Control, style: int) -> void:
+	var marks: Array = room.ride.Horse.MARKS[style]
+	seal.draw_circle(Vector2.ZERO,61,GOLD,true,-1,true)
+	seal.draw_circle(Vector2.ZERO,58,Color("122830"),true,-1,true)
+	var line := PackedVector2Array([Vector2(-30,30),Vector2(-26,-6),Vector2(-8,-27),Vector2(-11,-44),Vector2(4,-35),Vector2(11,-42),Vector2(17,-18),Vector2(39,5),Vector2(34,18),Vector2(22,17),Vector2(5,7),Vector2(14,30)])
+	seal.draw_colored_polygon(line,Color(marks[0]))
+	seal.draw_polyline(line,GOLD,2,true)
+	seal.draw_circle(Vector2(10,-9),4,INK)
+	seal.draw_circle(Vector2(11,-10),1.5,PAPER)
+	seal.draw_line(Vector2(23,-8),Vector2(12,11),GOLD,4,true)
+	seal.draw_arc(Vector2.ZERO,47,.36,2.74,36,MINT,2,true)
+
+func _call_horse() -> void:
+	if not pending:
+		close()
+		room.sound_whistle()
+
+func _space() -> void:
+	var size: int = room.story.box_slots
+	var used: int = room.story.bag.size()
+	var offer: Dictionary = Goods.EXPANSION.get(size,{})
+	var shelf := panel(page,Rect2(146,251,470,310),Color("193c42"),Color("458882"),17)
+	Icon.place(shelf,"parcel",Rect2(31,22,72,72))
+	label(shelf,Rect2(124,26,310,28),"P E R S O N A L    S T O R A G E",15,MINT)
+	label(shelf,Rect2(124,51,313,42),"%d of %d spaces used"%[used,size],25,PAPER,true)
+	# One cell per purchased space.
+	const PER_ROW := 8
+	for i in size:
+		var fill := MINT if i<used else Color("163137")
+		var cell := panel(shelf,Rect2(32+i%PER_ROW*52,120+floori(float(i)/PER_ROW)*31,44,21),fill,Color("458882"),5)
+		if i<used:
+			label(cell,Rect2(0,-1,44,22),"✓",14,INK,true,HORIZONTAL_ALIGNMENT_CENTER)
+	label(shelf,Rect2(31,251,418,32),"One space holds up to %d of the same good."%Goods.STACK_LIMIT,17,PAPER)
+	var quote := panel(page,Rect2(634,251,498,310))
+	if offer.is_empty():
+		label(quote,Rect2(30,53,433,48),"Fully expanded",28,PAPER,true)
+		label(quote,Rect2(30,111,433,44),"All %d spaces are yours."%size,19,MINT)
+		_action = button(quote,Rect2(29,220,438,56),"Back to Item Box",_show_tab.bind(Tab.BAG),PRIMARY)
+		_action.grab_focus()
+	else:
+		var cost: int = offer.cost
+		var can_buy: bool = room.story.coins>=cost
+		var title := "Confirm expansion" if _review_space else "Add %d spaces"%(offer.to-size)
+		label(quote,Rect2(31,26,429,44),title,27,PAPER,true)
+		label(quote,Rect2(32,83,425,34),"%d spaces   →   %d spaces, permanently"%[size,offer.to],19,PAPER)
+		label(quote,Rect2(32,123,425,34),"One payment   ·   "+Money.amount(cost),20,GOLD,true)
+		label(quote,Rect2(32,161,425,34),Money.after(room.story.coins,cost),18,MINT)
+		if _review_space:
+			var back := button(quote,Rect2(29,220,144,56),"Cancel",_show_tab.bind(Tab.SPACE))
+			_action = button(quote,Rect2(186,220,281,56),"Pay "+Money.amount(cost),_request.bind("expand",str(size)),PRIMARY if can_buy else DISABLED)
+			if can_buy:
+				link(back,SIDE_RIGHT,_action)
+				link(_action,SIDE_LEFT,back)
+			back.grab_focus()
+		else:
+			_action = button(quote,Rect2(29,220,438,56),"Review expansion" if can_buy else "Insufficient funds",_review,PRIMARY if can_buy else DISABLED)
+			if can_buy:
+				_action.grab_focus()
+			else:
+				_tabs[tab].grab_focus()
+	if not _action.disabled:
+		link(_action,SIDE_TOP,_tabs[tab])
+		link(_action,SIDE_BOTTOM,_exit)
+		link(_exit,SIDE_TOP,_action)
+
+func _review() -> void:
+	if pending or tab!=Tab.SPACE or not is_open():
+		return
+	_review_space = true
+	_build()
 
 func _guild_card() -> void:
 	var order = room.story.order
@@ -120,11 +253,11 @@ func _guild_card() -> void:
 	label(record,Rect2(105,31,392,54),order.TITLE,24,PAPER,true)
 	var detail: String = order.status()
 	if order.active():
-		detail += "\n\nTake apples to Mara at Honey Loaf. Find a basket east of the lodge. Reward per signer   ·   %d Coin"%order.REWARD
+		detail += "\n\nTake apples to Mara at Honey Loaf. Find a basket east of the lodge. Reward per signer   ·   %s"%Money.amount(order.REWARD)
 	var requests = order.contracts
 	if requests.current:
 		var job: Dictionary = requests.JOBS[requests.current]
-		detail = order.status()+"\n\n"+job.title+"   ·   %d Coin\n"%job.pay+job.where
+		detail = order.status()+"\n\n"+job.title+"   ·   %s\n"%Money.amount(job.pay)+job.where
 	elif requests.receipts:
 		detail += "\n\nPersonal deliveries   ·   %d of %d"%[requests.receipts.size(),requests.JOBS.size()]
 	var notes := label(record,Rect2(29,89,467,184),detail,17,MINT)
@@ -140,18 +273,28 @@ func _grid() -> void:
 			stock.append(id)
 	if tab == Tab.BAG and room.story.carrying_roll:
 		stock.append("roll")
-	var dim := SHOP_CARD if shop else CARD
-	var step := dim+Vector2.ONE*GAP
+	var dense := stock.size()>TALL_CARD_COUNT
+	_columns = SHOP_COLUMNS if shop else COLUMNS
+	var dim := SHOP_CARD if shop else (DENSE_CARD if dense else CARD)
+	if not shop and stock.size()>WIDE_STOCK:
+		_columns = WIDE_COLUMNS
+		dim = WIDE_CARD
+	var step := dim+Vector2(GAP,8 if dense else GAP)
 	_heading = label(page,Rect2(146,223,600,35),"",15,MUTED)
 	_heading.text = {Tab.BUY:"For sale today", Tab.SELL:"Goods to sell", Tab.GUIDE:"Town goods"}.get(tab,"Carrying")
 	_heading.text += "     ·     %d item type%s"%[stock.size(),"" if stock.size()==1 else "s"]
+	if tab in [Tab.BAG,Tab.SELL,Tab.BUY]:
+		_heading.text = ("For sale" if shop else "In your box")+"     ·     %d / %d spaces used"%[room.story.bag.size(),room.story.box_slots]
+	if shop and "apple" in stock:
+		stock.erase("apple")
+		stock.append("apple")
 	if stock.is_empty():
 		_empty_bag()
 		return
 	var first_owned := ""
 	for i in stock.size():
 		var id: String = stock[i]
-		var pos := GRID_ORIGIN+Vector2(i%COLUMNS,floori(float(i)/COLUMNS))*step
+		var pos := GRID_ORIGIN+Vector2(i%_columns,floori(float(i)/_columns))*step
 		var b := button(page,Rect2(pos,dim),"",_inspect.bind(id))
 		_cards[id] = b
 		var count := _count(id)
@@ -159,25 +302,27 @@ func _grid() -> void:
 		if count and first_owned.is_empty():
 			first_owned = id
 		var title := _title(id)
-		var icon_size := 122 if shop else 46
-		var item_icon := Icon.place(b,id,Rect2((dim.x-icon_size)*.5,13 if shop else 3,icon_size,icon_size))
+		var icon_size := 76 if shop else (30 if dense else 46)
+		var origin := Vector2(17,34) if shop else Vector2((dim.x-icon_size)*.5,3)
+		var item_icon := Icon.place(b,id,Rect2(origin,Vector2.ONE*icon_size))
 		if not count and not shop:
 			item_icon.modulate = Color(.84,.77,.96,.42)
-		label(b,Rect2(0,dim.y-55,dim.x,25),title,19 if shop else 15,PAPER if count or shop else MUTED,shop,HORIZONTAL_ALIGNMENT_CENTER)
+		var box := Rect2(100,43,179,30) if shop else Rect2(0,30 if dense else 44,dim.x,22)
+		var align := HORIZONTAL_ALIGNMENT_LEFT if shop else HORIZONTAL_ALIGNMENT_CENTER
+		label(b,box,title,19 if shop else (13 if _columns==WIDE_COLUMNS else 15),PAPER if count or shop else MUTED,shop,align)
 		var sub := "× %d"%count if count else "Not owned"
 		if shop:
-			sub = "%d Coin"%Goods.ITEMS[id].buy
+			sub = "%s"%Money.amount(Goods.ITEMS[id].buy)
 		elif equipped:
 			sub = "Worn  ·  × %d"%count
 		elif id == "roll":
 			sub = "Delivery"
-		label(b,Rect2(0,dim.y-32,dim.x,22),sub,15,GOLD if shop else (MINT if count else MUTED),false,HORIZONTAL_ALIGNMENT_CENTER)
+		box.position.y += 32 if shop else (17 if dense else 23)
+		label(b,box,sub,17 if shop else 14,GOLD if shop else (MINT if count else MUTED),false,align)
 		b.focus_entered.connect(_select.bind(id))
-		link(b,SIDE_TOP,_tabs[tab] if i<COLUMNS else _cards[stock[i-COLUMNS]])
-		if i+COLUMNS >= stock.size():
+		link(b,SIDE_TOP,_tabs[tab] if i<_columns else _cards[stock[i-_columns]])
+		if i+_columns >= stock.size():
 			link(b,SIDE_BOTTOM,_exit)
-	if shop:
-		label(page,Rect2(146,495,590,62),"Each seller carries different goods. Both buy your finds.",16,MUTED)
 	if not _cards.has(selected):
 		selected = first_owned if first_owned else stock.front()
 	_cards[selected].grab_focus()
@@ -189,7 +334,7 @@ func _empty_bag() -> void:
 	var card := panel(page,Rect2(146,260,986,300),Color("262037"))
 	var selling := tab == Tab.SELL
 	Icon.place(card,"apple",Rect2(457,22,72,72))
-	label(card,Rect2(30,102,926,46),"No goods to sell" if selling else "Your bag is empty",28,PAPER,true,HORIZONTAL_ALIGNMENT_CENTER)
+	label(card,Rect2(30,102,926,46),"No goods to sell" if selling else "Your Item Box is empty",28,PAPER,true,HORIZONTAL_ALIGNMENT_CENTER)
 	label(card,Rect2(30,151,926,36),"Try the sparkling apple basket outside the lodge in Lantern Market.",18,MUTED,false,HORIZONTAL_ALIGNMENT_CENTER)
 	var guide := button(card,Rect2(370,212,246,52),"Browse town goods",_show_tab.bind(Tab.GUIDE),PRIMARY)
 	for b in _tabs:
@@ -224,36 +369,38 @@ func _select(id: String) -> void:
 	Icon.place(swatch,id,Rect2(7,7,72,72))
 	label(_detail,Rect2(122,21,223,24),"ACCESSORY" if Goods.is_wearable(id) else ("DELIVERY" if id=="roll" else "GOODS"),14,MINT)
 	label(_detail,Rect2(122,44,223,33),_title(id),22,PAPER,true)
-	label(_detail,Rect2(122,77,209,23),"In bag   × %d"%_count(id),16,MUTED)
+	label(_detail,Rect2(122,77,209,23),"In box   × %d"%_count(id),16,MUTED)
 	var summary: String = stock.get("detail","Reserved for Toma. Find him beside the fountain in Central Square.")
 	var info := label(_detail,Rect2(24,116,318,58),summary,17,PAPER)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var details := "Delivery reward   ·   %d Coin"%room.story.LUNCH_TIP
+	var details := "Delivery reward   ·   %s"%Money.amount(room.story.LUNCH_TIP)
 	var action := ""
 	var words := "For Toma"
 	var allowed := false
 	if id != "roll":
 		var count := _count(id)
-		details = "Sells for %d Coin at either counter."%stock.sell
+		details = "Sells for %s at a market counter."%Money.amount(stock.sell)
 		if tab == Tab.GUIDE:
 			if id in Goods.GATHERABLE:
 				details = room.forage.DIRECTIONS[id]
 			elif stock.vendor.is_empty():
-				details = "Craft on Artisan Row."
+				details = "Order on Artisan Row."
 			else:
-				details = "Sold by %s for %d Coin."%[stock.vendor.capitalize(),stock.buy]
-			words = "Open My bag" if count else "Not in your bag"
+				details = "Sold by %s for %s."%[stock.vendor.capitalize(),Money.amount(stock.buy)]
+			words = "Open Item Box" if count else "Not in your box"
 			if count:
 				action = "locate"
 				allowed = true
 		elif tab == Tab.BUY:
 			action = "buy"
-			allowed = room.story.coins >= stock.buy and count < Goods.STACK_LIMIT
-			words = "Buy one   ·   %d Coin"%stock.buy if allowed else ("Stack full" if count>=Goods.STACK_LIMIT else "Need more Coin")
+			details = "Buy   "+Money.short(stock.buy)+"   ·   Sell   "+Money.short(stock.sell)+"\n"+Money.after(room.story.coins,stock.buy)
+			allowed = room.story.coins >= stock.buy and Goods.can_add(room.story,id)
+			words = "Buy one   ·   %s"%Money.amount(stock.buy) if allowed else ("Stack full" if count>=Goods.STACK_LIMIT else ("Item Box full" if not Goods.can_add(room.story,id) else "Insufficient funds"))
 		elif tab == Tab.SELL:
 			action = "sell"
-			allowed = Goods.available(room.story,id)>0
-			words = "Sell one   ·   +%d Coin"%stock.sell if allowed else ("Equipped" if count else "Not in bag")
+			details = "After sale   "+Money.wallet(room.story.coins+stock.sell)
+			allowed = Goods.available(room.story,id)>0 and room.story.coins<=Goods.MAX_COIN-stock.sell
+			words = "Sell one   ·   +%s"%Money.amount(stock.sell) if allowed else ("Equipped" if count else "Not in box")
 		elif count and stock.wearable:
 			action = "unequip" if room.story.equipped==id else "equip"
 			words = "Take off" if action == "unequip" else "Equip accessory"
@@ -265,19 +412,19 @@ func _select(id: String) -> void:
 			words = "Eat one   ·   +%d%%"%room.story.Meals.RESTORE[id] if allowed else "Already full"
 		elif count and VENDORS.has(vendor):
 			action = "sell"
-			words = "Sell one   ·   +%d Coin"%stock.sell
+			words = "Sell one   ·   +%s"%Money.amount(stock.sell)
 			allowed = true
 		elif id in Goods.GATHERABLE:
 			details = room.forage.DIRECTIONS[id]
 			words = "Sell to Mara or Toma" if count else "Gather in town"
 		elif stock.vendor.is_empty():
-			words = "Sell to Mara or Toma" if count else "Craft on Artisan Row"
+			words = "Sell to Mara or Toma" if count else "Order on Artisan Row"
 		else:
-			words = "Sold by %s   ·   %d Coin"%[stock.vendor.capitalize(),stock.buy]
+			words = "Sold by %s   ·   %s"%[stock.vendor.capitalize(),Money.amount(stock.buy)]
 			if vendor == stock.vendor:
 				action = "buy"
 				allowed = room.story.coins >= stock.buy
-				words = "Buy one   ·   %d Coin"%stock.buy if allowed else "Need more Coin"
+				words = "Buy one   ·   %s"%Money.amount(stock.buy) if allowed else "Insufficient funds"
 	var detail := label(_detail,Rect2(24,176,318,66),details,16,MUTED)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_action = button(_detail,Rect2(22,248,322,51),words,_request.bind(action,id),PRIMARY if allowed else DISABLED)
@@ -287,7 +434,7 @@ func _select(id: String) -> void:
 	link(_exit,SIDE_TOP,_cards[id])
 	for i in _cards.size():
 		var card: Button = _cards.values()[i]
-		if i%COLUMNS == COLUMNS-1 or i == _cards.size()-1:
+		if i%_columns == _columns-1 or i == _cards.size()-1:
 			link(card,SIDE_RIGHT,_action if allowed else _exit)
 
 func _inspect(id: String) -> void:
@@ -304,6 +451,7 @@ func _request(kind: String, id: String) -> void:
 		_build()
 		return
 	pending = true
+	_review_space = false
 	room.inventory_action(kind,id,vendor)
 
 func changed(message: String) -> void:
@@ -423,7 +571,10 @@ func _input(event: InputEvent) -> void:
 	if cancel:
 		get_viewport().set_input_as_handled()
 		if trade.is_empty():
-			close()
+			if tab==Tab.SPACE and _review_space:
+				_show_tab(Tab.SPACE)
+			else:
+				close()
 		else:
 			send("cancel")
 	elif pad and event.button_index == JOY_BUTTON_A and focus is Button and not focus.disabled and page.is_ancestor_of(focus):

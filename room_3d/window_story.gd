@@ -1,5 +1,6 @@
 extends RefCounted
 ## The ward belongs to the town. Alma thanks each helper only once.
+const Money := preload("res://room_3d/money.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Meals := preload("res://room_3d/meal_plan.gd")
 const PAGES := ["alma","kettle","nico","safi","wheel","oar","north_lens","glass"]
@@ -7,7 +8,7 @@ const CHART := "make_chart"
 const LIGHTS := ["ferry","stars"]
 const LEGENDS := {"ferry":"The Last Ferry","stars":"Forty-seven Stars"}
 const STALKS := 2
-const THANKS := 5
+const THANKS := Money.GOLD
 const SOUP := 42
 const BOWL := "broth"
 const DELIVERY := "linen"
@@ -66,7 +67,7 @@ func page(story, who: String) -> Dictionary:
 	if who=="alma":
 		if helped:
 			return story._page("Every time someone turns a pillow over, the whole room smells like the fields. Thank you. You’ve saved my feet a long walk.")
-		var label := "Give %d lavender   +%d Coin"%[STALKS,THANKS]
+		var label := "Give %d lavender   +%s"%[STALKS,Money.amount(THANKS)]
 		var have := Goods.available(story,"lavender")
 		var words := "I tuck lavender inside the pillowcases. Could you spare a couple of sprigs? Look for the purple flowers on the garden paths."
 		if stocked:

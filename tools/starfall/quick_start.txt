@@ -5,18 +5,20 @@ YOUR FIRST FIVE MINUTES
 
 1. Extract the whole ZIP into a new folder. Godot is included in the game.
 2. {launch}
-3. Choose Character to save a name, outfit and colours. Choose Play solo,
-   Host a game or Join a game. Use the same version as your friends.
-4. Pick a free background, or Decide later. Use the D-pad or arrows, then
-   A or Enter. A new traveller wakes at The Sleeping Stag with 5 Coin.
-   Returning travellers keep their own balance, shown in the top right.
+3. Choose Character to set your next traveller’s name and look. New Game
+   starts a separate solo save. Continue Saved Game lets you pick a journey.
+   Changing clothes in a running solo game updates only that character.
+4. New travellers get 5 Gold and a free first stay at The Sleeping Stag.
+   Pick a background or decide later. Press A or Enter to confirm.
+   Returning players keep their previous balance. Each old Coin becomes
+   1 Gold. 10 Copper make 1 Silver and 10 Silver make 1 Gold.
 5. Take the brass key beside the book. Face the door and press A or E.
-   You can look through the open door before walking forward. Follow the
-   hall to the stairs. Use the right stick or mouse to take over the view.
+   Walk through, turn toward the stairs and follow them to reception.
 
-On the title screen or pause menu, open Settings to choose Fullscreen,
-Reduce motion, view distance and sound. F11 also switches fullscreen.
-Your display preferences stay on this device. Quit is on the title screen.
+Open Settings from the title or pause menu. Camera style lets you choose
+Assisted for a closer view behind trees or Manual for full outdoor control.
+Doors & stairs is a separate switch. Try the right stick or mouse at any
+time. F11 switches fullscreen. Your preferences stay on this device.
 
 Two ways to spend your first evening
 
@@ -25,28 +27,38 @@ Two ways to spend your first evening
    Citizen       Bring your apple to Honey Loaf. Pick up Nia’s biscuit.
                  Set out supper at the lodge table by the fire.
 
-Each job earns you 4 Coin once. You can do both. Start / F2 opens the menu.
+Each job earns you 1 Gold once. You can do both. Start / F2 opens the menu.
 Choose Journal to change jobs. Return to the cloth at the lodge table after
 a job. Look under the new stitches for a note.
 
 FIND YOUR WAY
 
 Press View / M for the map. Choose a place with the D-pad or arrow keys.
-Press A / Enter to mark it. Follow the route on the minimap. Use LB / RB
-or - / + to zoom. On the map, Y centres the view and X clears your pin.
+Press A / Enter to mark or replace your pin. B / Esc or View / M closes
+the map. Follow the dots on the street and the line on the minimap.
+LB / RB or - / + zooms the map. Y centres the view and X clears your pin.
 At the guild entrance X / F reads the note. A / E opens the door.
 
 • At the market board, use LB or RB / Tab to browse Around town. Open a
   notice and press X / M to mark its destination before you accept a job.
-• At the lodge, keep the key for your stay. After checking out, book the
-  same room or another available room for 1 Coin. Reception looks after
-  your belongings for free, including anything left in a former room chest.
-• For a meal, take a seat at the lodge or Honey Loaf and press X / F.
-  Wait for your server. Breakfast at the lodge is free. Fruit travels well.
-  Look inside Honey Loaf for Mara when it rains.
-• Find Orchard Stables by Windmill Farm. A / E borrows a horse or lets you
-  dismount. Hold B / Shift to gallop. Walk to the waiting horse and press
-  X / F to send it home. Mounts return on their own when you leave the game.
+• Keep your key for the whole stay. You can sleep upstairs. Once you
+  check out, book Acorn or Moon for 7 Silver, Oak or Sun for 1 Gold.
+  Reception stores your old luggage at the little suitcase on the desk.
+• Sit down and press X / F to order at the lodge, Honey Loaf or Tide & Tea.
+  Your server takes payment on delivery. At the lodge, room key holders
+  get one free roll between 07:00 and 11:00 each morning.
+• At 25% Fullness you lose your sprint. Eat from your Item Box or find
+  fruit. At zero you have three minutes before you wake up hungry at
+  Lantern Hospital. Sleep restores Rest without skipping everyone’s day.
+• Collect lavender near the flower stall, apples by the lodge and shells
+  along the quay. Sell finds at a counter. Y / I opens the Item Box.
+  Grow from 12 to 20 spaces for 2 Gold, then to 32 for another 5 Gold.
+• Explore Artisan Row. Dain sells a wearable practice sword and shield.
+  These are for show. Town 1 has no combat.
+• Visit Orchard Stables near Windmill Farm. Meet each horse with A / E.
+  You can own one for 8 Gold. In open ground, press D-pad Left / H to
+  call your horse or send it home. A / E mounts or dismounts. Hold
+  B / Shift to gallop. After a dismount, your horse will follow you.
 • Find Safi at the Observatory Museum and try the star wheel upstairs.
   Take a chart to Nico at Lantern Hospital. Visit the window after dark.
 
@@ -74,7 +86,7 @@ Guests
 Saving
   The host PC keeps the world. Save and stop hosting pauses it for everyone.
   The same host should choose Continue hosting next time. Players keep
-  their own Coin, items and progress. Use the same computer and operating
+  their own money, items and progress. Use the same computer and operating
   system account when returning. A different profile counts as a new guest.
   Keep your local player key private. Solo progress is separate.
 
@@ -88,7 +100,8 @@ Zoom            Mouse wheel               LB / RB
 Centre camera   Middle mouse              Press right stick
 Second action   F                         X
 Map             M                         View / Select
-Bag or shop     I                         Y
+Item Box / shop I                         Y
+Horse whistle   H                         D-pad Left
 Game menu       F2                        Start
 Back            Esc                       B
 Fullscreen      F11                       Keyboard

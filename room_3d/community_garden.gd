@@ -10,7 +10,9 @@ const DUSK := Color("b46bbb")
 const CREAM := Color("ffedc2")
 const GREEN := Color("164f50")
 const ROSY := Color("e05f66")
-const CONTACT := .54
+# A lane can pass within half a metre just before its final turn.
+# Only start the measuring scene after both walk cycles have landed.
+const CONTACT := Trip.ARRIVE
 const SIZE := Vector3(2.57,.67,.85)
 const SPREAD := 1.09
 const AHEAD := 1.56
@@ -102,8 +104,12 @@ func step(dt: float) -> void:
 		if meeting and not chatting:
 			var dest := spot(book.site,who)
 			if not journeys.has(who):
+				var resume: Vector3 = town.homes.hand_over(who)
+				if not resume.is_finite():
+					continue
 				game.atlas.routes.build(town)
 				journeys[who] = Trip.new(walker,game.atlas.routes,dest)
+				journeys[who].home = resume
 			elif journeys[who].target!=dest:
 				journeys[who].returning = false
 				journeys[who].start(dest)
@@ -124,7 +130,8 @@ func step(dt: float) -> void:
 				face = game.actor.position
 			elif not town.visitors.is_empty():
 				face = town._nearest_visitor(walker.npc.position).position
-		trip.advance(dt,chatting,face,who=="kit" and not lunch and not trip.returning)
+		if chatting or trip.arrived() or not trip.from_clock(town,dt):
+			trip.advance(dt,chatting,face,who=="kit" and not lunch and not trip.returning)
 
 func present() -> void:
 	var book: Ties = game.story.ties

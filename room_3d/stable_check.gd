@@ -1,4 +1,5 @@
 extends "res://room_3d/town_check.gd"
+const Whistle := Story.Whistle
 const Stables := preload("res://room_3d/orchard_stables.gd")
 const Horse := preload("res://room_3d/trail_horse.gd")
 const Yard := Stables.YARD
@@ -52,37 +53,38 @@ func _ready() -> void:
 func _ride_bridge() -> void:
 	const Plan := Town.Layout
 	const TIMEOUT := 180
-	var start := Vector3(Plan.WILLOW_X,0,Plan.SOUTH_QUAY+2.)
-	room.actor.position = start
-	room.actor.velocity = Vector3.ZERO
-	room.actor.rotation.y = PI
-	room.orbit.yaw = 0.
-	room.actor.reset_physics_interpolation()
-	room.orbit.desired_distance = 11.
-	room.orbit._frame(1.)
-	await frames(5)
-	Input.action_press(&"move_up")
-	await pad_button(JOY_BUTTON_B,true)
-	var peak := 0.
-	var worst := 0.
-	var match_floor := true
 	var rig: Node3D = room.ride.rig
-	var before: Vector3 = room.actor.position
-	for i in TIMEOUT:
-		await frames(1)
-		var p: Vector3 = room.actor.position
-		worst = maxf(worst,absf(p.y-before.y))
-		peak = maxf(peak,p.y)
-		match_floor = match_floor and rig.global_basis.y.dot(Plan.bank(p).y)>.9999 and absf(p.y-Plan.street_y(p))<EPS
-		before = p
-		if p.z<Plan.QUAY-.1:
-			break
-	Input.action_release(&"move_up")
-	await pad_button(JOY_BUTTON_B,false)
-	await frames(30)
-	verify(is_equal_approx(peak,Plan.WILLOW_RISE) and room.actor.position.z<Plan.QUAY,"gallop over the crown")
-	verify(match_floor and worst<.073,"horse follows grade, max rise per tick %.3f m"%worst)
-	verify(room.actor.position.y==0 and rig.basis.is_equal_approx(Basis.IDENTITY),"horse settles on level ground")
+	for mid: float in [Plan.BRIDGE_X[1],Plan.WILLOW_X]:
+		var start := Vector3(mid,0,Plan.SOUTH_QUAY+2.)
+		room.actor.position = start
+		room.actor.velocity = Vector3.ZERO
+		room.actor.rotation.y = PI
+		room.orbit.yaw = 0.
+		room.actor.reset_physics_interpolation()
+		room.orbit.desired_distance = 11.
+		room.orbit._frame(1.)
+		await frames(5)
+		Input.action_press(&"move_up")
+		await pad_button(JOY_BUTTON_B,true)
+		var peak := 0.
+		var worst := 0.
+		var match_floor := true
+		var before: Vector3 = room.actor.position
+		for i in TIMEOUT:
+			await frames(1)
+			var p: Vector3 = room.actor.position
+			worst = maxf(worst,absf(p.y-before.y))
+			peak = maxf(peak,p.y)
+			match_floor = match_floor and rig.global_basis.y.dot(Plan.bank(p).y)>.9999 and absf(p.y-Plan.street_y(p))<EPS
+			before = p
+			if p.z<Plan.QUAY-.1:
+				break
+		Input.action_release(&"move_up")
+		await pad_button(JOY_BUTTON_B,false)
+		await frames(30)
+		verify(is_equal_approx(peak,Plan.WILLOW_RISE) and room.actor.position.z<Plan.QUAY,"gallop over the crown at %.1f"%mid)
+		verify(match_floor and worst<Horse.GALLOP*Plan.BRIDGE_GRADE*STEP+.001,"horse follows grade, max rise per tick %.3f m"%worst)
+		verify(room.actor.position.y==0 and rig.basis.is_equal_approx(Basis.IDENTITY),"horse settles on level ground")
 	var mark := Vector3(Plan.WILLOW_X,0,Plan.QUAY+Plan.WILLOW_RUN*.5)
 	mark.y = Plan.street_y(mark)
 	room.actor.position = mark
@@ -118,6 +120,35 @@ func _ride() -> void:
 	room.actor.position = stable.tie(1)+Vector3.FORWARD*1.74
 	room.actor.reset_physics_interpolation()
 	await frames(6)
+	verify("Meet Honey" in room.hints.text.text,"browse before buying")
+	await tap(JOY_BUTTON_A)
+	verify(room.hud.panel.visible and room.hud.choices[0].disabled and not ride.mounted,"meeting a horse does not mount or charge")
+	await tap(JOY_BUTTON_B)
+	verify(room.story.horse=="" and room.story.coins==initial,"browse for free")
+	room.story.coins += Whistle.PRICE
+	room._refresh()
+	room.inventory_action(Whistle.BOND,"Ink")
+	verify(room.story.horse=="" and room.story.coins==initial+Whistle.PRICE,"wrong bay rejected")
+	await tap(JOY_BUTTON_A)
+	if capture:
+		await view(169,15,6.4,"meet_honey")
+	await tap(JOY_BUTTON_B)
+	verify(room.story.horse=="" and room.story.coins==initial+Whistle.PRICE,"affordable purchase can still be cancelled")
+	await tap(JOY_BUTTON_A)
+	await tap(JOY_BUTTON_A)
+	await frames(9)
+	verify(room.story.horse=="Honey" and room.story.coins==initial and not ride.mounted,"one permanent bond at the quoted price")
+	room.inventory_action(Whistle.BOND,"Honey")
+	var saved := Story.new()
+	saved.restore(temp_path)
+	verify(saved.horse=="Honey" and saved.coins==initial and room.story.coins==initial,"save, reload and duplicate confirmation")
+	var old: Dictionary = saved.snapshot()
+	old.version = 19
+	old.erase("horse")
+	Story.upgrade(old)
+	verify(saved._valid(old) and old.horse=="","legacy world has no debts or mount")
+	old.horse = "NoSuchHorse"
+	verify(not saved._valid(old),"unknown horse record fails validation")
 	verify("Ride Honey" in room.hints.text.text,"named prompt")
 	await tap(JOY_BUTTON_A)
 	await frames(38)
@@ -155,9 +186,9 @@ func _ride() -> void:
 	await frames(41)
 	verify(not ride.mounted and room.body_shape.radius<.5 and room.actor.position.distance_to(standing)<1.6 and room._free(room.actor.position),"land beside the horse")
 	verify(stable.posts[1].position.distance_to(standing)<.05 and stable.horses[1].get_parent()==room.town,"horse waits")
-	verify("Return" in room.hints.text.text,"tether prompt")
+	verify("Recall" in room.hints.text.text and cues.has("snort"),"whistle hint and audible response")
 	await press(KEY_M)
-	verify(room.atlas.visible and "Honey" in room.atlas.titles[0],"find the borrowed horse")
+	verify(room.atlas.visible and "Honey" in room.atlas.titles[0],"find the bonded horse")
 	if capture:
 		await shot("tether")
 	await press(KEY_M)
@@ -190,4 +221,110 @@ func _ride() -> void:
 	verify(not ride.mounted and room.actor.position.distance_to(Vector3(0,0,1))<1.62,"dismount in town")
 	await tap(JOY_BUTTON_X)
 	verify(ride.index==-1 and stable.posts[1].position==stable.tie(1) and stable.borrowers[1]==null,"return on X")
-	verify(room.story.coins==initial and room.model._thighs[0].rotation.z==0,"free trip and standing gait restored")
+	verify(room.story.coins==initial and room.model._thighs[0].rotation.z==0,"no ongoing charges and standing gait restored")
+	await _whistle(cues)
+	await _same_coat()
+
+func _whistle(cues: Array) -> void:
+	var ride = room.ride
+	var stable = room.town.stable
+	room.actor.position = Vector3(-132,0,-30)
+	room.actor.velocity = Vector3.ZERO
+	room.actor.rotation.y = PI*.5
+	room.orbit.yaw = 0
+	room.actor.reset_physics_interpolation()
+	await frames(10)
+	var preference: bool = Settings.reduced_motion
+	Settings.reduced_motion = true
+	var count: int = room.town.get_child_count()
+	stable.shimmer(room.actor.position,false)
+	verify(room.town.get_child_count()==count,"reduced motion skips whistle glints")
+	Settings.reduced_motion = false
+	stable.shimmer(room.actor.position,false)
+	var sparkle = room.town.get_child(-1)
+	verify(room.town.get_child_count()==count+1 and sparkle.get_child_count()==stable.SPARKS,"shimmer has a bounded burst")
+	await frames(44)
+	verify(not is_instance_valid(sparkle),"shimmer frees its meshes after the burst")
+	Settings.reduced_motion = preference
+	await tap(JOY_BUTTON_Y)
+	await tap(JOY_BUTTON_LEFT_SHOULDER)
+	verify(room.bag.tab==room.bag.Tab.WHISTLE and room.bag._action.text=="Call Honey","permanent whistle by controller")
+	if capture:
+		await frames(10)
+		await shot("whistle")
+	await tap(JOY_BUTTON_A)
+	await frames(7)
+	verify(not room.bag.is_open() and ride.index==1 and ride.nearby(room)==1 and cues.has("call"),"call beside the player with a two-note cue")
+	if ride.index!=1:
+		print("WHISTLE ",room.hud.toast.text," ",ride.tied)
+		return
+	var first: Vector3 = ride.tied
+	var opened := true
+	var closest := INF
+	Input.action_press(&"move_right")
+	for tick in 118:
+		await frames(1)
+		closest = minf(closest,room.actor.position.distance_to(ride.tied))
+		opened = opened and room._free(room.actor.position)
+	Input.action_release(&"move_right")
+	await frames(100)
+	verify(opened and ride.tied.distance_to(first)>5. and closest>1.42 and room.actor.position.distance_to(ride.tied)<ride.REACH,"horse follows and stops within reach "+str(ride.tied)+" "+str(room.actor.position))
+	if capture:
+		await view(-35,19,7.4,"on_foot")
+	await press(KEY_H)
+	await frames(6)
+	verify(ride.index==-1 and stable.borrowers[1]==null and cues.has("recall"),"H recalls from anywhere")
+	await tap(JOY_BUTTON_DPAD_LEFT)
+	await frames(8)
+	verify(ride.index==1 and room.story.horse=="Honey","D-pad left calls again")
+	room._travel(false,false)
+	await frames(4)
+	verify(ride.index==-1 and room.story.horse=="Honey","crossing inside stores the horse, not the bond")
+	await press(KEY_H)
+	await frames(4)
+	verify(ride.index==-1,"no horse indoors")
+	if capture:
+		room.fx.CLIPS.snort.save_to_wav("user://nicker.wav")
+		Whistle.sound(true).save_to_wav("user://recall.wav")
+		Whistle.sound(false).save_to_wav("user://call.wav")
+	for cue in [false,true]:
+		var sound := Whistle.sound(cue)
+		verify(sound.data.size()==2*roundi(Whistle.LENGTH*Whistle.RATE) and sound.data.decode_s16(0)==0 and sound.data.decode_s16(sound.data.size()-2)==0,"whistle has a clean attack and release")
+
+func _same_coat() -> void:
+	room._travel(true,false)
+	room.actor.position = Vector3(-132,0,-30)
+	var stable = room.town.stable
+	var friend := preload("res://room_3d/traveller.gd").new()
+	room.add_child(friend)
+	friend.town = room.town
+	friend.kit = room.kit
+	friend._player(1)
+	friend.outside = true
+	friend.actor.position = Vector3(-128,0,-30)
+	friend.actor.collision_mask = Town.STREET
+	friend.actor.collision_layer = Town.STREET_PLAYER
+	var other := Story.new()
+	other.horse = "Honey"
+	await frames(3)
+	room.ride.call_horse(room,1)
+	Whistle.request(friend,other,Whistle.CALL,"Honey")
+	await frames(3)
+	var i: int = friend.ride.index
+	verify(room.ride.index==1 and i>3 and stable.borrowers[i]==friend and friend.ride.rig!=room.ride.rig,"two owners of one coat have distinct rigs")
+	verify(friend.ride.mount_name()=="Honey" and stable.horses[i].slot==1,"duplicate coat keeps its markings")
+	var original: Vector3 = room.ride.tied
+	Whistle.request(friend,other,Whistle.RECALL,"Honey")
+	await frames(8)
+	verify(room.ride.index==1 and room.ride.tied.is_equal_approx(original) and stable.posts[i].collision_layer==0 and not stable.horses[i].visible,"second whistle cannot dismiss first mount and leaves no phantom body")
+	friend.queue_free()
+	room.ride.release(room)
+	room.actor.position = stable.tie(1)+Vector3.FORWARD*1.74
+	await frames(4)
+	await tap(JOY_BUTTON_A)
+	await frames(40)
+	verify(room.ride.mounted,"remount at own stall")
+	room._save()
+	room.begin_solo()
+	await frames(8)
+	verify(not room.ride.mounted and room.story.horse=="Honey" and room._free(room.actor.position) and room.actor.position.distance_to(stable.tie(1))<2.0,"resume beside the stall with the whistle")

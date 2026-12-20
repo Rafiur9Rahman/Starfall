@@ -3,10 +3,14 @@ const Meals := preload("res://room_3d/meal_plan.gd")
 const Waiter := preload("res://room_3d/waiter.gd")
 const TAG := &"meal_table"
 const ORDER := "meal"
-const HUNGRY := "Feeling hungry   ·   Eat from your bag or have breakfast at the lodge"
+const HUNGRY := "Hungry   ·   Eat something to sprint again"
+const TIRED := "Feeling tired   ·   Sleep in your room at The Sleeping Stag"
+const STARVING := "Starving   ·   Find fruit or eat from your Item Box in %d minutes"
+const REVIVED := "You starved   ·   You woke at Lantern Hospital with all your belongings"
+const SPRINT_SPEED := 4.8
 const NEAR := 3.0
 const WELCOME_TIME := 3.3
-const BOTH := [Meals.LODGE,Meals.CAFE]
+const VENUES := [Meals.LODGE,Meals.CAFE,Meals.TEA]
 var room
 var staff := {}
 var packet_size := 0
@@ -14,10 +18,12 @@ var _old_mouse := Input.MOUSE_MODE_CAPTURED
 
 func build(host) -> void:
 	room = host
-	for venue in BOTH:
+	for venue in VENUES:
 		var server := Waiter.new()
 		server.build(room,venue)
 		staff[venue] = server
+		if venue==Meals.TEA:
+			room.town.tea_service = server
 		packet_size += Waiter.Field.COUNT+server.chairs.size()
 
 func seat(body) -> Node3D:
@@ -26,7 +32,7 @@ func seat(body) -> Node3D:
 	if not body.occupied.has_meta(TAG):
 		return null
 	var venue: String = body.occupied.get_meta(TAG)
-	if (venue==Meals.CAFE and body.shop_id!=Meals.CAFE) or (venue==Meals.LODGE and (body.shop_id or body.in_guild or body.in_tavern)):
+	if (venue!=Meals.LODGE and body.shop_id!=venue) or (venue==Meals.LODGE and (body.shop_id or body.in_guild or body.in_tavern)):
 		return null
 	return body.occupied
 
@@ -43,6 +49,10 @@ func hint() -> String:
 		return "Cancel "+Meals.FARE[Meals.IDS[-progress]].title.to_lower()+" by standing"
 	if progress>0:
 		return ""
+	if room.shop_id==Meals.TEA:
+		if not room.town.juno_inside:
+			return "Table service   ·   06–10, 12–14, 18–23:30"
+		return "X   Order tea" if room.hints.using_pad else "F   Order tea"
 	return "X   Order food" if room.hints.using_pad else "F   Order food"
 
 func waiter_near() -> Node3D:
@@ -58,13 +68,16 @@ func menu() -> void:
 	if not chair or code(chair)!=0:
 		return
 	var site: String = chair.get_meta(TAG)
+	if site==Meals.TEA and not room.town.juno_inside:
+		room.hud.notify("Juno is on the terrace. Try the house pot at the counter.")
+		return
 	var hud = room.hud
 	room.town.chatting = ORDER
 	_old_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	room.hints.hide()
 	room.fx.play("paper")
-	hud.show_page("board",Meals.page(room.story,site))
+	hud.show_page("board",Meals.page(room.story,site,room.world_time))
 	hud.nameplate.text = Meals.HOSTS[site]
 	hud.role.text = Meals.NAMES[site]
 
@@ -83,38 +96,97 @@ func choose(id: String) -> void:
 func request(body, story, id: String) -> String:
 	var chair := seat(body)
 	if chair:
+		if body.shop_id==Meals.TEA and not room.town.juno_inside:
+			return "Table service has finished. No charge."
 		var server: Waiter = staff[chair.get_meta(TAG)]
 		server.join(chair,body)
-		if server.queue(body,story,id):
+		if server.queue(body,story,id,room.world_time):
+			if id=="bread":
+				return "Your roll is on the way   ·   Included with your room"
 			return "Order taken   ·   Pay when it arrives"
-	return "Check your seat, Coin and fullness."
+	if id=="bread":
+		return Meals.hours(story,room.world_time)
+	return "Check your seat, balance and appetite."
 
 func greet(server: Waiter) -> void:
-	if server.focus and server.focus==seat(room) and not room.hud.panel.visible:
+	if server.focus and server.focus==seat(room) and not room.hud.panel.visible and not room.town.supper.invited(room):
 		room.hud.hearth.welcome(server.set_piece.staff,Meals.HOSTS[server.site],Meals.GREETING[server.site],WELCOME_TIME)
 
-func _visit(body, story, delta: float) -> void:
-	if Meals.tick(story,delta,body.actor.velocity.length()>4.8) and body==room:
-		room.hud.notify(HUNGRY)
+func _visit(body, story, delta: float, number: int) -> void:
+	var before: int = story.satiety
+	var was_fresh: bool = story.rest>Meals.TIRED
+	var hungry := Meals.tick(story,delta,not body.ride.mounted and body.actor.velocity.length()>SPRINT_SPEED)
+	Meals.rest_tick(story,delta,body.rest_left,room.Lodging.SLEEP_SECONDS)
+	var message := ""
+	if was_fresh and story.rest<=Meals.TIRED:
+		message = TIRED
+	if hungry:
+		message = HUNGRY
+	if before>0 and story.satiety==0:
+		message = STARVING%(Meals.GRACE/60)
+	if story.hungry_seconds>=Meals.GRACE and not body.passage.crossing:
+		_recover(body,story,number)
+		return
+	if message:
+		if body==room:
+			room.hud.notify(message)
+		else:
+			room.party.cue(number,"notice",message)
 	var chair := seat(body)
 	body.model.dining = chair!=null and code(chair)>0
 	if chair:
 		staff[chair.get_meta(TAG)].join(chair,body)
 
 func solo(delta: float) -> void:
-	_visit(room,room.story,delta)
+	_visit(room,room.story,delta,-1)
 	for server in staff.values():
 		server.advance(delta,self)
 
 func host(delta: float, members: Dictionary) -> void:
 	for number in members:
 		var member = members[number]
-		var before: int = member.story.satiety
-		_visit(member.body,member.story,delta)
-		if before>Meals.LOW and member.story.satiety<=Meals.LOW and member.body!=room:
-			room.party.cue(number,"notice",HUNGRY)
+		_visit(member.body,member.story,delta,number)
 	for server in staff.values():
 		server.advance(delta,self)
+
+func _recover(body, story, number: int) -> void:
+	# Respawn is a normal saved location. No money transfers, deleted
+	# characters, advances to the world clock or charges to other players.
+	depart(body)
+	if number>=0:
+		var member = room.party.play.members[number]
+		member.speaker = ""
+		member.direction = Vector2.ZERO
+		member.speed = 0.0
+		member.interact = false
+		room.party.trades.departed(number)
+	body.occupied = null
+	body.sitting = false
+	body.sit_amount = 0.0
+	body.model.dining = false
+	body.rest_left = 0.0
+	body.ride.release(body)
+	room.lodge.pose(body)
+	Meals.restore(story,Meals.RECOVERY)
+	room.guild.place(body,story,true,Vector3.INF,false,"hospital")
+	if number<0:
+		recovery_notice()
+		room._save()
+	else:
+		room.party.send_market(number,"")
+		room.party.cue(number,"revive")
+		room.party.progress.request_save()
+
+func recovery_notice() -> void:
+	if room.atlas.visible:
+		room.atlas.close()
+	if room.bag.is_open():
+		room.bag.close()
+	if room.hud.panel.visible:
+		room._respond("")
+	room.interact_queued = false
+	room.hud.reveal()
+	room.hud.notify(REVIVED)
 
 func depart(body) -> void:
 	for server in staff.values():
@@ -126,11 +198,15 @@ func deliver(body, venue: String, id: String) -> bool:
 	var chair := seat(body)
 	if not chair or chair.get_meta(TAG)!=venue:
 		return false
+	var ticket: Dictionary = staff[venue].visits.get(chair,{})
+	if ticket.get("body")!=body or ticket.get("order")!=id:
+		return false
+	var reserved_day: int = ticket.reserved_day
 	if room.party and room.party.active:
 		for number in room.party.play.members:
 			var member = room.party.play.members[number]
 			if member.body==body:
-				var receipt := Meals.serve(member.story,venue,id)
+				var receipt := Meals.serve(member.story,venue,id,room.world_time,reserved_day)
 				if receipt:
 					room.party.send_market(number,receipt)
 					room.party.progress.request_save()
@@ -140,7 +216,7 @@ func deliver(body, venue: String, id: String) -> bool:
 		return false
 	if body!=room:
 		return false
-	var receipt := Meals.serve(room.story,venue,id)
+	var receipt := Meals.serve(room.story,venue,id,room.world_time,reserved_day)
 	if receipt:
 		room._refresh()
 		room.hud.notify(receipt)
@@ -151,7 +227,7 @@ func deliver(body, venue: String, id: String) -> bool:
 
 func pack() -> PackedFloat32Array:
 	var packet := PackedFloat32Array()
-	for venue in BOTH:
+	for venue in VENUES:
 		packet.append_array(staff[venue].pack())
 	return packet
 
@@ -159,7 +235,7 @@ func receive(data: PackedFloat32Array) -> void:
 	if data.size()!=packet_size:
 		return
 	var offset := 0
-	for venue in BOTH:
+	for venue in VENUES:
 		var server: Waiter = staff[venue]
 		server.receive(data,offset,self)
 		offset += Waiter.Field.COUNT+server.chairs.size()

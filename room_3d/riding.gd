@@ -1,6 +1,5 @@
 extends RefCounted
-## Free stable loans. One horse per player, one rider per horse. A trip
-## lasts until the player returns the horse or leaves the session.
+## Only a saved bond lets a character mount, call or dismiss a horse.
 const Layout := preload("res://room_3d/town_layout.gd")
 const Horse := preload("res://room_3d/trail_horse.gd")
 const MOUNTED := "@mounted"
@@ -28,6 +27,10 @@ var grace := 0.0
 var offset := Vector3.ZERO
 var blend := 0.0
 var rig: Horse
+var trail := preload("res://room_3d/horse_follow.gd").new()
+var destination := Vector3.ZERO
+var heading := 0.
+const REINS_RATE := 19.
 var _side := 1.0
 var _transition := false
 
@@ -38,6 +41,8 @@ static func nearby(body) -> int:
 	var selected := NONE
 	var reach := REACH
 	for i in stable.posts.size():
+		if i>=stable.STALLS and not stable.borrowers[i]:
+			continue
 		if stable.borrowers[i] and stable.borrowers[i].ride.mounted:
 			continue
 		var at: Vector3 = stable.posts[i].position
@@ -47,18 +52,28 @@ static func nearby(body) -> int:
 			selected = i
 	return selected
 
+static func horse_at(i: int) -> String:
+	return Horse.NAMES[i%Horse.NAMES.size()]
+
+func mount_name() -> String:
+	return horse_at(index) if index!=NONE else ""
+
 func prompt(body, pad: bool) -> String:
 	if mounted:
-		return "Dismount %s    ·    %s   Gallop"%[Horse.NAMES[index],"B" if pad else "Shift"]
+		return "Dismount %s    ·    %s   Gallop"%[mount_name(),"B" if pad else "Shift"]
 	var i := nearby(body)
 	if i==NONE:
 		return ""
 	var other = body.town.stable.borrowers[i]
 	if other and other!=body:
-		return Horse.NAMES[i]+" is waiting for "+str(other.look.name)
-	var words: String = "Ride "+Horse.NAMES[i]+("   ·   Free loan" if index!=i else "")
+		return horse_at(i)+" is waiting for "+str(other.look.name)
+	if body.story.horse=="":
+		return "Meet "+horse_at(i)+"    ·    "+body.story.Money.amount(body.story.Whistle.PRICE)
+	if body.story.horse!=horse_at(i):
+		return "Your horse is "+body.story.horse+"   ·   Whistle in your Item Box"
+	var words := "Ride "+horse_at(i)
 	if index==i:
-		words += "    ·    %s   Return to stables"%("X" if pad else "F")
+		words += "    ·    %s   Recall"%("X" if pad else "F")
 	return words
 
 func _body(body, active: bool) -> void:
@@ -116,8 +131,7 @@ func _landing(body) -> Vector3:
 			return result
 	return Vector3.INF
 
-func _threshold(body) -> bool:
-	var p: Vector3 = body.actor.position
+func near_door(body, p: Vector3) -> bool:
 	if p.distance_to(body.town.OUTSIDE)<ENTRANCE_GAP:
 		return true
 	for id in body.town.entries.outside:
@@ -126,7 +140,7 @@ func _threshold(body) -> bool:
 			return true
 	return false
 
-func interact(body) -> String:
+func interact(body, story) -> String:
 	if not body.outside or body.occupied or body.passage.crossing:
 		return ""
 	if grace>0:
@@ -135,27 +149,30 @@ func interact(body) -> String:
 		var point := _landing(body)
 		if not point.is_finite():
 			return "Find a little more room on either side."
-		if _threshold(body):
+		if near_door(body,body.actor.position):
 			return "Keep the entrance clear. Ride a few steps away to dismount."
 		var previous: Vector3 = body.actor.position
+		trail.reset()
 		tied = previous
 		yaw = body.actor.rotation.y
 		body.town.stable.tether(index,tied,yaw)
 		_body(body,false)
 		_settle(body,previous,point,yaw)
-		return Horse.NAMES[index]+" will wait here   ·   Marked on your map"
+		body.town.stable.greet(tied,index)
+		return mount_name()+" will follow you   ·   Whistle to recall"
 	var i := nearby(body)
 	if i==NONE:
 		return ""
 	var stable = body.town.stable
 	var other = stable.borrowers[i]
 	if other and other!=body:
-		return Horse.NAMES[i]+" is already out with someone."
+		return horse_at(i)+" is already out with someone."
+	if story.horse!=horse_at(i) or (index!=NONE and i!=index):
+		return "Only your own horse will answer. Use the whistle in your Item Box."
 	var post: StaticBody3D = stable.posts[i]
 	if not _fits(body,post.position,true,i):
-		return "Give "+Horse.NAMES[i]+" a little space."
-	if index!=NONE and i!=index:
-		release(body)
+		return "Give "+horse_at(i)+" a little space."
+	trail.reset()
 	index = i
 	_body(body,true)
 	_settle(body,body.actor.position,post.position,post.rotation.y)
@@ -165,10 +182,32 @@ func interact(body) -> String:
 	rig = stable.horses[i]
 	return MOUNTED
 
+func call_horse(body, style: int) -> String:
+	if index!=NONE or style<0 or style>=Horse.NAMES.size():
+		return "Your horse is already out."
+	var stable = body.town.stable
+	var i: int = stable.available(style)
+	if i==NONE:
+		return "No stall is free right now."
+	var point := trail.clearing(body,i)
+	if not point.is_finite():
+		return "Whistle in an open patch away from doors and walls."
+	trail.reset()
+	index = i
+	tied = point
+	yaw = body.actor.rotation.y
+	stable.borrowers[i] = body
+	rig = stable.model(i)
+	stable.tether(i,tied,yaw)
+	rig.show()
+	stable.shimmer(tied,false)
+	return mount_name()+" heard your whistle"
+
 func give_back(body) -> String:
-	if mounted or index==NONE or nearby(body)!=index or grace>0.0:
+	if mounted or index==NONE or grace>0.0:
 		return ""
-	var message: String = Horse.NAMES[index]+" is back at Orchard Stables."
+	body.town.stable.shimmer(tied,true)
+	var message := mount_name()+" returns to the whistle"
 	release(body)
 	return message
 
@@ -176,7 +215,8 @@ func release(body) -> void:
 	if index==NONE:
 		return
 	_body(body,false)
-	body.town.stable.return_loan(body,index)
+	trail.reset()
+	body.town.stable.return_home(body,index)
 	index = NONE
 	rig = null
 	grace = 0.0
@@ -184,15 +224,37 @@ func release(body) -> void:
 	offset = Vector3.ZERO
 	body.model.position = Vector3.ZERO
 
+func walk_with(body, dt: float) -> void:
+	if index==NONE or mounted:
+		return
+	if not body.outside or body.passage.crossing:
+		release(body)
+		return
+	if grace<=0.0:
+		trail.advance(body,dt)
+
+func smooth(body, dt: float) -> void:
+	if mounted or index==NONE:
+		return
+	var t := 1.-exp(-REINS_RATE*dt)
+	var point := tied.lerp(destination,t)
+	point.y = Layout.street_y(point)
+	tied = point
+	yaw = lerp_angle(yaw,heading,t)
+	body.town.stable.move_post(index,tied,yaw)
+
 func sync(body, id: int, riding: bool, parked: Vector3, direction: float, at: Vector3, facing: float, snap: bool) -> bool:
-	# Snapshot contains the rendezvous point even when the owner is in a
-	# shop. Positions of moving horses come solely from the rider's frame.
-	if id<NONE or id>=Horse.NAMES.size() or (riding and (id==NONE or not body.outside)):
+	# Guests interpolate the host's lead. They never decide a path.
+	if id<NONE or id>=body.town.stable.MAX_HORSES or (riding and (id==NONE or not body.outside)):
 		return false
 	parked.y = Layout.street_y(parked)
-	if index==id and riding==mounted and (id==NONE or riding or tied==parked and yaw==direction):
+	destination = parked
+	heading = direction
+	if index==id and riding==mounted and not snap:
 		return false
 	var was := mounted
+	if not snap and not was and not riding and index!=id:
+		body.town.stable.shimmer(tied if id==NONE else parked,id==NONE)
 	if index!=id:
 		release(body)
 	index = id
@@ -201,16 +263,20 @@ func sync(body, id: int, riding: bool, parked: Vector3, direction: float, at: Ve
 	tied = parked
 	yaw = direction
 	var stable = body.town.stable
+	stable.reserve(id)
 	if stable.borrowers[id] and stable.borrowers[id]!=body:
 		stable.borrowers[id].ride.release(stable.borrowers[id])
 	stable.borrowers[id] = body
 	if riding:
 		stable.led(body,id)
 	else:
+		stable.model(id)
 		stable.tether(id,tied,yaw)
 	_body(body,riding)
 	rig = stable.horses[id]
 	if was!=riding and not snap:
+		if was:
+			stable.greet(tied,id)
 		_settle(body,body.actor.position,at,facing)
 	elif snap:
 		blend = float(riding)

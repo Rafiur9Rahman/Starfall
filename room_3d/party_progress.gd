@@ -1,8 +1,6 @@
 extends RefCounted
 ## Map this visit's seats to persistent player records only on the host.
 const Store := preload("res://room_3d/party_save.gd")
-const Layout := preload("res://room_3d/town_layout.gd")
-const Building := preload("res://room_3d/architecture.gd")
 const Traveller := preload("res://room_3d/traveller.gd")
 const SAVE_INTERVAL := 15.0
 const CHANGE_DELAY := 0.25
@@ -21,6 +19,7 @@ func open(room) -> Error:
 		room.world_time.restore(store.world)
 		room.refresh_weather()
 		room.town.schedule.update(0,null,false)
+		room.town.homes.settle()
 		for key in store.players:
 			if not store.players[key].cooldowns.is_empty():
 				_offline_since[key] = Time.get_ticks_msec()
@@ -28,12 +27,6 @@ func open(room) -> Error:
 
 func present(key: String) -> bool:
 	return _identities.values().has(key)
-
-func _safe_point(body: Traveller, point: Vector3) -> bool:
-	var inside := absf(point.x) < Building.WIDTH*0.5 and absf(point.z) < Building.DEPTH*0.5
-	if body.outside:
-		inside = point.x > Layout.WEST and point.x < Layout.EAST and point.z > Layout.NORTH and point.z < Layout.SOUTH
-	return inside and body._free(point)
 
 func _cooldowns(body: Traveller) -> Dictionary:
 	var result := {}
@@ -52,14 +45,14 @@ func arrive(session, number: int, key: String) -> Dictionary:
 	# a former room is occupied, reassign the guest and translate their bed.
 	var free := range(member.story.ROOMS)
 	for other in session.play.members:
-		if other!=number:
+		if other!=number and session.play.members[other].story.room_key!=session.room.Story.KeyState.RETURNED:
 			free.erase(session.play.members[other].story.room_id)
 	if store.players.has(key):
 		var record: Dictionary = store.players[key]
 		_age_cooldowns(key,Time.get_ticks_msec())
 		member.story.apply_personal(record.story)
 		var previous: int = member.story.room_id
-		if previous not in free:
+		if previous not in free and member.story.room_key!=member.story.KeyState.RETURNED:
 			member.story.room_id = free.front()
 		if record.story.outside:
 			if body == session.room:
@@ -72,9 +65,7 @@ func arrive(session, number: int, key: String) -> Dictionary:
 		if record.story.in_guild or record.story.in_tavern or record.story.shop_id:
 			session.room.guild.place(body,member.story,true,point,record.story.in_tavern,record.story.shop_id)
 		elif body.outside:
-			point.y = Layout.street_y(point)
-			if _safe_point(body,point):
-				body.actor.position = point
+			body.restore_street(point)
 		else:
 			if member.story.room_key==member.story.KeyState.ON_DESK and session.room.lodge.bedroom(point)!=previous:
 				# Pre-lodge coordinates are unrelated to the new rooms.
@@ -115,13 +106,7 @@ func _capture(member) -> Dictionary:
 	if body.passage.crossing:
 		point = body.passage.landing(point.x,body.outside)
 	if body.outside:
-		# The livery resets at logout. A person standing on the empty
-		# tie rail should return to the aisle when its horse comes home.
-		var stable = body.town.stable
-		for i in stable.STALLS:
-			if point.distance_to(stable.tie(i))<1.34:
-				point = stable.tie(i)+Vector3.FORWARD*1.76
-				break
+		point = body.street_checkpoint(point)
 	var data: Dictionary = member.story.snapshot()
 	data.outside = body.outside
 	return {story=data,position=[point.x,point.y,point.z],yaw=body.actor.rotation.y,cooldowns=_cooldowns(body)}

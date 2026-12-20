@@ -19,6 +19,13 @@ const CAFE_ENDFACE := 1.64
 const INN_UPPER := -3.61
 const INN_LOWER := 1.39
 const INN_EAST := 2.82
+# Leave the only safe exit beside each chair free during handover.
+const INN_REACH := .95
+const TEA_AISLE := 3.52
+const TEA_CROSS := -2.06
+const TEA_CENTER := 1.81
+const TEA_HANDOFF := 1.25
+const Tearoom := preload("res://room_3d/tearoom.gd")
 
 var set_piece := SetPiece.new()
 var chairs: Array
@@ -47,7 +54,20 @@ func build(game, which: String) -> void:
 func route(chair: Node3D) -> PackedVector3Array:
 	var pos := set_piece.root.to_local(chair.global_position)
 	var path := PackedVector3Array([set_piece.home])
-	if site==Meals.CAFE:
+	if site==Meals.TEA:
+		var side := signf(pos.x)
+		path.append(Vector3(side*TEA_AISLE,0,set_piece.home.z))
+		path.append(Vector3(side*TEA_AISLE,0,TEA_CROSS))
+		if pos.z>Tearoom.TABLE_Z+1:
+			path.append(Vector3(side*TEA_CENTER,0,TEA_CROSS))
+			path.append(Vector3(side*TEA_CENTER,0,pos.z))
+			path.append(pos-Vector3.RIGHT*side*TEA_HANDOFF)
+		elif pos.z<Tearoom.TABLE_Z-1:
+			path.append(pos-Vector3.RIGHT*side*TEA_HANDOFF)
+		else:
+			path.append(Vector3(pos.x,0,TEA_CROSS))
+			path.append(pos-Vector3.BACK*TEA_HANDOFF)
+	elif site==Meals.CAFE:
 		# Two rows, with room to pass behind each diner and beside the aisle.
 		var side := signf(pos.x)
 		path.append(Vector3(side*CAFE_AISLE,0,-2.61))
@@ -56,16 +76,17 @@ func route(chair: Node3D) -> PackedVector3Array:
 	else:
 		path.append(Vector3(-1.66,0,INN_UPPER))
 		if pos.z<-1:
-			path.append(Vector3(pos.x+sin(chair.rotation.y)*.55,0,INN_UPPER))
+			path.append(Vector3(pos.x+sin(chair.rotation.y)*INN_REACH,0,INN_UPPER))
 		else:
 			path.append(Vector3(INN_EAST,0,INN_UPPER))
 			path.append(Vector3(INN_EAST,0,INN_LOWER))
-			path.append(Vector3(pos.x+sin(chair.rotation.y)*.55,0,INN_LOWER))
+			path.append(Vector3(pos.x+sin(chair.rotation.y)*INN_REACH,0,INN_LOWER))
 	return path
 
 func _send(to: Node3D, phase: Phase) -> void:
 	focus = to
 	state = phase
+	set_piece.lane.reset()
 	trail = route(to)
 	step = 1
 	if phase==Phase.BRING:
@@ -73,6 +94,7 @@ func _send(to: Node3D, phase: Phase) -> void:
 
 func _return() -> void:
 	state = Phase.RETURN
+	set_piece.lane.reset()
 	to_deliver = ""
 	focus = null
 	# Retrace only the part of the aisle already reached.
@@ -82,11 +104,12 @@ func _walk(delta: float) -> bool:
 	var actor := set_piece.staff
 	var from := actor.position
 	var left := WALK*delta
+	set_piece.lane.watch(delta)
 	var direction := -1 if state==Phase.RETURN else 1
 	while left>0 and step>=0 and step<trail.size():
 		var distance := actor.position.distance_to(trail[step])
-		actor.position = actor.position.move_toward(trail[step],left)
-		if distance>left:
+		actor.position = set_piece.lane.toward(actor.position,trail[step],left)
+		if not actor.position.is_equal_approx(trail[step]):
 			break
 		left -= distance
 		step += direction
@@ -102,6 +125,14 @@ func _look(delta: float) -> void:
 		var gap := set_piece.root.to_local(focus.global_position)-set_piece.staff.position
 		heading = atan2(gap.x,gap.z)
 	set_piece.staff.rotation.y = rotate_toward(set_piece.staff.rotation.y,heading,TURN*delta)
+
+func on_round() -> bool:
+	if state!=Phase.HOME:
+		return true
+	for visit in visits.values():
+		if visit.order or not visit.greeted:
+			return true
+	return false
 
 func _choose() -> void:
 	# Take the oldest kitchen ticket first. Seating order decides greetings.
@@ -125,16 +156,17 @@ func _choose() -> void:
 func join(chair: Node3D, body) -> void:
 	if chair in visits and visits[chair].body==body:
 		return
-	visits[chair] = {body=body,order="",greeted=false,served="",ticket=0}
+	visits[chair] = {body=body,order="",greeted=false,served="",ticket=0,reserved_day=0}
 
-func queue(body, story, dish: String) -> bool:
+func queue(body, story, dish: String, clock=null) -> bool:
 	var chair: Node3D = body.occupied
 	if not chair or chair not in visits or visits[chair].body!=body:
 		return false
-	if not Meals.can_order(story,site,dish) or visits[chair].order or visits[chair].served:
+	if not Meals.can_order(story,site,dish,clock) or visits[chair].order or visits[chair].served:
 		return false
 	arrivals += 1
 	visits[chair].order = dish
+	visits[chair].reserved_day = clock.day if dish=="bread" else 0
 	visits[chair].ticket = arrivals
 	_set_code(chairs.find(chair),-Meals.IDS.find(dish))
 	if focus==chair and state in [Phase.ASK,Phase.GREET]:
@@ -162,6 +194,8 @@ func advance(delta: float, service) -> void:
 		var body = visits[chair].body
 		if not is_instance_valid(body) or service.seat(body)!=chair:
 			forget(chair)
+	if site==Meals.TEA and not service.room.town.juno_inside:
+		return
 	speed = 0.0
 	pause = maxf(0,pause-delta)
 	match state:

@@ -6,7 +6,7 @@ const HOSTED := "user://migration-hosted.json"
 const CLOCK := {day=11,seconds=65101.75,seed=457}
 const GUESTS := 4
 const BASE_COIN := 17
-const PREVIOUS := "0.11.1"
+const PREVIOUS := ["0.11.1","0.12.0"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -28,7 +28,7 @@ func _run() -> void:
 		return
 	var making := "--seed" in OS.get_cmdline_user_args()
 	if making:
-		if ProjectSettings.get_setting("application/config/version")!=PREVIOUS or FileAccess.file_exists(SOLO) or FileAccess.file_exists(HOSTED):
+		if ProjectSettings.get_setting("application/config/version") not in PREVIOUS or FileAccess.file_exists(SOLO) or FileAccess.file_exists(HOSTED):
 			push_error("Use a fresh profile and the previous pack to create the fixture")
 			quit(1)
 			return
@@ -54,7 +54,7 @@ func _run() -> void:
 	quit()
 
 func _prepare(story, index: int) -> void:
-	story.coins = BASE_COIN+index
+	story.coins = BASE_COIN+index if index!=GUESTS-1 else 0
 	story.room_id = index
 	story.room_key = story.KeyState.CARRIED
 	story.chest = {"lavender":4+index,"journal":1}

@@ -45,6 +45,30 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,size/100.)
 	_oval(Vector2(50,88),Vector2(31,5),Color("140c2755"))
 	match item:
+		"sun_shield":
+			_disc(Vector2(50,47),40,INK)
+			_disc(Vector2(50,47),36,GOLD)
+			_disc(Vector2(50,47),30,Color("a13437"))
+			_star(Vector2(50,47),25,GOLD)
+			for i in 8:
+				_disc(Vector2(50,47)+Vector2.UP.rotated(i*PI*.25)*32.7,1.6,INK)
+			_disc(Vector2(50,47),7,BRASS)
+			_disc(Vector2(50,47),5,PAPER)
+		"wood_blade":
+			for style in [[INK,19.],[BRASS,13.],[PAPER,3.]]:
+				_line(Vector2(16,81),Vector2(73,24),style[0],style[1])
+			_line(Vector2(64,33),Vector2(85,12),INK,13)
+			_line(Vector2(64,33),Vector2(85,12),Color("509995"),7)
+			_line(Vector2(48,18),Vector2(79,49),INK,12)
+			_line(Vector2(48,18),Vector2(79,49),GOLD,7)
+			_disc(Vector2(84,13),6,GOLD)
+		"iron_pan":
+			_line(Vector2(49,54),Vector2(85,15),INK,15)
+			_line(Vector2(49,54),Vector2(85,15),BRASS,9)
+			_disc(Vector2(39,57),34,INK)
+			_disc(Vector2(39,57),31,GOLD)
+			_disc(Vector2(39,57),27,Color("525675"))
+			draw_arc(Vector2(39,57),21,PI,PI*1.6,12,Color("a3c5dd"),3,true)
 		"parcel":
 			_rect(Rect2(13,32,74,51),INK)
 			_rect(Rect2(16,34,68,45),Color("c17849"))
@@ -219,6 +243,25 @@ func _draw() -> void:
 			_rect(Rect2(41,43,18,26),Color("743c33"))
 			_rect(Rect2(43,50,14,13),GOLD,3)
 			_disc(Vector2(50,56),3,BRASS)
+		"loaf":
+			_oval(Vector2(50,63),Vector2(43,21),INK)
+			_rect(Rect2(12,41,76,38),Color("a95532"),14)
+			_oval(Vector2(50,44),Vector2(40,25),Color("df9046"))
+			for i in 3:
+				var v := Vector2(25+20*i,32-i*2)
+				_line(v,v+Vector2(9,17),BRASS,9)
+				_line(v,v+Vector2(9,17),PAPER,5)
+			for v in [Vector2(25,61),Vector2(58,59),Vector2(72,65),Vector2(42,70)]:
+				_disc(v,4,Color("733947"))
+		"nuts":
+			draw_colored_polygon(PackedVector2Array([Vector2(9,34),Vector2(88,37),Vector2(47,94)]),BRASS)
+			for v in [Vector2(30,35),Vector2(51,22),Vector2(70,37),Vector2(46,42)]:
+				_disc(v,15,INK)
+				_disc(v,12,Color("bb7042"))
+				_oval(v-Vector2(3,4),Vector2(6,4),GOLD,-.4)
+			draw_colored_polygon(PackedVector2Array([Vector2(12,36),Vector2(80,49),Vector2(47,92)]),PAPER)
+			draw_colored_polygon(PackedVector2Array([Vector2(21,51),Vector2(88,35),Vector2(47,92)]),Color("e0ae69"))
+			_star(Vector2(50,58),11,Color("3a7771"))
 		"roll":
 			_oval(Vector2(50,57),Vector2(39,26),BRASS,-.49)
 			_oval(Vector2(48,49),Vector2(39,26),Color("f4af4d"),-.49)

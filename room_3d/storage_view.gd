@@ -12,7 +12,7 @@ const HEIGHT := 300
 const REGULAR_COLUMNS := 3
 const DENSE_COLUMNS := 4
 const REGULAR_ROWS := 2
-const DENSE_ROWS := 3
+const DENSE_ROWS := 4
 var selected := ""
 var taking := false
 var cards := [{},{}]
@@ -63,7 +63,7 @@ func build(ui, message := "") -> void:
 		ui.status.text = message
 
 func _shelf(ui, from_chest: bool, contents: Dictionary, x: int) -> void:
-	var title := "At reception" if from_chest else "My bag"
+	var title := "At reception" if from_chest else "Item Box"
 	ui.label(ui.page,Rect2(x,162,300,38),title,23,ui.PAPER,true)
 	var types := contents.size()
 	ui.label(ui.page,Rect2(x+300,162,WIDTH-300,38),"%d type%s"%[types,"" if types==1 else "s"],
@@ -75,7 +75,7 @@ func _shelf(ui, from_chest: bool, contents: Dictionary, x: int) -> void:
 		return
 	var shelf: Dictionary = cards[int(from_chest)]
 	var dense := columns==DENSE_COLUMNS
-	var rows := DENSE_ROWS if dense else REGULAR_ROWS
+	var rows := maxi(3,ceili(float(types)/columns)) if dense else REGULAR_ROWS
 	var dim := Vector2((WIDTH+GAP)/float(columns)-GAP,(HEIGHT+GAP)/float(rows)-GAP)
 	var step := dim+Vector2.ONE*GAP
 	for id in Goods.ITEMS:
@@ -86,8 +86,8 @@ func _shelf(ui, from_chest: bool, contents: Dictionary, x: int) -> void:
 		var card: Button = ui.button(ui.page,Rect2(at,dim),"",Callable())
 		shelf[id] = card
 		card.focus_entered.connect(_select.bind(ui,from_chest,id))
-		var span := 46 if dense else 74
-		Icon.place(card,id,Rect2((dim.x-span)*.5,13 if dense else 22,span,span))
+		var span := (32 if rows==DENSE_ROWS else 46) if dense else 74
+		Icon.place(card,id,Rect2((dim.x-span)*.5,(6 if rows==DENSE_ROWS else 13) if dense else 22,span,span))
 		ui.label(card,Rect2(2,dim.y-34,dim.x-4,30),Goods.ITEMS[id].name,
 				14 if dense else 17,ui.PAPER,false,HORIZONTAL_ALIGNMENT_CENTER)
 		ui.label(card,Rect2(4,2,dim.x-13,23),"×%d"%contents[id],
@@ -103,11 +103,11 @@ func _select(ui, from_chest: bool, id: String) -> void:
 	selected = id
 	index = cards[int(taking)].keys().find(id)
 	var story = ui.room.story
-	ui.status.text = "%s     ·     In bag  %d     ·     Stored  %d"%[
+	ui.status.text = "%s     ·     In box  %d     ·     Stored  %d"%[
 		Goods.ITEMS[id].name,story.bag.get(id,0),story.chest.get(id,0)]
 	if not taking and Goods.available(story,id)==0:
 		ui.status.text += "     ·     Take off to store"
-	elif (story.bag if taking else story.chest).get(id,0)>=Goods.STACK_LIMIT:
+	elif (not Goods.can_add(story,id) if taking else story.chest.get(id,0)>=Goods.STACK_LIMIT):
 		ui.status.text += "     ·     Destination full"
 	_controls(ui)
 
@@ -119,7 +119,7 @@ func _controls(ui) -> void:
 	leave.text = ("B" if pad else "Esc")+"    Close"
 	var story = ui.room.story
 	var empty := selected.is_empty() or (not taking and Goods.available(story,selected)==0)
-	var full: bool = (story.bag if taking else story.chest).get(selected,0)>=Goods.STACK_LIMIT
+	var full: bool = not Goods.can_add(story,selected) if taking else story.chest.get(selected,0)>=Goods.STACK_LIMIT
 	_enable(one,not empty and not full and not ui.pending)
 	_enable(stack,not one.disabled)
 	_enable(swap,not cards[int(not taking)].is_empty())

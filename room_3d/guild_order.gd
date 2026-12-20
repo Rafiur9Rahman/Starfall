@@ -1,10 +1,11 @@
 extends RefCounted
 ## One open bakery order at a time. Each adventurer signs a single sheet.
 ## Advancing the sheet number also records completion for absent signers.
+const Money := preload("res://room_3d/money.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Contracts := preload("res://room_3d/town_contracts.gd")
-const FEE := 1
-const REWARD := 5
+const FEE := Money.SILVER
+const REWARD := Money.GOLD
 const REQUIRED := 5
 const LIMIT := 4
 const PAID := -1
@@ -76,9 +77,9 @@ func status() -> String:
 	if active():
 		return "%d/%d apples delivered   ·   %d signed up"%[delivered,REQUIRED,signers]
 	if owed():
-		return "Payment waiting at reception. Make room for %d Coin."%REWARD
+		return "Payment waiting at reception. Make room for %s."%Money.amount(REWARD)
 	if signed_sheet==PAID:
-		return "Completed   ·   %d Coin paid   ·   Tarts at the bakery"%REWARD
+		return "Completed   ·   %s paid   ·   Tarts at the bakery"%Money.amount(REWARD)
 	return "Visit the request board to sign up."
 
 func page(story, who: String) -> Dictionary:
@@ -89,15 +90,15 @@ func page(story, who: String) -> Dictionary:
 			if member:
 				line = "Welcome back, adventurer. Your guild card is in your bag. "+status()
 				if owed():
-					options.append(["collect","Collect %d Coin"%REWARD,story.coins<=Goods.MAX_COIN-REWARD])
+					options.append(["collect","Collect %s"%Money.amount(REWARD),story.coins<=Goods.MAX_COIN-REWARD])
 			else:
-				line = "I’m Nell. Anyone can explore the hall. A beginner’s card lets you take posted work, alone or with friends. Registration costs %d Coin once."%FEE
-				options.append(["register","Register   −%d Coin"%FEE,story.coins>=FEE])
+				line = "I’m Nell. Anyone can explore the hall. A beginner’s card lets you take posted work, alone or with friends. Registration costs %s once."%Money.amount(FEE)
+				options.append(["register","Register   −%s"%Money.amount(FEE),story.coins>=FEE])
 				if story.coins<FEE:
-					line = "Short of Coin? Sell a basket apple to Mara or Toma. A guild card costs %d Coin and lets you sign up for work."%FEE
+					line = "Short on money? Sell two apples to Mara or Toma. A guild card costs %s and lets you sign up for work."%Money.amount(FEE)
 			options.append(["","Maybe later" if not member else "Thanks"])
 		BOARD:
-			line = "%s  ·  Bring %d apples to Mara at Honey Loaf. Each signer earns %d Coin. "%[TITLE,REQUIRED,REWARD]
+			line = "%s  ·  Bring %d apples to Mara at Honey Loaf. Each signer earns %s. "%[TITLE,REQUIRED,Money.amount(REWARD)]
 			if not member:
 				line += "Ask Nell at reception for a guild card."
 			elif signed_sheet==AVAILABLE:
@@ -131,10 +132,10 @@ func act(story, who: String, action: String) -> String:
 			if who==DESK and not member and story.coins>=FEE:
 				story.coins -= FEE
 				member = true
-				return "Guild card issued   ·   −%d Coin   ·   Browse the board"%FEE
+				return "Guild card issued   ·   −%s   ·   Browse the board"%Money.amount(FEE)
 		"collect":
 			if who==DESK and pay(story):
-				return "Mara’s order   ·   +%d Coin"%REWARD
+				return "Mara’s order   ·   +%s"%Money.amount(REWARD)
 		"sign":
 			if who==BOARD and member and signed_sheet==AVAILABLE and signers<LIMIT and sheet<MAX_SHEET:
 				signed_sheet = sheet

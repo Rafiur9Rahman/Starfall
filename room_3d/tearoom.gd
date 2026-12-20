@@ -12,7 +12,7 @@ const POT_COLOURS := {"lemon":Quay.LEMON,"mint":Quay.JADE,"spice":Quay.CORAL}
 const MOORINGS := [-6.52,-2.45,3.18]
 const SKYLINE := 2.34
 const SERVICE := Vector3(0,0,-3.84)
-const STEP_HEIGHT := .41
+const STEP_BACK := 1.31
 const POUR_TIME := 3.8
 var game
 var k: Kit
@@ -22,7 +22,6 @@ var keeper := Juno.new()
 var glass := ShaderMaterial.new()
 var boats: Array[Node3D] = []
 var cups := {}
-var counter_block: StaticBody3D
 var time := 0.0
 var order := ""
 var pouring := 0.0
@@ -127,12 +126,6 @@ func _table(root: Node3D, pos: Vector3) -> void:
 	inn.furniture._teapot(k,pot,china.brass)
 	for i in 4:
 		var arm := Vector3.RIGHT.rotated(Vector3.UP,i*PI*.5)
-		var setting := k.group(table,"Cup and saucer",arm*1.04+Vector3.UP*.99)
-		setting.rotation.y = (i+1)*PI*.5
-		china._tea(setting,Vector3.LEFT*.257)
-		k.cyl(setting,Vector3.RIGHT*.242,.19,.223,.034,Quay.JADE)
-		for j in 3:
-			k.cyl(setting,Vector3(.242,.051+j*.064,0),.123,.125,.062,Quay.LANTERN,9)
 		game.shops._chair(root,"tea",pos+arm*SEAT_RADIUS,1)
 		var chair: Node3D = game.shops.chairs.tea.back()
 		chair.rotation.y = atan2(-arm.x,-arm.z)
@@ -161,12 +154,8 @@ func _counter(root: Node3D) -> void:
 	inn.furniture._teapot(k,pot,china.brass)
 	k.batch(desk)
 	root.add_child(keeper)
-	var step := k.group(root,"Pouring step",SERVICE+Vector3.FORWARD*1.31)
-	k.box(step,Vector3.UP*STEP_HEIGHT*.5,Vector3(1.44,STEP_HEIGHT,1.27),Quay.OAK,.04)
-	inn._block(step,Vector3(1.44,STEP_HEIGHT,1.27))
-	keeper.position = step.position+Vector3.UP*STEP_HEIGHT
+	keeper.position = SERVICE+Vector3.FORWARD*STEP_BACK
 	keeper.build(k,"juno")
-	counter_block = inn._block(keeper,Vector3(.7,1.7,.7))
 	inn._lamp(root,SERVICE+Vector3(0,3,.55),2.71,6.68)
 
 func _lookout(root: Node3D) -> void:
@@ -187,7 +176,7 @@ func _lookout(root: Node3D) -> void:
 
 func prompt(key: String) -> String:
 	match key:
-		"service": return "Order tea from Juno" if game.town.juno_inside else "Pour yourself a cup"
+		"service": return "Taste Juno’s blends" if game.town.juno_inside else "Try the house pot"
 		"logbook": return "Read the harbour book"
 		"spyglass": return "Look through the spyglass"
 	return ""
@@ -199,7 +188,7 @@ func show_page(who: String) -> void:
 		"service":
 			if not game.town.juno_inside:
 				label = "House pot"
-				page.line = "‘I’m serving the terrace. Take a cup and a seat by the water. No charge.’   — Juno"
+				page.line = "‘I’m out on the terrace. Taste a blend, then join me for service at 06:00, noon or 18:00.’   — Juno"
 			elif game.town.supper.table>=0:
 				page.line = "Welcome. Lyra and Zella are in the corner. Take any free chair at their table. I’ll put the kettle back on."
 			elif game.town.raining:
@@ -217,16 +206,19 @@ func show_page(who: String) -> void:
 func update_view(delta: float) -> void:
 	var serving: bool = game.town.juno_inside
 	keeper.visible = serving
-	counter_block.collision_layer = game.FURNITURE_LAYER if serving else 0
 	if order!=game.story.tea_order:
 		order = game.story.tea_order
-		pouring = POUR_TIME
-		for key in cups:
-			cups[key].visible = key==order
+		# Only a sample ordered at the counter belongs on the counter.
+		pouring = POUR_TIME if not game.occupied and game.shops.target(game)=="service" else 0.0
 	pouring = maxf(0,pouring-delta)
 	var who: String = game.town.chatting
-	keeper.performing = pouring>0 or who=="service"
-	keeper.pose(delta,0,who=="service")
+	var server = game.dining.staff.tea
+	if server.state==server.Phase.HOME:
+		keeper.performing = pouring>0 or who=="service"
+		if serving:
+			keeper.pose(delta,0,who=="service")
+	for key in cups:
+		cups[key].visible = key==order and pouring>0
 	if not Settings.reduced_motion:
 		time += delta
 		for i in boats.size():

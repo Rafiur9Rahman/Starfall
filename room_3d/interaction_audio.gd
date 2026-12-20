@@ -6,7 +6,10 @@ const GREETINGS := {"mara":"alto","toma":"tenor","desk":"bass","registrar":"brig
 const GREETING_DB := -11.0
 const GREETING_COOLDOWN_MS := 12000
 var _next_greeting := {}
+const Whistle := preload("res://room_3d/horse_whistle.gd")
+const WHISTLES := ["call","recall"]
 const CLIPS := {
+	"snort":preload("res://room_3d/audio/snort.res"),
 	"duck":preload("res://room_3d/audio/duck.res"),
 	"beat":preload("res://room_3d/audio/beat.res"),
 	"clop":preload("res://room_3d/audio/clop.res"),
@@ -28,7 +31,7 @@ const CLIPS := {
 	"pour":preload("res://room_3d/audio/pour.res"),
 	"strike":preload("res://room_3d/audio/strike.res")
 }
-const GAINS_DB := {"duck":-18.0,"beat":-12.0,"turf":-15.0,"clop":-14.0,"forge":-13.0,"hinge":-13.0,"shut":-10.0,"seat":-15.0,"locked":-14.0,
+const GAINS_DB := {"snort":-10.,"call":-15.,"recall":-15.,"duck":-18.0,"beat":-12.0,"turf":-15.0,"clop":-14.0,"forge":-13.0,"hinge":-13.0,"shut":-10.0,"seat":-15.0,"locked":-14.0,
 	"lid":-13.0,"coins":-16.0,"keys":-16.0,"bell":-20.0,"paper":-14.0,"pour":-12.0,"strike":-16.0}
 const ACTIONS := {"duck":"duck","beat":"beat","anvil":"forge","bouquet":"paper","easel":"paper","loom":"paper",
 	"key":"keys","stay":"keys","change_room":"keys","return":"keys","bell":"bell",
@@ -53,7 +56,7 @@ func build(room) -> void:
 	_room = room
 
 func play(cue: String, pitch := 1.0, gain := 1.0) -> void:
-	if not _room.town.sound.enabled or gain<=0 or not CLIPS.has(cue):
+	if not _room.town.sound.enabled or gain<=0 or (not CLIPS.has(cue) and cue not in WHISTLES):
 		return
 	var voice: AudioStreamPlayer
 	for node in _voices:
@@ -70,7 +73,7 @@ func play(cue: String, pitch := 1.0, gain := 1.0) -> void:
 		else:
 			voice = _voices.pop_front()
 			_voices.append(voice)
-	voice.stream = CLIPS[cue]
+	voice.stream = Whistle.sound(cue=="recall") if cue in WHISTLES else CLIPS[cue]
 	# Keep the actors' natural intonation. Randomise only the Foley.
 	voice.pitch_scale = pitch if not GAINS_DB.has(cue) else pitch*_rng.randf_range(1.0-PITCH_VARIATION,1.0+PITCH_VARIATION)
 	voice.volume_db = GAINS_DB.get(cue,GREETING_DB)+linear_to_db(gain)

@@ -10,18 +10,76 @@ static func run(verify: Callable) -> void:
 	_inventory(verify)
 	_trades(verify)
 	_checkpoints(verify)
+	_box(verify)
+
+
+static func _box(verify: Callable) -> void:
+	var a := PartyStory.new()
+	var b := PartyStory.new()
+	var old := a.snapshot()
+	old.version = 17
+	old.erase("box_slots")
+	old.bag = {"pin":1}
+	old.equipped = "pin"
+	Story.upgrade(old)
+	a.apply_personal(old)
+	verify.call(a.box_slots==12 and a.equipped=="pin" and a.bag.pin==1 and a.coins==500,"old wallet gains 12 spaces, no second conversion")
+	for item in Goods.ITEMS:
+		if a.bag.size()>=a.box_slots:
+			break
+		if item not in ["apple","loaf"]:
+			a.bag[item] = 1
+	verify.call(a.bag.size()==12 and a._valid(a.snapshot()),"full legal box")
+	var before := a.snapshot()
+	verify.call(a.inventory_action("buy","loaf","mara")=="" and a.inventory_action("gather","apple")=="" and a.snapshot()==before,"impossible purchase and pick-up leave everything intact")
+	verify.call(a.inventory_action("gather","shell")!="" and a.bag.shell==2,"can grow existing stack")
+	var full := a.snapshot()
+	full.bag["apple"] = 1
+	verify.call(not a._valid(full),"reject over-capacity save")
+	for size in [0,13,21,33,12.5,"32",true]:
+		var malformed := a.snapshot()
+		malformed.box_slots = size
+		verify.call(not a._valid(malformed),"reject unearned size "+str(size))
+	var at := a.satiety
+	verify.call(a.inventory_action("eat_here","apple")!="" and a.satiety>at and not a.bag.has("apple"),"eat fruit when box full")
+	verify.call(a.inventory_action("eat_here","loaf")=="" and a.inventory_action("eat_here","shell")=="","cannot invent food")
+	b.bag = {"apple":1}
+	var apple := {item="apple",qty=1,coins=0}
+	var offered := {item="shell",qty=1,coins=12}
+	var held := a.snapshot()
+	var other := b.snapshot()
+	verify.call(not Goods.exchange(a,b,offered,apple) and a.snapshot()==held and b.snapshot()==other,"net trade full, neither side pays")
+	offered.qty = 2
+	verify.call(Goods.exchange(a,b,offered,apple) and a.bag.apple==1 and not a.bag.has("shell") and a.bag.size()==12,"trade releases a space in same transaction")
+	verify.call(a.inventory_action("expand","20")=="" and a.inventory_action("expand","012")=="","capacity quote must match")
+	a.coins = 199
+	verify.call(a.inventory_action("expand","12")=="" and a.coins==199,"no credit")
+	a.coins = 700
+	verify.call(a.inventory_action("expand","12")!="" and a.inventory_action("expand","12")=="" and a.coins==500 and a.box_slots==20,"no replay of quote")
+	b.apply_personal(a.snapshot())
+	verify.call(b.box_slots==20 and b.equipped=="pin" and b.coins==500,"hosted inventory round trip")
+	verify.call(a.inventory_action("expand","20")!="" and a.inventory_action("expand","32")=="" and a.box_slots==32 and a.coins==0 and b.box_slots==20,"private upgrades stop at 32")
+	var maker := Story.new()
+	maker.bag = held.bag.duplicate()
+	maker.bag.erase("print")
+	maker.bag.apple = 1
+	maker.bag.posy = 2
+	maker.bag.journal = 2
+	verify.call(maker.act("easel","make")=="" and maker.bag.posy==2 and maker.bag.journal==2,"refuse craft without space")
+	maker.bag.posy = 1
+	verify.call(maker.act("easel","make")!="" and maker.bag.print==1,"use space freed by last ingredient")
 
 
 static func _inventory(verify: Callable) -> void:
 	for item in Goods.ITEMS:
 		var entry: Dictionary = Goods.ITEMS[item]
-		for vendor in [Story.MARA,Story.TOMA]:
+		for vendor in [Story.MARA,Story.TOMA,"dain"]:
 			var buyer := Story.new()
 			var other := Story.TOMA if entry.vendor == Story.MARA else Story.MARA
 			verify.call(buyer.inventory_action("buy",item,other) == "","only the listed seller stocks "+item)
 			if item in Goods.GATHERABLE:
 				buyer.coins = 0
-				verify.call(entry.buy == 0 and buyer.inventory_action("buy",item,entry.vendor) == "" and
+				verify.call(entry.buy >= 0 and buyer.inventory_action("buy",item,entry.vendor) == "" and
 					buyer.inventory_action("gather",item) != "","gather without Coin "+item)
 			elif entry.vendor.is_empty():
 				var station := ""
@@ -46,6 +104,7 @@ static func _inventory(verify: Callable) -> void:
 	var s := Story.new()
 	verify.call(s.inventory_action("buy","pin",Story.MARA) != "" and s.inventory_action("equip","pin") != "",
 		"starting Coin buys the first accessory")
+	s.coins = Goods.ITEMS.biscuit.buy-1
 	var before := s.snapshot()
 	verify.call(s.inventory_action("buy","biscuit",Story.MARA) == "" and s.inventory_action("equip","satchel") == "" and
 		s.inventory_action("sell","pin",Story.TOMA) == "" and s.inventory_action("unequip","satchel") == "" and
@@ -127,9 +186,11 @@ static func _checkpoints(verify: Callable) -> void:
 	source.act(Story.TOMA,"witness")
 	source.act(Story.MARA,"open")
 	source.act(Story.STALL,"buy")
+	source.coins = 4*Story.Money.GOLD
 	source.outside = true
 	var legacy := source.snapshot()
 	legacy.version = 1
+	legacy.coins = 4
 	legacy.erase("bag")
 	legacy.erase("equipped")
 	for field in ["room_id","room_key","chest","candle_lit"]:

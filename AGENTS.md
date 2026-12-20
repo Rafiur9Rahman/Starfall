@@ -22,7 +22,7 @@ also work. Solo and co-op use separate saves in the existing profile folder.
   across files and systems. Make routine design and engineering decisions,
   research, refactor, test, fix, export and back up without waiting for another
   sign-off. Keep going through each agreed goal. Share progress as you work.
-- Follow my latest direction and keep the four-part release plan in view.
+- Follow my latest direction and the eight phases in docs/STARFALL_RELEASE_PLAN.md.
   Build Town 1 to a playable standard before expanding beyond it. If I request
   a review or pause, stop at that point. Ask only for decisions that genuinely
   require me, such as changing the game's direction or spending money.

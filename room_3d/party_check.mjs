@@ -164,6 +164,9 @@ try {
   const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
   const final = JSON.parse(readFileSync(save, 'utf8'));
   if (final.world.day !== 2) throw Error('Missing final checkpoint on window close');
+  const horses = Object.values(final.players).map(p => p.story.horse).filter(Boolean).sort();
+  if (horses.join(',') !== 'Bramble,Honey,Ink,Lark') throw Error('Missing private horse ownership on disk');
+  console.log('PASS four individually purchased horses survive on disk');
   const wards = Object.values(final.players).map(player => player.story.ward);
   if (!final.shared.ward.stocked || final.shared.ward.projection !== 'ferry' ||
       wards.filter(ward => ward.helped && ward.memory === 'ferry' && ward.charted).length !== 1)

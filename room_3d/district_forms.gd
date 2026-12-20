@@ -232,9 +232,18 @@ func _hall(root: Node3D) -> void:
 	k._piece(root,Vector3(0,8.67,2.13),gable,k.INDIGO)
 	for side in [-1,1]:
 		k.rod(root,Vector3(4.05*side,6.36,4.47),Vector3(0,10.84,4.47),.16,trim)
-		k.ball(root,Vector3(side*.63-.23,7.65+side*.16,4.54),Vector3(.45,.32,.12),trim)
-		k.box(root,Vector3(side*.63+.11,8.4+side*.16,4.54),Vector3(.13,1.5,.12),trim)
-	k.box(root,Vector3(.11,9.12,4.54),Vector3(1.41,.24,.12),trim).rotation.z=.25
+	# An artist's palette above Skyglass. The buskers keep the mosaic.
+	var sign := k.group(root,"Paint and brush",Vector3(0,8.09,4.59))
+	sign.rotation.z = .22
+	k.ball(sign,Vector3.ZERO,Vector3(1.26,.957,.135),LINEN,20)
+	k.ball(sign,Vector3(-.679,-.21,.146),Vector3(.241,.191,.037),k.INDIGO,10)
+	var daubs := [RED,Color("ed8130"),Kit.GOLD,Color("36ba72"),Color("478ac6"),Color("9444a5")]
+	for i in daubs.size():
+		var a := i*.573+.067
+		k.ball(sign,Vector3(-cos(a)*.965,sin(a)*.706,.135),Vector3(.169,.166,.074),daubs[i],9)
+	k.rod(sign,Vector3(-.19,-1.05,.229),Vector3(1.014,.36,.229),.081,trim)
+	k.rod(sign,Vector3(.873,.193,.229),Vector3(1.128,.5,.229),.117,k.DARK)
+	k.ball(sign,Vector3(1.244,.644,.232),Vector3(.171,.317,.14),RED,8).rotation.z = -.67
 	k.star(root,Vector3(0,10.84,4.5),.68,glass)
 
 func _marquee(root: Node3D) -> void:

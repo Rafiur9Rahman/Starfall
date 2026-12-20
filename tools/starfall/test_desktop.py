@@ -14,11 +14,20 @@ import tempfile
 import zipfile
 
 
-PREVIOUS_NAME = "Starfall-0.11.1-Windows-x64.zip"
-PREVIOUS_SHA = "bf9f5b40263351b07d894a488c5b2d862afbfe39e43773e74cbf5e982d326586"
+PREVIOUS_NAME = "Starfall-0.12.0-Windows-x64.zip"
+PREVIOUS = {
+    "bf9f5b40263351b07d894a488c5b2d862afbfe39e43773e74cbf5e982d326586": ("0.11.1", [9, 8]),
+    "361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc": ("0.12.0", [16, 15]),
+}
+SOLO_SCHEMA, HOST_SCHEMA = 20, 19
+COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
+    "solo_slots.gd", "money.gd", "meal_plan.gd", "horse_whistle.gd", "route_clock.gd", "horse_follow.gd",
+    "home_time.gd", "artisan_shops.gd", "neighbour_chat.gd", "service_lane.gd", "street_glass.gdshader",
+    "audio/snort.res", "view_florist.res", "view_hospital.res", "view_loaf.res", "view_quill.res",
+    "view_smith.res", "view_studio.res", "view_tailor.res",
     "first_evening.gd", "first_evening_view.gd", "public_door.gd", "street_camera.gd",
     "speech_card.gd", "notice_board.gd", "atlas_sheet.gd", "table_service.gd",
     "hospital.gd", "orchard_stables.gd", "riding.gd", "trail_horse.gd", "observatory.gd",
@@ -178,7 +187,9 @@ def compare_fields(before, after, label):
         for field, value in before.items():
             if field != "version":
                 require(field in after, f"Lost {label}.{field}")
-                compare_fields(value, after[field], f"{label}.{field}")
+                # Old Coin had no fractions. Preserve its whole Gold value.
+                expected = value * COPPER_PER_GOLD if field == "coins" else value
+                compare_fields(expected, after[field], f"{label}.{field}")
     else:
         require(before == after and isinstance(before, bool) == isinstance(after, bool),
                 f"Changed {label} during migration")
@@ -187,8 +198,9 @@ def compare_fields(before, after, label):
 def migrate(root, old, packs, godot):
     env, profile = isolated(root)
     with old.open("rb") as source:
-        require(hashlib.file_digest(source, "sha256").hexdigest() == PREVIOUS_SHA,
-                "Only use the verified previous release for this migration check")
+        digest = hashlib.file_digest(source, "sha256").hexdigest()
+        require(digest in PREVIOUS, "Only use verified previous releases for this migration check")
+        release, schemas = PREVIOUS[digest]
     previous = root / "previous.pck"
     with zipfile.ZipFile(old) as archive:
         previous.write_bytes(archive.read("Starfall.pck"))
@@ -202,7 +214,7 @@ def migrate(root, old, packs, godot):
 
     originals = run_pack(previous, "seed")
     source_files = [(profile / name).read_bytes() for name in MIGRATION]
-    require([data["version"] for data in originals] == [9, 8] and len(originals[1]["players"]) == 4,
+    require([data["version"] for data in originals] == schemas and len(originals[1]["players"]) == 4,
             "Unexpected old save versions or player count")
     for label, pack in packs:
         for name, content in zip(MIGRATION, source_files):
@@ -211,14 +223,16 @@ def migrate(root, old, packs, godot):
         for name, content, before, now in zip(MIGRATION, source_files, originals, upgraded):
             compare_fields(before, now, name)
             require((profile / (name + ".bak")).read_bytes() == content, "Previous checkpoint lost")
-        require([data["version"] for data in upgraded] == [16, 15], "Unexpected save versions")
+        require([data["version"] for data in upgraded] == [SOLO_SCHEMA, HOST_SCHEMA], "Unexpected save versions")
         for story in [upgraded[0], upgraded[1]["shared"],
                       *(record["story"] for record in upgraded[1]["players"].values())]:
-            require(story["version"] == 16 and story["satiety"] == 900
+            require(story["version"] == SOLO_SCHEMA and story["satiety"] == 900
+                    and story["horse"] == "" and story["box_slots"] == 12 and story["rest"] == 1440
+                    and story["hungry_seconds"] == 0 and story["last_breakfast"] == 0
                     and story["apron"] == {"mine": [], "patches": []}
                     and not story["ward"]["charted"], f"Wrong new defaults in {label}")
         require(run_pack(pack, label + "-repeat") == upgraded, "A second load changed a checkpoint")
-        print(f"PASS {label} data, 0.11.1 solo and four saved residents, backups and second load")
+        print(f"PASS {label} data, {release} solo and four saved residents, backups and second load")
 
 
 def smoke(root, command, label):
@@ -233,7 +247,8 @@ def smoke(root, command, label):
         elif mode == "solo":
             first = json.loads(save.read_text(encoding="utf-8"))
             require(first["world"]["seed"] and first["bag"] == {} and first["evening"]["origin"] == ""
-                    and first["coins"] == 5 and first["version"] == 16
+                    and first["coins"] == 5 * COPPER_PER_GOLD and first["version"] == SOLO_SCHEMA
+                    and first["horse"] == "" and first["box_slots"] == 12 and first["rest"] == 1440
                     and first["satiety"] == 900 and first["chest"] == {},
                     "Invalid initial register checkpoint")
             # Solo time pauses in the register. The input suite exercises the
@@ -256,7 +271,7 @@ def main():
     parser.add_argument("windows_zip", type=Path)
     parser.add_argument("macos_zip", type=Path)
     parser.add_argument("--godot", type=Path, default=Path.home() / "Desktop/Godot_v4.7.2-stable_win64_console.exe")
-    parser.add_argument("--previous", type=Path, help="Verified older Windows ZIP for save migrations")
+    parser.add_argument("--previous", action="append", type=Path, help="Verified older Windows ZIP for save migrations")
     parser.add_argument("--party", action="store_true",
                         help="Run a mixed four-player session on Windows using both exported PCKs")
     args = parser.parse_args()
@@ -272,13 +287,14 @@ def main():
                 extract_windows(windows, root / "game")
             smoke(root / "windows", [root / "game/Starfall.exe"], "extracted Windows build")
             smoke(root / "mac", [godot, "--main-pack", mac_pack], "macOS game data in Windows Godot")
-            previous = args.previous or args.windows_zip.parent / PREVIOUS_NAME
-            if args.previous or previous.is_file():
-                migrate(root / "migration", previous, [
+            previous = args.previous or [args.windows_zip.parent / PREVIOUS_NAME]
+            for index, old in enumerate(previous):
+                if not args.previous and not old.is_file():
+                    print("SKIP old-save migration, previous release unavailable")
+                    continue
+                migrate(root / f"migration-{index}", old, [
                     ("Windows", root / "game/Starfall.pck"), ("macOS", mac_pack)
                 ], godot)
-            else:
-                print("SKIP old-save migration, previous release unavailable")
             if args.party:
                 runner = Path(__file__).resolve().parents[2] / "room_3d/party_check.mjs"
                 print("Testing co-op across both release data packs in Windows Godot", flush=True)

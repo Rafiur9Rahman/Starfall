@@ -115,14 +115,14 @@ func action(number: int, kind: String, payload: Dictionary) -> void:
 		var offer = payload.get("offer")
 		var story = session.play.members[number].story
 		if not offer is Dictionary or not Goods.valid_offer(story,offer):
-			session.send_trade(number,deal.view(number),"Check your available items and Coin.")
+			session.send_trade(number,deal.view(number),"Check your available items and wallet.")
 			return
 		deal.offers[number] = offer.duplicate()
 		deal.confirmed.clear()
 		deal.revision += 1
 	elif kind == "confirm":
 		if deal.offers[deal.inviter] == EMPTY and deal.offers[deal.target] == EMPTY:
-			session.send_trade(number,deal.view(number),"Offer an item or Coin first.")
+			session.send_trade(number,deal.view(number),"Offer an item or money first.")
 			return
 		if deal.confirmed.has(number):
 			return

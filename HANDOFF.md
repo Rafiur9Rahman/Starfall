@@ -1,6 +1,6 @@
 # Starfall 3D handoff
 
-_Last updated 18 December 2026 · Godot 4.7.2 · 0.12.0_
+_Last updated 20 December 2026 · Godot 4.7.2 · 0.13.0_
 
 ## Open the current game
 
@@ -9,44 +9,49 @@ root. It runs the current source with Godot. To edit the game, open
 `D:\Programs\Starfall\project.godot` in Godot 4.7.2 and press **F5**.
 The main scene is `room_3d/room.tscn`. Start with the
 [quick guide](README.md) and [current context](STARFALL_CONTEXT.txt).
+The 14-page offline tour is in `build/Starfall-0.13.0-Town-guide.html`
+on the development PC. The images are included in the HTML file.
 
 ## Part 1 · A Living Capital
 
-The current Godot game is a Town 1 release candidate. The [four-part plan](docs/STARFALL_RELEASE_PLAN.md)
+The current Godot game is a Town 1 release candidate. The [eight-phase plan](docs/STARFALL_RELEASE_PLAN.md)
 sets the scope. [Town research](docs/STARFALL_TOWN1_RESEARCH.md) covers
 the design choices. The [development log](docs/STARFALL_DEV_LOG.md) records
 the changes and checks. The next release starts at the broken bridge.
 
-Use the matching **0.12.0** ZIPs under `build/` and party protocol **22**.
+Use the matching **0.13.0** ZIPs under `build/` and party protocol **29**.
 Keep the whole extracted directory together. The standalone game uses
 the same profile as the development launcher on this computer. Avoid
 opening the same save in two games. The [room guide](room_3d/README.md)
-has controls and a script map. Open `build/Town-1-Part1/index.html` locally
-for the illustrated walk around town.
+has controls and a script map. The older tour in `build/Town-1-Part1/` depicts version 0.12.0.
 
 ### Try this route
 
-1. Start either background in a fresh life. The upper right shows 5 Coin.
-   Pick up the key, open the room, walk out and take the stairs. Check the
-   leather case at reception. Only booking another stay costs 1 Coin.
-2. Walk out to the market. Try circling a tree or running under an awning.
-   Take over with the right stick. Select **View / M**, pin a place and
-   follow the minimap. Leave the pin active while looking at the board.
-3. Read the market papers and the second page of invitations. Check the
-   guild note with X / F. Open a shop with A / E and walk over the mat.
-   Try lunch at Honey Loaf. During a shower look for Mara by the counter.
-4. Head west to borrow a horse. Visit the mill, meet Pella and Kit, or go
-   to Festival Green. Ride over Willow Bridge at sunset.
-   Find a table with Zella and Lyra after 21:00.
-5. Talk to Safi, turn the star wheel and bring a chart to Nico. Return to
-   the tablecloth at the lodge with a friend. Compare patches and letters.
+1. Choose **New Game**. A new character starts with 5 Gold. Take the
+   key, go downstairs and check reception. Use **Continue Saved Game**
+   on the title screen to see the original journey and new save side by side.
+2. Walk behind a tree. Compare **Assisted** and **Manual** in Settings.
+   Disable door guidance separately if desired. Open **View / M**, change
+   your pin twice, then return to the street using **B / Esc**.
+3. Visit Dain at Cinderbell Forge. Check the goods on the wall and the
+   Item Box at his counter. At Honey Loaf, watch for Mara when it rains.
+4. Eat from your Item Box, sit at Tide & Tea, and order with X / F.
+   Sleep at the lodge. Collect breakfast with your room key from 07:00
+   until 11:00. Check out to choose a new stay at 7 Silver or 1 Gold.
+5. Use the market to earn 8 Gold for a horse. After dismounting, walk
+   a little way. Use **H / D-pad Left** to recall the horse and call it
+   back. Watch the ferry from the crest of either bridge at sunset.
+6. Offer Nico a chart from the museum. Ask Lyra about the late shift
+   after the other walkers go home. Visit the lodge tablecloth again.
 
 ### Saves and co-op
 
-The deployed save schemas are story **16** and hosted **15**. The host
+The deployed save schemas are story **20** and hosted **19**. The host
 keeps each player's key, luggage, wallet, work and personal conversations
 along with public changes. The first patch stays visible when its maker
-leaves. Dinner orders, borrowed horses and unconfirmed trades expire.
+leaves. Dinner orders and unconfirmed trades expire. Horse ownership and
+Item Box capacity persist. One old Coin converts once to 100 Copper.
+The original solo file is slot 1. Numbered saves use `starfall_market_N.json`.
 The host runs the town for up to three guests. Use matching clients on
 a trusted private network. Keep the existing `Oracle Inc` profile directory
 and visitor key. A previous installation cannot read an upgraded save.
@@ -63,8 +68,8 @@ ad-hoc signed without Apple notarization. Windows is unsigned.
 
 The map remains 300 × 210 m. Public entrances work. Ordinary homes and
 the windmill interior stay private. Stairs serve the lodge and museum.
-Willow Bridge has a stepped path and a sloping lane for riders. Market
-Bridge and the main roads stay level. The capital is peaceful. Suncrest,
+Willow and Market bridges have steps and sloping lanes for riders.
+The ferry runs under both arches. Passenger routes come later. The capital is peaceful. Suncrest,
 combat, dungeons and property ownership belong to later releases.
 
 ## Commands
@@ -76,6 +81,13 @@ executables on the desktop. The generated launcher stays local.
 ```powershell
 .\tools\starfall\build_launcher.ps1 -DesktopShortcut
 ```
+
+For the [Godot MCP tools](tools/astra/README.md), open a fresh Codex chat
+in the trusted Starfall folder. Run `codex mcp get oracle_godot` in that
+folder to verify the configuration. Run `node tools/astra/verify.mjs` to
+check the server, local documentation, a save and a controller playtest.
+Add `--all` to run all 34 suites through the same server. The CLI
+equivalents also work in an older chat without the named tools.
 
 From the project folder on the development PC, run the Starfall checks
 and the separate four-player test in disposable profiles.
@@ -95,7 +107,7 @@ and extracts the required templates in a disposable profile.
 $python = Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
 $templates = Join-Path $HOME "AppData/Local/Temp/StarfallExports-4.7.2/Godot_v4.7.2-stable_export_templates.tpz"
 & $python -B tools/starfall/build_desktop.py --templates $templates
-& $python -B tools/starfall/test_desktop.py build/Starfall-0.12.0-Windows-x64.zip build/Starfall-0.12.0-macOS-Universal.zip --party
+& $python -B tools/starfall/test_desktop.py build/Starfall-0.13.0-Windows-x64.zip build/Starfall-0.13.0-macOS-Universal.zip --party
 ```
 
 The optional `--party` flag requires Node. It connects four Windows Godot
@@ -106,9 +118,9 @@ Omit the flag for a quick launch and upgrade check.
 See [the Starfall file map and tests](room_3d/README.md#development-notes)
 and the [controller routes](tools/astra/README.md) for focused checks.
 
-When the original 0.11.1 Windows ZIP is available in `build/`, the tester
-checks its known digest and uses its real save writers. It compares the
-upgraded values in both new packs, verifies the backups and opens both a
-second time. Otherwise it reports a skipped upgrade check. Mac game data
+The builder tests the previous 0.12.0 and 0.11.1 Windows archives when
+available in `build/`. It verifies each digest and uses the matching game
+to make solo and hosted saves. It checks converted wallets and retained
+items, four visitors, backups and a second load with both new packs. Mac game data
 runs through Windows Godot for this test. Gatekeeper and the native Mac
 executable need an actual Mac.

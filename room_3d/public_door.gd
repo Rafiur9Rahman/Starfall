@@ -58,6 +58,9 @@ func reset(body) -> void:
 	swing = 0.0
 
 func look(body) -> void:
+	if not body.orbit.guide_entries:
+		saved_pitch = INF
+		return
 	saved_pitch = body.orbit.pitch
 	body.orbit._pan_to(heading,deg_to_rad(DOOR_PITCH))
 	body.orbit.lodge_camera.take_control()

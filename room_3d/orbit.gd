@@ -42,6 +42,8 @@ var room
 var lens: Camera3D
 var yaw := deg_to_rad(START_YAW)
 var pitch := deg_to_rad(START_PITCH)
+var assist_outdoors := true
+var guide_entries := true
 var distance := START_DISTANCE
 var desired_distance := START_DISTANCE
 var focus: Vector3
@@ -177,6 +179,8 @@ func walk_yaw(axis: Vector2) -> float:
 	return lodge_camera.walk_yaw(room,yaw)
 
 func show_door(outside: bool) -> void:
+	if not guide_entries:
+		return
 	# Approaching backwards can leave the indoor door on a cut-away wall.
 	# Show its swing, then let normal forward movement cross the threshold.
 	_pan_to(0.0 if outside else PI,pitch)
@@ -271,7 +275,8 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 	var look_ahead := deg_to_rad(lerpf(CLOSE_COMPOSITION*close,COMPOSITION,wide))
 	lens.rotation = Vector3(-angle+look_ahead,yaw,0)
 	if room.outside:
-		room.town.sight.frame(lens,room.to_global(target),yaw,angle,look_ahead,dt,dt<=0.0)
+		if assist_outdoors:
+			room.town.sight.frame(lens,room.to_global(target),yaw,angle,look_ahead,dt,dt<=0.0)
 		return
 	for wall: Node3D in room.walls:
 		wall.visible = wall.to_local(lens.global_position).z > CUT_DISTANCE
@@ -301,22 +306,39 @@ func _clear_view() -> void:
 				continue
 		blocking.append(piece)
 		if not faded.has(piece):
-			var original := {}
-			for surface: MeshInstance3D in piece.find_children("*","MeshInstance3D",true,false):
-				var paint := surface.material_override as StandardMaterial3D
-				if paint == null:
-					continue
-				var ghost := paint.duplicate() as StandardMaterial3D
-				ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				ghost.albedo_color.a = FADE_ALPHA
-				original[surface] = paint
-				surface.material_override = ghost
-			faded[piece] = original
+			faded[piece] = _ghost_furniture(piece)
 	for piece in faded.keys():
 		if piece not in blocking:
-			for surface in faded[piece]:
-				surface.material_override = faded[piece][surface]
+			for entry in faded[piece]:
+				if not is_instance_valid(entry[0]):
+					continue
+				if entry[1]<0:
+					entry[0].material_override = entry[2]
+				else:
+					entry[0].set_surface_override_material(entry[1],entry[2])
 			faded.erase(piece)
+
+# Furniture can be a single material or a combined mesh with many surfaces.
+# Use per-instance overrides so fading a pot never affects other displays.
+func _ghost_furniture(piece: Node3D) -> Array:
+	var original := []
+	for mesh: MeshInstance3D in piece.find_children("*","MeshInstance3D",true,false):
+		if mesh.material_override is StandardMaterial3D:
+			original.append([mesh,-1,mesh.material_override])
+			mesh.material_override = _ghost(mesh.material_override)
+		elif not mesh.material_override and mesh.mesh is ArrayMesh:
+			for i in mesh.mesh.get_surface_count():
+				var paint := mesh.get_active_material(i) as StandardMaterial3D
+				if paint:
+					original.append([mesh,i,mesh.get_surface_override_material(i)])
+					mesh.set_surface_override_material(i,_ghost(paint))
+	return original
+
+func _ghost(paint: StandardMaterial3D) -> StandardMaterial3D:
+	var ghost := paint.duplicate() as StandardMaterial3D
+	ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ghost.albedo_color.a = FADE_ALPHA
+	return ghost
 
 func fullscreen() -> void:
 	var window := get_window()

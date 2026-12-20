@@ -51,11 +51,14 @@ const WALK_Z := Layout.RIVER_WALK
 const WALL := Vector3(Frontage.WIDTH,7.7,Frontage.DEPTH)
 const PUB_DOOR := STARLING+Vector3.FORWARD*WALL.z*.5
 const Neighbours := preload("res://room_3d/neighbour_day.gd")
+var homes := preload("res://room_3d/home_time.gd").new()
 var bakery := preload("res://room_3d/bakery_day.gd").new()
 var schedule := preload("res://room_3d/scribe_day.gd").new()
 var locals := {}
+var walker_ids: Array
 var conversations := {}
 var juno_inside := false
+var tea_service
 const SERVICE_FLAG := -1.0
 const TERRACE_VIEW := 25.0
 const TEA_SHIFTS := [Vector2(6,10),Vector2(12,14),Vector2(18,23.5)]
@@ -89,7 +92,7 @@ const PATH_LIGHTS := [
 	Vector2(-110,-11.35),Vector2(-118,-23.5),Vector2(-124.4,-33.7),
 	# The north fork and Artisan Row
 	Vector2(12.6,-24),Vector2(6,-35.9),Vector2(49,3.45),Vector2(65,-7.7),
-	Vector2(78,-2.3),Vector2(95.5,1.95),
+	Vector2(78,-2.3),Vector2(96.82,3.88),
 	# Willowbank, Festival Green and the road to the harbour
 	Vector2(-92,79.6),Vector2(-72,71),Vector2(-63,56),Vector2(-48,45.5),
 	Vector2(-27,45.5),Vector2(-9,45.5),Vector2(9,45.5),Vector2(-30,65.6),
@@ -161,6 +164,7 @@ var bee_bags: Node3D
 var target := ""
 var _apple_stop: Vector3
 var chatting := ""
+var contact_name := ""
 var player: CharacterBody3D
 
 func build(room) -> void:
@@ -197,6 +201,7 @@ func build(room) -> void:
 	wildlife.build(self,meadow.perches)
 	sound.build(room,ground.roads)
 	_people(room.FOOT_RADIUS)
+	walker_ids = locals.keys()
 	stream.warm_materials(self,sky,ground.paving,ground.river)
 
 func apply_weather(hour: float, cloud: float, rain: float) -> void:
@@ -261,14 +266,15 @@ func _block(root: Node3D, size: Vector3, round_base := false) -> StaticBody3D:
 	return body
 
 func _skiffs() -> void:
-	for pos: Vector2 in [Vector2(-88,27),Vector2(-60,25),Ferry.STREAM_POINT,Vector2(3,27),
-			Vector2(33,29),Vector2(68,48),Vector2(104,64),Vector2(123,86)]:
+	for x: float in [Ferry.WEST,-14.,14.,Ferry.EAST]:
+		for z: float in [Ferry.NORTH,Ferry.SOUTH]:
+			stream.detail(Vector2(x,z),"Ferry reach",ferry.reach.bind(self))
+	for pos: Vector2 in [Vector2(-88,27),Vector2(-60,25),Vector2(3,25),
+			Vector2(33,25.6),Vector2(68,48),Vector2(104,64),Vector2(123,86)]:
 		var placement := Transform3D(Basis(Vector3.UP,sin(pos.x)*.35),Vector3(pos.x,WATER_LEVEL,pos.y))
-		var moving := pos==Ferry.STREAM_POINT
-		if not moving:
-			reflect_lantern(to_global(placement*TAXI_LANTERN))
-			shadow_hull(placement,SKIFF_SIZE)
-		stream.detail(pos,"River taxi",_taxi.bind(placement,moving))
+		reflect_lantern(to_global(placement*TAXI_LANTERN))
+		shadow_hull(placement,SKIFF_SIZE)
+		stream.detail(pos,"River taxi",_taxi.bind(placement,false))
 
 func shadow_hull(anchor: Transform3D,size: Vector2) -> void:
 	var x := anchor.basis.x
@@ -288,10 +294,13 @@ func _taxi(root: Node3D, placement: Transform3D,moving: bool) -> void:
 		kit.box(boat,Vector3(side*.87,.62,0),Vector3(.44,.24,1.35),kit.WINE,.052)
 		for sign_z in [-1,1]:
 			kit.cyl(boat,Vector3(side*1.14,1.11,sign_z*.56),.04,.06,1.31,kit.BRASS)
-	var fabric := Color("824188") if x>10 else Color("197879")
-	for stripe in range(-3,4):
-		kit.box(boat,Vector3(stripe*.4,1.76,0),Vector3(.40,.18,1.67),
-			kit.CREAM if stripe%2 else fabric,.046)
+	if x==33. or x==104. or x==-60.:
+		_barge_roof(boat,Color("1f4368") if x==33. else Color("802e49"))
+	else:
+		var fabric := Color("824188") if x>10 else Color("197879")
+		for stripe in range(-3,4):
+			kit.box(boat,Vector3(stripe*.4,1.76,0),Vector3(.40,.18,1.67),
+				kit.CREAM if stripe%2 else fabric,.046)
 	kit.cyl(boat,Vector3(2,1.08,0),.037,.05,1.37,kit.WOOD)
 	kit.cyl(boat,TAXI_LANTERN,.18,.18,.4,kit.lantern(Color("ffb657"),1.2))
 	kit.cyl(boat,Vector3(2,2.16,0),.04,.24,.16,kit.DARK)
@@ -300,6 +309,27 @@ func _taxi(root: Node3D, placement: Transform3D,moving: bool) -> void:
 		ferry.register(self,boat)
 	kit.batch_town(boat)
 	bob(boat)
+
+# Charter launches at the piers. Dark canvas stretched over a bowed
+# brass frame, scalloped fringe, velvet backrests and a sun at each end.
+func _barge_roof(boat: Node3D, fabric: Color) -> void:
+	for i in range(-3,4):
+		var angle := i*.215
+		var height := 1.76+1.18*(cos(angle)-.75)
+		var z := 1.18*sin(angle)
+		kit.box(boat,Vector3(0,height,z),Vector3(2.91,.083,.269),fabric,.018).rotation.x = angle
+		for edge in [-1.,1.]:
+			kit.box(boat,Vector3(edge*1.45,height,z),Vector3(.09,.112,.27),kit.GOLD).rotation.x = angle
+	for side in [-1.,1.]:
+		for x in [-1.15,1.15]:
+			kit.cyl(boat,Vector3(x,1.23,side*.57),.095,.181,.86,fabric,8)
+			kit.cyl(boat,Vector3(x,1.08,side*.57),.14,.14,.085,kit.GOLD,8)
+		kit.box(boat,Vector3(0,1.69,side*.805),Vector3(2.96,.08,.066),kit.GOLD)
+		kit.box(boat,Vector3(side*1.1,.90,0),Vector3(.18,.50,1.18),kit.WINE,.067)
+		kit.star(boat,Vector3(side*1.48,1.81,0),.214,kit.GOLD,8).rotation.y = side*PI*.5
+		for j in range(-3,4):
+			kit.ball(boat,Vector3(j*.404,1.685,side*.81),Vector3(.209,.142,.038),fabric,10)
+			kit.ball(boat,Vector3(j*.404,1.54,side*.81),Vector3(.034,.057,.034),kit.GOLD,8)
 
 func bob(boat: Node3D) -> void:
 	skiffs.append(boat)
@@ -437,12 +467,13 @@ func _market() -> void:
 	sight.drum(self,SQUARE,1.84,1.89)
 	sight.crown(self,SQUARE+Vector3.UP*Props.ORRERY_CENTER.y,1.06)
 	_pool(SQUARE+Vector3.UP*2.6,Color("67eaff"),2.5,4.9)
+	# Only the two craft booths face Artisan Row. Leave a through lane
+	# behind them along the studio wall for pedestrians in both directions.
 	var stall_poses := {}
-	for data in [[Vector3(-10,0,4.8),"flowers",PI],[Vector3(-15,0,-4),"fruit",0.0],
+	for data in [[Vector3(-10,0,4.8),"flowers",PI],[Vector3(-12,0,-4),"fruit",0.0],
 			[Vector3(34,0,4),"fruit",-PI*.5],[Vector3(34,0,10),"flowers",-PI*.5],
 			[Vector3(-23,0,78),"flowers",PI*.5],[Vector3(-23,0,86),"fruit",PI*.5],
-			[Vector3(3,0,82),"bread",-PI*.5],[Vector3(81,0,-16),"flowers",0.0],
-			[Vector3(97,0,-16),"fruit",0.0],[Vector3(-109,0,-26),"fruit",-PI*.5]]:
+			[Vector3(3,0,82),"bread",-PI*.5],[Vector3(-109,0,-26),"fruit",-PI*.5]]:
 		var stall := kit.group(self,"Stall",data[0])
 		stall.rotation.y = data[2]
 		if not stall_poses.has(data[1]):
@@ -511,12 +542,12 @@ func _crossroads() -> void:
 			kit.box(post,sign_centre,Vector3(2.35,.53,.14),kit.BRASS,.04)
 			kit.box(post,sign_centre,Vector3(2.29,.46,.15),kit.INDIGO if i==1 else Color("265463"))
 			kit.box(post,sign_centre+Vector3.RIGHT*1.21*side,Vector3(.34,.34,.11),kit.BRASS).rotation.z=PI*.25
+			# Keep both faces for the full distance of the local camera.
 			for face in [-1,1]:
 				var label := _text(post,place[i],sign_centre+Vector3.BACK*.09*face,.0053,false)
 				label.rotation.y = 0 if face>0 else PI
-				label.visibility_range_end = 32
 		kit.batch_town(post)
-	for p: Vector2 in [Vector2(5,-46),Vector2(-5,-46),Vector2(-108,-30),Vector2(86.35,-15.44),Vector2(92,-12),
+	for p: Vector2 in [Vector2(5,-46),Vector2(-5,-46),Vector2(-108,-30),Vector2(83.55,-16.39),Vector2(94,-16.39),
 			Vector2(-19,74),Vector2(-1,74),Vector2(-19,90),Vector2(-1,90),Vector2(72,84),
 			Vector2(73,94),Vector2(-98,72),Vector2(26,52.5),Vector2(-44,53)]:
 		_lamp(Vector3(p.x,0,p.y))
@@ -775,14 +806,19 @@ func _process(delta: float) -> void:
 	if signs.has(target):
 		order.erase(target)
 		order.push_front(target)
+	# The person on the action prompt gets first choice of space in a crowd.
+	if contact_name in signs:
+		order.erase(contact_name)
+		order.push_front(contact_name)
 	for who in order:
 		var label: Label3D = signs[who]
 		var offset := label.global_position-player.global_position
 		offset.y = 0.0
+		var selected: bool = who==contact_name
 		var reach := OBJECTIVE_LABEL_RANGE if who == target else NEARBY_LABEL_RANGE
 		label.visible = (chatting.is_empty() and offset.length() <= reach
 				and (who != "door" or (camera.global_position.z > DOOR.z and offset.length() > Passage.REACH))
-				and forward.dot(offset) >= -LABEL_REAR_LIMIT
+				and (selected or forward.dot(offset) >= -LABEL_REAR_LIMIT)
 				and -camera.to_local(label.global_position).z > LABEL_MIN_DEPTH)
 		if _in_shop(who) or (who=="mara" and bakery.position>0):
 			label.hide()
@@ -802,6 +838,8 @@ func _set_service(inside: bool) -> void:
 	if juno_inside==inside:
 		return
 	juno_inside = inside
+	if tea_service:
+		tea_service.set_piece.lane.on_shift(inside)
 	var juno: DistrictWalk = locals.juno
 	juno.npc.collision_layer = 0 if inside else STREET
 	juno.npc.visible = not inside
@@ -810,9 +848,11 @@ func _set_service(inside: bool) -> void:
 	juno.on_duty = not inside
 
 func _tea_shift(outdoors: bool) -> void:
-	if engaged("juno") or engaged("service"):
+	if homes.owns("juno"):
 		return
-	var due := raining
+	if engaged("juno") or engaged("service") or (juno_inside and tea_service and tea_service.on_round()):
+		return
+	var due: bool = raining and schedule.hour>=TEA_SHIFTS.front().x and schedule.hour<TEA_SHIFTS.back().y
 	for hours in TEA_SHIFTS:
 		if schedule.hour>=hours.x and schedule.hour<hours.y:
 			due = true
@@ -857,15 +897,21 @@ func _physics_process(delta: float) -> void:
 		bakery.advance(delta)
 		garden.step(delta)
 		supper.update(delta)
+		homes.update(delta,outside)
 		if outside:
 			for who in locals:
-				if who in garden.journeys or who in supper.trips:
+				if homes.owns(who) or who in garden.journeys or who in supper.trips:
 					continue
 				if _in_shop(who):
 					continue
 				var walker: Pedestrian = locals[who]
 				var viewer := _nearest_visitor(walker.npc.position) if party_active else player
 				Neighbours.advance(who,walker,delta,viewer,schedule.hour,raining,engaged(who))
+		for walker in walkers:
+			var p := walker.npc.position
+			var height := Layout.street_y(p)
+			if height!=p.y:
+				walker.npc.position.y = height
 	if not visible:
 		return
 	for who in locals:
@@ -875,7 +921,7 @@ func _physics_process(delta: float) -> void:
 		walker.npc.visible = chatting.is_empty() or chatting==who or walker.npc.position.distance_to(player.position)>TALK_CLEARANCE
 
 func _in_shop(who: String) -> bool:
-	return (who=="juno" and juno_inside) or (who=="wren" and bakery.seated) or supper.indoors.has(who)
+	return who in homes.inside or (who=="juno" and juno_inside) or (who=="wren" and bakery.seated) or supper.indoors.has(who)
 
 func engaged(who: String) -> bool:
 	return conversations.has(who) if party_active else chatting==who
@@ -900,7 +946,10 @@ func pack_walkers() -> PackedFloat32Array:
 		data[base+WalkerField.Z] = walker.npc.position.z
 		data[base+WalkerField.YAW] = walker.model.rotation.y
 		data[base+WalkerField.SPEED] = walker.npc.velocity.length() if not visitors.is_empty() else 0.0
-		if walker is DistrictWalk:
+		var who: String = walker_ids[i]
+		if who in homes.inside:
+			data[base+WalkerField.PERFORMING] = homes.inside[who]
+		elif walker is DistrictWalk:
 			data[base+WalkerField.PERFORMING] = SERVICE_FLAG if walker==locals.juno and juno_inside else float(walker.actor.performing)
 	data.append_array(schedule.pack())
 	data.append_array(bakery.pack())
@@ -929,13 +978,23 @@ func _follow_walkers(delta: float) -> void:
 		var walker := walkers[i]
 		var base := i*WalkerField.COUNT
 		var target := Vector3(_walker_targets[base+WalkerField.X],0,_walker_targets[base+WalkerField.Z])
-		walker.npc.position = walker.npc.position.lerp(target,weight)
+		var who: String = walker_ids[i]
+		var status := _walker_targets[base+WalkerField.PERFORMING]
+		var hidden := status in [homes.HOME,homes.STUDIO]
+		var changed := hidden!=homes.inside.has(who)
+		if changed:
+			walker.npc.position = target
+		homes.state(who,status if hidden else homes.WALKING)
+		var foot := walker.npc.position.lerp(target,weight)
+		foot.y = Layout.street_y(foot)
+		walker.npc.position = foot
 		walker.model.rotation.y = lerp_angle(walker.model.rotation.y,_walker_targets[base+WalkerField.YAW],weight)
 		if walker is DistrictWalk:
 			if walker==locals.juno:
 				_set_service(_walker_targets[base+WalkerField.PERFORMING]==SERVICE_FLAG)
 			walker.actor.performing = _walker_targets[base+WalkerField.PERFORMING] > 0.0
-		walker.model.pose(delta,_walker_targets[base+WalkerField.SPEED],false)
+		if not hidden:
+			walker.model.pose(delta,_walker_targets[base+WalkerField.SPEED],false)
 		if delta == 0.0:
 			walker.npc.reset_physics_interpolation()
 

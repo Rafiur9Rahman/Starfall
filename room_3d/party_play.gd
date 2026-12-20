@@ -1,6 +1,7 @@
 extends RefCounted
 ## Physical simulation runs once, on the host. A guest renders the latest
 ## authoritative pose, keeping their own camera, controls and dialogue UI.
+const Money := preload("res://room_3d/money.gd")
 const Traveller := preload("res://room_3d/traveller.gd")
 const Market := preload("res://room_3d/party_market.gd")
 const Passage := preload("res://room_3d/passage.gd")
@@ -14,7 +15,7 @@ const LABEL_SCALE := .0052
 const LABEL_MAX_WIDTH := 1.20 # metres, just inside the gap between spawn points
 const NO_SEAT := -1
 # A fixed-width numeric frame keeps four poses, twelve neighbours and Toma in one packet.
-enum Field { SLOT, X, Z, YAW, SPEED, TURN, OUTSIDE, SEAT, SITTING, BLEND, CROSS, HOLD, HEIGHT, OPEN_ROOM, REST, ROOM_ID, KEY_RETURNED, GUILD, TAVERN, SHOP, PUBLIC_DOOR, SWING, FULLNESS, HORSE, RIDING, TIE_X, TIE_Z, TIE_YAW, COUNT }
+enum Field { SLOT, X, Z, YAW, SPEED, TURN, OUTSIDE, SEAT, SITTING, BLEND, CROSS, HOLD, HEIGHT, OPEN_ROOM, REST, ROOM_ID, KEY_RETURNED, GUILD, TAVERN, SHOP, PUBLIC_DOOR, SWING, FULLNESS, ENERGY, HUNGER, HORSE, RIDING, TIE_X, TIE_Z, TIE_YAW, COUNT }
 
 class Member:
 	var body: Traveller
@@ -112,6 +113,7 @@ func simulate(delta: float) -> void:
 	_advance_door(delta)
 	for m: Member in members.values():
 		_step(m,delta)
+		m.body.ride.walk_with(m.body,delta)
 		if m.speaker:
 			room.town.conversations[m.speaker] = true
 		if m.body.outside:
@@ -123,14 +125,6 @@ func join_table(number: int) -> void:
 		m.speaker = Market.After.TABLE
 		m.body.actor.velocity = Vector3.ZERO
 		session.cue(number,"talk",Market.After.TABLE)
-
-func return_ride(number: int) -> void:
-	var m: Member = members[number]
-	if m.speaker or session.trades.busy(number):
-		return
-	var note := m.body.ride.give_back(m.body)
-	if note:
-		session.cue(number,"notice",note)
 
 func read_note(number: int) -> void:
 	var m: Member = members[number]
@@ -149,7 +143,7 @@ func _interact(number: int, m: Member) -> void:
 		if body.sit_amount == 1.0 and body.sitting:
 			body._stand()
 		return
-	var ride_note := body.ride.interact(body)
+	var ride_note := body.ride.interact(body,m.story)
 	if ride_note:
 		if ride_note!=body.ride.MOUNTED:
 			session.cue(number,"notice",ride_note)
@@ -188,7 +182,7 @@ func _interact(number: int, m: Member) -> void:
 		if body.outside and who.is_empty():
 			var item: String = room.forage.nearest(body)
 			if not item.is_empty():
-				inventory_action(number,"gather",item,"")
+				inventory_action(number,"eat_here" if m.story.can_eat_here(item) else "gather",item,"")
 				return
 			if not body.nearest_chair():
 				who = room.town.neighbour_at(body.actor.position)
@@ -265,7 +259,7 @@ func answer(number: int, action: String) -> void:
 		var notice: String = room.lodge.answer(m.story,who,action)
 		if notice:
 			var sewing := action.begins_with(Market.Apron.SEW)
-			_sound(number,"book" if sewing else action)
+			_sound(number,"book" if sewing else ("stay" if action.begins_with(room.Lodging.BOOK) else action))
 			if action==Market.Evening.SERVE or sewing:
 				# A shared table, not a shared payment or bag.
 				for other in members:
@@ -288,6 +282,8 @@ func answer(number: int, action: String) -> void:
 	elif m.body.shop_id:
 		if room.shops.target(m.body)!=who:
 			return
+		if who in Market.Ties.PAIR:
+			m.story.ties.context(room)
 	elif m.body.in_tavern:
 		if room.tavern.target(m.body)!=who:
 			return
@@ -310,7 +306,7 @@ func answer(number: int, action: String) -> void:
 	elif who in ["service","press","bouquet","anvil","loom","easel"]:
 		_sound(number,who)
 	if m.story.coins != before and action not in ["register","collect"]:
-		message += "    %+d Coin"%(m.story.coins-before)
+		message += "    "+Money.change(m.story.coins-before)
 	session.progress.request_save()
 	if who in Market.After.PAGES:
 		var more := who==Market.After.TABLE and action=="route"
@@ -336,7 +332,7 @@ func answer(number: int, action: String) -> void:
 		var personal := message if other==number and not Market.Ward.keep_talking(who,action) else ""
 		var recipient: Market = members[other].story
 		if recipient.order.pay(recipient):
-			personal = "Mara’s order complete   ·   +%d Coin   ·   Fresh tarts!"%Market.Order.REWARD
+			personal = "Mara’s order complete   ·   +%s   ·   Fresh tarts!"%Money.amount(Market.Order.REWARD)
 		elif action=="apples" and recipient.order.active():
 			personal = recipient.order.status()
 		session.send_market(other,personal)
@@ -360,10 +356,26 @@ func inventory_action(number: int, kind: String, item: String, who: String) -> v
 	if session.trades.busy(number) or body.passage.crossing or body.rest_left>0 or body.occupied or not m.speaker.is_empty():
 		session.send_market(number,"Finish your current activity first.",true)
 		return
-	if kind=="gather" and body.ride.mounted:
+	if kind in Market.Whistle.REQUESTS:
+		var previous := body.ride.index
+		var was: String = m.story.horse
+		var receipt := Market.Whistle.request(body,m.story,kind,item)
+		if was!=m.story.horse:
+			session.progress.request_save()
+		if previous!=body.ride.index:
+			session.cue(number,"whistle","recall" if body.ride.index<0 else "call")
+		session.send_market(number,receipt,true)
+		return
+	if kind in ["gather","eat_here"] and body.ride.mounted:
 		session.send_market(number,"Dismount first.",true)
 		return
-	if kind not in ["buy","sell","equip","unequip","gather","eat"] or not Goods.ITEMS.has(item):
+	if kind=="expand":
+		var confirmation: String = m.story.inventory_action(kind,item)
+		if confirmation:
+			session.progress.request_save()
+		session.send_market(number,confirmation if confirmation else "Review your Item Box and balance.",true)
+		return
+	if kind not in ["buy","sell","equip","unequip","gather","eat","eat_here"] or not Goods.ITEMS.has(item):
 		session.send_market(number,"That item is unavailable.",true)
 		return
 	if kind in ["buy","sell"]:
@@ -371,10 +383,13 @@ func inventory_action(number: int, kind: String, item: String, who: String) -> v
 		if who.is_empty() or vendor!=who:
 			session.send_market(number,"Stand closer to the trader.",true)
 			return
-	if kind == "gather":
+	if kind in ["gather","eat_here"]:
+		if kind=="eat_here" and not m.story.can_eat_here(item):
+			session.send_market(number,"Check your appetite and Item Box.",true)
+			return
 		# Don't start a cooldown if the bag can't accept another item.
-		if m.story.bag.get(item,0) >= Goods.STACK_LIMIT:
-			session.send_market(number,"You’re carrying the maximum already.",true)
+		if kind=="gather" and not Goods.can_add(m.story,item):
+			session.send_market(number,"Your Item Box is full. Store or use an item first.",true)
 			return
 		if not body.outside or item not in Goods.GATHERABLE or not room.forage.take(body,item):
 			session.send_market(number,"There’s nothing to gather here right now.",true)
@@ -382,12 +397,12 @@ func inventory_action(number: int, kind: String, item: String, who: String) -> v
 	var previous := m.story.equipped
 	var message := m.story.inventory_action(kind,item,who)
 	if message.is_empty():
-		session.send_market(number,"Check the item, price and space in your bag.",true)
+		session.send_market(number,"Check the item, price and space in your Item Box.",true)
 		return
 	if previous != m.story.equipped:
 		session.send_worn(number)
 	session.progress.request_save()
-	session.send_market(number,message,true,item if kind == "gather" else "")
+	session.send_market(number,message,true,item if kind in ["gather","eat_here"] else "")
 
 func _wall(body: Traveller) -> Vector3:
 	return Passage.OUTSIDE if body.outside else Passage.INSIDE
@@ -437,7 +452,7 @@ func _step(m: Member, delta: float) -> void:
 	else:
 		var facing := b.actor.rotation.y
 		var axis := m.direction if m.ttl > 0.0 else Vector2.ZERO
-		m.speed = b.move_body(delta,Vector3(axis.x,0,axis.y),m.running)
+		m.speed = b.move_body(delta,Vector3(axis.x,0,axis.y),m.running and Market.Meals.can_run(m.story,b.ride.mounted))
 		room.lodge.step(b,delta)
 		m.turn = angle_difference(facing,b.actor.rotation.y)/(b.TURN_RATE*delta)
 		if b.portal.crossed(b) and not b.ride.mounted:
@@ -497,7 +512,7 @@ func pack_players() -> PackedFloat32Array:
 			b.actor.rotation.y,m.speed,m.turn,float(b.outside),seat,float(b.sitting),b.sit_amount,
 			b.passage.shutter if b.passage.crossing else -1.0,b.passage.hold,b.actor.position.y,b.open_room,b.rest_left,
 			m.story.room_id,float(m.story.room_key==Market.KeyState.RETURNED),float(b.in_guild),float(b.in_tavern),Market.Shops.IDS.find(b.shop_id),
-			b.portal.code(),b.portal.swing,m.story.satiety,b.ride.index,float(b.ride.mounted),
+			b.portal.code(),b.portal.swing,m.story.satiety,m.story.rest,m.story.hungry_seconds,b.ride.index,float(b.ride.mounted),
 			b.ride.tied.x,b.ride.tied.z,b.ride.yaw]))
 	return data
 
@@ -517,6 +532,8 @@ func receive(data: PackedFloat32Array) -> void:
 			m.story.room_id = int(data[base+Field.ROOM_ID])
 			m.story.room_key = Market.KeyState.RETURNED if data[base+Field.KEY_RETURNED] else Market.KeyState.CARRIED
 		m.story.satiety = clampi(int(data[base+Field.FULLNESS]),0,Market.Meals.CAP)
+		m.story.rest = clampi(int(data[base+Field.ENERGY]),0,Market.Meals.REST_CAP)
+		m.story.hungry_seconds = clampi(int(data[base+Field.HUNGER]),0,Market.Meals.GRACE)
 		var was_resting := b.rest_left>0
 		b.rest_left = data[base+Field.REST]
 		var rest_cut := was_resting != (b.rest_left>0)
@@ -572,6 +589,7 @@ func follow(delta: float) -> void:
 		var b := m.body
 		var before := b.actor.position
 		b.actor.position = before.lerp(m.position,t)
+		b.ride.smooth(b,delta)
 		# A guest's smoothed height can stay a tiny positive value for
 		# seconds after the host reaches the floor. Finish only that axis
 		# within the lodge's tolerance so the stair cue ends on time.

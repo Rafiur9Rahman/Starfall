@@ -142,7 +142,6 @@ func _nameplate(town, wall: Node3D, width: float) -> void:
 	var label: Label3D = town._text(plate,NAME,Vector3.BACK*.146,width*.0025,false)
 	label.modulate = MILK
 	label.outline_size = 3
-	label.visibility_range_end = 42
 	for side in [-1,1]:
 		k.star(plate,Vector3(side*(width*.5-.29),0,.15),.164,glow)
 

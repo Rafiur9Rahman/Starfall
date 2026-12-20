@@ -1,0 +1,104 @@
+extends Node
+## Offline only. Capture our actual streets in the game renderer, from
+## each side of a real building. No editor, player saves or live viewports
+## are needed to use the finished panes. See tools/astra/README.md.
+const GAME := preload("res://room_3d/room.tscn")
+const Windows := preload("res://room_3d/shop_windows.gd")
+const Plan := preload("res://room_3d/shop_catalog.gd")
+const Town := preload("res://room_3d/town.gd")
+const SETTLE_LIMIT := 270
+const SUN := [12.,22.]
+const QUALITY := .85
+const EYE := Windows.EYE
+const CLEARANCE := .18
+const SHOPFRONT := 2.14
+var room
+var camera: Camera3D
+var failed := false
+
+@onready var root := get_tree().root
+
+func _ready() -> void:
+	call_deferred("_bake")
+
+func _bake() -> void:
+	if DisplayServer.get_name()=="headless" or "--bake-views" not in OS.get_cmdline_user_args():
+		push_error("Run with a real renderer and -- --bake-views in an isolated profile.")
+		get_tree().quit(1)
+		return
+	room = GAME.instantiate()
+	add_child(room)
+	await get_tree().process_frame
+	room._travel(true,false)
+	room.set_physics_process(false)
+	room.orbit.set_process(false)
+	room.town.sound.enabled = false
+	camera = room.orbit.lens
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	camera.fov = Windows.FOV
+	root.content_scale_size = Windows.TILE*2
+	root.size = Windows.TILE*2
+	for layer in root.find_children("*","CanvasLayer",true,false):
+		layer.hide()
+	for body in root.find_children("*","CharacterBody3D",true,false):
+		body.hide()
+	for id in Windows.SHOPS:
+		await _building(id)
+		if failed:
+			break
+	get_tree().quit(1 if failed else 0)
+
+func _building(id: String) -> void:
+	var door: Vector3 = Plan.DOORS[id]
+	var bounds: Vector3 = Town.Districts.HALL if id=="studio" else Town.WALL
+	var basis := Basis(Vector3.UP,PI if id in Plan.NORTH_FACING else 0.)
+	var center := door-basis.z*bounds.z*.5
+	room.actor.position = door+basis.z*2.
+	for frame in SETTLE_LIMIT:
+		await get_tree().process_frame
+		if frame>=10 and room.town.stream.settled():
+			break
+	if not room.town.stream.settled():
+		push_error("Scenery did not settle at "+id)
+		failed = true
+		return
+	var size := Windows.TILE
+	var atlas := Image.create_empty(size.x*2,size.y*4,false,Image.FORMAT_RGB8)
+	for column in SUN.size():
+		room.town.apply_weather(SUN[column],.13,0.)
+		for row in 4:
+			var orientation := basis*Basis(Vector3.UP,row*TAU*.25)
+			var depth := (bounds.z if row%2==0 else bounds.x)*.5
+			var at := center+Vector3.UP*EYE-orientation.z*(depth+CLEARANCE)
+			# Capture beyond the door medallion and its awning. These two
+			# party walls face neighbours, so use the end of their shared alley.
+			if row==2:
+				at = door+Vector3.UP*EYE+basis.z*SHOPFRONT
+			elif (id=="loaf" and row==1) or (id=="quill" and row==3):
+				at += basis.z*(bounds.z*.5+SHOPFRONT)
+			camera.global_transform = Transform3D(orientation,at)
+			camera.reset_physics_interpolation()
+			for i in 3:
+				await get_tree().process_frame
+				# Hide dynamic labels and walkers after the town has updated.
+				for label in room.town.signs.values():
+					label.hide()
+				for body in room.town.find_children("*","CharacterBody3D",true,false):
+					body.hide()
+				for layer in root.find_children("*","CanvasLayer",true,false):
+					layer.hide()
+				await RenderingServer.frame_post_draw
+			var picture := root.get_texture().get_image()
+			picture.convert(Image.FORMAT_RGB8)
+			picture.resize(size.x,size.y,Image.INTERPOLATE_LANCZOS)
+			atlas.blit_rect(picture,Rect2i(Vector2i.ZERO,size),Vector2i(column*size.x,row*size.y))
+	var tex := PortableCompressedTexture2D.new()
+	tex.keep_compressed_buffer = true
+	tex.create_from_image(atlas,PortableCompressedTexture2D.COMPRESSION_MODE_LOSSY,false,QUALITY)
+	var output := Windows.sheet(id)
+	if ResourceSaver.save(tex,output)!=OK:
+		push_error("Could not save "+output)
+		failed = true
+	if "--preview" in OS.get_cmdline_user_args():
+		atlas.save_png("user://"+id+"_panes.png")
+	print(id," baked ",output)

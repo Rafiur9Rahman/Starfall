@@ -13,7 +13,8 @@ const SHELL_COUNT := 10
 const SHELL_LENGTH := SPAN/SHELL_COUNT
 const RAIL_SECTIONS := 8
 const JOINT := .013
-const THICK := .56
+const THICK := .33
+const BED := .14
 const PILLAR := .51
 const PIER := Color("69475b")
 const ARCH := Color("976055")
@@ -23,12 +24,16 @@ const PALE := Color("f2bf8a")
 const JADE := Color("207377")
 const DEEP := Color("19384b")
 const WALKING_LIP := .004
+const VERMILION := Color("a5383d")
 var k: Kit
+var enamel := JADE
 
-func build(town) -> void:
+func build(town, x_centre: float) -> void:
 	k = town.kit
-	var centre := Vector3(Plan.WILLOW_X,0,Plan.WILLOW_MIDDLE)
-	var deck := k.group(town,"Willow Bridge",centre)
+	var centre := Vector3(x_centre,0,Plan.WILLOW_MIDDLE)
+	var west := x_centre==Plan.WILLOW_X
+	enamel = JADE if west else VERMILION
+	var deck := k.group(town,"Willow Bridge" if west else "Market Bridge",centre)
 	for i in TREADS:
 		_course(deck,i)
 	for side in [-1.,1.]:
@@ -44,7 +49,7 @@ func build(town) -> void:
 			town._lamp(centre+at,2.*PILLAR)
 			k.cyl(deck,at+Vector3.UP*.16,PILLAR,.43,1.85,PIER,8)
 			k.cyl(deck,at+Vector3.UP*1.09,.46,.46,.11,k.GOLD,8)
-			k.cyl(deck,at+Vector3.UP*.32,.49,.49,.098,JADE,8)
+			k.cyl(deck,at+Vector3.UP*.32,.49,.49,.098,enamel,8)
 			if is_zero_approx(z):
 				continue
 			k.box(deck,Vector3(side*(HALF-.30),-.81,z*.84),Vector3(.95,1.48,3.04),PIER,.05)
@@ -66,7 +71,7 @@ func _course(deck: Node3D, i: int) -> void:
 	var slope_length := Vector2(TREAD,y1-y0).length()
 	var slab := k.group(deck,"Arch stone",Vector3(0,(y0+y1)*.5,z))
 	slab.rotation.x = slope
-	k.box(slab,Vector3(0,-THICK*.5-.14,0),Vector3(HALF*2,THICK,slope_length+.076),ARCH if i%2 else PIER)
+	k.box(slab,Vector3(0,-THICK*.5-BED,0),Vector3(HALF*2,THICK,slope_length+.076),ARCH if i%2 else PIER)
 	# A small recessed mortar bed closes the seam between courses.
 	k.box(slab,Vector3(0,-.113,0),Vector3(LANE,.118,slope_length+.02),PIER)
 	for s in [-1.,1.]:
@@ -101,13 +106,20 @@ func _balustrade(rail: Node3D) -> void:
 			k.box(rail,at+Vector3.UP*.567,Vector3(.063,.692,.06),IRON)
 			if j==2:
 				k.box(rail,at+Vector3.UP*.571,Vector3(.103,.37,.37),k.GOLD).rotation.x = PI*.25
-				k.box(rail,at+Vector3.UP*.571,Vector3(.115,.254,.254),JADE).rotation.x = PI*.25
+				k.box(rail,at+Vector3.UP*.571,Vector3(.115,.254,.254),enamel).rotation.x = PI*.25
 
 func _inlay(deck: Node3D) -> void:
-	var stone := k.group(deck,"Ferryman’s star",Vector3(0,Plan.WILLOW_RISE+.01,0))
+	var west := enamel==JADE
+	var stone := k.group(deck,"Ferryman’s star" if west else "Market sun",Vector3(0,Plan.WILLOW_RISE+.01,0))
 	k.cyl(stone,Vector3.ZERO,1.41,1.41,.031,DEEP,32)
 	k.cyl(stone,Vector3.UP*.019,1.35,1.35,.018,k.GOLD,32)
-	k.cyl(stone,Vector3.UP*.026,1.27,1.27,.013,JADE,32)
+	k.cyl(stone,Vector3.UP*.026,1.27,1.27,.013,enamel,32)
+	if not west:
+		k.star(stone,Vector3.UP*.041,1.135,k.GOLD,12).rotation.x = -PI*.5
+		k.cyl(stone,Vector3.UP*.056,.60,.60,.027,enamel,32)
+		k.cyl(stone,Vector3.UP*.075,.52,.52,.022,k.CREAM,32)
+		k.cyl(stone,Vector3.UP*.09,.44,.44,.02,k.GOLD,32)
+		return
 	k.star(stone,Vector3.UP*.041,1.12,k.CREAM,8).rotation.x = -PI*.5
 	k.cyl(stone,Vector3.UP*.048,.224,.224,.023,k.GOLD,12)
 	for i in 8:

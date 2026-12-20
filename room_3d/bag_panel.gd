@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## Shared layout for the personal bag, local counters and trade receipt.
+const Money := preload("res://room_3d/money.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const SERIF := preload("res://data/theme/shop_serif.tres")
@@ -83,7 +84,7 @@ func sheet(eyebrow: String, title: String, message: String, show_coin := true) -
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if show_coin:
 		Icon.place(page,"coin",Rect2(871,107,40,40))
-		label(page,Rect2(916,100,214,53),"%d Coin"%room.story.coins,20 if room.story.coins>=100000000 else 23,GOLD,true)
+		label(page,Rect2(916,100,214,53),Money.wallet(room.story.coins),16 if room.story.coins>=100000000 else 22,GOLD,true)
 	status = label(page,Rect2(146,580,840,58),message,16,MINT)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 

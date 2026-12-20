@@ -2,16 +2,15 @@ extends RefCounted
 ## One real minute per lap. Everyone sees the same ferry from the shared
 ## clock, even if their render distance just brought it into view.
 const TimeOfDay := preload("res://room_3d/world_time.gd")
-const WEST := -28.0
-const EAST := 10.0
-const NORTH := 31.0
-const TURN := 3.3
+const WEST := -53.
+const EAST := 38.
+const NORTH := 29.9
+const TURN := 2.1
 const SOUTH := NORTH+2.*TURN
 const STRAIGHT := EAST-WEST
 const CURVE := PI*TURN
 const LAP := 2.*(STRAIGHT+CURVE)
-const STREAM_POINT := Vector2((WEST+EAST)*.5,NORTH)
-const LAST_PASS := Vector2(WEST-TURN,NORTH+TURN)
+const LAST_PASS := Vector2(-31.3,NORTH)
 const HOUR := TimeOfDay.HOUR_SECONDS
 const AT_WARD := HOUR*.25
 const BELL_GAP := .56*TimeOfDay.SPEED
@@ -26,9 +25,23 @@ const BEARD := Color("e6d2ba")
 const NO_BOAT := Vector4(-999.,-999.,1.,0.)
 var node: Node3D
 var river: ShaderMaterial
+var _reaches := 0
+
+# The route crosses several scenery cells. Any one can bring the ferry
+# in, but they all share a single pilot, wake and reflected bow lamp.
+func reach(root: Node3D,town) -> void:
+	_reaches += 1
+	root.tree_exiting.connect(_leave_reach,CONNECT_ONE_SHOT)
+	if not node:
+		town._taxi(town,Transform3D(Basis.IDENTITY,Vector3(WEST,town.WATER_LEVEL,NORTH)),true)
+
+func _leave_reach() -> void:
+	_reaches -= 1
+	if _reaches==0 and node and node.is_inside_tree():
+		node.queue_free()
 
 static func state(seconds: float) -> Vector4:
-	var s := fposmod((seconds-AT_WARD)/HOUR*LAP-.5*CURVE,LAP)
+	var s := fposmod((seconds-AT_WARD)/HOUR*LAP+LAST_PASS.x-WEST,LAP)
 	if s<STRAIGHT:
 		return Vector4(WEST+s,NORTH,1,0)
 	s -= STRAIGHT

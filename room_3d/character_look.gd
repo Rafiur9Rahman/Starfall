@@ -1,6 +1,7 @@
 extends RefCounted
 ## Only plain names and catalogue indices are saved or sent to another player.
 ## Keep these orders stable. Append new options or migrate the profile version.
+const LEGACY_GAME := "user://starfall_market.json"
 const FILE := "user://starfall_character.cfg"
 const VERSION := 1
 const MAX_NAME := 16
@@ -73,10 +74,29 @@ static func valid(candidate: Variant) -> bool:
 			return false
 	return true
 
+# JSON does not preserve integer tags. Accept exact, finite catalogue IDs only.
+static func from_checkpoint(value: Variant) -> Dictionary:
+	if not value is Dictionary:
+		return {}
+	var copy: Dictionary = value.duplicate()
+	for key in FIELDS:
+		if key != "name" and copy.get(key) is float:
+			var n: float = copy[key]
+			if not is_finite(n) or n != floor(n) or n < 0 or n > (PRESETS.size() if key == "preset" else OPTIONS[key].size())-1:
+				return {}
+			copy[key] = int(n)
+	return copy if valid(copy) else {}
+
 static func save(look: Dictionary) -> Error:
 	if not valid(look):
 		return ERR_INVALID_DATA
 	var config := ConfigFile.new()
+	# Retain the pre-slot look before editing the title character. Slot 1
+	# has no embedded appearance until it is first played and saved.
+	var original := look
+	if FileAccess.file_exists(LEGACY_GAME) or FileAccess.file_exists(LEGACY_GAME+".bak") or FileAccess.file_exists(LEGACY_GAME+".tmp"):
+		original = legacy_player()
+	config.set_value("character","original",original)
 	config.set_value("character","version",VERSION)
 	config.set_value("character","look",look)
 	var result := config.save(FILE+".tmp")
@@ -84,6 +104,14 @@ static func save(look: Dictionary) -> Error:
 		return result
 	# Swap only a complete file into place. Nothing here opens the story save.
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(FILE+".tmp"),ProjectSettings.globalize_path(FILE))
+
+static func legacy_player() -> Dictionary:
+	var config := ConfigFile.new()
+	if FileAccess.file_exists(FILE) and config.load(FILE)==OK and config.get_value("character","version",0)==VERSION:
+		var original = config.get_value("character","original",config.get_value("character","look",{}))
+		if valid(original):
+			return original
+	return fallback(0)
 
 static func load_player() -> Dictionary:
 	var config := ConfigFile.new()

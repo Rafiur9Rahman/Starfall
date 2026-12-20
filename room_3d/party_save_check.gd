@@ -58,7 +58,7 @@ func _round_trip() -> void:
 	store.players[guest] = {story=visitor.snapshot(),position=[-2.5,0,17],yaw=0.125,cooldowns={"shell":700}}
 	var first := store.save_game()
 	verify(first == OK,"save the host and guest together (%s)"%error_string(first))
-	verify(Goods.exchange(host,visitor,{item="apple",qty=1,coins=0},{item="",qty=0,coins=2}),
+	verify(Goods.exchange(host,visitor,{item="apple",qty=1,coins=0},{item="",qty=0,coins=200}),
 			"apply a confirmed trade")
 	store.players.host.story = host.snapshot()
 	store.shared = host.snapshot()
@@ -71,7 +71,7 @@ func _round_trip() -> void:
 		return
 	var a: Dictionary = fresh.players.host.story
 	var b: Dictionary = fresh.players[guest]
-	verify(a.coins == 7 and b.story.coins == 3 and a.bag.apple == 1 and b.story.bag.apple == 1 and
+	verify(a.coins == 700 and b.story.coins == 300 and a.bag.apple == 1 and b.story.bag.apple == 1 and
 			b.story.bag.apple is int and b.story.coins is int,"both sides of the trade survive together")
 	verify(fresh.shared.permit == Market.READING and a.gifted and not b.story.gifted and
 			b.story.equipped == "pin","shared permit and independent ownership")
@@ -84,6 +84,7 @@ func _round_trip() -> void:
 	var pre_register: Dictionary = JSON.parse_string(original)
 	pre_register.version = 7
 	for story in [pre_register.shared,pre_register.players.host.story,pre_register.players[guest].story]:
+		story.coins = int(story.coins/100.0)
 		story.version = 8
 		story.erase("evening")
 	_write(SLOT,JSON.stringify(pre_register))
@@ -93,6 +94,7 @@ func _round_trip() -> void:
 	var before_row: Dictionary = JSON.parse_string(original)
 	before_row.version = 6
 	for story in [before_row.shared,before_row.players.host.story,before_row.players[guest].story]:
+		story.coins = int(story.coins/100.0)
 		story.version = 7
 		story.erase("bread_sign")
 	_write(SLOT,JSON.stringify(before_row))
@@ -104,6 +106,7 @@ func _round_trip() -> void:
 	var before_shops: Dictionary = JSON.parse_string(original)
 	before_shops.version = 5
 	for story in [before_shops.shared,before_shops.players.host.story,before_shops.players[guest].story]:
+		story.coins = int(story.coins/100.0)
 		story.version = 6
 		story.erase("shop_id")
 		story.erase("tea_order")
@@ -120,6 +123,7 @@ func _round_trip() -> void:
 	var before_pub: Dictionary = JSON.parse_string(original)
 	before_pub.version = 4
 	for story in [before_pub.shared,before_pub.players.host.story,before_pub.players[guest].story]:
+		story.coins = int(story.coins/100.0)
 		story.version = 5
 		story.erase("in_tavern")
 	_write(SLOT,JSON.stringify(before_pub))
@@ -135,6 +139,7 @@ func _round_trip() -> void:
 	var previous: Dictionary = JSON.parse_string(original)
 	previous.version = 3
 	for story in [previous.shared,previous.players.host.story,previous.players[guest].story]:
+		story.coins = int(story.coins/100.0)
 		story.version = 4
 		for field in ["toma","late_table","bee_bags"]:
 			story.erase(field)
@@ -145,6 +150,7 @@ func _round_trip() -> void:
 	var old: Dictionary = JSON.parse_string(original)
 	old.version = 1
 	for story in [old.shared,old.players.host.story,old.players[guest].story]:
+		story.coins = int(story.coins/100.0)
 		story.version = 2
 		for field in ["room_id","room_key","chest","candle_lit","guild","in_guild"]:
 			story.erase(field)
@@ -152,11 +158,12 @@ func _round_trip() -> void:
 	var migrated := _slot()
 	verify(migrated.load_game()==OK and migrated.warning.is_empty() and
 			not migrated.players[guest].story.outside and migrated.players[guest].story.equipped=="pin" and
-			migrated.players.host.story.coins==7 and migrated.players[guest].story.room_key==Market.KeyState.ON_DESK,
+			migrated.players.host.story.coins==700 and migrated.players[guest].story.room_key==Market.KeyState.ON_DESK,
 			"pre-lodge guests keep belongings and start beside their keys")
 	var lodge: Dictionary = JSON.parse_string(original)
 	lodge.version = 2
 	for story in [lodge.shared,lodge.players.host.story,lodge.players[guest].story]:
+		story.coins = int(story.coins/100.0)
 		story.version = 3
 		story.erase("guild")
 		story.erase("in_guild")
@@ -218,7 +225,7 @@ func _recovery() -> void:
 	var store := _slot()
 	data.players[guest].story.bag.apple = 1.5
 	_write(SLOT,JSON.stringify(data))
-	verify(store.load_game() == OK and not store.warning.is_empty() and store.players.host.story.coins == 5 and
+	verify(store.load_game() == OK and not store.warning.is_empty() and store.players.host.story.coins == 500 and
 			not store.players[guest].story.bag.has("apple"),"a corrupt guest restores the whole pre-trade backup")
 	verify(store.save_game() == OK and FileAccess.get_file_as_string(BACKUP) == previous,
 			"recovery keeps the good backup intact")

@@ -2,6 +2,7 @@ extends Control
 ## The guest register and the personal journal share a view. Browsing a card
 ## never touches a save. Only a confirmed choice goes to the game or host.
 signal decided(action: String)
+const Money := preload("res://room_3d/money.gd")
 const Evening := preload("res://room_3d/first_evening.gd")
 const Stage := preload("res://room_3d/character_stage.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
@@ -66,10 +67,10 @@ func build(look: Dictionary, story, bedroom: String) -> void:
 	_label(panel,Rect2(INSET,59,CONTENT_WIDTH,54),title,39,PAPER,true)
 	# Existing solo and hosted saves may have spent or earned Coin before
 	# seeing the register. Show their real wallet without promising a grant.
-	var intro := "You have %d Coin. Track either job or keep exploring."%story.coins
+	var intro := "You have %s. Track either job or keep exploring."%Money.amount(story.coins)
 	if _picking:
 		var at_start: bool = story.room_key==story.KeyState.ON_DESK and story.evening.origin=="" and not story.outside and story.coins==story.START_COIN
-		intro = "You start at the lodge with %d Coin."%story.coins if at_start else "You have %d Coin. Choose your first job for free."%story.coins
+		intro = "You start at the lodge with %s."%Money.amount(story.coins) if at_start else "You have %s. Choose your first job for free."%Money.amount(story.coins)
 	_intro = _label(panel,Rect2(INSET,117,CONTENT_WIDTH,34),intro,19,GOLD)
 	for i in Evening.JOBS.size():
 		_card(i)
@@ -155,7 +156,7 @@ func _card(i: int) -> void:
 	var detail := "Light the bridge beacon for Nell." if i==0 else "Bring supper to the lodge."
 	var tag := ""
 	if not _picking:
-		tag = "+%d Coin"%Evening.PAY
+		tag = "+%s"%Money.amount(Evening.PAY)
 		var progress: int = _story.evening.stage(job)
 		detail = ["Visit the north bridge","Report to Nell","North road lit"][progress] if i==0 else ["Help Nia at Honey Loaf","Serve at the lodge","Supper served"][progress]
 		if progress==Evening.Stage.PAID:
@@ -224,15 +225,15 @@ func _select(i: int) -> void:
 			_items.add_child(slot)
 			Icon.place(slot,id,Rect2(0,0,52,52))
 			_label(slot,Rect2(62,0,200,54),Evening.Goods.ITEMS[id].name,18,PAPER)
-		confirm.disabled = not evening.pack_fits(_story.bag,background)
-		confirm.text = "Make room in your bag" if confirm.disabled else "Begin as "+Evening.BACKGROUNDS[background]
+		confirm.disabled = not evening.pack_fits(_story.bag,background,_story.box_slots)
+		confirm.text = "Make room in your Item Box" if confirm.disabled else "Begin as "+Evening.BACKGROUNDS[background]
 	else:
 		_heading.text = "Next step"
 		_description.text = evening.instructions(job,_story.bag)
 		confirm.disabled = evening.stage(job)==Evening.Stage.PAID
 		if confirm.disabled:
 			_heading.text = "Completed"
-		confirm.text = "Paid   ·   %d Coin"%Evening.PAY if confirm.disabled else ("Stop tracking" if evening.pinned==job else "Track this job")
+		confirm.text = "Paid   ·   %s"%Money.amount(Evening.PAY) if confirm.disabled else ("Stop tracking" if evening.pinned==job else "Track this job")
 	for j in cards.size():
 		var down := cards[j+1] if j+1<cards.size() else (cancel if confirm.disabled else confirm)
 		cards[j].focus_neighbor_bottom = cards[j].get_path_to(down)
