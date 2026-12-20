@@ -78,7 +78,8 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
       if (combat && process.env.STARFALL_PARTY_TRACE && line.startsWith('KIT ')) console.log(role, line);
-      if (input === child.stdout && ['READY ' + role, 'PASS ' + role, 'FREE slot'].includes(line)) {
+      if (role === 'guest' && line.startsWith('PASS lavender remaining on return ')) console.log(line);
+      if (input === child.stdout && ['LOADED ' + role, 'READY ' + role, 'PASS ' + role, 'FREE slot'].includes(line)) {
         peer.markers.add(line);
         console.log(line);
       }
@@ -227,18 +228,28 @@ async function market() {
   console.log('PASS four saved characters, invalid/full rejected, private bags, revised trade, mid-trade disconnect, slot reuse, host shutdown');
 
   // Reuse the exact profiles after terminating every Godot instance.
-  // P2 and P3 swap places, one has renamed their character.
+  // Check the timer on disk, then open the clients' menus before the
+  // host's clock starts again. Keep slot order and actual time intact.
+  const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
+  const saved = JSON.parse(readFileSync(save, 'utf8'));
+  const lavender = Object.values(saved.players).filter(p => p.cooldowns.lavender > 0);
+  if (lavender.length !== 1 || lavender[0].story.equipped !== 'pin')
+    throw Error('Missing personal gathering cooldown on disk');
+  console.log('PASS lavender saved for the pin owner', lavender[0].cooldowns.lavender, 'ms');
   const restartPort = await reservePort();
+  const returning = ['late', 'guest'].map(role => launch(role, restartPort, true));
+  await waitFor('guests at the menu', () => returning.every(p => p.markers.has('LOADED ' + p.role)));
   await start('host', restartPort, true);
-  await start('late', restartPort, true);
-  await start('guest', restartPort, true);
+  for (const peer of returning) {
+    writeFileSync(join(hostProfile, 'resume-' + peer.role), '');
+    await waitFor('return ' + peer.role, () => peer.markers.has('READY ' + peer.role));
+  }
   const duplicate = launch('duplicate', restartPort, true);
   await waitFor('duplicate profile rejection', () => duplicate.closed);
   await start('rejoin', restartPort, true);
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile, 'resumed'), '');
   await waitFor('rejoined guests and host shutdown', () => peers.every(peer => peer.closed));
-  const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
   const final = JSON.parse(readFileSync(save, 'utf8'));
   if (final.world.day !== 2) throw Error('Missing final checkpoint on window close');
   const horses = Object.values(final.players).map(p => p.story.horse).filter(Boolean).sort();

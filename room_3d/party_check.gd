@@ -462,6 +462,12 @@ func restart(port: int, morning: bool) -> void:
 	if morning:
 		await next_morning()
 		return
+	# A slow cold start of two processes must not consume a 20-second
+	# gathering timer. Build the menus while the saved world is closed,
+	# then let the runner admit these two guests in the intended order.
+	if role in ["late", "guest"]:
+		print("LOADED ",role)
+		await until(func(): return marker("resume-"+role),"restart invitation",GROUP_WAIT)
 	if role == "host":
 		verify(party.menu._has_world,"continue hosting available")
 		party.host(HOST)
@@ -488,7 +494,9 @@ func restart(port: int, morning: bool) -> void:
 			verify(party.slot == 2 and room.story.coins == AFTER_PIN and room.story.bag == {"pin":1} and
 					room.story.equipped == "pin" and room.story.deliveries == 1 and not room.outside,
 					"returning renamed player retains the correct bag and deliveries in P3")
-			verify(room.gather_until_ms.has("lavender"),"rejoined with active gather timer")
+			var remaining: int = room.gather_until_ms.get("lavender",0)-Time.get_ticks_msec()
+			verify(remaining>0 and remaining<=room.forage.COOLDOWN_MS,"rejoined with active gather timer")
+			print("PASS lavender remaining on return ",remaining," ms")
 			verify(room.story.room_key==room.Story.KeyState.CARRIED and room.story.chest=={"apple":1},
 					"room key and chest follow returning guest")
 		else:

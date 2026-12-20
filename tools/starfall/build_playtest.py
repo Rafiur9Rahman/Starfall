@@ -37,16 +37,17 @@ def run(command, cwd, env):
     return text
 
 
-def combat_check(where, command, checks):
+def play_twice(where, command, script, marker, checks=None):
     env, _ = isolated(where)
-    env["STARFALL_PLAYTEST_CHECK"] = str(checks)
+    if checks:
+        env["STARFALL_PLAYTEST_CHECK"] = str(checks)
     total = 0
     for extra in ([], ["--", "--resume"]):
         out = run([*command, "--headless", "--fixed-fps", "60", "--quit-after", str(LIMIT),
-                   "--script", HERE / "playtest_check.gd", *extra], where, env)
-        require("COMBAT failures: 0" in out, "Missing combat result\n" + out[-1500:])
+                   "--script", HERE / script, *extra], where, env)
+        require(marker + " failures: 0" in out, "Missing " + marker + " result\n" + out[-1500:])
         total += sum(line.startswith("PASS ") for line in out.splitlines())
-    print("PASS extracted", where.name, total, "combat assertions over two runs", flush=True)
+    print("PASS extracted", where.name, total, marker.lower(), "assertions over two runs", flush=True)
 
 
 def check_scripts(root):
@@ -137,7 +138,8 @@ def build(root, args):
     windows_command = [editor, "--main-pack", extracted / "binary/Starfall.pck"]
     for name, command in (("source", source_command), ("Windows-PCK", windows_command)):
         smoke(root / ("boot-" + name), command, name, USER_DIR)
-        combat_check(root / name, command, scripts)
+        play_twice(root / name, command, "playtest_check.gd", "COMBAT", scripts)
+        play_twice(root / ("pad-" + name), command, "controller_start.gd", "CONTROLLER START")
     if os.name == "nt":
         smoke(root / "native", [extracted / "binary/Starfall.exe"], "Windows native", USER_DIR)
     elif linux:

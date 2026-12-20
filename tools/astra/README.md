@@ -34,6 +34,11 @@ with the host indoors, a late join and a reconnect, then all four players
 using different gear in the same yard. For the private Windows playtest,
 `node room_3d/party_check.mjs --combat-pack path/to/Starfall.pck` runs
 that route against the extracted data, using external test scripts.
+The private ZIP builder also runs `tools/starfall/controller_start.gd`
+twice per extraction. Controller events alone take the user from New
+Game through the register to the yard, fire an arrow and a spell, walk
+to the painted mark and perform the combo. A second process chooses
+Continue and checks the automatic restore of position and bow carry.
 
 The timing baseline is `journey`. The `suncrest` suite drives a character
 on foot, saves on the return route and starts a second Godot process.
