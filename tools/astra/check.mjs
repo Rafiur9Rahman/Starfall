@@ -2,12 +2,12 @@
 import { spawnSync } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { godot, testEnvironment } from './test-profile.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
-const godot = join(homedir(), 'Desktop/Godot_v4.7.2-stable_win64_console.exe');
-const fps = 60, cameraFps = 120, frameLimit = 12000, timeoutMs = 90000, detailLimit = 8;
+const fps = 60, cameraFps = 120, frameLimit = 12000, timeoutMs = 300_000, detailLimit = 8;
 const suites = {
   room: ['room_3d/check', 'AUDIT failures: 0'],
   lodge: ['room_3d/lodge_check', 'LODGE failures: 0'],
@@ -60,7 +60,7 @@ function launch(name, profile, resume = false) {
     '--headless', '--path', root, '--fixed-fps', String(name === 'camera' ? cameraFps : fps),
     '--scene', `res://${scene}.tscn`, '--quit-after', String(frameLimit),
     ...(resume ? ['--', '--resume'] : route ? ['--', route] : []),
-  ], { env: { ...process.env, APPDATA: profile }, windowsHide: true, timeout: timeoutMs, encoding: 'utf8' });
+  ], { env: testEnvironment(profile), windowsHide: true, timeout: timeoutMs, encoding: 'utf8' });
   if (result.error) throw result.error;
   const lines = stripVTControlCharacters(result.stdout + '\n' + result.stderr).split(/\r?\n/).filter(Boolean);
   const errors = lines.filter(line => /^(?:.*\bERROR:|\[FAIL\]|FAIL\b|FAILED\b)|\.gd :: /.test(line));

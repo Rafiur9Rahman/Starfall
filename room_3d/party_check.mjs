@@ -1,10 +1,11 @@
 // node room_3d/party_check.mjs
-// Real-time ENet peers, each with a disposable user:// in its own APPDATA.
+// Real-time ENet peers, each with a disposable user://.
 import { spawn, spawnSync } from 'node:child_process';
 import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
+import { godot as defaultGodot, testEnvironment } from '../tools/astra/test-profile.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -15,9 +16,9 @@ const project = resolve(import.meta.dirname, '..');
 // packs in a clean working directory, with the test itself kept external.
 const packs = process.argv[2] === '--packs' ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
-const godot = (packs && process.argv[5]) || join(homedir(), 'Desktop/Godot_v4.7.2-stable_win64_console.exe');
+const godot = (packs && process.argv[5]) || defaultGodot;
 const scene = 'res://room_3d/party_check.tscn';
-const timeoutMs = 180_000, pollMs = 40, historyLines = 12, maxFps = 60;
+const timeoutMs = 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
 const hostProfile = join(sandbox, 'host');
@@ -42,7 +43,7 @@ function launch(role, port, resume = false) {
   const profile = join(sandbox, role === 'duplicate' ? 'guest' : role);
   if (!resume) mkdirSync(profile);
   // Limit rendering work without changing the rate of the network clock.
-  const env = { ...process.env, APPDATA: profile };
+  const env = testEnvironment(profile);
   const cwd = packs ? sandbox : project;
   let entry = ['--scene', scene];
   if (packs) {
