@@ -10,6 +10,7 @@ const MARKET := Vector3(7,0,0)
 const PAVING := Vector3(5,0,0)
 const GRASS := Vector3(-104,0,1)
 const BRIDGE := Vector3(22.5,0,31)
+const Road := SOUND.Road
 const SAMPLE_SECONDS := 2.0
 var room
 var mix: SOUND
@@ -57,6 +58,13 @@ func _ready() -> void:
 	_check(mix.surface(Vector3(58,0,90),true)=="wood","tea terrace")
 	_check(mix.surface(Vector3(36,0,-66),true)=="stone","Northern Road")
 	_check(mix.surface(BRIDGE,true)=="stone" and mix._water(Vector2(BRIDGE.x,BRIDGE.z))==1.0,"stone bridge over river")
+	var span := Road.MOUTH.lerp(Road.LANDING,.5)
+	_check(mix.surface(Road.ground(span),true)=="stone" and mix._water(span)==1.,"new span above water")
+	_check(mix.surface(Road.ground(Road.GATE),true)=="grass" and mix.surface(Road.ground(Road.COURT),true)=="stone",
+			"soft track becomes brick paving")
+	_check(mix.music._area(Road.BANK,true)=="wild" and mix.music._area(Road.COURT,true)=="town","pasture and village music zones")
+	_check(mix._water(Road.BANK)>.95 and mix._water(Road.CART)==0.,"pond on quiet lane")
+	_check(mix._canopy(Road.LANDING+Vector2(7,-7))>.85,"trees on the north shore")
 	_check(mix._water(Vector2(MARKET.x,MARKET.z))<.05 and mix._water(Vector2(0,21))>.95,"river follows bank")
 	_check(mix._canopy(Vector2(GRASS.x,GRASS.z))>.8,"trees audible in orchard")
 	for layer in mix.beds.values():
@@ -100,6 +108,13 @@ func _ready() -> void:
 	room.actor.position = BRIDGE
 	await get_tree().create_timer(4.0).timeout
 	_check(mix.beds.river.playing and mix.targets.river==1.0,"running water")
+	room._solo_running = true
+	room.actor.position = Road.ground(Road.BANK)
+	await _pause(2.)
+	_check(mix.beds.river.playing and mix.targets.river>.95,"pond within earshot of the bench")
+	room.actor.position = Road.ground(Road.COURT)
+	await _pause(3.)
+	_check(mix.beds.hearth.playing and mix.targets.hearth>.5 and not mix.beds.river.playing,"village fire replaces the stream")
 	room.town.apply_weather(16,1,.85)
 	await get_tree().create_timer(4.0).timeout
 	var open_rain: float = mix.beds.rain.volume_linear
@@ -173,7 +188,8 @@ func _music_route() -> void:
 	_check(score._gain<normal*.3,"music quiet upstairs")
 	room._travel(true,false)
 	await _music_stop(MUSIC_ROAD,11,0,"exploration")
-	await _music_stop(MUSIC_ROAD,19,0,"bard")
+	await _music_stop(Road.ground(Road.COURT),11,0,"market")
+	await _music_stop(Road.ground(Road.BANK),19,0,"bard")
 	await _music_stop(MUSIC_ROAD,20.7,.85,"moon")
 	await _music_stop(MARKET,21,.85,"lament")
 	_save("music")

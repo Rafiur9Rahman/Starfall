@@ -12,6 +12,7 @@ const DEFAULT_MODE := 1
 const USEC_PER_MS := 1000.0
 const BYTES_PER_MIB := 1024.0*1024.0
 const MARKET := Vector3.ZERO
+const Road := preload("res://room_3d/suncrest_route.gd")
 const CROSSING_LAPS := 3
 const DOOR_TIMEOUT := 180
 const OUTSIDE_FRAMES := 120
@@ -436,6 +437,7 @@ func _check_stream() -> void:
 				if not stream.active.has(key) and not is_instance_valid(home[key]):
 					released = true
 			_check(released,"distant chunks freed on the other bank")
+	await _road_stream()
 	# Change direction and distance before earlier queues can settle.
 	for stop in ROUTE:
 		_place(stop.point,stop.yaw)
@@ -454,6 +456,7 @@ func _check_stream() -> void:
 		if stream.active.is_empty():
 			break
 		await get_tree().process_frame
+	_check(town.valley.roadside.signs.is_empty(),"street signs unregister indoors")
 	_check(stream.loaded_count == 0 and stream.loaded_details == 0 and stream.active.is_empty(),"indoor visit releases scenery buffers")
 	_check(town.animators.size() == 1 and not _active_at(town.SQUARE) and town.skiffs.is_empty(),
 			"unloaded animations and boats release all registrations")
@@ -468,6 +471,61 @@ func _check_stream() -> void:
 			stream.loaded_details == details[2] and _capital_loaded(stream),"no duplicate or stale registrations on reload")
 	print("SCENERY failures: ",failures)
 	get_tree().quit(int(failures > 0))
+
+func _road_stream() -> void:
+	var town = room.town
+	var stream = town.stream
+	var sails = town.valley.windmill
+	for point: Vector2 in [Road.MOUTH,Road.FORK,Road.COURT]:
+		_place(Road.ground(point),0.)
+		var counts := []
+		var details := []
+		for index in stream.FAR_METRES.size():
+			room.set_view_distance(index,false)
+			await _settle()
+			await get_tree().process_frame
+			counts.append(stream.loaded_count)
+			details.append(stream.loaded_details)
+			var limit: float = stream.FAR_METRES[index]+stream.PREFETCH_METRES+stream.RETAIN_METRES
+			var bounded: bool = stream.active.size()<stream.catalog.size()
+			for key in stream.active:
+				bounded = bounded and stream._distance_sq(key)<=limit*limit
+			_check(bounded and room.orbit.lens.far==stream.FAR_METRES[index],
+					"local cells and view limit at %s in mode %d"%[point,index])
+			if point==Road.COURT:
+				_check(is_instance_valid(sails.mill) and sails.mill.visible and not sails.skyline.visible and
+						town.skiffs.is_empty(),"village without harbour boats in mode %d"%index)
+			elif point==Road.MOUTH:
+				_check(not is_instance_valid(sails.mill) and sails.skyline.visible,
+						"bridge skyline without live village in mode %d"%index)
+		print("SCENERY road ",point," instances ",counts," details ",details)
+		_check(counts[0]<counts[1] and counts[1]<counts[2] and counts[2]<stream.total_count,
+				"road settings load progressively at "+str(point))
+	_place(Road.ground(Road.MERGE+Vector2.DOWN*4.),0.)
+	room.orbit.pitch = deg_to_rad(10.)
+	room.orbit.desired_distance = 9.
+	room.orbit._frame(1.)
+	await _settle()
+	await get_tree().process_frame
+	var post: Node3D
+	for board in town.valley.roadside.signs:
+		if board.global_position.distance_to(Road.ground(Road.MERGE))<15.:
+			post = board
+	_check(is_instance_valid(post) and not post.visible and is_equal_approx(room.orbit.desired_distance,9.),
+			"the merge sign clears the player at a low angle without changing zoom")
+	_place(Road.ground(Road.MERGE),180.)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(is_instance_valid(post) and post.visible,"both directions show on the way home")
+	# Reverse through both ends of the journey with queued work still pending.
+	for point: Vector2 in [Road.BANK,Road.MOUTH,Road.COURT,Road.GATE]:
+		_place(Road.ground(point),180.)
+		room.set_view_distance(0 if point==Road.BANK or point==Road.GATE else 2,false)
+		await get_tree().process_frame
+	await _settle()
+	await get_tree().process_frame
+	_check(not is_instance_valid(sails.mill) and not is_instance_valid(town.valley.village._flames),
+			"village detail freed after a rapid return")
 
 func _capital_loaded(stream) -> bool:
 	var radius: float = stream.FAR_METRES.back()+stream.PREFETCH_METRES

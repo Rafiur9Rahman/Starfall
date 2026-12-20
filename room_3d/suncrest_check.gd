@@ -3,6 +3,7 @@ extends "res://room_3d/town_check.gd"
 const Road := Town.Layout.Suncrest
 
 const Flour := Story.Flour
+const Whistle := Story.Whistle
 const Slots := preload("res://room_3d/solo_slots.gd")
 const SLOT := 2
 const TOLERANCE := .16
@@ -102,6 +103,13 @@ func _survey() -> void:
 	verify(blocked.is_empty(),"%d capsule sweeps before loading the road %s"%[count,str(blocked)])
 	verify(sweep(query,Road.BANK,Road.POOL)<1. and sweep(query,Road.COURT,Road.OVEN)<1.,
 			"pond edge and oven solid on a distant host")
+	var centre := Road.MOUTH.lerp(Road.LANDING,.5)
+	for side: float in [-1.,1.]:
+		var rail := centre+Vector2.RIGHT*side*(Road.HALF_DECK+1.)
+		var hit := sweep(query,centre,rail)
+		verify(hit>.3 and hit<.8,"deck parapet holds a moving capsule "+str(side))
+		var rim := Road.LANDING+Vector2.RIGHT*side*(Road.HALF_DECK+1.)
+		verify(sweep(query,rim+Vector2.UP*2.,rim+Vector2.DOWN*2.)<1.,"no walk into northern channel "+str(side))
 	for point: Vector2 in [Vector2(36,-99),Vector2(5,-212),Vector2(42,-432)]:
 		verify(Road.contains(point,room.FOOT_RADIUS),"valid crossing or field "+str(point))
 	for point: Vector2 in [Vector2(12,-99),Vector2(-45,-251),Vector2(42,-475)]:
@@ -158,7 +166,21 @@ func _outbound() -> void:
 	climb.reverse()
 	var shore := PackedVector2Array(Road.BANK_LANE).slice(Road.BANK_LANE.find(Road.BANK))
 	shore.reverse()
-	if not await _walk(climb) or not await _walk(shore):
+	# Call the saved horse halfway down the slope. Continue on foot to
+	# exercise the real follower at two very different elevations.
+	var bend := climb.find(Vector2(26,-372))
+	if not await _walk(climb.slice(0,bend+1)):
+		return
+	var answer := Whistle.request(room,s,Whistle.CALL,s.horse)
+	var ride = room.ride
+	verify("heard" in answer and ride.mount_name()==s.horse and ride.tied.y>7. and
+			is_equal_approx(ride.tied.y,Road.height(ride.tied.z)),"owned horse arrives on the slope")
+	if not await _walk(climb.slice(bend+1)):
+		return
+	verify(not ride.mounted and ride.tied.distance_to(room.actor.position)<3.5 and
+			is_equal_approx(ride.tied.y,Road.height(ride.tied.z)),"horse follows downhill to the trough")
+	verify("returns" in Whistle.request(room,s,Whistle.RECALL,s.horse) and ride.index<0,"recall keeps the bond")
+	if not await _walk(shore):
 		return
 	verify(town.district()=="Quiet Bank" and not is_instance_valid(windmill.mill),"detour streamed the village out")
 	_check_belongings()
@@ -178,6 +200,19 @@ func _map() -> void:
 	var page := Rect2(Vector2.ZERO,atlas.WINDOW.size)
 	verify(atlas.visible and atlas.zoom==atlas.REGION and page.has_point(atlas.at(Road.MILL)) and
 			page.has_point(atlas.at(Vector2(0,Town.Layout.SOUTH))),"whole road and town on the wide map")
+	for entry in atlas.sheet.MILESTONES:
+		var area: Rect2 = atlas.sheet._label_area(entry)
+		var pos: int = atlas.sheet.place_at(area.get_center())
+		verify(page.encloses(area) and pos>=0 and atlas.titles[pos]==entry[0],"regional key finds "+entry[0])
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	var bank: Rect2 = atlas.sheet._label_area(atlas.sheet.MILESTONES[2])
+	click.position = atlas.sheet.position+(atlas.WINDOW.position+bank.get_center())*atlas.sheet.scale
+	atlas.handle(click)
+	verify(atlas.routes.goal==Road.BANK and atlas.routes.path.has(Road.MOUTH),"wide map marks the bank across North Bridge")
+	atlas._step(atlas.titles.find(Road.PIN))
+	atlas._choose()
 	await pad_button(JOY_BUTTON_B,true)
 	await pad_button(JOY_BUTTON_B,false)
 	verify(not atlas.visible and room.orbit.desired_distance==lens and atlas.routes.goal==Road.COURT and
@@ -189,6 +224,16 @@ func _village() -> void:
 	var mill = town.valley.windmill
 	verify(is_instance_valid(mill.mill) and mill.mill.visible and not mill.skyline.visible and
 			town.stream.loaded_details<town.stream.detail_count,"physical mill replaces skyline with distant town unloaded")
+	var prior: bool = Settings.reduced_motion
+	Settings.reduced_motion = true
+	var start: float = mill.angle
+	await frames(6)
+	verify(is_equal_approx(start,mill.angle),"reduced motion holds the linen sails")
+	Settings.reduced_motion = false
+	await frames(6)
+	verify(not is_equal_approx(start,mill.angle) and is_zero_approx(angle_difference(mill.sails.rotation.z,mill.angle)),
+			"mill turns again with motion enabled")
+	Settings.reduced_motion = prior
 	town.apply_weather(21.,.92,.91)
 	verify(town.speakers.bess.umbrella.open and town.raining and town.valley.paint.get_shader_parameter("rain")>.9,
 			"rain reaches the hill and Bess")
@@ -225,10 +270,19 @@ func _tour() -> void:
 	room.hints.hide()
 	room.town.apply_weather(15.5,.14,0.)
 	var args := OS.get_cmdline_user_args()
+	if "--hud" in args:
+		await _screens()
+		return
 	for mode in 3:
 		room.set_view_distance(mode,false)
-		await _view("span-%d"%mode,Vector2(36,-95),0,12,9)
+		await _view("span-%d"%mode,Vector2(36,-98),0,12,9)
 	if "--span" in args:
+		return
+	if "--hill" in args:
+		for mode in 3:
+			room.set_view_distance(mode,false)
+			await _view("trough-%d"%mode,Vector2(38,-324),0,10,9)
+			await _view("crest-%d"%mode,Vector2(26,-372),-10,10,9)
 		return
 	room.set_view_distance(1,false)
 	await _view("landing",Vector2(36,-114),-8,12,8)
@@ -242,9 +296,43 @@ func _tour() -> void:
 	await _view("oven",Vector2(42,-431),-38,13,6)
 	await _view("mill",Vector2(42,-440),-3,9,9)
 	room.town.apply_weather(18.8,.28,0.)
-	await _view("sunset",Vector2(42,-429),-23,14,8)
+	await _view("sunset",Vector2(42,-429),-9,14,8)
 	room.town.apply_weather(21.,.8,.92)
-	await _view("rain",Vector2(42,-427),-11,12,8)
+	await _view("rain",Vector2(42,-427),-6,12,8)
+
+func _screens() -> void:
+	room.hud.show()
+	room.hints.show()
+	room.hud.fade.hide()
+	room.set_view_distance(1,false)
+	room.story.coins = 0
+	room.story.bag = _full()
+	room._refresh()
+	await _view("north",Vector2(36,-87.86),0.,room.STREET_PITCH,room.orbit.START_DISTANCE)
+	room.atlas.mark(Road.COURT,Road.PIN)
+	await _view("bridge",Vector2(36,-98),0.,room.STREET_PITCH,room.orbit.START_DISTANCE)
+	room.atlas._open()
+	await frames(2)
+	await shot("atlas-road")
+	room.atlas._zoom(-1)
+	await frames(2)
+	await shot("atlas-region")
+	room.atlas.close()
+	await _view("map-fork",Vector2(36,-240),0.,room.STREET_PITCH,room.orbit.START_DISTANCE)
+	await _view("map-court",Road.COURT,0,room.STREET_PITCH,room.orbit.START_DISTANCE)
+	room.interact()
+	# The reading card follows the speaker in Room._process, frozen for
+	# the survey above. Leave physics paused for this conversation.
+	room.set_process(true)
+	await frames(6)
+	await shot("bess")
+	room.set_process(false)
+	room._respond(Flour.TAKE)
+	await frames(3)
+	await shot("flour")
+	await _view("return-merge",Vector2(38,-331),180.,14.,8.)
+	await _view("return-bank",Vector2(19,-290),177.,18.,9.)
+	await _view("return-bridge",Vector2(36,-110),180.,12.,8.)
 
 func _view(label: String, p: Vector2, yaw: float, pitch: float, zoom: float) -> void:
 	var town = room.town
@@ -260,6 +348,8 @@ func _view(label: String, p: Vector2, yaw: float, pitch: float, zoom: float) -> 
 	room.orbit.pitch = deg_to_rad(pitch)
 	room.orbit.desired_distance = zoom
 	room.orbit._frame(1.)
+	if room.hud.visible:
+		room.update_prompts()
 	await frames(2)
 	await shot(label)
 
