@@ -28,6 +28,7 @@ func _ready() -> void:
 	await _pass(Plan.DRIVER,COACH)
 	await _unload()
 	await _distance()
+	_late_packet()
 	print("TRAFFIC failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -154,3 +155,46 @@ func _distance() -> void:
 		_step()
 	verify(not life.actors.has(Plan.POST) and not room.town.locals.rue.npc.visible and not room.town.locals.rue.npc.collision_layer,
 			"no ghost of the original capital walker remains outside 72 m")
+
+func _late_packet() -> void:
+	const ROAD := Vector2(36.,-136.)
+	const GAP := 6.
+	const TEST_TICKS := 160
+	room.actor.position = Town.Layout.base(ROAD+Vector2.RIGHT*3.)
+	room.town.party_guest = true
+	var frame := PackedFloat32Array([life.Stand.Dock.STILE,life.ids.find(Plan.WEAVER),
+			ROAD.x,ROAD.y,PI,Plan.JOBS.tess.pace,life.STAGES.find(Diary.OUT),0.,0.])
+	life.receive(frame)
+	life.tick(DT)
+	var a:Actor = life.actors.tess
+	verify(a.npc.visible,"late packet begins within this viewer’s range")
+	frame[1+life.Wire.Z] -= GAP
+	life.receive(frame)
+	var biggest := 0.
+	for i in TEST_TICKS:
+		var prior := a.npc.position
+		life.tick(DT)
+		biggest = maxf(biggest,prior.distance_to(a.npc.position))
+	print("Late guest correction of ",GAP," m. Largest step ",biggest)
+	verify(a.npc.position.distance_to(a.target)<EPS and biggest<.08,"a visible walker catches up without snapping")
+	# Both riders arrive in one frame although climbing began on
+	# opposite sides. Their seats share the carriage heading.
+	var riders := PackedFloat32Array([life.Stand.Dock.AWAY])
+	for id in [Plan.POST,Plan.DRIVER]:
+		riders.append_array(PackedFloat32Array([life.ids.find(id),ROAD.x,ROAD.y,PI,Plan.COACH_PACE,
+				life.STAGES.find(Diary.RETURN),Diary.CHOICES.find("coach" if id==Plan.POST else ""),1.]))
+	life.receive(riders)
+	life.tick(DT)
+	for i in [1,1+life.Wire.SIZE]:
+		riders[i+life.Wire.Z] += GAP
+		riders[i+life.Wire.YAW] = PI*.5
+	life.receive(riders)
+	var separation := 0.
+	for i in TEST_TICKS:
+		life.tick(DT)
+		var occupant:Actor = life.actors.rue
+		var seat:Vector3 = life.stand.cart.to_global(Actor.Coach.SEAT)
+		separation = maxf(separation,occupant.walker.model.global_position.distance_to(seat))
+	verify(separation<EPS,"one seat and pivot for both network poses on a bend")
+	life.receive(PackedFloat32Array())
+	room.town.party_guest = false

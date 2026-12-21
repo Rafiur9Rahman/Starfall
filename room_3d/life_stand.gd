@@ -62,6 +62,8 @@ func present(actors:Dictionary,dt:float) -> void:
 	var at := body.position
 	var speed := 0.
 	if moving and driver and driver.seated:
+		if actors.has(Actor.Plan.POST):
+			actors[Actor.Plan.POST].share_seat(driver)
 		at = driver.npc.position
 		speed = driver.speed
 	var radius:float = Actor.DRAW[town.stream.distance]

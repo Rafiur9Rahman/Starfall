@@ -11,7 +11,6 @@ const QUOTE := "lot/corin/1/2"
 const ROUND_TIMEOUT := 540.
 const ARRIVAL := 38.5
 const PASSING := 10.
-const STEP_LIMIT := 1.5
 const OFF_ROAD := [Vector2(-15.,0.),Vector2(-6.,-5.)]
 const STALL := K.TIDE+Plan.JOBS.corin.work
 const VISIT := K.TIDE+OFF_ROAD[1]
@@ -131,7 +130,7 @@ func _observe(i:int) -> void:
 			break
 	print("LIFE ",role," post ",i," first ",first," draw ",radius," passed ",nearest,
 			" at ",sky.day," ",Plan.stamp(sky.elapsed_seconds())," metres ",distance," largest step ",step)
-	verify(seen and nearest<Posts.SHOULDER+1. and step<STEP_LIMIT and distance>radius,
+	verify(seen and nearest<Posts.SHOULDER+1. and step<WALK_STEP_LIMIT and distance>radius,
 			"walk past this observer without a jump")
 	_signal("passed"+str(i))
 

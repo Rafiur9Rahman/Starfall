@@ -20,6 +20,8 @@ const BISCUIT := 9.2*H
 const BETWEEN := 13.5*H
 const PREPARE := 79.
 const TICK := 1./60.
+# Up to eight physics steps may be presented together after a slow frame.
+const WALK_STEP_LIMIT := .68
 var life
 var scene_id := ""
 var sky:Plan.Day
@@ -344,7 +346,7 @@ func _walk_in() -> void:
 		max_step = maxf(max_step,step)
 		point = actor.npc.position
 	print("LIFE watch ",role," draw=",actor.DRAW[DISTANCES[role]]," spawn=",gap," walked=",walked," max_step=",max_step)
-	verify(saw and walked>45. and max_step<1.5 and actor.stage==Diary.VISIT,"walk from outside the view, no snap")
+	verify(saw and walked>45. and max_step<WALK_STEP_LIMIT and actor.stage==Diary.VISIT,"walk from outside the view, no snap")
 	await until(func(): return _can_talk(RUE) and life.public_life.letters(),"letters at the mill")
 
 func _friends() -> void:

@@ -14,7 +14,10 @@ const TEAM_RADIUS := .46
 const EMBARK := [Diary.STEP,Diary.ALIGHT]
 const FACING := 8.
 const NET_HZ := 15.
-const SNAP := 4.
+const UNSEEN_CORRECTION := 4.
+# Measured in metres per second. Allow extra pace after a packet gap,
+# keeping the same bound in every viewing mode.
+const CATCH_UP := 2.
 const SCALE := .0056
 const PACK := Color("087578")
 const PARCHMENT := Color("ffefb7")
@@ -194,12 +197,26 @@ func sync(d:Diary,time:float) -> void:
 		look = atan2(face.x,face.z)
 
 func follow(dt:float) -> void:
-	var weight := 1.-exp(-NET_HZ*dt)
-	if npc.position.distance_squared_to(target)>SNAP*SNAP:
+	var gap := npc.position.distance_to(target)
+	if gap>UNSEEN_CORRECTION and not npc.visible:
 		npc.position = target
 		npc.reset_physics_interpolation()
-	else:
-		npc.position = Motion.ground(npc.position.lerp(target,weight))
+		return
+	var pace:float = Plan.JOBS[who].pace if who!=Plan.DRIVER else Plan.STREET_PACE
+	var limit := (Plan.COACH_PACE if seated else maxf(Plan.STREET_PACE,pace))+CATCH_UP
+	var step := minf(gap*(1.-exp(-NET_HZ*dt)),limit*dt)
+	npc.position = Motion.ground(npc.position.move_toward(target,step))
+
+# The driver steers the body and roof. After interpolation the seat must
+# turn about that same pivot, including on a bend or a delayed frame.
+func share_seat(driver) -> void:
+	if not seated or not driver.seated:
+		return
+	npc.position = driver.npc.position
+	heading = driver.heading
+	if npc.visible:
+		walker.model.rotation.y = heading
+		walker.model.position = Coach.SEAT.rotated(Vector3.UP,heading)
 
 func show_local(dt:float,first:=false) -> void:
 	heading = look if first else lerp_angle(heading,look,1.-exp(-FACING*dt))
