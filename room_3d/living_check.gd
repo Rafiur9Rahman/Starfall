@@ -23,32 +23,69 @@ func _ready() -> void:
 	print("LIVING failures: ",errors)
 	get_tree().quit(int(errors>0))
 
+# Independent all-pairs distances, including the five gate approaches.
+# Use the ground samples themselves. Counting edges would prefer the wrong
+# way round the region on a number of these trips.
+func _distances(closed:int) -> Dictionary:
+	var dist := {}
+	for a in Paths.TOWNS:
+		dist[a] = {}
+		for b in Paths.TOWNS:
+			dist[a][b] = 0. if a==b else INF
+	for road in Paths.LINKS.size():
+		if road==closed:
+			continue
+		var ends:Array = Paths.LINKS[road]
+		var points:PackedVector3Array = lines.paths[Paths.link(road)]
+		var metres := 0.
+		for i in range(1,points.size()):
+			metres += points[i-1].distance_to(points[i])
+		dist[ends[0]][ends[1]] = metres
+		dist[ends[1]][ends[0]] = metres
+	for via in Paths.TOWNS:
+		for a in Paths.TOWNS:
+			for b in Paths.TOWNS:
+				dist[a][b] = minf(dist[a][b],dist[a][via]+dist[via][b])
+	return dist
+
 func _network() -> void:
 	var tested := 0
+	var detours := 0
+	var worst := 0.
+	var open := _distances(-1)
+	verify(Paths.K.EXTENT.size==Vector2(2256,2472) and Paths.LINKS.size()==11,
+			"Highroads survey including water, ten outer links and the north road")
 	for closed in range(-1,Paths.LINKS.size()):
 		var good := 0
+		var costs := _distances(closed)
 		for a in Paths.TOWNS:
 			for b in Paths.TOWNS:
 				if a==b:
 					continue
 				var city:String = a
 				var path := lines.itinerary(a,b,closed)
+				var metres := 0.
 				for id:String in path:
 					if int(id.get_slice("/",1))==closed:
 						break
 					if not lines.point(id).is_equal_approx(Paths.Layout.base(Paths.hub(city))):
 						break
+					metres += lines.lengths[id]
 					city = Paths.destination(id)
 					if not lines.point(id,true).is_equal_approx(Paths.Layout.base(Paths.hub(city))):
 						city = ""
 						break
-				if city==b:
+				if city==b and absf(metres-costs[a][b])<EPS:
 					good += 1
+					if metres>open[a][b]+EPS:
+						detours += 1
+						worst = maxf(worst,metres-open[a][b])
 				else:
 					print("gap ",a," to ",b," via ",path)
 		tested += good
 		verify(good==56,"every ordered town pair, closed link %d"%closed)
-	print("Connected town pairs ",tested," including all single closures, search trees ",lines.searches)
+	print("Shortest journeys ",tested,", longer after closure ",detours,", longest extra distance ",worst," m, trees ",lines.searches)
+	verify(detours>0 and worst>0.,"closed links actually change travel distances")
 	verify(lines.searches==96,"one tree per source and closure")
 
 func _streets() -> void:
