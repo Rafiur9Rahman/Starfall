@@ -35,6 +35,16 @@ func mark(id:String,day:int) -> Dictionary:
 	contacts[id] = record
 	return record
 
+# A promise belongs to an outing, which can run past midnight. Close it
+# only when that particular resident actually leaves the meeting place.
+# This also runs on the stored dictionaries of absent party members.
+static func part(contacts:Dictionary,who:String,trip:int) -> bool:
+	if not contacts.has(who) or trip<=0 or contacts[who].promise!=trip:
+		return false
+	contacts[who].promise = 0
+	contacts[who].missed = true
+	return true
+
 static func closeness(r:Dictionary) -> Friends.Stage:
 	var contact := Friends.new()
 	contact.days = int(r.days)
@@ -84,8 +94,13 @@ static func valid(data:Variant) -> bool:
 		var r = data.contacts[id]
 		if not Plan.JOBS.has(id) or not r is Dictionary or not r.has_all(FIELDS):
 			return false
-		if r.size()!=FIELDS.size():
-			if r.size()!=FIELDS.size()+MOMENTS.size() or not r.has_all(MOMENTS):
+		var fields:int = r.size()
+		if r.has("missed"):
+			if not r.missed is bool or not r.missed or r.kept or r.promise!=0:
+				return false
+			fields -= 1
+		if fields!=FIELDS.size():
+			if fields!=FIELDS.size()+MOMENTS.size() or not r.has_all(MOMENTS):
 				return false
 			for event in ["outing","walk","rescue"]:
 				if not Goods.valid_count(r[event],MAX_DAY) or (r[event]>0 and not r.shared):

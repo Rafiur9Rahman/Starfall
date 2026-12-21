@@ -57,10 +57,32 @@ func start(records:Dictionary) -> bool:
 	company.clear()
 	table = schedule
 	table.on_event = watch.exchange
+	table.on_part = _part
 	public_life.refresh(table)
 	stand.park(Stand.where(table.people[Plan.DRIVER]))
 	_claim()
 	return true
+
+func _part(who:String,trip:int) -> void:
+	remember(func(mem): return Talk.Memory.part(mem.contacts,who,trip))
+
+# Run a dated event once per stable identity. Active players have a Story
+# object, offline players a saved dictionary. Only tell a client about its
+# own change, and never edit an absent player's record by seat number.
+func remember(change:Callable) -> void:
+	if not town.party_active:
+		change.call(room.story.memories)
+	elif not town.party_guest:
+		var party = room.party
+		for number in party.play.members:
+			var story = party.play.members[number].story
+			if change.call(story.memories):
+				party.send_market(number,"")
+				party.progress.request_save()
+		var progress = party.progress
+		for key in progress.store.players:
+			if not progress.present(key) and change.call(progress.store.players[key].story.memories):
+				progress.request_save()
 
 func _claim() -> void:
 	_running = true

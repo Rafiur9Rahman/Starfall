@@ -34,8 +34,9 @@ const SHORT_BREAK := .16*H
 const LONG_BREAK := .33*H
 const LONG_TRIP := 1000.
 const WAIT_TOLERANCE := 5.*H
+const FOREST_PASS := 1
 const REPAIR_HOURS := [
-	[1,7.,11.5], # Forest Pass, first work party
+	[FOREST_PASS,7.,11.5], # Forest Pass, first work party
 	[3,7.,13.],  # Ice above the beacon
 	[9,14.,19.], # Steps surfaced at low tide
 	[6,5.,18.]   # Foundry Trail, full working day

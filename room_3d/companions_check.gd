@@ -28,6 +28,7 @@ func _ready() -> void:
 	sky.weather_seed = SEED
 	_walk()
 	_meals()
+	_missed()
 	_bell()
 	_dates()
 	print("COMPANIONS failures: ",errors)
@@ -133,6 +134,43 @@ func _meals() -> void:
 	verify(Memory.valid(old),"earlier Phase 5 contact")
 	friend.restore(old)
 	verify(friend.contacts.rue.days==1 and not friend.contacts.rue.outing,"restore pre-choice contact without fabricating a visit")
+
+func _missed() -> void:
+	var d := _begin(TESS,9.83)
+	var mem:Memory = story.memories
+	mem.contacts.clear()
+	Talk.answer(d,Talk.PROMISE,story,room,life)
+	var trip := d.round_id
+	var r := mem.get_contact(TESS)
+	life.table.advance(D+9.*H)
+	verify(r.promise==trip and not r.has("missed") and d.stage==Diary.LODGING,
+			"a night on the Old Road cannot expire an appointment")
+	life.table.advance(D+13.*H)
+	var Book := preload("res://room_3d/life_book.gd")
+	verify(r.has("missed") and not r.promise and not r.kept and r.days==1 and
+			"missed" in Book.margin(3,mem),"only leaving the meeting can mark the missed appointment")
+	var copy:Dictionary = JSON.parse_string(JSON.stringify(mem.snapshot()))
+	verify(Memory.valid(copy),"missed appointment persists")
+	copy.contacts.tess.promise = trip
+	verify(not Memory.valid(copy),"a missed meeting cannot also be an active appointment")
+	for i in 48:
+		if d.stage==Diary.WORK:
+			break
+		life.table.advance(d.due)
+	_set_clock(life.table.now)
+	verify(d.stage==Diary.WORK and "missed" in Talk.page(d,story,room,life).line,"Tess remembers without a penalty")
+	for i in 8:
+		Talk.answer(d,Talk.PROMISE,story,room,life)
+	verify(d.round_id>trip and r.promise==d.round_id and not r.has("missed") and r.days==1 and
+			not Memory.part(mem.contacts,TESS,trip),"a new arrangement gives no contact day and ignores an old departure")
+	for i in 48:
+		if d.stage==Diary.VISIT:
+			break
+		life.table.advance(d.due)
+	_set_clock(life.table.now)
+	Talk.answer(d,Talk.KEEP,story,room,life)
+	life.table.advance(d.due)
+	verify(r.days==2 and r.kept and not r.has("missed") and not r.promise,"keep the next meeting in Tideglass once")
 
 func _bell() -> void:
 	var d := _begin(Plan.BELL,7.6)

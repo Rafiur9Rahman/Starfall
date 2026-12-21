@@ -68,6 +68,8 @@ static func margin(page:int,mem:Memory) -> String:
 	if not name:
 		return ""
 	var r := mem.get_contact(name)
+	if r.has("missed"):
+		return "I missed my meeting with %s."%name.capitalize()
 	if name==Plan.POST and r.slice:
 		return "Rue saves me the soft middle." if r.slice==Memory.SOFT else "Rue saves me the crust."
 	if r.rescue:

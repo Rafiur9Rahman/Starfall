@@ -32,6 +32,7 @@ var pops := 0
 var probes := 0
 var scans := 0
 var on_event:Callable
+var on_part:Callable
 var danger:Callable
 
 func unsafe_at(time:float) -> bool:
@@ -164,6 +165,8 @@ func _pop() -> Array:
 func _finish(d:Diary,time:float,detail:=Callable()) -> void:
 	while d.due<=time:
 		var before := d.due
+		if on_part.is_valid() and d.leaving_meeting():
+			on_part.call(d.who,d.round_id)
 		d.transition(self)
 		# A departure between two physics frames owns only the unused
 		# fraction of this frame. Never make up two steps on the next one.

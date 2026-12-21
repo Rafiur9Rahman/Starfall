@@ -326,6 +326,13 @@ func lost(time:float) -> void:
 	choice = "lost"
 	_hold(LOST,time+Plan.RELIEF)
 
+func leaving_meeting() -> bool:
+	if who==Plan.BELL:
+		return stage in [FINISH,LOST]
+	if who==Plan.NURSERY and choice=="cover":
+		return stage==FINISH
+	return stage==VISIT and choice!="late"
+
 func transition(env) -> void:
 	var time := due
 	if who==Plan.DRIVER:

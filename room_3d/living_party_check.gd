@@ -17,7 +17,7 @@ const OVEN := Paths.LETTERS+Vector2.LEFT*1.28
 const DISTANCES := {"host":0,"guest":2,"late":1,"fourth":2}
 const BEGIN := 7.45*H
 const BISCUIT := 9.2*H
-const BETWEEN := 13.5*H
+const BETWEEN := 13.85*H
 const PREPARE := 79.
 const TICK := 1./60.
 # Up to eight physics steps may be presented together after a slow frame.
@@ -175,6 +175,8 @@ func _depart() -> void:
 	var absent = party.progress.store.players[key].story
 	verify(absent.memories.incident.source=="kip" and absent.memories.incident.evidence==Watch.Memory.NAME,
 			"Kip met Senn while the guest was offline")
+	verify(absent.memories.contacts.kip.has("missed") and not absent.memories.contacts.kip.promise and
+			absent.memories.contacts.rue.promise==1,"only the appointment that has ended expires while offline")
 	verify(d.stage==Diary.OUT and d.at(BETWEEN).distance_to(Paths.Layout.base(Paths.INK))>500. and
 			d.wages==0 and not life.actors.has(RUE),"the unseen route progressed on the host clock")
 	for number in members:
@@ -209,6 +211,8 @@ func _morning() -> void:
 		await until(func(): return _can_talk(Plan.SHEPHERD) and not life.actors.has(RUE),"Kip by the tin")
 		await choose(Plan.SHEPHERD,Talk.NAME)
 		await until(func(): return room.story.memories.get_contact(Plan.SHEPHERD).named,"Kip introduction")
+		await choose(Plan.SHEPHERD,Talk.PROMISE)
+		await until(func(): return room.story.memories.get_contact(Plan.SHEPHERD).promise==1,"agree to meet at lunch")
 		_signal("introduced")
 		await until(func(): return _can_talk(Watch.TRAY),"tray in reach")
 		await choose(Watch.TRAY,Watch.TAKE)
@@ -232,6 +236,7 @@ func _verify_owner() -> void:
 		verify(party.slot==(3 if scene_id=="oven" else 1) and room.outside,"slot change preserves identity and location")
 		verify(r.named and room.story.bag.get(Watch.ITEM)==1 and room.story.memories.incident.source=="kip",
 				"incident, name and Item Box rejoined together")
+		verify(room.story.memories.get_contact(Plan.SHEPHERD).has("missed"),"missed lunch stays with the same guest")
 		if scene_id=="oven":
 			verify(r.promise==1 and not r.kept and room.story.coins==START and
 					room.actor.position.distance_to(Watch.point())<Watch.REACH,"resume by the tray before delivery")

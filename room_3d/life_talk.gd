@@ -72,6 +72,11 @@ const VOICES := {
 		"I meet Kip on this round. He brings the bread. I bring the tea.",
 		"He still thinks I like very strong tea. I haven’t the heart to tell him."]
 }
+const ARRIVED := {
+	"una":"Ena’s wheat, hot from the oven. The night shift voted for raisins. Twice.",
+	"fenn":"Bryn’s pans are here. I tried one for a bell. Orla heard it all the way home.",
+	"corin":"Tess made bags with the wool left over from our seats. Feel that lining."
+}
 const BEFORE := [Diary.COMMUTE,Diary.WORK,Diary.DEPART,Diary.OUT,Diary.WALK_IN]
 const AFTER := [Diary.TO_STOP,Diary.RETURN,Diary.BOARD,Diary.UNLOAD,Diary.FINISH,Diary.BED]
 
@@ -206,18 +211,27 @@ static func page(d:Diary,story,body,world) -> Dictionary:
 		var sale := Public.offer(d,story,world.table)
 		if sale:
 			options.append(sale)
+			if d.who in ARRIVED and d.choice not in ["aid","safe"] and r.promise!=d.round_id:
+				greeting = ARRIVED[d.who]
 		else:
 			var source:String = Plan.STOCK[Public.stall(d)][0]
 			var empty:String = Public.SOLD_OUT[Public.stall(d)]
 			greeting = "I’m out of %s. %s brings the next lot from %s."%[
 				empty,source.capitalize(),Plan.JOBS[source].from]
+			var works := Plan.works(world.table.now)
+			if source==Plan.SMITH and works[0]==Plan.FOREST_PASS:
+				greeting = "No pans yet. Forest Pass opens to freight at %s. Bryn’s coming over from the forge."%Plan.stamp(works[1])
 			if d.who==Plan.BELL and d.stage==Diary.FINISH and r.promise==d.round_id:
 				greeting = "You remembered. No pans yet, but I’ve got time to sit with you."
 	if not r.named:
 		options.append([NAME,"Introduce myself"])
 	if _invite(d,world) and r.promise!=d.round_id and not r.kept:
 		var place:String = LOCAL_MEETING.get(d.who,"in "+d.job.to)
-		options.append([PROMISE,"I’ll meet you "+place])
+		if r.has("missed"):
+			greeting = "We missed each other last time. I’m glad you stopped by."
+			options.append([PROMISE,"Let’s try again "+place])
+		else:
+			options.append([PROMISE,"I’ll meet you "+place])
 	if _meeting(d) and r.outing!=d.round_id:
 		if r.promise==d.round_id:
 			options.append([KEEP,"I said I’d come."])
@@ -267,6 +281,7 @@ static func answer(d:Diary,action:String,story,body,world) -> String:
 				memory.incident.seen[d.who] = Memory.NAME
 			return "I’ll remember that, %s. I’m %s."%[body.look.name,d.who.capitalize()]
 		PROMISE:
+			r.erase("missed")
 			r.promise = d.round_id
 			if d.who==Plan.BELL:
 				return "Come back after my bell round. If the herd’s restless, I’ll be back early."
@@ -280,6 +295,7 @@ static func answer(d:Diary,action:String,story,body,world) -> String:
 			r.shared = true
 			return "I kept a seat for you. I’m glad you came."
 		SHARE,MIDDLE:
+			r.erase("missed")
 			r.outing = d.round_id
 			r.shared = true
 			if d.who==Plan.POST:

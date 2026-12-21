@@ -179,17 +179,4 @@ func exchange(d:Diary,time:float) -> void:
 		return
 	if (d.at(time)+d.offset).distance_to(other.at(time)+other.offset)>SHARE:
 		return
-	var room = world.room
-	if not world.town.party_active:
-		report_meeting(room.story.memories.incident,time)
-	elif not world.town.party_guest:
-		var party = room.party
-		for number in party.play.members:
-			var story = party.play.members[number].story
-			if report_meeting(story.memories.incident,time):
-				party.send_market(number,"")
-				party.progress.request_save()
-		var progress = party.progress
-		for key in progress.store.players:
-			if not progress.present(key) and report_meeting(progress.store.players[key].story.memories.incident,time):
-				progress.request_save()
+	world.remember(func(mem): return report_meeting(mem.incident,time))

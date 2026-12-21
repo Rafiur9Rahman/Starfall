@@ -157,8 +157,8 @@ func _counter() -> void:
 	var before:int = room.story.coins
 	verify(world.public_life._labels[Plan.BELL].text=="Due from Bryn","empty shelf names the expected smith")
 	await _pad(JOY_BUTTON_A)
-	verify(room.town.chatting=="fenn" and "Bryn" in room.hud.speech.text,
-			"the keeper explains the empty shelf in person")
+	verify(room.town.chatting=="fenn" and "Bryn" in room.hud.speech.text and "11:30" in room.hud.speech.text,
+			"the keeper knows the posted time and who brings the pans")
 	await _image("counter_empty")
 	await _pad(JOY_BUTTON_B)
 	await _place(31.8,here)
@@ -167,7 +167,8 @@ func _counter() -> void:
 			"three physical pans after Forest Pass reopens")
 	verify("Iron skillet" in world.public_life._labels[Plan.BELL].text,"price card replaces supplier notice")
 	await _pad(JOY_BUTTON_A)
-	verify(room.town.chatting==Plan.BELL and "3 left" in room.hud.choices[0].text,"shop price and count on the pad")
+	verify(room.town.chatting==Plan.BELL and "3 left" in room.hud.choices[0].text and "pans are here" in room.hud.speech.text,
+			"delivery changes the keeper’s story and the count on the pad")
 	await _image("counter_full")
 	await _pad(JOY_BUTTON_A)
 	await frames(WAIT)

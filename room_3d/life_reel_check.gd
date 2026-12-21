@@ -191,21 +191,21 @@ func _works() -> void:
 func _sale() -> void:
 	var spot:Vector2 = Book.K.MOSS+Plan.JOBS.fenn.work+Vector2.DOWN*1.32
 	_at(7.7)
-	await _settle(spot,-.57,6.)
+	await _settle(spot,-.57,6.,16.)
+	await _take("bare",1.5)
 	await _pad(ACT)
 	verify(room.town.chatting==Plan.BELL and "Bryn" in room.hud.speech.text,"late tools")
 	await _take("empty",2.6)
 	await _pad(JOY_BUTTON_B)
 	_at(31.8)
-	await _settle(spot+Vector2(1.18,1.22),.05,6.1,26.)
-	await _take("shelf",1.5,.12)
-	await _settle(spot,-.57,6.)
+	await _settle(spot,-.57,6.,16.)
+	await _take("shelf",1.5)
 	await _pad(ACT)
 	verify(room.town.chatting==Plan.BELL and "3 left" in room.hud.choices[0].text,"counter stocked")
 	await _take("pans",2.)
 	await _pad(ACT)
 	await frames(WAIT)
-	await _take("bought",1.36)
+	await _take("bought",1.8)
 
 func _bell() -> void:
 	_at(12.4)
