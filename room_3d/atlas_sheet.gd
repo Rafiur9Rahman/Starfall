@@ -298,7 +298,7 @@ func _draw_marks() -> void:
 	for i in atlas.titles.size():
 		if world:
 			break
-		if atlas.on_route_map() and (atlas.places[atlas.titles[i]].y>atlas.Layout.NORTH or absf(atlas.places[atlas.titles[i]].x)>atlas.Layout.EAST):
+		if atlas.on_route_map() and not MILESTONES.any(func(entry):return entry[0]==atlas.titles[i]):
 			continue
 		var spot: Vector2 = atlas.at(atlas.places[atlas.titles[i]])
 		if not area.has_point(spot):

@@ -4,6 +4,7 @@ extends SceneTree
 ## Default run uses the same path and clock on the 0.15.0 baseline.
 ## --morning exercises the new character handoff and normal exit guidance.
 ## --shortcut visits directly from the lodge instead of taking the circuit.
+## --highroads measures the distant hills, trail, shore and new streets.
 ## --wilds takes the two side trails from North Bridge and exits via
 ## Quiet Bank. The same script also runs on the pre-habitat checkpoint.
 ## See tools/astra/README.md for fixed-step vs paced measurements.
@@ -71,6 +72,10 @@ func _start() -> void:
 		# Stand in for a player who took the key and handed it back.
 		room.lodge.use(room,room.story,"key")
 		room.lodge.answer(room.story,"desk","return")
+	if "--highroads" in args:
+		await _highroads()
+		_write_results()
+		return
 	if "--wilds" in args:
 		await _valley()
 		_write_results()
@@ -107,6 +112,30 @@ func _start() -> void:
 			game._submit(game.Cmd.RELEASE)
 			await _sample(kit+"_release",FRAMES_HZ*2)
 	_write_results()
+
+func _highroads() -> void:
+	# Sample four distant approaches at running speed. Keep the cold view
+	# switch separate, as normal players cross every metre in between.
+	const LEGS := {
+		"valley":[Vector2(50,-395),Vector2(32,-419),Vector2(6,-436),Vector2(-8,-452),Vector2(-13,-476)],
+		"forest":[Vector2(-213,82),Vector2(-282,113),Vector2(-321,117)],
+		"trail":[Vector2(410,43),Vector2(402,17),Vector2(429,-14),Vector2(444,-42),Vector2(430,-72),Vector2(430,-79)],
+		"port":[Vector2(84,132),Vector2(84,195),Vector2(84,252)],
+		"mill":[Vector2(32,-930),Vector2(40,-947),Vector2(42,-972),Vector2(43,-991),Vector2(102,-990)],
+		"summit":[Vector2(-113,-1517),Vector2(-36,-1482),Vector2(24,-1482)]}
+	lap = 1
+	room._travel(true,false)
+	for leg in LEGS:
+		var path:Array = LEGS[leg]
+		var start:Vector2 = path[0]
+		var next:Vector2 = path[1]
+		room.orbit.pitch = deg_to_rad(16.)
+		room.orbit.desired_distance = 11.
+		room.orbit.yaw = atan2(start.x-next.x,start.y-next.y)
+		room.actor.position = room.town.Layout.base(start)
+		room.actor.reset_physics_interpolation()
+		await _sample("load_"+leg,FRAMES_HZ*3)
+		await _segments(leg,path)
 
 func _valley() -> void:
 	# The first sight of each clearing, standing near the herd, three

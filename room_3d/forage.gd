@@ -55,6 +55,7 @@ func build(room: Traveller) -> ArrayMesh:
 	_local = room
 	_kit = room.kit
 	spots.append_array(room.town.gardens.harvest)
+	spots.append_array(room.town.gardens.suncrest_harvest)
 	var glint := _sparkles()
 	for item in Goods.GATHERABLE:
 		var points := _kit.group(self,item.capitalize()+" ready")

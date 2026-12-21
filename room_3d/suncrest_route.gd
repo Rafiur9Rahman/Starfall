@@ -28,8 +28,8 @@ const BANK := Vector2(19,-290)
 const MERGE := Vector2(38,-328)
 const STILE := Vector2(42,-959)
 const COURT := Vector2(42,-972)
-const MILL := Vector2(43,-997)
-const MILL_DOOR := MILL+Vector2.DOWN*6
+const MILL := Vector2(43,-998.5)
+const MILL_DOOR := MILL+Vector2.DOWN*7.5
 const RISE := 18.0
 const COURT_RADIUS := 10.0
 const POOL := Vector2(6,-285)
@@ -38,7 +38,7 @@ const OVEN := COURT+Vector2(4.4,-2.3)
 const BESS := Vector3(COURT.x+1.76,RISE,COURT.y-.64)
 const GATE_HALF := TRACK_RADIUS+.86
 const TOWN_RADIUS := 2.8
-const WIDTHS := [TRACK_RADIUS,BRIDLE_RADIUS,TOWN_RADIUS,TRACK_RADIUS]
+const WIDTHS := [TRACK_RADIUS,BRIDLE_RADIUS,TOWN_RADIUS,TRACK_RADIUS,TOWN_RADIUS,TOWN_RADIUS]
 const APPROACH := [MOUTH,LANDING,Vector2(37,-123),Vector2(43,-140),GATE,Vector2(41,-174),
 	Vector2(31,-195),Vector2(28,-209),Vector2(30,-225),FORK]
 const CART_LANE := [FORK,CART,Vector2(51,-271),Vector2(53,-284),Vector2(51,-299),Vector2(42,-316),MERGE]
@@ -51,6 +51,14 @@ const CLIMB := [MERGE,Vector2(49,-352),Vector2(53,-374),Vector2(50,-395),Vector2
 	Vector2(76,-803),Vector2(58,-826),Vector2(40,-845),CROSSROADS,Vector2(32,-887),
 	Vector2(26,-900),Vector2(26,-912),Vector2(32,-930),Vector2(40,-947),STILE,COURT]
 const VILLAGE := [COURT,MILL_DOOR]
+const ORCHARD := Vector2(-26,-985)
+const GRANARY := Vector2(102,-990)
+const WEST_LANE := [MILL_DOOR,Vector2(36,-988),Vector2(18,-988),Vector2(8,-985),
+	Vector2(-5,-985),ORCHARD,Vector2(-43,-985),Vector2(-49,-976),
+	Vector2(-43,-968),Vector2(-5,-968),Vector2(-5,-985)]
+const EAST_LANE := [MILL_DOOR,Vector2(68,-991),Vector2(79,-990),GRANARY,
+	Vector2(118,-990),Vector2(124,-981),Vector2(118,-971),Vector2(79,-971),Vector2(79,-990)]
+const VILLAGE_PLOTS := Rect2(-60,-1009,191,53)
 const LANE_TITLE := "Northern Road"
 const VILLAGE_TITLE := "Suncrest"
 const PIN := "Suncrest Oven"
@@ -59,7 +67,7 @@ const PINS := {
 	"Parked Cart": CART, "Quiet Bank": BANK, "Watering Trough": MERGE,
 	"Pine Rest":Vector2(-13,-476), "Bluebell Hollow":Vector2(82,-596),
 	"Beacon Rise":Vector2(37,-736), "Three Ways":CROSSROADS,
-	PIN: COURT, "Suncrest Mill": MILL_DOOR
+	PIN: COURT, "Suncrest Mill": MILL_DOOR, "Suncrest Orchard":ORCHARD,"Millers’ Market":GRANARY
 }
 # Grade changes happen in the meadows. Level ground at the span, sheep
 # gate, fork, trough and village keeps shoulders and furniture on the soil.
@@ -73,7 +81,8 @@ var journey := Clock.new()
 func _init() -> void:
 	var main := APPROACH+CART_LANE.slice(1)+CLIMB.slice(1)
 	paths.assign([PackedVector2Array(main),PackedVector2Array(BANK_LANE),PackedVector2Array(VILLAGE),
-		PackedVector2Array([WEST_EXIT,CROSSROADS,EAST_EXIT])])
+		PackedVector2Array([WEST_EXIT,CROSSROADS,EAST_EXIT]),PackedVector2Array(WEST_LANE),
+		PackedVector2Array(EAST_LANE)])
 	# Distance along the actual grade, independent of the number of bends.
 	# The route clock places mileposts. Players always move under input.
 	var points := PackedVector3Array()
@@ -115,6 +124,10 @@ static func contains(at: Vector2, margin := 0.0) -> bool:
 
 static func district(at: Vector2) -> String:
 	if at.y<=STILE.y:
+		if at.x<11.:
+			return "Suncrest Orchard"
+		if at.x>72.:
+			return "Millers’ Market"
 		return VILLAGE_TITLE
 	if at.y<=MERGE.y-10.:
 		if at.y<-830.:

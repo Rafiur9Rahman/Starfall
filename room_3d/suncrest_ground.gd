@@ -14,7 +14,7 @@ const REST := Vector2(24.8,-289)
 const LIGHTS := [Vector2(31.8,-125),Vector2(51.6,-156),Vector2(39.4,-189),Vector2(34,-213),
 	Vector2(30.,-239),Vector2(55.6,-266),Vector2(17.5,-268),Vector2(25.3,-294),
 	Vector2(56.7,-300),Vector2(31.4,-329),Vector2(20.7,-894),Vector2(35.1,-923),
-	Vector2(47.5,-958),Vector2(37,-971),Vector2(49.4,-973),Vector2(39,-990)]
+	Vector2(47.5,-958),Vector2(37,-971),Vector2(49.4,-973),Vector2(37.2,-992.5)]
 var stations := preload("res://room_3d/waystations.gd").new()
 var trails := preload("res://room_3d/wild_trails.gd").new()
 var yard := preload("res://room_3d/training_yard.gd").new()
@@ -31,6 +31,7 @@ func fixtures(town) -> void:
 	# lamps use a slot in the capital river's reflection table.
 	town._bench(REST,-PI*.5)
 	stations.build(town)
+	village.verges(town)
 	for at: Vector2 in LIGHTS:
 		town._lamp(Road.ground(at),town.LAMP_DIAMETER,false)
 
@@ -43,6 +44,7 @@ func build(town, ground: Ground) -> void:
 		for j in range(1,path.size()):
 			ground._paint(mask,path[j-1],path[j],radius,Road.LAND.position,KERB)
 	ground._paint(mask,Road.COURT,Road.COURT,Road.COURT_RADIUS,Road.LAND.position)
+	village.footways(ground,mask)
 	yard.paint_entry(ground,mask)
 	paving = mask.duplicate()
 	yard.paint(ground,mask)

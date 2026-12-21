@@ -60,6 +60,17 @@ func _ready() -> void:
 	room.town.apply_weather(7,1,1)
 	await frames(6)
 	verify(room.town.nearest()=="fen" and room.town.mill.staff.fen.visible,"serves under the awning")
+	var orchard := {}
+	for tree in room.town.gardens.suncrest_harvest:
+		orchard[tree.item] = tree
+	verify(orchard.size()==3 and room.town.gardens.suncrest_harvest.size()==12,"mixed Suncrest orchard")
+	for fruit in ["apple","orange","pear"]:
+		room.gather_until_ms.erase(fruit)
+		await place(orchard[fruit].stand)
+		var carried: int = room.story.bag.get(fruit,0)
+		verify(room.forage.nearest(room)==fruit,"reach Suncrest "+fruit)
+		await pad(JOY_BUTTON_A)
+		verify(room.story.bag.get(fruit)==carried+1 and room.forage.nearest(room)=="","one Suncrest "+fruit)
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("FARM failures: ",errors)

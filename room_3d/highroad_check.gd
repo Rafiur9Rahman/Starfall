@@ -29,6 +29,8 @@ func _ready() -> void:
 		_corridor(path,plan.Suncrest.TRACK_RADIUS,false)
 	for path in Region.HIGHWAYS:
 		_corridor(path,Region.ROAD_RADIUS,true)
+	for path in [Region.Road.WEST_LANE,Region.Road.EAST_LANE]:
+		_corridor(path,Region.Road.TOWN_RADIUS,false)
 	_wilderness()
 	_free_pins()
 	print("Checked ",_passes," road stretches")
@@ -263,6 +265,8 @@ func _scout() -> void:
 			["rise",Vector2(26,-728),-56.],["junction",Vector2(39,-859),0.],["mill",Vector2(40,-949),-5.]]:
 		await _view(stop[0],stop[1],stop[2])
 	await _view("offroad",Vector2(103,-268),-13.)
+	await _view("orchard",Vector2(-27,-986),180.)
+	await _view("grain",Vector2(91,-990),-133.)
 	await _view("grove",Vector2(-20,-203),85.)
 	await _view("glade",Vector2(-468,-48),90.)
 	await _view("highcamp",Vector2(563,-1451),-7.)

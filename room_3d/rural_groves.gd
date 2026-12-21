@@ -69,6 +69,8 @@ func _lane_gap(p:Vector2) -> float:
 	return gap
 
 func _north(p:Vector2) -> void:
+	if Road.VILLAGE_PLOTS.has_point(p):
+		return
 	if not Road.LAND.grow(-10.).has_point(p) or Yard.LIMIT.grow(15.).has_point(p) or Sites.reserved(p):
 		return
 	if p.distance_to(Road.POOL)<23. or absf(p.y-Road.GATE.y)<11.:

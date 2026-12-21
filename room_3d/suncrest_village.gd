@@ -1,5 +1,5 @@
 extends RefCounted
-## A small baking village around one working oven. Keep the centre clear
+## Two neighbourhoods meet at a working oven. Keep the centre clear
 ## all the way to the mill door, including when friends gather around Bess.
 const Road := preload("res://room_3d/suncrest_route.gd")
 const Wayside := preload("res://room_3d/suncrest_roadside.gd")
@@ -22,9 +22,21 @@ const HOME_PAINT := [
 # x, z, quarter turns. Private cottages have the same brass slots as town.
 const HOMES := [
 	Vector3(31,-966,1),Vector3(53,-965,-1),Vector3(32,-981,0),Vector3(52,-984,0),
-	Vector3(18,-979,1),Vector3(62,-976,-1),Vector3(22,-996,0),Vector3(61,-1002,0)]
+	Vector3(18,-979,1),Vector3(62,-976,-1),Vector3(22,-996,0),Vector3(61,-1002,0),
+	Vector3(-43,-995,0),Vector3(-31,-995,0),Vector3(-20,-995,0),Vector3(-7,-995,0),
+	Vector3(-43,-960,2),Vector3(-30,-960,2),Vector3(-16,-960,2),Vector3(-55,-976,1),
+	Vector3(78,-1001,0),Vector3(90,-1001,0),Vector3(115,-1001,0),Vector3(130,-981,-1),
+	Vector3(76,-962,2),Vector3(87,-962,2),Vector3(100,-962,2),Vector3(114,-962,2)]
 const HOME_FOOT := Vector3(7.9,7.1,6.28)
-const STALLS := [Vector3(37.1,-966.8,1.10),Vector3(46.9,-967.3,-1.16)]
+const STALLS := [Vector3(37.1,-966.8,1.10),Vector3(46.9,-967.3,-1.16),
+	Vector3(90,-984,PI),Vector3(100,-984,PI),Vector3(110,-984,PI),
+	Vector3(95,-977,0),Vector3(106,-977,0)]
+const STOREHOUSE := Vector2(102,-1002)
+const SILO_RADIUS := 3.21
+const POSTS := [
+	Vector2(-35,-976.45),Vector2(-14,-976.45),Vector2(84,-981),Vector2(116,-981),
+	Vector2(70,-986),Vector2(90,-967),Vector2(110,-994),Vector2(114,-967)]
+const BACK_ROWS := 8 # First eight homes surround the communal oven.
 const BANNER := Vector2(38.25,-959.7)
 # Roof pegs keep the crossing line above the camera at the oven.
 const PEGS := [Vector3(-8,7.75,6),Vector3(8,7.75,7),Vector3(-7,6.5,-6),Vector3(7,6.5,-9)]
@@ -33,7 +45,7 @@ const BOARD := Vector2(48.71,-971.57)
 const BUNDLES := [Vector2(35,-932),Vector2(22.45,-908),Vector2(32,-908),
 	Vector2(25.6,-927.3),Vector2(35.7,-949.8),Vector2(44.7,-949.5),
 	Vector2(38.4,-964.2),Vector2(45.76,-964.6),Vector2(34.6,-974.9),
-	Vector2(48.76,-973.9),Vector2(37.85,-989.9),Vector2(47,-991.)]
+	Vector2(48.76,-973.9),Vector2(36.7,-995.1),Vector2(49,-997.)]
 const FLICKER_SPEED := 4.3
 const FIRE_TINT := Color("ff903e")
 const HEAT := 2.95
@@ -67,7 +79,7 @@ func build(town) -> void:
 		var body: StaticBody3D = town._block(town,town.COUNTER)
 		body.position = Road.ground(p)
 		body.rotation.y = stand.z
-		var kind := "fruit" if i==0 else "bread"
+		var kind:String = ["fruit","bread","fruit","bread","flowers","flowers","bread"][i]
 		town.stream.detail(p,"Harvest stall",_stall.bind(town.props,body.transform,kind))
 	town._block(town,Vector3(.25,3.2,.25)).position = Road.ground(BANNER)
 	town._block(town,Vector3(3.51,3.38,3.51),true).position = Road.ground(Road.OVEN)
@@ -236,4 +248,79 @@ func _table(root: Node3D) -> void:
 			k.ball(root,p,Vector3(.314,.191,.218),Color("dc7125"),11)
 			for cut in [-1,0,1]:
 				k.ball(root,p+Vector3(cut*.123,.164-absf(cut)*.02,0),Vector3(.033,.027,.124),CANVAS,7).rotation.y = -.416
+	k.batch_town(root)
+
+
+func footways(ground,mask:Image) -> void:
+	# The broad lanes meet the threshing square. Separate short paths
+	# connect the new cottage doors to the walkable edges of each loop.
+	ground._paint(mask,Vector2(88,-981),Vector2(113,-981),9.3,Road.LAND.position,.55)
+	ground._paint(mask,Road.GRANARY,STOREHOUSE,2.34,Road.LAND.position,.49)
+	ground._paint(mask,Vector2(-48,-976.5),Vector2(-5,-976.5),1.41,Road.LAND.position,.5)
+	for i in range(BACK_ROWS,HOMES.size()):
+		var plot:Vector3 = HOMES[i]
+		var pos := Vector2(plot.x,plot.y)
+		var lane:Array = Road.WEST_LANE if pos.x<0. else Road.EAST_LANE
+		var best := Vector2.INF
+		for n in range(1,lane.size()):
+			var close := Geometry2D.get_closest_point_to_segment(pos,lane[n-1],lane[n])
+			if close.distance_squared_to(pos)<best.distance_squared_to(pos):
+				best = close
+		ground._paint(mask,pos,best,1.22,Road.LAND.position,.52)
+
+func verges(town) -> void:
+	town._bench(Vector2(-24,-978.4))
+	town._bench(Vector2(119,-981),-PI*.5)
+	town._bench(Vector2(70,-996))
+	for p:Vector2 in POSTS:
+		town._lamp(Road.ground(p),town.LAMP_DIAMETER,false)
+	town._block(town,Vector3(2*SILO_RADIUS,10.,2*SILO_RADIUS),true).position = Road.ground(STOREHOUSE)
+	town.stream.detail(STOREHOUSE,"Community granary",_silo)
+	town.stream.detail(Road.GRANARY,"Market bunting",_parade)
+
+func _silo(root:Node3D) -> void:
+	root.position = Road.ground(STOREHOUSE)
+	k.cyl(root,Vector3.UP*.46,3.52,3.42,1.,MORTAR,12)
+	k.cyl(root,Vector3.UP*4.52,3.27,3.08,7.68,CANVAS,12)
+	for i in 12:
+		var frame := k.group(root,"Granary bay")
+		frame.rotation.y = TAU*i/12.
+		k.box(frame,Vector3(0,4.4,3.09),Vector3(.2,7.25,.22),TIMBER)
+		if i%2==0:
+			k.box(frame,Vector3(0,6.41,3.15),Vector3(.89,1.3,.25),TIMBER,.054)
+			k.box(frame,Vector3(0,6.41,3.29),Vector3(.67,1.09,.07),k.lantern(SUN,.72,true))
+		else:
+			k.box(frame,Vector3(0,3.99,3.18),Vector3(1.25,2.6,.15),TEAL)
+			k.star(frame,Vector3(0,4.1,3.29),.54,GOLD,8)
+	for y:float in [1.,5.33,7.53]:
+		k.cyl(root,Vector3.UP*y,3.37,3.34,.29,BRICK,12)
+	k.cyl(root,Vector3.UP*9.6,4.08,.38,3.82,SUN,12)
+	k.cyl(root,Vector3.UP*8.49,3.57,3.32,.33,MELON,12)
+	k.cyl(root,Vector3.UP*11.99,.59,.57,1.,TIMBER,8)
+	k.cyl(root,Vector3.UP*12.87,1.,.048,1.16,TEAL,8)
+	k.box(root,Vector3(0,1.46,3.18),Vector3(2.56,2.86,.24),TIMBER)
+	for i in 8:
+		k.box(root,Vector3((i-3.5)*.286,1.39,3.34),Vector3(.255,2.74,.1),BRICK.lightened(.08))
+	for side:float in [-1.,1.]:
+		for i in 3:
+			Wayside.sack(k,root,Vector3(side*(2.01+i*.53),0,2.62-i*.29))
+	k.batch_town(root)
+
+func _parade(root:Node3D) -> void:
+	root.position = Road.ground(Road.GRANARY)
+	var a := Road.ground(POSTS[2])-root.position+Vector3.UP*3.24
+	var b := Road.ground(POSTS[3])-root.position+Vector3.UP*3.24
+	for end:Vector3 in [a,b]:
+		k.cyl(root,end+Vector3.UP*.94,.055,.055,2.66,TIMBER,6)
+	var last := a+Vector3.UP*2.12
+	const FLAGS := 38
+	for i in range(1,FLAGS+1):
+		var t := float(i)/FLAGS
+		var high := a.lerp(b,t)+Vector3.UP*(2.12-.85*absf(sin(PI*t*2.)))
+		k.rod(root,last,high,.023,TIMBER,5)
+		var mid := high.lerp(last,.5)
+		var c:Color = [CANVAS,MELON,TEAL,SUN][i%4]
+		k.box(root,mid-Vector3.UP*.26,Vector3(.62,.49,.06),c)
+		k.cyl(root,mid-Vector3.UP*.62,0.,.433,.31,c,4).rotation.y = PI*.25
+		last = high
 	k.batch_town(root)

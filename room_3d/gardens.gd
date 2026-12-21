@@ -27,6 +27,7 @@ const VARIETIES := ["apple","orange","pear"]
 const PEAR_GOLD := Color("ceea54")
 const PEAR_TOP := Color("b0d743")
 var harvest: Array[Dictionary] = []
+var suncrest_harvest:Array[Dictionary] = []
 const TREE_STEP := Vector2(5.25,4.5)
 const BEDS := [Vector2(-134,-51),Vector2(-134,-39),Vector2(-120,-17)]
 const FIELD_DEPTH := 9.0
@@ -114,6 +115,21 @@ func _orchard(town) -> void:
 			poses[variety].append(_pose(pos,rng.randf()*TAU,rng.randf_range(.89,1.13)))
 			var trunk: StaticBody3D = town._block(town,Vector3(FRUIT_RADIUS*2,2.4,FRUIT_RADIUS*2),true)
 			trunk.position = Vector3(pos.x,0,pos.y)
+	# Share the three wind-animated crown meshes across both towns. Use
+	# independent angles so additions leave the old river orchard intact.
+	const Road := preload("res://room_3d/suncrest_route.gd")
+	const ROWS_NORTH := [5.,12.]
+	for col in 6:
+		for row in ROWS_NORTH.size():
+			var p := Road.ORCHARD+Vector2(-14+6*col,ROWS_NORTH[row])
+			var at := Road.ground(p)
+			var variety := (col+row)%VARIETIES.size()
+			var centre := at+Vector3.UP*ORCHARD_RISE
+			town.sight.crown(town,centre,ORCHARD_SPREAD*.76)
+			var trunk:StaticBody3D = town._block(town,Vector3(FRUIT_RADIUS*2,2.4,FRUIT_RADIUS*2),true)
+			trunk.position = at
+			poses[variety].append(Transform3D(Basis(Vector3.UP,col*2.4+row),at))
+			suncrest_harvest.append({item=VARIETIES[variety],position=at,stand=at+Vector3.BACK*1.33,tree=true})
 	for variety in poses.size():
 		var tree := k.group(town,"Orchard")
 		var crown := Foliage.new()

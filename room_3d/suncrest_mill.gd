@@ -15,9 +15,9 @@ const HORIZON := preload("res://room_3d/skyline.gdshader")
 const VIEW := .68
 const APPROACH := 27.
 const CREST_BLEND := 23.
-# The front cottages stand 32 m in front of the mill. Keep the
+# The front cottages stand about 34 m in front of the mill. Keep the
 # silhouette until their full models are visible through the fog.
-const FIRST_ROOF := 32.
+const FIRST_ROOF := 33.5
 const FOG_HANDOVER := .78
 const NEAR_HILL := 17.
 const FAR_HILL := 80.
