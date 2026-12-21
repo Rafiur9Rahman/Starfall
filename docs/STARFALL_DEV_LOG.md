@@ -1526,3 +1526,65 @@ The Windows pack ran on Linux with the matching engine and also passed startup a
 | `Starfall-Combat-source.zip` | `ea89d56df7afa093e27aff5ec86715380d29957fbfe0caf87776d2649bd75c47` |
 
 Launching the EXE and CMD on Windows, using a physical controller, judging speakers and target GPU performance and playing across two machines on a trusted network remain PC checks. Keep the two earlier branches intact. No releases or merges. Further survival systems, monsters and story work await a separate decision.
+
+## 21 December 2026 · 0.15.1 · Controller review and first visits
+
+Local game checkpoint `f749d69` follows `d044fb6`. All party members
+need protocol 32. Phase 4 remains on hold for a physical controller review.
+
+### Starting, exploring and practising
+
+- **New Game** opens the character creator before the register. Backing
+  out of either screen leaves the slots alone. Only a confirmed origin
+  or **Decide later** creates a journey. Co-op appearance and existing
+  solo travellers can still be edited separately. The seven requested
+  solo slots and recovery copies were archived outside the repository.
+  The other profile data stayed in place.
+- A fresh morning starts at 07:00. A gold key stand marks the guest key.
+  Pick it up and ask for breakfast before 11:00. Check out downstairs
+  or return the key at the exit. The direct training shortcut warns when
+  it will end the first stay. An unused paid reservation stays yours.
+- Shells lie along the water. The lookout has a clear view. Sitting
+  points the camera forward once and manual look takes priority. Zella
+  walks home in the rain. Trees leave the practice area clear.
+- Controller attacks track a visible practice target while strafing.
+  The camera keeps its zoom and pitch. Turn away for a free shot.
+  Gold brackets identify the target and mint indicates a raised guard.
+  Range and obstruction checks still apply. Friends and bystanders are
+  safe. See the [controller guide](STARFALL_COMBAT_PLAYTEST.md).
+
+### Performance and verification
+
+On the development PC the first visit to the yard was much slower than
+the next. Preparing the partner, effects, walk grid and outdoor materials
+earlier and splitting scenery jobs cut the median first-visit peak from
+127.8 ms to 12.9 ms across three fresh launches per build. That costs
+about 0.9 seconds at load. On the paced morning trip the number of frames
+over 25 ms fell from 13 to 2. A short hitch can still occur at the first
+door or equipment change. The [first-visit measurements](performance/2026-12-21-first-visit.md)
+include timings, outliers and the exact test conditions. The optional
+local CSV recorder writes on quit. Normal launches leave it off.
+
+- Godot 4.7.2 passed all 36 suites, including 223 combat and 50 slot
+  checks. Simulated controller navigation, mouse capture, keyboard,
+  doors and the market route passed. Seven cancelled starts left zero
+  saves. The next explicit start created slot one.
+- Four local peers passed combat, Suncrest and town tests, including
+  a late join during casting, lost input, disconnect while guarding,
+  rejoin, host restart and inventory recovery. A full training update
+  measured 692 bytes with all four kits in use.
+- The two private downloads passed combat and controller checks after
+  extraction. The Windows executable passed menu, solo and resume.
+  Windows and Mac game data also played together in Windows Godot.
+  Archived 0.11.1, 0.12.0 and 0.13.0 desktop saves and 0.13.0, 0.14.0
+  and 0.15.0 source saves passed solo and four-resident recovery,
+  backup and second load checks in disposable profiles.
+- Still to try on hardware are actual controller feel, native macOS
+  launch and a session across separate PCs. No public release.
+
+| Local package | SHA-256 |
+| --- | --- |
+| `Starfall-0.15.1-Windows-x64.zip` | `9e3a5ce5171e72a0657fe6a71f4b4727d546b3ddd3a5886778efc4f1fb59c6fd` |
+| `Starfall-0.15.1-macOS-Universal.zip` | `a690946afe8382ae4b00c0468e6b2e51e43387e04910a6b1a3e31d7b11a22de6` |
+| `Starfall-Combat-Windows-x64.zip` | `1682dc02e381d948c4f6d465e7c914e75af53f8529fbe26fee83a0cd82d08d43` |
+| `Starfall-Combat-source.zip` | `d4d47c663a305d1c8cb67de55a1f70b93a8371fde0181b07806c38a11a50724c` |

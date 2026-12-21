@@ -1,0 +1,5 @@
+build,route,frames,over_25_ms,walkout_peak_ms,rain_peak_ms,yard_peak_ms,staff_equip_peak_ms,staff_hold_peak_ms,staff_release_peak_ms,bow_equip_peak_ms,sword_equip_peak_ms
+0.15.0,morning,2699,13,104.3,47.9,98.8,21.4,47.9,22.6,40.0,24.4
+0.15.1,morning,2699,2,39.6,20.1,22.9,20.2,22.6,25.9,19.2,22.0
+0.15.0,direct,1020,11,-,-,127.8,21.2,46.0,20.6,42.9,28.6
+0.15.1,direct,1020,2,-,-,32.7,37.4,21.3,21.4,20.0,20.3
