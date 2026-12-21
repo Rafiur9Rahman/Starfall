@@ -164,7 +164,15 @@ func _client() -> void:
 		party.respond(Flour.TAKE)
 		party.respond(Flour.GIVE)
 		await until(func(): return room.story.evening.beacon,"lamp visible in Suncrest")
-		verify(room.town.speakers.bess.umbrella.open and room.town.valley.windmill.mill.visible,"Bess and local scenery in rain")
+		# The lamp update can beat the guest's scenery queue. The host
+		# has no village mesh to wait for while it stays in the capital.
+		var windmill = room.town.valley.windmill
+		await until(func(): return room.town.stream.settled() and is_instance_valid(windmill.mill),
+				"load the guest's Suncrest mill",RALLY)
+		if failed:
+			return
+		verify(room.town.speakers.bess.umbrella.open and windmill.mill.is_visible_in_tree() and
+				not windmill.skyline.visible,"Bess and the local mill replace the skyline in rain")
 		Input.action_press(&"move_down")
 		await until(func(): return room.actor.position.z>=HILL,"walk downhill",25.)
 		Input.action_release(&"move_down")
