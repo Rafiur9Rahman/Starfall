@@ -22,7 +22,8 @@ A WALK WITH RUE
 2. Follow the red coat past the guild and over North Bridge. You can run
    ahead. Mark Suncrest oven on the same page and follow the road uphill.
    Rue stops for a break. Meet him beside Bess around 16:40 if on time.
-   Press A to keep your promise. The post runs even if you stay at home.
+   Step closer to Rue and choose “I said I’d come.” Move to Bess’s
+   side for flour. The post runs even if you stay at home.
 3. Watch the stile at 17:45. If the coach is there, the weather is fair
    and he can afford the seat, Rue rides back with Paz. If he misses the
    last call he walks. The mail coach carries residents only.
@@ -47,12 +48,14 @@ LB and RB turn Road book pages. Each page has two useful map pins.
   enters a real habitat. Give the herd space. If a roused herd strikes
   Fenn, stand close and press A to help. Staying through a second attack
   after the warning runs out can permanently change this save.
+  Orla can take over at the stall after returning home and resting.
 
 Solo pauses in the menu. A hosted world runs while friends are connected
 and the host keeps it open. Save and stop hosting pauses the world.
 Choose Continue hosting and have guests rejoin using their same profiles.
 Players share deliveries and stock. Your promises and confidences are
-your own. Repeating a greeting will not make someone trust you.
+your own. If a host keeps playing while you’re away, your invitation
+stays open for a later visit. Repeating a greeting earns no friendship.
 
 UP TO FOUR PLAYERS
 

@@ -22,7 +22,7 @@ var shared_steps := 0
 var nearest := INF
 
 func _profile() -> String:
-	if OS.get_user_data_dir().ends_with("/Starfall Living World playtest"):
+	if OS.get_user_data_dir().replace("\\","/").ends_with("/Starfall Living World playtest"):
 		return "/Starfall Living World playtest"
 	return "/Oracle Inc"
 
