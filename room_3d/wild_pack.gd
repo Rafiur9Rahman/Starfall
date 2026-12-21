@@ -43,7 +43,7 @@ const MIRROR_SUM := 18.
 const CAMP_SHIFT := 69.
 
 static func _remap(point:Array,site:int) -> void:
-	point[0] = MIRROR_SUM-point[0] if site==Sites.GLADE else point[0]+CAMP_SHIFT
+	point[0] = MIRROR_SUM-point[0] if Sites.KIND[site]==Sites.GLADE else point[0]+CAMP_SHIFT
 
 static func move_visitor(point:Variant,axis:int) -> void:
 	if not point is Array or point.size()!=3 or not _number(point[0],-500,500) or not _number(point[axis],-500,500):
@@ -72,12 +72,16 @@ static func move_habitats(saved:Variant) -> bool:
 	return valid(saved)
 
 static func _location(p:Variant,area:Rect2) -> bool:
-	if not (p is Array and p.size()==2 and _number(p[0],-500,500) and _number(p[1],-500,500)):
+	if not (p is Array and p.size()==2 and _number(p[0],area.position.x,area.end.x) and _number(p[1],area.position.y,area.end.y)):
 		return false
 	return area.has_point(Vector2(p[0],p[1]))
 
-static func valid(saved:Variant,areas:Array=Sites.RANGE) -> bool:
-	if not saved is Array or (saved.size()!=Sites.COUNT and not saved.is_empty()):
+static func valid(saved:Variant,areas:Array=[]) -> bool:
+	# 0.16.0 saves contain only the two founding groups. Missing outlying
+	# populations are seeded on first entry, never cloned from the valley.
+	if areas.is_empty():
+		areas = Sites.RANGE
+	if not saved is Array or saved.size() not in [0,Sites.VALLEY_COUNT,areas.size()]:
 		return false
 	const LAST := (MAX_DAY+1)*DAY
 	for place in saved.size():
@@ -89,7 +93,7 @@ static func valid(saved:Variant,areas:Array=Sites.RANGE) -> bool:
 		for entry in herd.members:
 			if not entry is Dictionary or entry.size()!=FIELDS.size() or not entry.has_all(FIELDS):
 				return false
-			if not _number(entry.hp,0,Sites.MAX_HP[place],true) or not _number(entry.return_at,0,LAST) or (entry.hp==0)!=(entry.return_at>0):
+			if not _number(entry.hp,0,Sites.MAX_HP[Sites.KIND[place]],true) or not _number(entry.return_at,0,LAST) or (entry.hp==0)!=(entry.return_at>0):
 				return false
 			if not _number(entry.heal,0,LAST) or not _number(entry.day,0,MAX_DAY,true) or not _number(entry.leg,0,Sites.TURNS[0].size()-1,true):
 				return false
@@ -143,7 +147,7 @@ func hit(unit:Roamer,slot:int,where:Vector2,amount:int,now:float) -> void:
 	if unit.hp<=0:
 		return
 	alarm_until = now+ALERT
-	var due := maxf(next_return+STAGGER,now+BASE_RETURN[site])
+	var due := maxf(next_return+STAGGER,now+BASE_RETURN[Sites.KIND[site]])
 	if unit.hit(amount,now,due):
 		toll = mini(MAX_TOLL,toll+1)
 		next_return = due
@@ -162,13 +166,13 @@ func _sense(unit:Roamer,players:Dictionary,now:float,clear:Callable) -> void:
 	var seen := Vector2.ZERO
 	for slot:int in players:
 		var at:Vector2 = players[slot]
-		var nest := site==Sites.GLADE and at.distance_to(Sites.HEART)<=Sites.NEST
-		if site==Sites.GLADE and not unit.enraged and not nest:
+		var nest:bool = Sites.KIND[site]==Sites.GLADE and at.distance_to(Sites.HEART+Sites.OFFSET[site])<=Sites.NEST
+		if Sites.KIND[site]==Sites.GLADE and not unit.enraged and not nest:
 			continue
 		var to := at-unit.point
 		var gap := to.length()
 		var sticky := unit.target==slot
-		var radius:float = SIGHT[site]+(ALERT_REACH if unit.enraged else 0.)+(LEASH if sticky else 0.)
+		var radius:float = SIGHT[Sites.KIND[site]]+(ALERT_REACH if unit.enraged else 0.)+(LEASH if sticky else 0.)
 		if gap>radius or (not nest and not sticky and not unit.enraged and gap>HEARING and unit.heading.dot(to.normalized())<-.35):
 			continue
 		var score := gap-(LEASH if sticky else 0.)
@@ -198,11 +202,11 @@ func step(dt:float,now:float,day:int,players:Dictionary,feet:Array,clear:Callabl
 			continue
 		for other in members:
 			if other!=unit and other.hp>0:
-				unit.separate(other.point,2.*Sites.FEET[site]+.13)
+				unit.separate(other.point,2.*Sites.FEET[Sites.KIND[site]]+.13)
 		for foot:Vector3 in feet:
-			unit.separate(Vector2(foot.x,foot.z),Sites.FEET[site]+foot.y)
+			unit.separate(Vector2(foot.x,foot.z),Sites.FEET[Sites.KIND[site]]+foot.y)
 		unit.settle(before,dt,now)
 		if unit.strike and players.has(unit.target):
 			var to:Vector2 = players[unit.target]-unit.point
-			if to.length()<=Roamer.REACH[site] and unit.heading.dot(to.normalized())>=FRONT and clear.call(unit,unit.target):
+			if to.length()<=Roamer.REACH[Sites.KIND[site]] and unit.heading.dot(to.normalized())>=FRONT and clear.call(unit,unit.target):
 				strike.call(unit,unit.target)

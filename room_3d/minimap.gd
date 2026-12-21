@@ -133,9 +133,10 @@ func _draw_chart(layout, fountain: Vector2) -> void:
 	const Sites := preload("res://room_3d/wild_sites.gd")
 	for site in Sites.COUNT:
 		_chart.draw_polyline(PackedVector2Array(Sites.PATHS[site]),Color("e48442"),2.85)
-		_chart.draw_rect(Sites.RANGE[site],Color(Sites.EDGE[site],.16))
-		_chart.draw_rect(Sites.RANGE[site],Sites.EDGE[site],false,.38)
-	_chart.draw_arc(Sites.HEART,Sites.NEST,0,TAU,24,GOLD,.43)
+		_chart.draw_rect(Sites.RANGE[site],Color(Sites.EDGE[Sites.KIND[site]],.16))
+		_chart.draw_rect(Sites.RANGE[site],Sites.EDGE[Sites.KIND[site]],false,.38)
+		if Sites.KIND[site]==Sites.GLADE:
+			_chart.draw_arc(Sites.HEART+Sites.OFFSET[site],Sites.NEST,0,TAU,24,GOLD,.43)
 	_chart.draw_circle(Road.COURT,Road.COURT_RADIUS,PAVING)
 	const Yard := preload("res://room_3d/training_yard.gd")
 	_chart.draw_polyline(PackedVector2Array(Yard.PATH),PAVING,1.95)

@@ -202,7 +202,7 @@ func _clear_lane(f:Fighter,id:int,origin:Vector3,end:Vector3) -> bool:
 			continue
 		var extent:Vector3 = BODY if other==TIDE else TARGET
 		if Sites.wild(other):
-			extent = Sites.RADII[Sites.home(other)]
+			extent = Sites.RADII[Sites.KIND[Sites.home(other)]]
 		if _fraction(origin,end,_centre(other),extent)<1.:
 			return false
 	return true
@@ -312,7 +312,7 @@ func _test(f:Fighter,id:int,a:Vector3,b:Vector3,radius:float,from:Vector3) -> Di
 	var shielded := false
 	var normal := f.actor.basis.z
 	if Sites.wild(id):
-		t = _fraction(a,b,wildlife.centre(id),Sites.RADII[Sites.home(id)]+pad)
+		t = _fraction(a,b,wildlife.centre(id),Sites.RADII[Sites.KIND[Sites.home(id)]]+pad)
 	elif id<=POST:
 		t = _fraction(a,b,yard.targets[POST-id],TARGET+pad)
 	else:
@@ -401,7 +401,7 @@ func _launch(f:Fighter) -> void:
 		var speed := ARROW_SPEED if arrow else SPELL_SPEED
 		for iteration in LEAD_STEPS:
 			var delay := minf(LEAD_LIMIT,destination.distance_to(pos)/speed)
-			destination = Road.ground(unit.intercept(delay))+Vector3.UP*Sites.HEIGHT[unit.site]
+			destination = Wildlife.Terrain.ground(unit.intercept(delay))+Vector3.UP*Sites.HEIGHT[unit.kind]
 	var span := destination-pos
 	var flat := Vector2(span.x,span.z).length()
 	var travel := maxf(.01,flat/ARROW_SPEED)

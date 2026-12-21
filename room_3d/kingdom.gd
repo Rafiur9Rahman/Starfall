@@ -2,6 +2,7 @@ extends RefCounted
 ## One survey in metres for terrain, walking, wayfinding and the paper atlas.
 ## Negative Z is north. The capital and Suncrest retain their hand-built ground.
 const Road := preload("res://room_3d/suncrest_route.gd")
+const Sites := preload("res://room_3d/wild_sites.gd")
 const CAPITAL := Rect2(-150,-90,300,282)
 const NORTH_CHANNEL := Rect2(-150,-108,300,18)
 const EXTENT := Rect2(-1128,-1752,2256,2472)
@@ -84,16 +85,19 @@ static func lanes(centre:Vector2) -> Array:
 		for z in [-10.,10.]:
 			paths.append([cross+Vector2.DOWN*z,centre+Vector2(side*31.,z)])
 	return paths
-const RELIEF_VERSION := 3
+const RELIEF_VERSION := 6
+const CLIFF_GRADE := 1.16
+const FIELD_SIZE := Vector2i(EXTENT.size)+Vector2i.ONE
 const MASK_OFFSET := 8.
 const MASK_SPAN := 16.
 static var _land: Image
 static var _pavers: Image
 static var _paper: Texture2D
+static var _limits:Image
 
 static func survey_key() -> int:
-	return hash([RELIEF_VERSION,STEP,EXTENT,HIGHWAYS,ROAD_RADIUS,COURT,PLACES,Road.TERRACES,CAPITAL,
-			COURT_LANE,lanes(Vector2.ZERO),ISLAND_RADII])
+	return hash([RELIEF_VERSION,CLIFF_GRADE,SHORE_FLOOR,STEP,EXTENT,HIGHWAYS,ROAD_RADIUS,COURT,PLACES,Road.TERRACES,CAPITAL,
+			COURT_LANE,lanes(Vector2.ZERO),ISLAND_RADII,Sites.OFFSET,Sites.PATHS,Sites.SIGNS,Sites.TRACK_WIDTH])
 
 static func chart() -> Texture2D:
 	if _paper==null:
@@ -123,6 +127,9 @@ static func margin(p: Vector2) -> float:
 		return MASK_OFFSET
 	return MASK_OFFSET-stones().get_pixelv(Vector2i((p-EXTENT.position).round())).r*MASK_SPAN
 
+static func ground(p:Vector2) -> Vector3:
+	return Vector3(p.x,height(p),p.y) if outer(p) else Road.ground(p)
+
 static func height(p: Vector2) -> float:
 	return sample(relief(),p)
 
@@ -147,8 +154,15 @@ static func grade(p: Vector2) -> Basis:
 	var up := back.cross(right).normalized()
 	return Basis(Quaternion(Vector3.UP,up))
 
+static func limits() -> Image:
+	if not _limits:
+		_limits = Image.create_from_data(FIELD_SIZE.x,FIELD_SIZE.y,false,Image.FORMAT_R8,relief().get_meta(&"limits"))
+	return _limits
+
 static func open_ground(at: Vector2) -> bool:
-	return EXTENT.grow(-STEP).has_point(at) and height(at)>=SHORE_FLOOR
+	if not EXTENT.grow(-STEP).has_point(at):
+		return false
+	return limits().get_pixelv(Vector2i((at-EXTENT.position).round())).r==0. and height(at)>=SHORE_FLOOR
 
 static func district(at: Vector2) -> String:
 	for key in PLACES:

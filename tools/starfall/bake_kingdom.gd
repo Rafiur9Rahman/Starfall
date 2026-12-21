@@ -3,19 +3,24 @@ extends Node
 ## Heights and roads are shared read-only by all clients. No procedural work
 ## on a walking frame, and the headless host needs no graphics device.
 const K := preload("res://room_3d/kingdom.gd")
+const Sites := K.Sites
+const CLEARING := 33.
+const REJOIN := 104.
 const RELIEF_SIZE := Vector2i(K.EXTENT.size/K.STEP)+Vector2i.ONE
 const MASK_SIZE := Vector2i(K.EXTENT.size)+Vector2i.ONE
 const HILLSIDE := 33.
 const BREAKWATER := 2.5
 const CHANNEL := -3.
 const BOUNDARY := 64.
+const INLAND_EDGE := 96.
+const TRAIL_GRADE := .56
 const VILLAGE_FLAT := 45.
 const VILLAGE_JOIN := 142.
 const SEA_LIFT := 1.65
 const SEED := 20261221
 var _hills := FastNoiseLite.new()
 var _height := Image.create(RELIEF_SIZE.x,RELIEF_SIZE.y,false,Image.FORMAT_RF)
-var _paving := Image.create(MASK_SIZE.x,MASK_SIZE.y,false,Image.FORMAT_R8)
+var _paving := Image.create(MASK_SIZE.x,MASK_SIZE.y,false,Image.FORMAT_RG8)
 var _cut := Image.create(RELIEF_SIZE.x,RELIEF_SIZE.y,false,Image.FORMAT_RF)
 
 func _ready() -> void:
@@ -29,6 +34,10 @@ func _ready() -> void:
 		_stamp(p,p,K.COURT)
 		for lane in K.lanes(p):
 			_stamp(lane[0],lane[1],K.COURT_LANE)
+	for site in range(Sites.VALLEY_COUNT,Sites.COUNT):
+		var route:Array = Sites.PATHS[site]
+		for i in range(1,route.size()):
+			_stamp(route[i-1],route[i],Sites.TRACK_WIDTH*.5,true)
 	for j in RELIEF_SIZE.y:
 		var z := K.EXTENT.position.y+j*K.STEP
 		var valley := K.Road.height(z)
@@ -36,6 +45,12 @@ func _ready() -> void:
 			var p := Vector2(K.EXTENT.position.x+i*K.STEP,z)
 			var rim := HILLSIDE-_cut.get_pixel(i,j).r
 			_height.set_pixel(i,j,Color(_terrain(p,rim,valley),0,0))
+	# Use the surveyed road grade in each clearing. A flat interior keeps
+	# all patrols, arrows, telegraphs and retreat positions at foot level.
+	for site in range(Sites.VALLEY_COUNT,Sites.COUNT):
+		_flatten(Sites.BOUNDS[site].get_center())
+	_ease_ridges()
+	_height.set_meta(&"limits",_barriers())
 	var key := K.survey_key()
 	var chart := _paper()
 	const Groves := preload("res://room_3d/rural_groves.gd")
@@ -55,7 +70,68 @@ func _ready() -> void:
 	print("Baked %s height samples and %s stone mask. Survey %s"%[RELIEF_SIZE,MASK_SIZE,key])
 	get_tree().quit()
 
-func _stamp(a: Vector2, b: Vector2, width: float) -> void:
+func _ease_ridges() -> void:
+	# Keep the distant escarpment but remove enclosed pockets between
+	# steep noise peaks in the walkable interior. Two distance-transform
+	# sweeps limit the rise from a lower neighbour in either direction.
+	var low := ceili(INLAND_EDGE/K.STEP)
+	var high := RELIEF_SIZE.x-low-1
+	var south := int((K.Road.MOUTH.y-K.EXTENT.position.y)/K.STEP)
+	var rise := K.STEP*TRAIL_GRADE
+	for direction:int in [1,-1]:
+		for j in range(low,south):
+			var y := j if direction>0 else low+south-1-j
+			for i in range(low,high):
+				var x := i if direction>0 else low+high-1-i
+				var start := _height.get_pixel(x,y).r
+				var x_limit := _height.get_pixel(x-direction,y).r+rise
+				var y_limit := _height.get_pixel(x,y-direction).r+rise
+				if start>x_limit or start>y_limit:
+					_height.set_pixel(x,y,Color(minf(x_limit,y_limit),0,0))
+
+func _barriers() -> PackedByteArray:
+	# One obstacle bit carried in a byte per metre for the navigator.
+	# Bake the rock faces and shallows here, before adding local props.
+	var edge := Image.create(MASK_SIZE.x,MASK_SIZE.y,false,Image.FORMAT_R8)
+	for y in RELIEF_SIZE.y-1:
+		for x in RELIEF_SIZE.x-1:
+			var nw := _height.get_pixel(x,y).r
+			var ne := _height.get_pixel(x+1,y).r
+			var sw := _height.get_pixel(x,y+1).r
+			var se := _height.get_pixel(x+1,y+1).r
+			var a := Vector2(ne-nw,se-ne)
+			var b := Vector2(sw-nw,se-sw)
+			var cliff := maxf(a.length_squared(),b.length_squared())>pow(K.CLIFF_GRADE*K.STEP,2.)
+			var low := minf(minf(nw,ne),minf(sw,se))
+			if not cliff and low>K.SHORE_FLOOR+.14:
+				continue
+			var start := Vector2i(x,y)*int(K.STEP)
+			if cliff or maxf(maxf(nw,ne),maxf(sw,se))<K.SHORE_FLOOR:
+				edge.fill_rect(Rect2i(start,Vector2i.ONE*int(K.STEP)),Color.WHITE)
+			else:
+				for dy in int(K.STEP):
+					for dx in int(K.STEP):
+						var q := start+Vector2i(dx,dy)
+						if K.sample(_height,K.EXTENT.position+Vector2(q))<K.SHORE_FLOOR+.14:
+							edge.set_pixelv(q,Color.WHITE)
+	# Keep the very last, unsampled row and column out of a field route.
+	for d:Vector2i in [Vector2i.RIGHT,Vector2i.DOWN]:
+		var bar := MASK_SIZE-(MASK_SIZE-Vector2i.ONE*int(K.STEP))*d
+		edge.fill_rect(Rect2i(Vector2i.ZERO,bar),Color.WHITE)
+		edge.fill_rect(Rect2i(MASK_SIZE-bar,bar),Color.WHITE)
+	return edge.get_data()
+
+func _flatten(p:Vector2) -> void:
+	var h := K.sample(_height,p)
+	var lo := Vector2i(((p-Vector2.ONE*REJOIN-K.EXTENT.position)/K.STEP).floor())
+	var span := ceili(REJOIN*2./K.STEP)+1
+	for y in range(lo.y,lo.y+span):
+		for x in range(lo.x,lo.x+span):
+			var q := K.EXTENT.position+Vector2(x,y)*K.STEP
+			var t := smoothstep(CLEARING,REJOIN,p.distance_to(q))
+			_height.set_pixel(x,y,Color(lerpf(h,_height.get_pixel(x,y).r,t),0,0))
+
+func _stamp(a:Vector2,b:Vector2,width:float,dirt:=false) -> void:
 	var bounds := Rect2(a,b-a).abs().grow(HILLSIDE+width)
 	var lo := bounds.position-K.EXTENT.position
 	var hi := bounds.end-K.EXTENT.position
@@ -65,8 +141,12 @@ func _stamp(a: Vector2, b: Vector2, width: float) -> void:
 			var d := p.distance_to(a if a==b else Geometry2D.get_closest_point_to_segment(p,a,b))-width
 			if d<K.MASK_OFFSET:
 				var weight := (K.MASK_OFFSET-d)/K.MASK_SPAN
-				if weight>_paving.get_pixel(x,y).r:
-					_paving.set_pixel(x,y,Color(weight,0,0))
+				var mask := _paving.get_pixel(x,y)
+				if dirt:
+					mask.g = maxf(mask.g,weight)
+				else:
+					mask.r = maxf(mask.r,weight)
+				_paving.set_pixel(x,y,mask)
 			if x%int(K.STEP)==0 and y%int(K.STEP)==0 and d<HILLSIDE:
 				var cell := Vector2i(Vector2(x,y)/K.STEP)
 				if _cut.get_pixelv(cell).r<HILLSIDE-d:

@@ -96,14 +96,14 @@ func _field_tip(site:int,inside:bool) -> String:
 	var wildlife:Field.Wildlife = host.field.wildlife
 	var group := wildlife.groups[site]
 	if wildlife.find_drop(site,host.room.actor.position):
-		var item:String = Goods.ITEMS[Sites.MATERIAL[site]].name
+		var item:String = Goods.ITEMS[Sites.MATERIAL[Sites.KIND[site]]].name
 		return ("X" if pad else "F")+"   Pick up "+item+"   ·   Stores in your Item Box"
 	if group.living()==0:
 		return "This clearing is quiet. Leave for a few hours to let the group return."
 	if not inside:
-		return "Watch from here. The herd guards the ring of gold flowers." if site==Sites.GLADE else "Goblins defend the camp beyond the orange stones. Stay on Cart Lane for safe passage."
+		return "Watch from here. The herd guards the ring of gold flowers." if Sites.KIND[site]==Sites.GLADE else "Goblins defend the camp beyond the orange stones. Follow the dirt path back to the stone road."
 	if not f or f.gear<0:
-		if site==Sites.GLADE and not group.disturbed(wildlife.now):
+		if Sites.KIND[site]==Sites.GLADE and not group.disturbed(wildlife.now):
 			return "Watch for Moonbells after grazing. Give the golden nest space and leave the herd unharmed."
 		return "Step out of the red arc before a strike. Leave the marked ground to get clear."
 	return _instructions(false)
@@ -129,7 +129,7 @@ func _instructions(yard:=true) -> String:
 
 func _target_label() -> String:
 	if Sites.wild(f.subject):
-		return Sites.SPECIES[Sites.home(f.subject)]
+		return Sites.SPECIES[Sites.KIND[Sites.home(f.subject)]]
 	match f.subject:
 		Field.TIDE: return "Tidekeeper"
 		Field.POST: return "Red target"
@@ -192,10 +192,10 @@ func _draw() -> void:
 			elif group.disturbed(wildlife.now):
 				activity = "On alert"
 				tone = ROSE
-			elif site==Sites.CAMP:
+			elif Sites.KIND[site]==Sites.CAMP:
 				activity = "Guarded"
 				tone = ROSE
-			elif Sites.HEART.distance_to(Vector2(host.room.actor.position.x,host.room.actor.position.z))<=Sites.NEST:
+			elif (Sites.HEART+Sites.OFFSET[site]).distance_to(Vector2(host.room.actor.position.x,host.room.actor.position.z))<=Sites.NEST:
 				activity = "Leave the nest"
 				tone = ROSE
 			else:

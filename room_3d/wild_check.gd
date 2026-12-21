@@ -72,7 +72,7 @@ func _look(to:Vector2) -> void:
 	room.orbit._frame(1.)
 
 func _place(p:Vector2,to:=Vector2.ZERO,wait:=SETTLE) -> void:
-	room.actor.position = Road.ground(p)
+	room.actor.position = Wildlife.Terrain.ground(p)
 	room.actor.velocity = Vector3.ZERO
 	_look(to if to!=Vector2.ZERO else p+Vector2.UP)
 	room.actor.reset_physics_interpolation()
@@ -91,6 +91,7 @@ func _fresh() -> void:
 	await frames(25)
 	verify(ticks==wild.ticks and wild.proxies.all(func(p):return not p.collision_layer),"capital has no active creatures or colliders")
 	await _routes()
+	await _outposts()
 	await _peace()
 	await _crossing_shots()
 	await _ranged()
@@ -105,13 +106,13 @@ func _routes() -> void:
 	for name in atlas.titles:
 		var path:PackedVector2Array = atlas.routes.route(Road.MOUTH,atlas.places[name])
 		for p in path:
-			if Sites.RANGE[G].has_point(p) or Sites.RANGE[C].has_point(p):
+			if Sites.RANGE.any(func(box:Rect2):return box.has_point(p)):
 				clear = false
 	verify(clear and Sites.TITLES.all(func(title):return title in atlas.places),"no waypoint from North Bridge sends a traveller into danger")
 	for site in Sites.COUNT:
 		var free := true
 		for slot in 4:
-			var p := Road.ground(Sites.landing(site,slot))
+			var p := Wildlife.Terrain.ground(Sites.landing(site,slot))
 			free = free and room._free(p) and not Sites.within(site,p)
 		verify(free,"four clear retreat positions at "+Sites.TITLES[site])
 	for at:Vector2 in [Road.GATE,Vector2(29,-204),Road.CART,Vector2(51,-271),Road.BANK,Road.MERGE,Road.COURT]:
@@ -119,6 +120,29 @@ func _routes() -> void:
 		verify(room.training.mine()==null and not room.training.panel.visible,"no encounter on protected road "+str(at))
 	await _pad(UP)
 	verify(not room.training.mine() and contacts.is_empty(),"public road cannot equip or hurt bystanders")
+
+func _outposts() -> void:
+	# Cross the whole region on one save. Each populated clearing responds
+	# to a visitor. The roadside stays safe and so do the other seven sites.
+	for site in range(Sites.VALLEY_COUNT,Sites.COUNT):
+		var at:Vector2 = Sites.ENTRY[site]
+		await _place(at,Sites.BOUNDS[site].get_center(),32)
+		var group = wild.groups[site]
+		var active := wild.groups.filter(func(g):return g.awake).size()
+		verify(group.awake and active==1 and group.living()==Sites.SIZE and room.training.mine()!=null,
+				"only "+Sites.TITLES[site]+" wakes at its verge")
+		var ground:float = Wildlife.Terrain.height(at)
+		for unit in group.members:
+			var body = wild.proxies[unit.index]
+			verify(body.collision_layer and absf(body.position.y-ground)<.014 and unit.id==Sites.FIRST-unit.index,
+					"grounded creature "+str(unit.id))
+		var rescue:Vector2 = Sites.landing(site,1)
+		verify(room.restore_street(Wildlife.Terrain.ground(Sites.RANGE[site].get_center()),1)
+				and room.actor.position.distance_to(Wildlife.Terrain.ground(rescue))<.14,"return safely beside "+Sites.TITLES[site])
+		await _place(Sites.PATHS[site][0],at,25)
+		verify(room.training.mine()==null and not room.training.panel.visible and not group.awake,
+				"the road past "+Sites.TITLES[site]+" is safe")
+	verify(Pack.valid(wild.snapshot()),"all regional packs persist")
 
 func _peace() -> void:
 	await _place(Sites.ENTRY[G],Sites.HEART)
@@ -260,7 +284,7 @@ func _recover() -> void:
 		if not Sites.within(C,room.actor.position):
 			break
 	verify(contacts.filter(func(e):return Sites.wild(e.source) and e.victim==f.slot and e.damage>0).size()>=4,"unarmed trespasser can lose poise")
-	verify(f.poise==0. and room.actor.position.distance_to(Road.ground(Sites.landing(C,f.slot)))<.12,"spent traveller recovers on the safe verge")
+	verify(f.poise==0. and room.actor.position.distance_to(Wildlife.Terrain.ground(Sites.landing(C,f.slot)))<.12,"spent traveller recovers on the safe verge")
 	verify(room.story.bag==before and room.story.coins==coins,"retreat never confiscates items or money")
 	var old_count := contacts.size()
 	await frames(270)

@@ -502,7 +502,7 @@ func guide(room) -> void:
 	if site!=Sites.NONE:
 		place = Sites.TITLES[site]
 		var count:int = room.training.field.wildlife.groups[site].living()
-		var kind:String = Sites.SPECIES[site]
+		var kind:String = Sites.SPECIES[Sites.KIND[site]]
 		mission = "%d %s%s   ·   Northern Road"%[count,kind,"" if count==1 else "s"]
 		if room.ride.mounted:
 			mission = "Dismount to explore"

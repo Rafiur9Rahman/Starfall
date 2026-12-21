@@ -99,8 +99,12 @@ func _country(p:Vector2,heights:Image,paving:Image) -> void:
 	if K.CAPITAL.grow(7.).has_point(p) or Road.LAND.grow(5.).has_point(p):
 		return
 	var gap := K.MASK_OFFSET-paving.get_pixelv(Vector2i((p-K.EXTENT.position).round())).r*K.MASK_SPAN
-	if gap<5.8:
+	var trail := paving.get_pixelv(Vector2i((p-K.EXTENT.position).round())).g
+	if gap<5.8 or trail>.23:
 		return
+	for site in range(Sites.VALLEY_COUNT,Sites.COUNT):
+		if Sites.BOUNDS[site].grow(Sites.TREE_CLEARANCE).has_point(p) or p.distance_squared_to(Sites.SIGNS[site])<24.:
+			return
 	for site:Vector2 in K.PLACES.values():
 		if site.distance_squared_to(p)<CABIN_MARGIN*CABIN_MARGIN:
 			return
@@ -132,7 +136,7 @@ func _country(p:Vector2,heights:Image,paving:Image) -> void:
 	elif not upland and roll<-.31:
 		_add(Kind.GOLD if p.x<0. else Kind.INDIGO,p,y,scale*.88)
 
-func build(town) -> void:
+func build(town,routes) -> void:
 	var ledger:Array = K.relief().get_meta(&"stands")
 	assert(ledger.size()==Kind.size())
 	for style in ledger.size():
@@ -147,7 +151,7 @@ func build(town) -> void:
 			if style<Kind.GOLD:
 				var radius := (1.14 if rock else Groves.TREE_RADIUS)*tree.w
 				if K.outer(Vector2(p.x,p.z)):
-					_solid(town,p,radius,rock)
+					_solid(town,p,radius,rock,routes)
 				else:
 					town._block(town,Vector3(radius*2.,(1.6 if rock else 3.74)*tree.w,radius*2.),true).position = p
 					if not rock:
@@ -159,7 +163,7 @@ func build(town) -> void:
 		town.add_child(body)
 	_bodies.clear()
 
-func _solid(town,p:Vector3,r:float,rock:bool) -> void:
+func _solid(town,p:Vector3,r:float,rock:bool,routes) -> void:
 	var key := Vector2i((Vector2(p.x,p.z)/CELL).floor())
 	if not _bodies.has(key):
 		var node := StaticBody3D.new()
@@ -177,6 +181,7 @@ func _solid(town,p:Vector3,r:float,rock:bool) -> void:
 		shape.height = 1.48*shape.radius+.54 if rock else 5.1*shape.radius+1.4
 		_shapes[type] = shape
 	var form:CylinderShape3D = _shapes[type]
+	routes.reserve_tree(Vector2(p.x,p.z),form.radius)
 	var owner := body.create_shape_owner(body)
 	body.shape_owner_set_transform(owner,Transform3D(Basis.IDENTITY,p+Vector3.UP*(form.height*.5-.45)))
 	body.shape_owner_add_shape(owner,form)

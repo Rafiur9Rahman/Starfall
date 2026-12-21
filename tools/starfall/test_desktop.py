@@ -323,8 +323,8 @@ def smoke(root, command, label, user_dir=PROFILE):
             require(not save.exists(), "The menu started solo automatically")
         elif mode == "solo":
             first = json.loads(save.read_text(encoding="utf-8"))
-            require(len(first["habitats"]) == 2 and all(len(group["members"]) == 3 for group in first["habitats"]),
-                    "Both habitats must be present in a new saved world")
+            require(len(first["habitats"]) == 8 and all(len(group["members"]) == 3 for group in first["habitats"]),
+                    "Expected four Bellhorn herds and four goblin camps in a new world")
             require(first["world"]["seed"] and first["bag"] == {} and first["evening"]["origin"] == ""
                     and first["coins"] == 5 * COPPER_PER_GOLD and first["version"] == SOLO_SCHEMA
                     and first["flour"] == NEW_ORDER and first["horse"] == "" and first["box_slots"] == 12 and first["rest"] == 1440

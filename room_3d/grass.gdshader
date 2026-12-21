@@ -41,7 +41,8 @@ void vertex() {
 		height = textureLod(relief,(grid+.5)/vec2(textureSize(relief,0)),0.).r;
 		outside = true;
 		vec2 stone = (p-relief_origin+.5)/vec2(textureSize(paving,0));
-		float road = textureLod(paving,stone,0.).r;
+		vec2 tracks = textureLod(paving,stone,0.).rg;
+		float road = max(tracks.r,tracks.g);
 		soil = smoothstep(.01,.55,height)*(1.-smoothstep(.34,.48,road))*(1.-smoothstep(56.,67.,height));
 		if(p.x>bounds.x && p.x<bounds.x+bounds.z && p.y>=valley.y+valley.w && p.y<bounds.y){
 			soil = 0.;

@@ -1,4 +1,5 @@
 extends RefCounted
+const Terrain := preload("res://room_3d/kingdom.gd")
 ## A single driver per body, sampling movement and the authoritative attack
 ## clock. Feet use distance, so changing pace never restarts the walk cycle.
 const Unit := preload("res://room_3d/wild_roamer.gd")
@@ -59,7 +60,7 @@ func _legs(ram:bool) -> void:
 		limbs[i].position.y = -.5*(1.-cos(sweep))+.03*lift
 
 func pose(unit:Unit,dt:float,reduced:bool,amount:float) -> void:
-	var site := unit.site
+	var site := unit.kind
 	var ram := site==Sites.GLADE
 	var travel := unit.point.distance_to(last) if last.is_finite() else 0.
 	if travel<1.:
@@ -86,7 +87,7 @@ func pose(unit:Unit,dt:float,reduced:bool,amount:float) -> void:
 	var forward := Vector3(unit.heading.x,0.,unit.heading.y)
 	var reach := drive*float(RUSH[site])-.16*wind-.11*kick
 	var next := unit.point+unit.heading*reach
-	root.position = Road.ground(next)
+	root.position = Terrain.ground(next)
 	root.rotation.y = atan2(forward.x,forward.z)
 	root.scale = Vector3.ONE*maxf(.004,size*amount*(1.-fall*.89))
 	var bounce := .045*walk*absf(cos(phase))+.011*breath*(1.-walk)

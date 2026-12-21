@@ -24,7 +24,9 @@ func pack(group:Pack) -> PackedFloat32Array:
 	return data
 
 func receive(groups:Array,data:PackedFloat32Array) -> void:
-	if data.size()!=LENGTH or data[0] not in [0.,1.]:
+	if data.size()!=LENGTH or not is_finite(data[0]) or data[0]!=floorf(data[0]):
+		return
+	if data[0]<0. or data[0]>=mini(groups.size(),Sites.COUNT):
 		return
 	var site := int(data[0])
 	var group:Pack = groups[site]

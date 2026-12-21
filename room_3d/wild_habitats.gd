@@ -1,4 +1,5 @@
 extends RefCounted
+const Terrain := preload("res://room_3d/kingdom.gd")
 ## Host simulation is independent of the local camera, scenery cells and
 ## weather detail. Render only the groups near this machine's traveller.
 const Sync := preload("res://room_3d/wild_sync.gd")
@@ -32,7 +33,7 @@ func build(owner) -> void:
 	restore([])
 	for group in groups:
 		for unit in group.members:
-			var width:float = Sites.FEET[unit.site]*2.
+			var width:float = Sites.FEET[unit.kind]*2.
 			var solid:StaticBody3D = room.town._block(room.town,Vector3(width,BLOCK_HEIGHT,width),true)
 			solid.name = "WildBody"+str(unit.index)
 			solid.collision_layer = 0
@@ -55,7 +56,7 @@ func restore(saved:Array) -> void:
 		body.collision_layer = 0
 	for site in Sites.COUNT:
 		var group := Pack.new(site,room.world_time.weather_seed,now)
-		if saved.size()==Sites.COUNT:
+		if site<saved.size():
 			group.restore(saved[site],now)
 		groups.append(group)
 
@@ -72,7 +73,7 @@ func animal(id:int) -> Roamer:
 
 func centre(id:int) -> Vector3:
 	var unit := animal(id)
-	return Road.ground(unit.point)+Vector3.UP*Sites.HEIGHT[unit.site]
+	return Terrain.ground(unit.point)+Vector3.UP*Sites.HEIGHT[unit.kind]
 
 func contacts(f:Fighter,site:int) -> Array:
 	var targets := []
@@ -114,7 +115,7 @@ func _strike(unit:Roamer,slot:int) -> void:
 	var point := f.actor.position+Vector3.UP*Fighter.FOCUS_HEIGHT
 	var normal := Vector3(unit.heading.x,0.,unit.heading.y)
 	var block := f.guarded() and f.actor.basis.z.dot(-normal)>=GUARD_FRONT
-	var damage:int = 0 if block else Roamer.POWER[unit.site]
+	var damage:int = 0 if block else Roamer.POWER[unit.kind]
 	if block:
 		f.guard_kick(0)
 		point = f.rig.guard.face()
@@ -126,7 +127,7 @@ func _strike(unit:Roamer,slot:int) -> void:
 
 func _rescue(f:Fighter,site:int) -> void:
 	var body = game._body(f.slot)
-	var safe := Road.ground(Sites.landing(site,f.slot))
+	var safe := Terrain.ground(Sites.landing(site,f.slot))
 	body.actor.position = safe
 	body.actor.velocity = Vector3.ZERO
 	body.actor.reset_physics_interpolation()
@@ -156,7 +157,7 @@ func collect(slot:int,body,site:int) -> void:
 	var found := find_drop(site,body.actor.position)
 	if not found:
 		return
-	var item:String = Sites.MATERIAL[site]
+	var item:String = Sites.MATERIAL[Sites.KIND[site]]
 	var story = room.party.play.members[slot].story if game._online() else room.story
 	var message := "No space. Leave the find here or make room in your Item Box."
 	var take := Goods.can_add(story,item)
@@ -214,7 +215,7 @@ func _advance(group:Pack,dt:float) -> void:
 		if proxy.collision_layer!=layer:
 			proxy.collision_layer = layer
 		if layer:
-			proxy.position = Road.ground(unit.point)
+			proxy.position = Terrain.ground(unit.point)
 
 func tick(dt:float) -> void:
 	now = _time()

@@ -5,6 +5,8 @@ extends "combat_party_check.gd"
 const Sites := Field.Sites
 const G := Sites.GLADE
 const C := Sites.CAMP
+const OUTPOST := Sites.COUNT-1
+const Terrain := Field.Wildlife.Terrain
 const DROP := "ember_badge"
 const TRIGGER := .91
 const EDGE := Vector2(106,-270.72)
@@ -24,11 +26,11 @@ func _move(number:int,p:Vector2) -> void:
 		member.story.room_key = StartStory.KeyState.RETURNED
 		member.story.checkout_due = false
 		party.send_market(number,"")
-	place(number,Road.ground(p))
+	place(number,Terrain.ground(p))
 	member.body.actor.reset_physics_interpolation()
 
 func _at(p:Vector2) -> bool:
-	return room.outside and room.actor.position.distance_to(Road.ground(p))<NEAR
+	return room.outside and room.actor.position.distance_to(Terrain.ground(p))<NEAR
 
 func _delay(ticks:int) -> void:
 	for i in ticks:
@@ -87,6 +89,10 @@ func _server() -> void:
 	verify(camp.awake and not room.outside and wild.sync.pack(camp).size()*4<=176,"host keeps both packs without loading either view")
 	_flag("isolate")
 	await until(func():return marker("isolated"),"region traffic stays local")
+	_move(3,Sites.ENTRY[OUTPOST])
+	await until(func():return marker("backcountry") and wild.groups[OUTPOST].awake,"guest visits the far woods",GROUP_WAIT)
+	verify(wild.groups.filter(func(g):return g.awake).size()==3 and camp.awake and herd.awake,
+			"three distant habitats simulated independently with the host indoors")
 	_move(1,Sites.RANGE[C].get_center())
 	_flag("fall")
 	await until(func():return marker("rescued") and field.fighters[1].poise<Fighter.STAMINA,"guest sees host rescue",GROUP_WAIT)
@@ -160,6 +166,11 @@ func _observer() -> void:
 	await _delay(SYNC_FRAMES)
 	verify(not field.wildlife.groups[C].awake and not field.wildlife.groups[G].awake and not room.story.bag.has(DROP),"no remote habitat data or badge")
 	print("READY fourth")
+	var wild = field.wildlife
+	await until(func():return _at(Sites.ENTRY[OUTPOST]) and wild.groups[OUTPOST].awake,"walk into the distant camp",SESSION)
+	verify(wild.groups[OUTPOST].living()==Sites.SIZE and wild.groups.filter(func(g):return g.awake).size()==1
+			and room.training.mine()!=null,"receive only Ashwood Camp")
+	_flag("backcountry")
 	await until(func():return not party.active,"shutdown",SESSION)
 
 func _reconnect() -> void:
@@ -170,7 +181,7 @@ func _reconnect() -> void:
 	elif role=="late":
 		await until(func():return _at(Sites.ENTRY[G]) and field.wildlife.groups[G].awake,"same herd")
 	else:
-		await until(func():return _at(Road.COURT),"same village")
+		await until(func():return _at(Sites.ENTRY[OUTPOST]) and field.wildlife.groups[OUTPOST].awake,"return to Ashwood Camp")
 	verify(room.story.bag.get(DROP,0)==int(marker("owner-"+role)),"persistent reward by identity")
 	_flag("back-"+role)
 	print("READY ",role)

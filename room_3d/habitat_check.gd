@@ -75,14 +75,21 @@ func _patrol(site:int) -> void:
 	verify(quiet and strikes==0,"roam inside "+Sites.TITLES[site]+" without an observer or quest")
 	for j in Sites.SIZE:
 		verify(modes[j].size()==4 and spent[j]>.49,"walk, feed, look and rest without flicker "+str(pack.members[j].id))
-		verify(pack.members[j].drop.is_finite()==(site==Sites.GLADE),"one peaceful shed per bellhorn, no free badges")
+		verify(pack.members[j].drop.is_finite()==(Sites.KIND[site]==Sites.GLADE),"one peaceful shed per bellhorn, no free badges")
 	var runner := pack.members[0]
 	var blocked:Vector2 = runner.route[runner.leg]
 	var original := runner.leg
+	var furthest := 0.
+	var left := false
 	for i in 1400:
 		now += DT
 		pack.step(DT,now,1,{},[Vector3(blocked.x,.47,blocked.y)],_can_see,_hit)
-	verify(runner.leg!=original and runner.point.distance_to(blocked)>.99,"walk around an occupied feeding stop")
+		if runner.leg!=original:
+			left = true
+			furthest = maxf(furthest,runner.point.distance_to(blocked))
+	verify(left and furthest>2. and runner.point.distance_to(blocked)>.99,
+			"%s walks round a blocked stop (leg %d to %d, %.2fm clear, %.2fm now)"%[
+				Sites.TITLES[site],original,runner.leg,furthest,runner.point.distance_to(blocked)])
 
 func _timer(site:int) -> void:
 	var pack := _fresh(site)
@@ -126,7 +133,7 @@ func _pressure(site:int) -> void:
 	var pack := _fresh(site)
 	var first := pack.members[0]
 	pack.hit(first,0,first.point,35,now)
-	verify(pack.disturbed(now) and first.mode==Mode.WARN and first.hp==Sites.MAX_HP[site]-35,"a real impact disturbs the group")
+	verify(pack.disturbed(now) and first.mode==Mode.WARN and first.hp==Sites.MAX_HP[Sites.KIND[site]]-35,"a real impact disturbs the group")
 	pack.hit(first,0,first.point,100,now)
 	pack.hit(first,0,first.point,100,now)
 	verify(pack.toll==1 and first.drop.is_finite() and pack.living()==2,"one defeat and one find per creature")

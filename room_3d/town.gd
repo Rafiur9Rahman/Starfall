@@ -205,7 +205,7 @@ func build(room) -> void:
 	meadow.build(self,ground.paving)
 	highlands.build(self,ground.river)
 	valley.build(self,ground)
-	preload("res://room_3d/rural_groves.gd").new().build(self)
+	preload("res://room_3d/rural_groves.gd").new().build(self,room.atlas.routes.regions)
 	wildlife.build(self,meadow.perches)
 	sound.build(room,ground.roads)
 	_people(room.FOOT_RADIUS)

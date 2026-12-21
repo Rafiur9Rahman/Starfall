@@ -1,6 +1,8 @@
 extends "res://room_3d/town_check.gd"
 ## Check each passing lane in both directions, not just the atlas graph.
 const Region := Town.Layout.Region
+const Sites := Region.Sites
+const DIRT := 1.3
 const PACE := 2.5
 const SHOULDER := 1.12
 var _query := PhysicsShapeQueryParameters3D.new()
@@ -27,7 +29,11 @@ func _ready() -> void:
 		_corridor(path,plan.Suncrest.TRACK_RADIUS,false)
 	for path in Region.HIGHWAYS:
 		_corridor(path,Region.ROAD_RADIUS,true)
+	_wilderness()
+	_free_pins()
 	print("Checked ",_passes," road stretches")
+	if "--tour" in OS.get_cmdline_user_args():
+		await _grand_tour()
 	if "--capture" in OS.get_cmdline_user_args():
 		await _scout()
 	print("HIGHROADS failures: ",errors)
@@ -72,6 +78,160 @@ func _corridor(path:Array, radius:float, field:bool) -> void:
 	verify(blocked.is_empty(),"open passing lanes from %s"%path[0]+blocked)
 	verify(worst<.28,"road from %s grade %.3f"%[path[0],worst])
 
+func _wilderness() -> void:
+	# A traveller on the middle or either shoulder never enters a combat zone.
+	for road in Region.HIGHWAYS + Array(room.town.layout.suncrest.paths):
+		for i in range(1,road.size()):
+			for rect:Rect2 in Sites.BOUNDS:
+				var a:Vector2 = road[i-1]
+				var b:Vector2 = road[i]
+				var closest := Geometry2D.get_closest_point_to_segment(rect.get_center(),a,b)
+				if rect.grow(Region.ROAD_RADIUS+room.FOOT_RADIUS).has_point(closest):
+					verify(false,"encounter touches the road at "+str(closest))
+	for site in Sites.COUNT:
+		var path:Array = Sites.PATHS[site]
+		var terrain := ""
+		var block := ""
+		for j in range(1,path.size()):
+			var a:Vector2 = path[j-1]
+			var b:Vector2 = path[j]
+			var steps := ceili(a.distance_to(b)/DIRT)
+			var start := a
+			for i in range(1,steps+1):
+				var p := a.lerp(b,float(i)/steps)
+				if site>=Sites.VALLEY_COUNT:
+					var mask := Region.stones().get_pixelv(Vector2i((p-Region.EXTENT.position).round()))
+					if not Region.open_ground(p) or mask.g<.49 or absf(Region.height(p)-Region.height(start))>.3*DIRT:
+						terrain = " broken surface "+str(p)
+				if sweep(_query,start,p)<1.:
+					block = " obstacle "+str(p)
+				start = p
+		verify(block=="" and terrain=="","walk the dirt track to "+Sites.TITLES[site]+terrain+block)
+		var centre:Vector2 = Sites.BOUNDS[site].get_center()
+		var covered := true
+		for i in Sites.SIZE:
+			for p:Vector2 in Sites.turns(site*Sites.SIZE+i):
+				covered = covered and Sites.RANGE[site].has_point(p)
+				if site>=Sites.VALLEY_COUNT:
+					covered = covered and absf(Region.height(p)-Region.height(centre))<.02
+		verify(covered,"patrol is on the ground in "+Sites.TITLES[site])
+
+func _free_pins() -> void:
+	var routes = room.atlas.routes
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 241221
+	var samples := 900 if "--stress" in OS.get_cmdline_user_args() else 85
+	var checked := 0
+	var attempts := 0
+	var worst := 0
+	var total := 0
+	while checked<samples and attempts<samples*4:
+		attempts += 1
+		var p := Vector2(rng.randf_range(-1000.,1000.),rng.randf_range(-1610.,242.))
+		if not Region.outer(p) or not Region.open_ground(p) or Sites.zone(Region.ground(p))!=Sites.NONE:
+			continue
+		p = routes.nearest(p)
+		if not p.is_finite():
+			continue
+		var start := Time.get_ticks_usec()
+		var path:PackedVector2Array = routes.route(p,Region.Road.CROSSROADS)
+		var cost := Time.get_ticks_usec()-start
+		total += cost
+		worst = maxi(worst,cost)
+		var reason := _clear_route(path)
+		if reason!="":
+			verify(false,"from wild pin %s "%p+reason)
+		checked += 1
+	verify(checked==samples,"free pins from %d wilderness locations"%samples)
+	print("MEASURE wild pins mean and worst (ms) ",total*.001/checked," / ",worst*.001)
+	for x:float in [Region.Road.LAND.position.x,Region.Road.LAND.end.x]:
+		var out := signf(x-Region.Road.MOUTH.x)
+		for z:float in [-384.,-503.,-635.,-781.,-841.]:
+			var a := Vector2(x-out*3.,z)
+			var b := Vector2(x+out*3.,z)
+			var path:PackedVector2Array = routes.route(a,b)
+			verify(path.size()<=12 and _clear_route(path).is_empty() and sweep(_query,a,b)==1.,
+					"walk from the meadow into the open hills at "+str(a))
+			verify(Town.Layout.can_stand(Vector2(x-out*.05,z),room.FOOT_RADIUS)
+					and Town.Layout.can_stand(Vector2(x+out*.05,z),room.FOOT_RADIUS),"save across "+str(b))
+	verify(routes.nearest(Vector2(249,574))==Vector2.INF,"never draw a route through open sea")
+
+func _clear_route(path:PackedVector2Array) -> String:
+	if path.size()<2:
+		return "no route"
+	for i in range(1,path.size()):
+		var a := path[i-1]
+		var b := path[i]
+		if a.distance_to(b)>1.48:
+			return "gap from %s to %s"%[a,b]
+		if Region.outer(b) and not Region.open_ground(b):
+			return "wet or too steep at "+str(b)
+		if sweep(_query,a,b)<1.:
+			return "blocked from %s to %s"%[a,b]
+	return ""
+
+func _grand_tour() -> void:
+	# Actual left stick and sprint. Reset supplies at the towns to isolate
+	# walking from the hunger system on a journey crossing a full game day.
+	const TOLERANCE := .82
+	const BUDGET := 155_000
+	room.set_view_distance(1,false)
+	room.set_camera_assist(false,false)
+	var travelled := 0.
+	var ticks := 0
+	var feet := 0.
+	var bad := ""
+	# Two itineraries sharing the outer ring. No warps within a trip.
+	for trip in [[0,1,2,3,4,5],[8,9,~4,~7,~6]]:
+		var start:Vector2 = Region.HIGHWAYS[trip.front()].front()
+		var at := start.lerp(Region.HIGHWAYS[trip.front()][1],-.024)
+		room.actor.position = Town.Layout.base(at)
+		room.actor.velocity = Vector3.ZERO
+		room.actor.reset_physics_interpolation()
+		await frames(8)
+		await pad_button(JOY_BUTTON_B,true)
+		for index:int in trip:
+			var reverse := index<0
+			var i := ~index if reverse else index
+			var lane:Array = Region.HIGHWAYS[i].duplicate()
+			if reverse:
+				lane.reverse()
+			if i==6:
+				lane = [Region.Road.CROSSROADS]+lane
+			room.story.satiety = Story.Meals.CAP
+			verify(room.atlas.routes.set_pin(at,lane.back(),Region.MILE_NAMES[i]),"pin "+Region.MILE_NAMES[i])
+			for goal:Vector2 in lane:
+				var blocked := 0
+				var best := at.distance_to(goal)
+				while at.distance_to(goal)>TOLERANCE:
+					steer(at.direction_to(goal).rotated(room.orbit.yaw))
+					await frames(1)
+					var p:Vector3 = room.actor.position
+					var next := Vector2(p.x,p.z)
+					feet = maxf(feet,absf(p.y-Town.Layout.street_y(p)))
+					travelled += at.distance_to(next)
+					at = next
+					ticks += 1
+					if best>at.distance_to(goal)+.04:
+						blocked = 0
+						best = at.distance_to(goal)
+					else:
+						blocked += 1
+					if blocked>90 or ticks>BUDGET or room.training.mine()!=null or feet>.01:
+						bad = "position %s, target %s, ground gap %.3f, frame %d"%[p,goal,feet,ticks]
+						break
+				if not bad.is_empty():
+					break
+			verify(bad=="","controller crosses %s after %.0f m in %d ticks "%[Region.MILE_NAMES[i],travelled,ticks]+bad)
+			if not bad.is_empty():
+				break
+		steer(Vector2.ZERO)
+		await pad_button(JOY_BUTTON_B,false)
+		await frames(SETTLE_TICKS)
+		if not bad.is_empty():
+			break
+	print("MEASURE controller tour %.1f m, %d frames, %.4f m off ground"%[travelled,ticks,feet])
+
 func _scout() -> void:
 	room.hud.show()
 	room.hints.show()
@@ -102,6 +262,12 @@ func _scout() -> void:
 			["camp",Vector2(108,-263),5.],["rest",Vector2(-12,-467),0.],["blue",Vector2(77,-583),-20.],
 			["rise",Vector2(26,-728),-56.],["junction",Vector2(39,-859),0.],["mill",Vector2(40,-949),-5.]]:
 		await _view(stop[0],stop[1],stop[2])
+	await _view("offroad",Vector2(103,-268),-13.)
+	await _view("grove",Vector2(-20,-203),85.)
+	await _view("glade",Vector2(-468,-48),90.)
+	await _view("highcamp",Vector2(563,-1451),-7.)
+	await _view("mist",Vector2(-555,-1458),90.)
+	await _view("amber",Vector2(418,31),35.)
 	for city in Region.PLACES:
 		await _view(city,Region.PLACES[city]+Vector2(0,25),-16.)
 
@@ -120,7 +286,7 @@ func _view(label:String,at:Vector2,yaw:float) -> void:
 			break
 	town.highlands.advance(at)
 	room.orbit.yaw = deg_to_rad(yaw)
-	room.orbit.pitch = deg_to_rad(10. if Region.PLACES.has(label) else 21.)
+	room.orbit.pitch = deg_to_rad(9. if Region.PLACES.has(label) or label in ["rise","offroad","junction","highcamp"] else 18.)
 	room.orbit.desired_distance = 11.
 	room.orbit._frame(1.)
 	room.update_prompts()

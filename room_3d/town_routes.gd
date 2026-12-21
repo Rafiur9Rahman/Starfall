@@ -128,7 +128,8 @@ func _build_road(town) -> void:
 					road_grid.set_point_weight_scale(cell,OFF_ROAD)
 				elif path_weight<.55:
 					road_grid.set_point_weight_scale(cell,1.25)
-	for territory:Rect2 in Sites.RANGE:
+	for site in Sites.VALLEY_COUNT:
+		var territory:Rect2 = Sites.RANGE[site]
 		for x in range(int(territory.position.x)-1,int(territory.end.x)+2):
 			for z in range(int(territory.position.y)-1,int(territory.end.y)+2):
 				road_grid.set_point_weight_scale(Vector2i(x,z),TERRITORY_COST)

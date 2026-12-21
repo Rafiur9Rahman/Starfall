@@ -30,6 +30,7 @@ const BASE_SCALE := [.95,1.04,1.]
 var index:int
 var id:int
 var site:int
+var kind:int
 var route:Array
 var cycle := 0.
 var point := Vector2.ZERO
@@ -58,13 +59,14 @@ func _init(place:int,number:int,seed:int) -> void:
 	site = place
 	index = site*Sites.SIZE+number
 	id = Sites.FIRST-index
-	route = Sites.TURNS[index]
+	kind = Sites.KIND[place]
+	route = Sites.turns(index)
 	leg = (seed+index)%route.size()
 	origin = route[wrapi(leg-1,0,route.size())]
 	departed = -OFFSET*number
-	hp = Sites.MAX_HP[site]
+	hp = Sites.MAX_HP[kind]
 	for i in route.size():
-		cycle += route[i].distance_to(route[wrapi(i-1,0,route.size())])/WALK[site]+DWELL[i]
+		cycle += route[i].distance_to(route[wrapi(i-1,0,route.size())])/WALK[kind]+DWELL[i]
 
 func snapshot(now:float,awake:bool) -> Dictionary:
 	# No target player, animation, missile or pending swing survives a save.
@@ -109,12 +111,12 @@ func schedule(now:float) -> void:
 	var since := maxf(0.,now-departed)
 	for i in route.size()+2:
 		var destination:Vector2 = route[leg]
-		var length:float = origin.distance_to(destination)/WALK[site]
+		var length:float = origin.distance_to(destination)/WALK[kind]
 		if since<length+DWELL[leg]:
 			heading = origin.direction_to(destination) if length>0. else Vector2.DOWN
-			point = origin.move_toward(destination,since*WALK[site])
+			point = origin.move_toward(destination,since*WALK[kind])
 			mode = Mode.WALK if since<length else RESTS[leg]
-			pace = WALK[site] if mode==Mode.WALK else 0.
+			pace = WALK[kind] if mode==Mode.WALK else 0.
 			clock = since if mode==Mode.WALK else since-length
 			return
 		# The first leg may be partial after a skirmish. Only skip complete
@@ -159,13 +161,13 @@ func hit(damage:int,now:float,until:float) -> bool:
 
 func recover(now:float,unseen:bool) -> void:
 	if hp==0 and unseen and now>=come_back:
-		hp = Sites.MAX_HP[site]
+		hp = Sites.MAX_HP[kind]
 		come_back = 0.
 		heal_at = 0.
 		origin = route[wrapi(leg-1,0,route.size())]
 		schedule(now)
-	elif hp>0 and hp<Sites.MAX_HP[site] and now>=heal_at and target==NO_SLOT:
-		hp = Sites.MAX_HP[site]
+	elif hp>0 and hp<Sites.MAX_HP[kind] and now>=heal_at and target==NO_SLOT:
+		hp = Sites.MAX_HP[kind]
 		heal_at = 0.
 
 func notice(slot:int,where:Vector2) -> void:
@@ -185,7 +187,7 @@ func intercept(seconds:float) -> Vector2:
 	var to:Vector2 = last_seen if mode==Mode.PURSUE else route[leg]
 	var distance := pace*seconds
 	if mode==Mode.PURSUE:
-		distance = minf(distance,maxf(0.,point.distance_to(to)-(REACH[site]-STRIKE_INSET)))
+		distance = minf(distance,maxf(0.,point.distance_to(to)-(REACH[kind]-STRIKE_INSET)))
 	return point.move_toward(to,distance)
 
 func _turn(dt:float,to:Vector2) -> void:
@@ -203,12 +205,12 @@ func _move(dt:float,goal:Vector2,speed:float) -> void:
 
 func _wander(dt:float,now:float,day:int) -> void:
 	if mode==Mode.WALK or mode==Mode.RETURN:
-		_move(dt,route[leg],WALK[site])
+		_move(dt,route[leg],WALK[kind])
 		if point.distance_to(route[leg])<ARRIVE:
 			change(RESTS[leg])
-			departed = now-origin.distance_to(route[leg])/WALK[site]
+			departed = now-origin.distance_to(route[leg])/WALK[kind]
 		return
-	if mode==Mode.FEED and clock>=SHED and site==Sites.GLADE and flower_day!=day and not drop.is_finite():
+	if mode==Mode.FEED and clock>=SHED and kind==Sites.GLADE and flower_day!=day and not drop.is_finite():
 		var pen:Rect2 = Sites.RANGE[site].grow(-MARGIN)
 		drop = (point+heading*SHED_AHEAD).clamp(pen.position,pen.end)
 		flower_day = day
@@ -232,18 +234,18 @@ func step(dt:float,now:float,day:int) -> void:
 				change(Mode.PURSUE)
 		Mode.PURSUE:
 			var gap := point.distance_to(last_seen)
-			if gap<REACH[site]-STRIKE_INSET and obscured==0.:
+			if gap<REACH[kind]-STRIKE_INSET and obscured==0.:
 				heading = point.direction_to(last_seen) if gap>0. else heading
 				change(Mode.WINDUP)
 			else:
-				_move(dt,last_seen,CHASE[site]*(1.08 if enraged else 1.))
+				_move(dt,last_seen,CHASE[kind]*(1.08 if enraged else 1.))
 		Mode.WINDUP:
 			# Commit the direction for the entire tell. A sidestep can dodge.
-			if clock>=WINDUP[site]:
+			if clock>=WINDUP[kind]:
 				change(Mode.SWING)
 				strike = true
 		Mode.SWING:
-			if clock>=SWING[site]:
+			if clock>=SWING[kind]:
 				change(Mode.RECOVER)
 		Mode.RECOVER:
 			if clock>=REST:
@@ -264,7 +266,7 @@ func settle(previous:Vector2,dt:float,now:float) -> void:
 	if pace>0.:
 		var forward := (point-previous).dot(heading)
 		stuck = stuck+dt if forward<dt*.15 else 0.
-		pace = clampf(forward/dt,0.,CHASE[site])
+		pace = clampf(forward/dt,0.,CHASE[kind])
 		if stuck>=STUCK:
 			# A visitor can stand on a berry patch. Skip it rather than
 			# marching in place, or release the pursuit to clear a crowded path.

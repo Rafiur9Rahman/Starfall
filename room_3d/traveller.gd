@@ -241,7 +241,7 @@ func restore_street(point: Vector3, party_slot := -1) -> bool:
 	var site := Sites.zone(point)
 	if Sites.within(site,point):
 		var trail:Vector2 = Sites.landing(site,party_slot) if party_slot>=0 else Sites.ENTRY[site]
-		point = Town.Layout.Suncrest.ground(trail)
+		point = Town.Layout.Region.ground(trail)
 	var north := town.meadow._bank(town.layout.north_bank,point.x)
 	var south := town.meadow._bank(town.layout.south_bank,point.x)
 	if not rural and point.z>north and point.z<south:

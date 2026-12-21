@@ -178,9 +178,10 @@ func _valley(survey: Road) -> void:
 		draw_polyline(survey.paths[i],ROAD,width)
 	for site in Sites.COUNT:
 		draw_polyline(PackedVector2Array(Sites.PATHS[site]),Color("a44a28"),2.85)
-		draw_rect(Sites.RANGE[site],Color(Sites.EDGE[site],.21))
+		draw_rect(Sites.RANGE[site],Color(Sites.EDGE[Sites.KIND[site]],.21))
 		draw_rect(Sites.RANGE[site],INK,false,.52)
-	draw_arc(Sites.HEART,Sites.NEST,0,TAU,24,ROAD,.85)
+		if Sites.KIND[site]==Sites.GLADE:
+			draw_arc(Sites.HEART+Sites.OFFSET[site],Sites.NEST,0,TAU,24,ROAD,.85)
 	draw_circle(Road.COURT,Road.COURT_RADIUS,PAVING)
 	var span := Rect2(Road.LANDING-Vector2.RIGHT*Road.HALF_DECK,Vector2(Road.HALF_DECK*2,Road.SPAN))
 	draw_rect(span.grow(.4),INK)

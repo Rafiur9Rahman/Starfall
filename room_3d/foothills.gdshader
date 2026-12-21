@@ -30,7 +30,8 @@ void vertex() {
 void fragment(){
 	vec2 p = location.xz;
 	vec2 uv = (p-relief_origin+.5)/vec2(textureSize(paving,0));
-	float stone = (.5-texture(paving,uv).r)*mask_span;
+	vec2 tracks = (.5-texture(paving,uv).rg)*mask_span;
+	float stone = tracks.r;
 	float grain = field(p*4.6);
 	float fleck = field(p*18.);
 	float brush = field(p)+(grain-.5)*.36+(fleck-.5)*.17;
@@ -39,6 +40,11 @@ void fragment(){
 	float frost = smoothstep(51.,65.,location.y+brush*13.);
 	grass = mix(grass,mix(crag,vec3(.51,.56,.67),frost*.64),smoothstep(.04,.23,rock));
 	grass = mix(vec3(.65,.493,.26)*(.8+.32*brush),grass,smoothstep(-.12,.64,location.y+grain*.38));
+	// Ragged umber trails meet the unbroken stone edge at the turnoff.
+	float dirt = 1.-smoothstep(-.18,.25,tracks.g+(grain-.5)*.86+(fleck-.5)*.61);
+	vec3 track = mix(vec3(.28,.087,.049),vec3(.62,.258,.09),brush);
+	track = mix(track,vec3(.79,.51,.28),smoothstep(.81,.92,fleck)*.64);
+	grass = mix(grass,track*(1.-rain*.32),dirt);
 	vec3 base = mix(vec3(.393,.366,.417),vec3(.266,.299,.36),frost);
 	vec3 flags = pavers(p,vec2(.73,.47),.012,.068,base,vec3(.145,.124,.176));
 	vec3 kerb = pavers(p+vec2(.17,.36),vec2(.56,.38),.012,.038,vec3(.74,.554,.378),vec3(.275,.186,.182));

@@ -1,4 +1,5 @@
 extends RefCounted
+const Terrain := preload("res://room_3d/kingdom.gd")
 ## One camera owns the art. A host can be in the lodge while a friend
 ## hears the bell, faces a charge and harvests a drop in another cell.
 const Pose := preload("res://room_3d/wild_pose.gd")
@@ -39,11 +40,12 @@ var patches := {}
 func build(owner) -> void:
 	town = owner.room.town
 	var factory := Models.new()
-	for site in Sites.COUNT:
-		var mesh := factory.prototype(town,town.kit,site)
+	for species in Sites.SPECIES.size():
+		var mesh := factory.prototype(town,town.kit,species)
 		mesh.hide()
 		templates.append(mesh)
-		town.stream.detail(Sites.BOUNDS[site].get_center(),Sites.SPECIES[site]+" trails",_build_patch.bind(site))
+	for site in Sites.COUNT:
+		town.stream.detail(Sites.BOUNDS[site].get_center(),Sites.SPECIES[Sites.KIND[site]]+" trails",_build_patch.bind(site))
 
 func _build_patch(root:Node3D,site:int) -> void:
 	root.hide()
@@ -51,7 +53,7 @@ func _build_patch(root:Node3D,site:int) -> void:
 	patches[site] = root
 	for i in Sites.SIZE:
 		var view := View.new()
-		var copy:Node3D = templates[site].duplicate(0)
+		var copy:Node3D = templates[Sites.KIND[site]].duplicate(0)
 		root.add_child(copy)
 		view.pose.build(copy,i)
 		view.label = town._text(root,"",Vector3.ZERO,TYPE_SIZE,true)
@@ -81,7 +83,7 @@ func _warning(root:Node3D,site:int) -> Node3D:
 	var spread := acos(.51)
 	var last := Vector3.ZERO
 	for i in 15:
-		var to:Vector3 = Vector3.BACK.rotated(Vector3.UP,spread*(float(i)/7.-1.))*Unit.REACH[site]
+		var to:Vector3 = Vector3.BACK.rotated(Vector3.UP,spread*(float(i)/7.-1.))*Unit.REACH[Sites.KIND[site]]
 		k.rod(aim,last,to,.046,paint,5)
 		last = to
 	k.rod(aim,last,Vector3.ZERO,.046,paint,5)
@@ -95,7 +97,7 @@ func _loot(root:Node3D,site:int) -> Node3D:
 	var k:Models.Kit = town.kit
 	var node := k.group(root,"Find")
 	var gleam := k.lantern(HONEY,1.6)
-	if site==Sites.GLADE:
+	if Sites.KIND[site]==Sites.GLADE:
 		Models.bloom(k,node,Vector3.ZERO,.21)
 		k.rod(node,Vector3.ZERO,Vector3(0,-.19,0),.021,Models.LEAF,7)
 	else:
@@ -114,31 +116,31 @@ func _label(view:View,unit:Unit,feet:Vector3,gap:float,selected:bool) -> void:
 	tag.visible = (selected or alert or gap<CAPTION) and unit.hp>0
 	if not tag.visible:
 		return
-	var words:String = Sites.SPECIES[unit.site]
+	var words:String = Sites.SPECIES[unit.kind]
 	var tint:Color = HONEY if selected else Color("fff1d7")
 	match unit.mode:
 		Mode.WARN:
 			words = "Back away!"
 			tint = WARNING
 		Mode.WINDUP,Mode.SWING:
-			words = "Charge!" if unit.site==Sites.GLADE else "Club swing!"
+			words = "Charge!" if unit.kind==Sites.GLADE else "Club swing!"
 			tint = WARNING
 		Mode.RECOVER:
 			words = "Open"
 			tint = REEDS
 		Mode.FEED:
 			if not selected:
-				words = "Grazing" if unit.site==Sites.GLADE else "Foraging"
+				words = "Grazing" if unit.kind==Sites.GLADE else "Foraging"
 		Mode.BED:
 			if not selected:
 				words = "Resting"
-	if selected or unit.hp<Sites.MAX_HP[unit.site]:
+	if selected or unit.hp<Sites.MAX_HP[unit.kind]:
 		words += "   ·   %d"%unit.hp
 	if tag.text!=words:
 		tag.text = words
 		view.text_width = tag.font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,tag.font_size).x
 	tag.modulate = tint
-	tag.position = feet+Vector3.UP*TITLE_HEIGHT[unit.site]
+	tag.position = feet+Vector3.UP*TITLE_HEIGHT[unit.kind]
 
 # Keep the words attached to their owner in world space. Reserve a short
 # line in screen space so two nearby warnings cannot cover one another.
@@ -177,7 +179,7 @@ func _show(view:View,unit:Unit,here:Vector2,selected:bool,dt:float,now:float) ->
 	var loot := view.loot
 	loot.visible = unit.drop.is_finite() and here.distance_squared_to(unit.drop)<DROP_DRAW*DROP_DRAW
 	if loot.visible:
-		loot.position = Road.ground(unit.drop)+Vector3.UP*(.58 if Settings.reduced_motion else .58+.047*sin(now*3.1))
+		loot.position = Terrain.ground(unit.drop)+Vector3.UP*(.58 if Settings.reduced_motion else .58+.047*sin(now*3.1))
 		if not Settings.reduced_motion:
 			loot.rotation.y = fmod(now,TAU)
 	var show := gap<Sites.DRAW and (unit.hp>0 or unit.clock<Unit.VANISH)
@@ -188,16 +190,17 @@ func _show(view:View,unit:Unit,here:Vector2,selected:bool,dt:float,now:float) ->
 		view.mode = -1
 		return
 	if view.mode!=unit.mode and gap<SOUND_RANGE and unit.mode in [Mode.WARN,Mode.WINDUP]:
-		view.cue.stream = AUDIO[unit.site] if unit.mode==Mode.WARN else STRIKE[unit.site]
+		view.cue.stream = AUDIO[unit.kind] if unit.mode==Mode.WARN else STRIKE[unit.kind]
 		view.cue.play()
 	view.mode = unit.mode
 	var amount := 1.-smoothstep(Sites.FADE,Sites.DRAW,gap)
 	view.pose.pose(unit,dt,Settings.reduced_motion,amount)
-	var foot := Road.ground(unit.point)
+	var foot := Terrain.ground(unit.point)
 	view.arc.visible = unit.mode==Mode.WINDUP
 	if view.arc.visible:
 		var yaw := atan2(unit.heading.x,unit.heading.y)
-		view.arc.transform = Transform3D(Road.slope(foot.z)*Basis(Vector3.UP,yaw),foot+Vector3.UP*.257)
+		var ground := Terrain.grade(unit.point) if Terrain.outer(unit.point) else Road.slope(foot.z)
+		view.arc.transform = Transform3D(ground*Basis(Vector3.UP,yaw),foot+Vector3.UP*.257)
 	_label(view,unit,foot,gap,selected)
 
 func update(world,dt:float) -> void:
