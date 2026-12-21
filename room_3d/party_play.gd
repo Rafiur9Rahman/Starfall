@@ -330,7 +330,7 @@ func answer(number: int, action: String) -> void:
 			return
 		m.story.ties.context(room)
 		m.story.after.context(room,m.body)
-	elif not m.body.outside or room.town.nearest_at(m.body.actor.position)!=who:
+	elif not m.body.outside or room.town.nearest_at(m.body.actor.position,who)!=who:
 		return
 	var before := m.story.coins
 	# act() checks the latest options and balance again. Another friend may

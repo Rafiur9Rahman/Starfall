@@ -689,7 +689,7 @@ func _respond(action: String) -> void:
 			hud.notify(notice)
 			_save()
 		return
-	if who=="bess" and (not outside or town.nearest()!="bess"):
+	if who=="bess" and (not outside or town.nearest_at(actor.position,who)!="bess"):
 		return
 	if who in Story.Ties.PAIR:
 		story.ties.context(self)

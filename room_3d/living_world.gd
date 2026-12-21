@@ -265,6 +265,11 @@ func answer(id:String,action:String,body,story) -> String:
 		return public_life.buy(table.people[id],action,story,table)
 	return Talk.answer(table.people[id],action,story,body,self)
 
+func post_closer(point:Vector3, distance:float) -> bool:
+	# Compare the two visible people, including any sidestep around a visitor.
+	var post:Actor = actors.get(Plan.POST)
+	return post and post.stage==Diary.VISIT and point.distance_to(post.npc.position)<distance and in_reach(Plan.POST,point)
+
 func mill_note() -> String:
 	if actors.has(Plan.POST) and actors[Plan.POST].stage==Diary.VISIT:
 		return "Rue’s brought Edie’s recipe. "

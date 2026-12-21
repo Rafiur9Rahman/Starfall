@@ -1054,7 +1054,7 @@ func marker(who: String) -> Vector3:
 func nearest() -> String:
 	return nearest_at(player.position)
 
-func nearest_at(point: Vector3) -> String:
+func nearest_at(point: Vector3, speaking_to := "") -> String:
 	var worker := mill.nearest(point)
 	if worker:
 		return worker
@@ -1077,6 +1077,10 @@ func nearest_at(point: Vector3) -> String:
 			continue
 		best = dist
 		result = who
+	# At the shared oven the closest speaker gets A. If Rue arrives during
+	# an order, the miller still finishes it after the usual range check.
+	if result=="bess" and speaking_to!="bess" and life and life.post_closer(point,best):
+		return ""
 	if point.distance_to(PUB_DOOR)<best and point.z<PUB_DOOR.z:
 		return "starling"
 	if result.is_empty() and point.distance_to(TOMA)<TALK_RADIUS:

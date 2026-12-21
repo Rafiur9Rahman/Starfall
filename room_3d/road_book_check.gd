@@ -145,10 +145,35 @@ func _notices() -> void:
 	await _place(15.,board)
 	var card:Node3D = public_life._envelope
 	verify(is_instance_valid(card) and not card.visible,"Edie’s recipe has not arrived")
+	await _oven_pair()
 	await _place(17.,board)
 	verify(card.is_visible_in_tree() and public_life.letters(),"the wax seal appears at the oven after the letters")
 	await _place(24.01,board)
 	verify(not card.visible and not public_life.letters(),"a fresh bread board at midnight")
+
+func _oven_pair() -> void:
+	# Arrive via the route pin. Keep Bess's first order open across the
+	# delivery, then try each side of the same counter.
+	var waiting := Vector2(42.,-971.9)
+	await _place(16.1,waiting)
+	await _pad(JOY_BUTTON_A)
+	verify(room.town.chatting=="bess","A reaches Bess before the delivery")
+	await _place(16.77,waiting)
+	verify(room.town.chatting=="bess" and room.town.nearest_at(room.actor.position,"bess")=="bess",
+			"an open order survives Rue's arrival")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_A)
+	verify(room.story.flour.slice=="edge","Bess finishes the order")
+	if room.hud.panel.visible:
+		await _pad(JOY_BUTTON_B)
+	await _pad(JOY_BUTTON_A)
+	verify(room.town.chatting==Plan.POST,"A meets the closer courier at the oven pin")
+	await _pad(JOY_BUTTON_B)
+	var miller:Vector3 = room.town.marker("bess")
+	await _place(16.84,Vector2(miller.x+.25,miller.z+1.25))
+	await _pad(JOY_BUTTON_A)
+	verify(room.town.chatting=="bess" and "Rue’s brought" in room.hud.speech.text,"Bess speaks from her side of the oven")
+	await _pad(JOY_BUTTON_B)
 
 func _counter() -> void:
 	var here:Vector2 = Book.K.MOSS+Plan.JOBS.fenn.work+Vector2.DOWN*1.32
