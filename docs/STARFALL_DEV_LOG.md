@@ -1564,6 +1564,9 @@ over 25 ms fell from 13 to 2. A short hitch can still occur at the first
 door or equipment change. The [first-visit measurements](performance/2026-12-21-first-visit.md)
 include timings, outliers and the exact test conditions. The optional
 local CSV recorder writes on quit. Normal launches leave it off.
+Godot treated the two timing tables as translations on import. The
+performance directory now has its own `.gdignore` to keep measurement
+files out of the game.
 
 - Godot 4.7.2 passed all 36 suites, including 223 combat and 50 slot
   checks. Simulated controller navigation, mouse capture, keyboard,

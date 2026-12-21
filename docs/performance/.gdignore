@@ -1,0 +1,1 @@
+# Timing CSV files are measurements. Keep them out of Godot's translation importer.
