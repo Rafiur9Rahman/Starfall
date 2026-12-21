@@ -25,9 +25,10 @@ var signs: Dictionary[Node3D,AABB] = {}
 
 # The overhanging arms of a sign are wider than its solid post. Keep the
 # chosen camera pose on either lane. Only cut away the local sight blocker.
-func register_sign(root: Node3D, width: float, height: float) -> void:
-	var size := Vector3(width,height,.46)
-	signs[root] = AABB(root.global_position-Vector3(width*.5,0,size.z*.5),size).grow(SIGN_CLEARANCE)
+func register_sign(root: Node3D, width: float, height: float, depth := .46) -> void:
+	var size := Vector3(width,height,depth)
+	var box := AABB(Vector3(-width*.5,0,-depth*.5),size)
+	signs[root] = (root.global_transform*box).grow(SIGN_CLEARANCE)
 	root.tree_exiting.connect(_retire.bind(root),CONNECT_ONE_SHOT)
 
 func _retire(root: Node3D) -> void:

@@ -120,6 +120,15 @@ func _routes() -> void:
 		verify(room.training.mine()==null and not room.training.panel.visible,"no encounter on protected road "+str(at))
 	await _pad(UP)
 	verify(not room.training.mine() and contacts.is_empty(),"public road cannot equip or hurt bystanders")
+	var fork:Vector2 = Sites.PATHS[C][1]
+	await _place(fork)
+	verify(room.hud.location.text==Sites.TITLES[C] and "Danger" in room.hud.goal.text and
+			not room.training.mine(),"dirt trail warns before combat begins")
+	verify(room.atlas.routes.set_pin(fork,Road.COURT,Road.PIN),"choose a destination from a trail")
+	room.update_prompts()
+	verify(room.hud.goal.text==Road.PIN and room.hud.guiding and "Danger" in room.hud.location.text,
+			"danger warning preserves a traveller’s selected pin")
+	room.atlas.routes.clear()
 
 func _outposts() -> void:
 	# Cross the whole region on one save. Each populated clearing responds
@@ -127,6 +136,8 @@ func _outposts() -> void:
 	for site in range(Sites.VALLEY_COUNT,Sites.COUNT):
 		var at:Vector2 = Sites.ENTRY[site]
 		await _place(at,Sites.BOUNDS[site].get_center(),32)
+		verify(room.hud.location.text==Sites.TITLES[site] and "Danger" in room.hud.goal.text and
+				not room.hud.guiding,"local encounter replaces the market compass")
 		var group = wild.groups[site]
 		var active := wild.groups.filter(func(g):return g.awake).size()
 		verify(group.awake and active==1 and group.living()==Sites.SIZE and room.training.mine()!=null,

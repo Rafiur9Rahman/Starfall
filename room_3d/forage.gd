@@ -5,9 +5,9 @@ const Kit := preload("res://room_3d/kit.gd")
 const Traveller := preload("res://room_3d/traveller.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const DIRECTIONS := {
-	"apple": "East of the lodge door or at Windmill Farm’s orchard",
-	"pear": "Yellow-green fruit at Windmill Farm. Pick one near a tree trunk.",
-	"orange": "Orchard Lane, just south of the mill. Look for orange branches.",
+	"apple": "East of the lodge, in both orchards or at wayside benches.",
+	"pear": "Pick yellow-green fruit at the farm, Suncrest or wayside benches.",
+	"orange": "Look for orange branches in the orchards and beside road benches.",
 	"lavender": "By the west flower stall or at Festival Green",
 	"shell": "Look for glints on the sandy banks east of Riverside Walk and beside the harbour piers.",
 }
@@ -56,6 +56,7 @@ func build(room: Traveller) -> ArrayMesh:
 	_kit = room.kit
 	spots.append_array(room.town.gardens.harvest)
 	spots.append_array(room.town.gardens.suncrest_harvest)
+	spots.append_array(room.town.gardens.roadside_harvest)
 	var glint := _sparkles()
 	for item in Goods.GATHERABLE:
 		var points := _kit.group(self,item.capitalize()+" ready")

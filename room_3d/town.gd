@@ -197,6 +197,7 @@ func build(room) -> void:
 	valley.fixtures(self)
 	promenade.build(self)
 	arrivals.build(self)
+	preload("res://room_3d/wayside.gd").build(self)
 	_fixtures()
 	ground.light_river(water_lights,moorings)
 	Scenery.new().build(self)

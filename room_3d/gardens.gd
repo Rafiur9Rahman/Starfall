@@ -28,6 +28,7 @@ const PEAR_GOLD := Color("ceea54")
 const PEAR_TOP := Color("b0d743")
 var harvest: Array[Dictionary] = []
 var suncrest_harvest:Array[Dictionary] = []
+var roadside_harvest:Array[Dictionary] = []
 const TREE_STEP := Vector2(5.25,4.5)
 const BEDS := [Vector2(-134,-51),Vector2(-134,-39),Vector2(-120,-17)]
 const FIELD_DEPTH := 9.0
@@ -124,12 +125,15 @@ func _orchard(town) -> void:
 			var p := Road.ORCHARD+Vector2(-14+6*col,ROWS_NORTH[row])
 			var at := Road.ground(p)
 			var variety := (col+row)%VARIETIES.size()
-			var centre := at+Vector3.UP*ORCHARD_RISE
-			town.sight.crown(town,centre,ORCHARD_SPREAD*.76)
-			var trunk:StaticBody3D = town._block(town,Vector3(FRUIT_RADIUS*2,2.4,FRUIT_RADIUS*2),true)
-			trunk.position = at
-			poses[variety].append(Transform3D(Basis(Vector3.UP,col*2.4+row),at))
-			suncrest_harvest.append({item=VARIETIES[variety],position=at,stand=at+Vector3.BACK*1.33,tree=true})
+			_fruit_tree(town,poses,suncrest_harvest,variety,at,at+Vector3.BACK*1.33,col*2.4+row)
+	const Stops := preload("res://room_3d/wayside.gd")
+	for i in Stops.STOPS.size():
+		if Stops.SPECS[i].w==Stops.ALPINE:
+			continue
+		for side in 2:
+			var p := Stops.seat(i)+Stops.direction(i)*Stops.TREE_GAP*(-1. if side==0 else 1.)
+			var stand := Stops.K.ground(p-Stops.away(i)*1.33)
+			_fruit_tree(town,poses,roadside_harvest,(i+side)%VARIETIES.size(),Stops.K.ground(p),stand,i*.92+side)
 	for variety in poses.size():
 		var tree := k.group(town,"Orchard")
 		var crown := Foliage.new()
@@ -155,6 +159,14 @@ func _orchard(town) -> void:
 				crown.leaf(point,point+Foliage.direction(angle+1.28)*.27+Vector3.UP*.09,.102,LIME)
 		crown.plant(k,tree)
 		town.stream.prepare(k,tree,poses[variety])
+
+func _fruit_tree(town,poses:Array,collection:Array,variety:int,at:Vector3,stand:Vector3,spin:float) -> void:
+	var centre := at+Vector3.UP*ORCHARD_RISE
+	town.sight.crown(town,centre,ORCHARD_SPREAD*.76)
+	var trunk:StaticBody3D = town._block(town,Vector3(FRUIT_RADIUS*2,2.4,FRUIT_RADIUS*2),true)
+	trunk.position = at
+	poses[variety].append(Transform3D(Basis(Vector3.UP,spin),at))
+	collection.append({item=VARIETIES[variety],position=at,stand=stand,tree=true})
 
 func _cottages(town) -> void:
 	# Gardens stop before the kerb, with a clear path from the street to

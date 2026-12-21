@@ -7,6 +7,14 @@ const RINGS := 5 # maximum view 220 m plus the distance to the camera
 const MAX_ALTITUDE := 320.
 const SEA_BIAS := .025
 const SWELL := 55.
+# The nearest two courts are more than 540 m apart. One inlay is enough
+# for the longest view, even with the camera and the snapped tile offset.
+const INLAYS := {
+	"Mossbell":[Color("277568"),5.], "Cinderstep":[Color("a54132"),8.],
+	"Cairnwatch":[Color("4673a5"),6.], "Crownmere":[Color("724788"),9.],
+	"Tideglass":[Color("25608a"),4.], "Driftlight":[Color("b46130"),7.]
+}
+var _plaza := ""
 var hills: MultiMeshInstance3D
 var _centre := Vector2.INF
 
@@ -68,6 +76,19 @@ func advance(at:Vector2) -> void:
 		_centre = cell
 		hills.position = Vector3(cell.x,0,cell.y)
 		hills.reset_physics_interpolation()
+		var closest := ""
+		var best := INF
+		for title in K.PLACES:
+			var distance := cell.distance_squared_to(K.PLACES[title])
+			if distance<best:
+				closest = title
+				best = distance
+		if closest!=_plaza:
+			_plaza = closest
+			var paint:ShaderMaterial = hills.material_override
+			paint.set_shader_parameter("square_at",K.PLACES[closest])
+			paint.set_shader_parameter("enamel",INLAYS[closest][0])
+			paint.set_shader_parameter("tips",INLAYS[closest][1])
 
 static func _surface() -> ArrayMesh:
 	var ground := SurfaceTool.new()

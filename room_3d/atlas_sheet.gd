@@ -13,6 +13,7 @@ const AQUA := Color("84ecdb")
 const TEAL := Color("277469")
 const DIM := Color("c6b7bf")
 const PIN := Color("aa3f2c")
+const Stops := preload("res://room_3d/wayside.gd")
 const Sites := preload("res://room_3d/wild_sites.gd")
 const OCHRE := Color("e88449")
 const BLOCK_GAP := 17.0
@@ -161,15 +162,26 @@ func _danger(canvas:CanvasItem,p:Vector2) -> void:
 	canvas.draw_line(p+Vector2(0,-4),p+Vector2(0,1),PAPER,1.7,true)
 	canvas.draw_circle(p+Vector2.DOWN*4,1.16,PAPER,true,-1,true)
 
+func _bench(p:Vector2) -> void:
+	marks.draw_circle(p,7.7,PAPER,true,-1,true)
+	marks.draw_circle(p,6.65,TEAL,true,-1,true)
+	for h in [-2.6,.5]:
+		marks.draw_line(p+Vector2(-4,h),p+Vector2(4,h),PAPER,1.67)
+	for x in [-2.5,2.5]:
+		marks.draw_line(p+Vector2(x,1.),p+Vector2(x,3.8),PAPER,1.5)
+
 func city_at(world:Vector2) -> int:
 	var pin:Vector2 = atlas.at(world)
-	for key in CITIES:
-		if atlas.at(atlas.places[key]).distance_squared_to(pin)<atlas.SNAP*atlas.SNAP:
-			return atlas.titles.find(key)
-	for title in Sites.TITLES:
-		if atlas.at(atlas.places[title]).distance_squared_to(pin)<atlas.SNAP*atlas.SNAP:
-			return atlas.titles.find(title)
-	return -1
+	# At kingdom scale a stop and a trail can both be within snap range.
+	var best:float = atlas.SNAP*atlas.SNAP
+	var winner := -1
+	for names in [CITIES,Sites.TITLES,Stops.STOPS]:
+		for label in names:
+			var distance:float = atlas.at(atlas.places[label]).distance_squared_to(pin)
+			if distance<best:
+				best = distance
+				winner = atlas.titles.find(label)
+	return winner
 
 func place_at(point: Vector2) -> int:
 	if atlas.zoom==atlas.KINGDOM:
@@ -201,6 +213,8 @@ func _kingdom() -> bool:
 			line.append(atlas.at(p))
 		marks.draw_polyline(line,Color("3f5841"),4.1,true)
 		marks.draw_polyline(line,PAPER if i<atlas.K.SEA_START else AQUA,2.3,true)
+	for stop in Stops.STOPS:
+		_bench(atlas.at(atlas.places[stop]))
 	for title in Sites.TITLES:
 		_danger(marks,atlas.at(atlas.places[title]))
 	for key in CITIES:
@@ -218,7 +232,7 @@ func _kingdom() -> bool:
 		_box(marks,area,VIOLET if lit else PAPER,COPPER,8,2)
 		_title(marks,area.position+Vector2(0,23),def[0],19,GOLD if lit else SEA,CITY_SIZE.x,true,HORIZONTAL_ALIGNMENT_CENTER)
 		_title(marks,area.position+Vector2(0,41),def[2],14,PAPER if lit else AUBERGINE,CITY_SIZE.x,false,HORIZONTAL_ALIGNMENT_CENTER)
-	var key_at := Vector2(28,215)
+	var key_at := Vector2(28,207)
 	_title(marks,key_at,"Routes",20,SEA,-1,true)
 	for i in 2:
 		var p := key_at+Vector2(1,24+i*27)
@@ -227,6 +241,8 @@ func _kingdom() -> bool:
 		_title(marks,p+Vector2(31,5),"High road" if i==0 else "Causeway",15,SEA)
 	_danger(marks,key_at+Vector2(13,78))
 	_title(marks,key_at+Vector2(32,83),"Danger trail",15,SEA)
+	_bench(key_at+Vector2(13,105))
+	_title(marks,key_at+Vector2(32,110),"Rest stop",15,SEA)
 	return atlas.selected<0 or atlas.titles[atlas.selected] in CITIES
 
 func _milestones() -> bool:

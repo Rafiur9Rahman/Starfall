@@ -269,6 +269,14 @@ func _free(point: Vector3) -> bool:
 	query.exclude = [actor.get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
 
+func _seat_floor(local:Vector3) -> Vector3:
+	# A level bench can be on a hill. Start and finish the animation on
+	# the same ground the next movement tick will use.
+	var at := occupied.to_global(local)
+	if outside:
+		at.y = Town.Layout.street_y(at)
+	return at
+
 func _seat_exits() -> Array[Vector3]:
 	# The reading chairs face a desk. Check the actual floor at the
 	# front and either arm rather than assuming the front is clear.
@@ -279,7 +287,9 @@ func _seat_exits() -> Array[Vector3]:
 	var exits: Array[Vector3] = []
 	for local in [Vector3(0,0,front),Vector3(side,0,SEAT_STEP_FORWARD),
 			Vector3(-side,0,SEAT_STEP_FORWARD),Vector3(side,0,front),Vector3(-side,0,front)]:
-		var spot := occupied.to_global(local)
+		var spot := _seat_floor(local)
+		if outside and not Town.Layout.can_stand(Vector2(spot.x,spot.z),FOOT_RADIUS):
+			continue
 		if _free(spot):
 			exits.append(spot)
 	return exits
@@ -304,11 +314,11 @@ func _plan_approach() -> void:
 	# Round the corner of a tall back on the way in. Leaving never
 	# retraces these waypoints.
 	if local.z < 0 and absf(goal.x) > extent.x:
-		var corner := occupied.to_global(Vector3(goal.x,0,-extent.z-margin))
+		var corner := _seat_floor(Vector3(goal.x,0,-extent.z-margin))
 		if _free(corner) and absf(local.x)<extent.x+FOOT_RADIUS:
 			approach.append(corner)
 	elif local.z > extent.z and absf(goal.x)>extent.x:
-		var corner := occupied.to_global(Vector3(goal.x,0,extent.z+margin))
+		var corner := _seat_floor(Vector3(goal.x,0,extent.z+margin))
 		if _free(corner):
 			approach.append(corner)
 	approach.append(entry)

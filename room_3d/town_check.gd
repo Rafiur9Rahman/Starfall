@@ -51,6 +51,12 @@ func _ready() -> void:
 		room.town.schedule.update(0,null,false)
 		room.town.homes.settle()
 		await traverse()
+		# The bench circuit can now run past 20:00. Start the pedestrian
+		# and market fixtures at their stated shift, before the florist
+		# goes home and Mara moves from the street into the bakery.
+		set_shift(17.)
+		room.town.schedule.update(0,null,false)
+		room.town.homes.settle()
 		await pedestrian_checks()
 		await square_contact(false)
 		await northern_visit(false)

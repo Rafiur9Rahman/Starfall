@@ -4,6 +4,7 @@ extends RefCounted
 const Region := preload("res://room_3d/kingdom.gd")
 const Sites := Region.Sites
 const Road := Region.Road
+const Stops := preload("res://room_3d/wayside.gd")
 const UPDATE_STEP := 1.2
 const SHOULDER := 1.9
 const WARNING_MARGIN := .85
@@ -36,6 +37,11 @@ func locate(at:Vector2,district:String) -> void:
 		caption = Region.LANDINGS[district]
 		return
 	if Region.outer(at):
+		var stop := Stops.nearby(at)
+		if stop>=0:
+			title = Stops.STOPS[stop]
+			caption = "Bench   ·   Mountain lookout" if Stops.SPECS[stop].w==Stops.ALPINE else "Bench   ·   Pick fruit by the trees"
+			return
 		for i in Region.HIGHWAYS.size():
 			if _along(at,Region.HIGHWAYS[i],Region.ROAD_RADIUS+SHOULDER):
 				title = Region.MILE_NAMES[i]

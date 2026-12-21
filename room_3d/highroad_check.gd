@@ -129,6 +129,13 @@ func _wayfinding() -> void:
 		verify(not guide.danger and guide.title==Region.MILE_NAMES[i] and
 				Region.ENDPOINTS[i][0] in guide.caption and Region.ENDPOINTS[i][1] in guide.caption,
 				"both destinations named on "+Region.MILE_NAMES[i])
+	const Stops := preload("res://room_3d/wayside.gd")
+	for i in Stops.STOPS.size():
+		var at := Stops.waypoint(i)
+		guide.locate(at,paths.district(at))
+		var course:PackedVector2Array = room.atlas.routes.route(Region.HIGHWAYS[i][0],at)
+		verify(guide.title==Stops.STOPS[i] and not guide.danger and not course.is_empty() and
+				_clear_route(course)=="","roads lead to "+Stops.STOPS[i])
 	for name in Region.PLACES:
 		var p:Vector2 = Region.PLACES[name]
 		guide.locate(p,paths.district(p))
@@ -296,8 +303,22 @@ func _scout() -> void:
 	await _view("highcamp",Vector2(563,-1451),-7.)
 	await _view("mist",Vector2(-555,-1458),90.)
 	await _view("amber",Vector2(418,31),35.)
-	for city in Region.PLACES:
-		await _view(city,Region.PLACES[city]+Vector2(0,25),-16.)
+	# Towns face different approaches. Look into the square from a real road.
+	for stop in [["Mossbell",Region.MOSS+Vector2(54.,-2.),78.],
+			["Cinderstep",Region.CINDER+Vector2(2.,36.),-9.],
+			["Cairnwatch",Region.CAIRN+Vector2(-34.,1.),-81.],
+			["Crownmere",Region.CROWN+Vector2(-37.,.5),-78.],
+			["Tideglass",Region.TIDE+Vector2(0.,40.),-9.],
+			["Driftlight",Region.DRIFT+Vector2(-38.,1.),-81.]]:
+		await _view(stop[0],stop[1],stop[2])
+	await _view("spire",Region.CAIRN+Vector2(-63.,0.),-90.)
+	await _view("lamp",Region.TIDE+Vector2(0.,64.),0.)
+	await _view("plaza",Region.CROWN+Vector2(0.,6.),7.)
+	await _view("warning",Vector2(48.,-259.),-17.)
+	const Stops := preload("res://room_3d/wayside.gd")
+	for i in [0,2,4]:
+		var outward := Stops.away(i)
+		await _view("wayside"+str(i),Stops.seat(i)-outward*9.,rad_to_deg(atan2(-outward.x,-outward.y)))
 
 func _view(label:String,at:Vector2,yaw:float) -> void:
 	room.hud._process(room.hud.NOTICE_TIME)
@@ -314,7 +335,9 @@ func _view(label:String,at:Vector2,yaw:float) -> void:
 			break
 	town.highlands.advance(at)
 	room.orbit.yaw = deg_to_rad(yaw)
-	room.orbit.pitch = deg_to_rad(9. if Region.PLACES.has(label) or label in ["rise","offroad","junction","highcamp"] else 18.)
+	room.orbit.pitch = deg_to_rad(9. if Region.PLACES.has(label) or label in ["spire","lamp","rise","offroad","junction","highcamp"] else 18.)
+	if label=="plaza":
+		room.orbit.pitch = deg_to_rad(39.)
 	room.orbit.desired_distance = 11.
 	room.orbit._frame(1.)
 	room.update_prompts()

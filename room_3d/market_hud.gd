@@ -499,9 +499,9 @@ func guide(room) -> void:
 	var by_door: bool = room.passage.opening and room.passage.in_reach(room)
 	if by_door:
 		mission = "Walk through to the lodge" if outside else "Walk through to Lantern Market"
-	var field_guide:bool = outside and room.training.eligible(room)
 	const Sites := preload("res://room_3d/wild_sites.gd")
 	var site := Sites.zone(room.actor.position) if outside else Sites.NONE
+	var field_guide:bool = outside and site==Sites.NONE and room.training.eligible(room)
 	var here := Vector2(room.actor.position.x,room.actor.position.z)
 	var touring := outside and not RoadGuide.Region.CAPITAL.has_point(here) and not field_guide
 	var exploring:bool = touring and not waypoint.is_finite() and not room.story.flour.carrying() and not room.story.order.active()
@@ -517,7 +517,7 @@ func guide(room) -> void:
 	if site!=Sites.NONE:
 		place = Sites.TITLES[site]
 		caution = true
-		if exploring:
+		if not pinned:
 			var count:int = room.training.field.wildlife.groups[site].living()
 			var kind:String = Sites.SPECIES[Sites.KIND[site]]
 			mission = "%d %s%s   ·   Danger"%[count,kind,"" if count==1 else "s"]
@@ -534,7 +534,7 @@ func guide(room) -> void:
 		goal.text = mission
 		top.reset_size()
 	var destination: String = town.target if outside else "door"
-	if exploring:
+	if exploring or (site!=Sites.NONE and not pinned):
 		destination = ""
 	elif outside and by_door:
 		destination = "door"

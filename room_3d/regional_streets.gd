@@ -60,6 +60,7 @@ func build(town) -> void:
 		var tree := k.group(town,"Wayside trees")
 		groves._tree(tree,i)
 		town.stream.prepare(k,tree,_trees[i])
+	var gates := preload("res://room_3d/city_gates.gd").new()
 	for i in K.HIGHWAYS.size():
 		var route:Array = K.HIGHWAYS[i]
 		for end in [0,1]:
@@ -68,9 +69,11 @@ func build(town) -> void:
 			if title not in K.PLACES:
 				continue
 			var facing := point.direction_to(route[1] if end==0 else route[-2])
+			gates.place(town,title,point,facing)
 			var place := point+facing*FOOTPRINT+facing.orthogonal()*6.15
 			var angle := atan2(facing.x,facing.y)
 			_post(town,place,angle,title,K.ENDPOINTS[i][1-end],PALETTE[title][1])
+	gates.build(town,PALETTE)
 	for spec in ROAD_SIGNS:
 		_post(town,spec[0],spec[2],spec[1],"Starfall" if spec[0].y>-800 else "Suncrest",VERDANT)
 	town._block(town,Vector3(.33,4.22,.33),true).position = Layout.base(CROSS_SIGN)
@@ -207,7 +210,7 @@ func _cross(root:Node3D,town) -> void:
 		for s in [-1.,1.]:
 			town._text(arm,heading,Vector3(0,0,.13+s*.098),.0089,false).rotation.y = 0. if s>0 else PI
 	k.batch_town(root)
-	town.valley.roadside.register_sign(root,4.4,4.68)
+	town.valley.roadside.register_sign(root,4.4,4.68,4.4)
 
 func _ways(town) -> void:
 	for i in K.HIGHWAYS.size():

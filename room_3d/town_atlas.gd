@@ -99,6 +99,9 @@ func _catalogue() -> void:
 	places["Larkspur Gardens"] = Layout.GARDENS
 	places["South Quay"] = Layout.SOUTH_GATE
 	places.merge(K.PLACES)
+	const Stops := preload("res://room_3d/wayside.gd")
+	for i in Stops.STOPS.size():
+		places[Stops.STOPS[i]] = Stops.waypoint(i)
 	titles = places.keys()
 
 func _shop(id: String) -> Vector2:
