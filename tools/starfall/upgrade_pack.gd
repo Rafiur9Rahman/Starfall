@@ -6,7 +6,7 @@ const HOSTED := "user://migration-hosted.json"
 const CLOCK := {day=11,seconds=65101.75,seed=457}
 const GUESTS := 4
 const BASE_COIN := 17
-const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0","0.15.1","0.16.0"]
+const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -33,17 +33,21 @@ func _run() -> void:
 			quit(1)
 			return
 		_prepare(solo,0)
-		var wayfarers:bool = ProjectSettings.get_setting("application/config/version") in ["0.14.0","0.15.0","0.15.1","0.16.0"]
+		var wayfarers:bool = ProjectSettings.get_setting("application/config/version") in ["0.14.0","0.15.0","0.15.1","0.16.0","0.16.1"]
 		if wayfarers:
 			solo.outside = true
 			solo.street_point = [42,-432,.52]
 		group.world = CLOCK.duplicate()
 		group.shared = solo.snapshot()
-		if ProjectSettings.get_setting("application/config/version")=="0.16.0":
+		var highroads:bool = ProjectSettings.get_setting("application/config/version")=="0.16.1"
+		if highroads or ProjectSettings.get_setting("application/config/version")=="0.16.0":
 			var old = load("res://room_3d/wild_pack.gd")
-			for place in 2:
+			var count:int = old.Sites.COUNT if highroads else 2
+			for place in count:
 				var herd = old.new(place,CLOCK.seed,500.)
 				herd.members[0].drop = Vector2(44,-201) if place==0 else Vector2(37,-282)
+				if highroads:
+					herd.members[0].drop = (Vector2(-26,-201) if place%2==0 else Vector2(106,-282))+old.Sites.OFFSET[place]
 				herd.hit(herd.members[2],0,herd.members[2].point,150,510.)
 				solo.saved_habitats.append(herd.snapshot(520.))
 			group.habitats = solo.saved_habitats.duplicate(true)
@@ -55,6 +59,8 @@ func _run() -> void:
 			if wayfarers and i<3:
 				visitor.outside = true
 				loc = [[43,18,-451],[46,5,-201],[37,5,-282]][i]
+			if highroads and i<3:
+				loc = [[42,6,-432],[-780,0,72],[606,1.25,474]][i]
 			group.players[id] = {story=visitor.snapshot(),position=loc,yaw=.4,cooldowns={"apple":275}}
 	else:
 		var result: String = solo.restore(SOLO)
@@ -72,12 +78,12 @@ func _run() -> void:
 func _prepare(story, index: int) -> void:
 	story.coins = BASE_COIN+index if index!=GUESTS-1 else 0
 	var version:String = ProjectSettings.get_setting("application/config/version")
-	if version in ["0.14.0","0.15.0","0.15.1","0.16.0"]:
+	if version in ["0.14.0","0.15.0","0.15.1","0.16.0","0.16.1"]:
 		story.flour.choose("edge" if index%2==0 else "middle")
 		story.flour.choose(story.Flour.TAKE)
 		if index%2==1:
 			story.flour.stage = story.Flour.Stage.PAID
-	if version in ["0.13.0","0.14.0","0.15.0","0.15.1","0.16.0"]:
+	if version in ["0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1"]:
 		story.horse = ["Honey","Ink","Lark","Bramble"][index]
 		story.box_slots = 20
 	story.room_id = index

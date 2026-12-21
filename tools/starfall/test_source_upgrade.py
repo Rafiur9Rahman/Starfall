@@ -1,4 +1,4 @@
-"""Check both previous source writers against a clean copy of the current runtime."""
+"""Check previous source writers against a clean copy of the current runtime."""
 import os
 from pathlib import Path
 import subprocess
@@ -17,6 +17,7 @@ WRITERS = (
     ("d044fb62b12b187c004e3f16a16ec05192a934a8", "0.15.0", [21, 20]),
     ("8d054a467b3ac85bb65c7957ca889a3eeb05ca20", "0.15.1", [22, 21]),
     ("604e2afc60c0af9cd49a63687765a91f21be58b5", "0.16.0", [23, 22]),
+    ("e5b1da907306b801770ab171b4714d9c6bc033d6", "0.16.1", [24, 23]),
 )
 IMPORT_LIMIT = 240
 
