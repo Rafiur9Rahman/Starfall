@@ -147,12 +147,16 @@ func _road(env, time:float) -> void:
 	var alternate := lines.itinerary(city,goal,works[0])
 	if alternate.is_empty() or alternate.front()!=direct.front():
 		var wait:float = works[1]-time
-		if alternate.is_empty() or wait<=Plan.WAIT_TOLERANCE:
+		# Decide how long to wait at the fork. A shorter remaining
+		# repair at the next rest stop must not send us back along the
+		# same road. The saved choice lasts while the diversion is needed.
+		var diverted := stage==BREAK and choice=="detour"
+		if alternate.is_empty() or (not diverted and wait<=Plan.WAIT_TOLERANCE):
 			choice = "repair"
 			_hold(WAIT,works[1])
 			return
 		choice = "detour"
-	elif choice in ["repair","shower","night"]:
+	elif choice in ["repair","shower","night","detour"]:
 		choice = "foot"
 	var id:String = alternate.front()
 	if id==Paths.MAIL_ROAD and Plan.rainy(env.day,time):

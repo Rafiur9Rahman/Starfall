@@ -10,6 +10,11 @@ const Plan := Table.Plan
 const H := Plan.H
 const DT := 1./20.
 const SEED := 713
+const DAY_HOURS := Plan.D/H
+const FOUNDRY_WORKS_DAY := 4
+const FOUNDRY_TRAIL := 6
+const BEFORE_GRAIN := 7.
+const GRAIN_VISIT_LIMIT := DAY_HOURS+11.
 var life
 var lines:Paths
 var sky:Plan.Day
@@ -33,6 +38,11 @@ func _ready() -> void:
 	_observe("tess",9.95,30.5)
 	_observe("nima",9.55,18.5)
 	_observe("lark",9.93,17.2)
+	# A full closure adds over two kilometres. Follow the actual carrier
+	# all the way to Una instead of stopping at the first route choice.
+	_observe(Plan.GRAIN,BEFORE_GRAIN,16.)
+	var morning := (FOUNDRY_WORKS_DAY-1)*DAY_HOURS
+	_observe(Plan.GRAIN,morning+BEFORE_GRAIN,morning+GRAIN_VISIT_LIMIT,FOUNDRY_TRAIL)
 	print("REGIONAL LIVES failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -77,9 +87,26 @@ func _plans() -> void:
 	verify(replacement.open(_json(rewind.snapshot()),rewind.now),"read the whole overnight ledger")
 	replacement.advance(env.now)
 	verify(_equal(env.snapshot(),replacement.snapshot()),"same wages, meetings, routes and waits across elapsed-time partitions")
-	var blocked := _prepare(3.*24.+8.5)
+	var blocked := _prepare((FOUNDRY_WORKS_DAY-1)*DAY_HOURS+8.5)
 	var carter:Diary = blocked.people.ena
-	verify(carter.choice=="detour" and carter.route!=Paths.link(6,true),"all-day works divert a real carrier onto another link")
+	verify(carter.choice=="detour" and carter.route!=Paths.link(FOUNDRY_TRAIL,true),"all-day works divert a real carrier onto another link")
+	blocked.advance(carter.due)
+	var fork := lines.itinerary(carter.job.from,carter.job.to,FOUNDRY_TRAIL)
+	var resuming := Table.new(lines,sky)
+	verify(carter.stage==Diary.BREAK and carter.city=="Crownmere" and carter.choice=="detour" and
+			not carter.wages and not carter.stock,"break at the first stop with cargo still in hand")
+	if resuming.open(_json(blocked.snapshot()),blocked.now):
+		resuming.advance(carter.due)
+		var traveller:Diary = resuming.people[Plan.GRAIN]
+		verify(traveller.stage==Diary.OUT and traveller.route==fork[1],
+				"continue the posted diversion across the pass after a saved rest")
+		var finish := ((FOUNDRY_WORKS_DAY-1)*DAY_HOURS+GRAIN_VISIT_LIMIT)*H
+		blocked.advance(finish)
+		resuming.advance(finish)
+		verify(traveller.wages==1 and traveller.stock==Plan.PACKS.ena and
+				_equal(resuming.snapshot(),blocked.snapshot()),"same overnight delivery with and without the restart")
+	else:
+		verify(false,"restore the rest on the diversion")
 	var no_show := _prepare(10.1)
 	var performer:Diary = no_show.people.lark
 	performer.delay(no_show.now+6.*H,no_show.now)
@@ -191,9 +218,9 @@ func _survey() -> void:
 
 # Observe the cast at a fixed 20 Hz. Put the observer 5 m to the side
 # while the resident's own velocity, collisions and clocks control the trip.
-func _observe(id:String,start:float,end:float) -> void:
-	sky.day = 1
-	sky.seconds = start*H
+func _observe(id:String,start:float,end:float,closed:=-1) -> void:
+	sky.day = floori(start/DAY_HOURS)+1
+	sky.seconds = fposmod(start,DAY_HOURS)*H
 	life.start({})
 	var d:Diary = life.table.people[id]
 	room.actor.position = d.at(sky.elapsed_seconds())+Vector3.RIGHT*5.
@@ -205,6 +232,8 @@ func _observe(id:String,start:float,end:float) -> void:
 	var blocked := 0.
 	while sky.elapsed_seconds()<end*H and d.active():
 		if not life.actors.has(id):
+			break
+		if id==Plan.GRAIN and d.wages:
 			break
 		if d.route not in passed:
 			passed.append(d.route)
@@ -225,10 +254,15 @@ func _observe(id:String,start:float,end:float) -> void:
 		largest = maxf(largest,step)
 		prev = pos
 	print("Physical ",id," t=",sky.elapsed_seconds()/H," m=",travel," max=",largest," via ",passed)
-	var expected := lines.itinerary(d.job.from,d.job.to)
-	var complete := true
+	var expected := lines.itinerary(d.job.from,d.job.to,closed)
+	var measured := 0.
+	var used := passed.filter(func(leg:String): return leg.begins_with("link/"))
 	for road in expected:
-		if road not in passed:
-			complete = false
-	verify(complete and blocked<10. and travel>=lines.lengths[expected[0]]*.95 and largest<.22,
+		measured += lines.lengths[road]
+	var complete := used.slice(0,expected.size())==expected
+	if id==Plan.GRAIN:
+		verify(used==expected and d.wages==1 and d.stock==Plan.PACKS.ena and d.stage==Diary.VISIT and
+				(sky.day==1 if closed<0 else sky.day==FOUNDRY_WORKS_DAY+1),
+				"four loaves once at Una’s counter after %d measured leg(s)"%expected.size())
+	verify(complete and blocked<10. and travel>=measured*.95 and largest<.22,
 			"bounded observed movement on "+id+"’s surveyed route")

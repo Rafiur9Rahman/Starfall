@@ -1804,3 +1804,11 @@ and [four-observer results](performance/2026-12-21-living-world.md).
   report while restoring the public wage. Settling that interval once
   before writing fixes the report and preserves collision delays.
   The focused regression covers the following normal tick and reload.
+- Following day four’s grain past the first junction uncovered an
+  unnecessary reversal. At Crownmere the remaining repairs were short
+  enough to wait, so Ena walked all the way back to Suncrest. A saved
+  diversion now carries through the break while the repair still matters.
+  At 20 Hz the physical walk from work to Una measured 1,034.8 m on day
+  one and 3,313.5 m on the diversion. The longest step on the latter was
+  0.152 m. Both the uninterrupted and restored timetables took Kingsway,
+  High Pass and Copper Ascent, paid once and supplied four loaves.

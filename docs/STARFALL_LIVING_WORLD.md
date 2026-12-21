@@ -162,7 +162,15 @@ wait up to five game hours for a short repair or take the open route.
 Work on Forest Pass, the High Pass, Island Steps and Foundry Trail
 rotates over four days. Public gate signs show when freight can resume.
 Walking players are free to pass. Once someone is on a link they finish
-it before deciding on the next one.
+it before deciding on the next one. A carrier already on a diversion
+keeps following the open route through a meal stop while the repair
+still blocks the shorter path.
+
+For a longer example, watch Ena outside Suncrest on the fourth morning.
+With Foundry Trail closed she takes Kingsway to Crownmere, the High Pass
+to Cairnwatch and Copper Ascent to Cinderstep. This takes until the next
+morning. In the measured run the door-to-counter walk covered 3,313.5 m
+from work, compared with 1,034.8 m on a clear first day.
 
 A walk uses that person's pace. The midpoint break is 0.16 game hours
 on shorter links or 0.33 at 1,000 m or more. Changing roads adds half an
