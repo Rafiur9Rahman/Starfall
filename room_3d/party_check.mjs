@@ -23,7 +23,9 @@ const combat = ['--combat','--combat-pack'].includes(process.argv[2]);
 const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
-const scene = relay ? 'res://room_3d/relay_party_check.tscn' : living ? 'res://room_3d/living_party_check.tscn' : wild ? 'res://room_3d/wild_party_check.tscn' : combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
+const keeper = process.argv[2] === '--keeper';
+const test = keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 const timeoutMs = relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
@@ -79,7 +81,7 @@ function launch(role, port, resume = false) {
       peer.output.push(line);
       if (peer.output.length > historyLines) peer.output.shift();
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
-      if ((living || relay) && line.startsWith('LIFE ')) console.log(line);
+      if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
       if (combat && process.env.STARFALL_PARTY_TRACE && line.startsWith('KIT ')) console.log(role, line);
       if (role === 'guest' && line.startsWith('PASS lavender remaining on return ')) console.log(line);
@@ -182,17 +184,33 @@ async function suncrest() {
   console.log('PASS host restart, P2 returns as P4, full box, one saved payment and duplicate answer refused');
 }
 
+async function stage(name,order,resume) {
+  const port = await reservePort();
+  for (const role of order) await start(role,port,resume);
+  for (const peer of peers) peer.canExit = true;
+  writeFileSync(join(hostProfile,name),'');
+  await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
+  return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata/Oracle Inc/starfall_coop.json'),'utf8'));
+}
+
+async function aid() {
+  const first = await stage('hollow',['host','guest','late','fourth'],false);
+  const after = await stage('home',['host','late','fourth','guest'],'home');
+  const helpers = world => Object.keys(world.players).filter(key =>
+    world.players[key].story.memories.contacts.fenn?.rescue === 1);
+  const now = first.living.fenn.care;
+  const saved = after.living.fenn.care;
+  if (Object.keys(first.players).length !== 4 || Object.keys(after.players).length !== 4 ||
+      !now.hurt || now.aid < now.hurt || now.death || saved.hurt !== now.hurt || saved.aid !== now.aid || saved.death ||
+      helpers(first).length !== 1 || helpers(after).length !== 1 || helpers(first)[0] !== helpers(after)[0]) {
+    throw Error('Wrong injury, treatment or witness across the restart');
+  }
+  console.log('PASS real herd contact, last witness gone, two attempts, one rescue remembered by the same returning guest');
+}
+
 // One ledger and four observations across two processes per player.
 // Check the disk as well as each client's view of the timed journey.
 async function nightRoad() {
-  async function stage(name,order,resume) {
-    const port = await reservePort();
-    for (const role of order) await start(role,port,resume);
-    for (const peer of peers) peer.canExit = true;
-    writeFileSync(join(hostProfile,name),'');
-    await waitFor('Tess on '+name, () => peers.every(peer => peer.closed));
-    return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata/Oracle Inc/starfall_coop.json'),'utf8'));
-  }
   const hills = await stage('hills',['host','guest','late','fourth'],false);
   if (hills.living.tess.wages !== 0 || hills.living.tess.trip.route !== 'link/3' ||
       Object.keys(hills.players).length!==4) throw Error('Expected one unfinished High Pass trip');
@@ -407,7 +425,8 @@ async function market() {
 }
 
 try {
-  if (relay) await nightRoad();
+  if (keeper) await aid();
+  else if (relay) await nightRoad();
   else if (living) await lives();
   else if (wild) await habitats();
   else if (combat) await practice();
