@@ -1,0 +1,194 @@
+extends Node
+## A single timetable belongs to the solo game or the host. Clients only
+## receive nearby physical poses and the public results of handovers.
+const Table := preload("res://room_3d/life_timetable.gd")
+const Actor := preload("res://room_3d/life_actor.gd")
+const Talk := preload("res://room_3d/life_talk.gd")
+const Records := preload("res://room_3d/life_records.gd")
+const Diary := Table.Diary
+const Plan := Table.Plan
+const Paths := Table.Paths
+const Motion := Actor.Motion
+const STAGES := Diary.MOVING+Diary.STANDING
+var ids := Plan.JOBS.keys()
+const NETWORK_REACH := 56.
+enum Wire { INDEX, X, Z, YAW, SPEED, STAGE, CHOICE, BLEND, SIZE }
+var room
+var town
+var lines := Paths.new()
+var table:Table
+var actors := {}
+var _viewers := PackedVector3Array()
+var _running := false
+
+func build(game) -> void:
+	room = game
+	town = game.town
+	town.life = self
+	name = "LivingWorld"
+	room.add_child(self)
+	lines.build(room.atlas.routes)
+	Records.survey = lines.lengths
+
+func start(records:Dictionary) -> bool:
+	var now:float = room.world_time.elapsed_seconds()
+	var schedule := Table.new(lines,room.world_time)
+	if not schedule.open(records,now):
+		return false
+	for actor:Actor in actors.values():
+		actor.close()
+	actors.clear()
+	table = schedule
+	_claim()
+	return true
+
+func _claim() -> void:
+	_running = true
+	var id := Plan.POST
+	town.homes.origins.erase(id)
+	town.homes.trips.erase(id)
+	town.homes.state(id,town.homes.WALKING)
+	town.locals[id].npc.collision_layer = 0
+	town.locals[id].npc.visible = false
+
+func owns(id:String) -> bool:
+	return _running and id in Plan.JOBS and (town.party_active or room._solo_running)
+
+func snapshot() -> Dictionary:
+	if not table or town.party_guest:
+		return {}
+	var now:float = room.world_time.elapsed_seconds()
+	# Some actions advance the shared hour (or load a different slot) and
+	# save again before the next street tick.
+	if now<table.now:
+		start({})
+	elif now-table.now>Table.MAX_FRAME:
+		table.advance(now)
+	return table.snapshot()
+
+func _steer(d:Diary, before:float, now:float) -> void:
+	if not actors.has(d.who):
+		return
+	var a:Actor = actors[d.who]
+	a.motion.move(a.npc,d,before,now,town.engaged(d.who))
+
+func _body(id:String,at:Vector3) -> Actor:
+	if not actors.has(id):
+		actors[id] = Actor.new(town,id,Motion.ground(at),room.FOOT_RADIUS)
+	return actors[id]
+
+func _retire(current:Dictionary) -> void:
+	for id in actors.keys():
+		if not current.has(id):
+			actors[id].close()
+			actors.erase(id)
+
+func tick(dt:float) -> void:
+	if town.party_guest:
+		for a:Actor in actors.values():
+			a.follow(dt)
+			a.show_local(dt)
+		return
+	if not table or not (room._solo_running or town.party_active):
+		return
+	var time:float = room.world_time.elapsed_seconds()
+	if time<table.now:
+		start({})
+	if not _running:
+		_claim()
+	_viewers.clear()
+	if town.party_active:
+		for member in town.visitors:
+			_viewers.append(member.position)
+	elif town.visible:
+		_viewers.append(town.player.position)
+	var jump:bool = time-table.now>Table.MAX_FRAME
+	table.advance(time,_viewers,_steer)
+	_retire(table.awake)
+	for id:String in table.awake:
+		var d:Diary = table.awake[id]
+		var first := not actors.has(id)
+		var a := _body(id,d.at(time)+d.offset) if first else actors[id] as Actor
+		if jump or d.riding():
+			a.npc.position = Motion.ground(d.at(time)+d.offset)
+			if jump:
+				a.npc.reset_physics_interpolation()
+		a.sync(d,time)
+		a.show_local(dt,first or jump)
+
+func nearest(point:Vector3, distance:float) -> String:
+	var found := ""
+	for id in actors:
+		var a:Actor = actors[id]
+		var gap := point.distance_to(a.npc.position)
+		if gap<distance and a.talkable() and in_reach(id,point):
+			found = id
+			distance = gap
+	return found
+
+func in_reach(id:String, point:Vector3) -> bool:
+	if not actors.has(id) or not actors[id].talkable():
+		return false
+	var body:CharacterBody3D = actors[id].npc
+	if point.distance_to(body.position)>town.Neighbours.CONTACT_RANGE:
+		return false
+	var eye:Vector3 = Vector3.UP*town.CHAT_HEIGHT
+	var query := PhysicsRayQueryParameters3D.create(point+eye,body.position+eye,town.STREET,[body.get_rid()])
+	return body.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func pack(body) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if not body.outside:
+		return out
+	for id in actors:
+		var a:Actor = actors[id]
+		var pos := a.npc.position
+		if body.actor.position.distance_squared_to(pos)>NETWORK_REACH*NETWORK_REACH:
+			continue
+		out.append_array(PackedFloat32Array([ids.find(id),pos.x,pos.z,a.heading,a.speed,
+				STAGES.find(a.stage),Diary.CHOICES.find(a.choice),a.blend]))
+	return out
+
+func receive(data:PackedFloat32Array) -> void:
+	if not town.party_guest or data.size()%Wire.SIZE!=0 or data.size()>ids.size()*Wire.SIZE:
+		return
+	var present := {}
+	for x in data:
+		if not is_finite(x):
+			return
+	for i in range(0,data.size(),Wire.SIZE):
+		var id := int(data[i+Wire.INDEX])
+		var stage := int(data[i+Wire.STAGE])
+		var choice := int(data[i+Wire.CHOICE])
+		if id<0 or id>=ids.size() or present.has(ids[id]) or stage<0 or stage>=STAGES.size() or choice<0 or choice>=Diary.CHOICES.size():
+			return
+		present[ids[id]] = i
+	if not _running:
+		_claim()
+	_retire(present)
+	for id in present:
+		var i:int = present[id]
+		var p := Motion.ground(Vector3(data[i+Wire.X],0.,data[i+Wire.Z]))
+		var first:bool = not actors.has(id)
+		var a := _body(id,p)
+		a.target = p
+		a.speed = data[i+Wire.SPEED]
+		a.look = data[i+Wire.YAW]
+		a.apply_state(STAGES[int(data[i+Wire.STAGE])],Diary.CHOICES[int(data[i+Wire.CHOICE])],data[i+Wire.BLEND])
+		if first:
+			a.show_local(0.,true)
+
+func page(id:String,body,story) -> Dictionary:
+	return Talk.page(table.people[id],story,body,self)
+
+func answer(id:String,action:String,body,story) -> String:
+	if not body.outside or not table or not in_reach(id,body.actor.position):
+		return ""
+	return Talk.answer(table.people[id],action,story,body,self)
+
+func mill_note() -> String:
+	if actors.has(Plan.POST) and actors[Plan.POST].stage==Diary.VISIT:
+		return "Rue’s brought Edie’s recipe. "
+	if table and not town.party_guest and table.ledger.has(Plan.POST):
+		return "Edie’s loaf is cooling. "
+	return ""

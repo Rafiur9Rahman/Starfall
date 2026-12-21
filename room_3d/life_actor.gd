@@ -1,0 +1,206 @@
+extends RefCounted
+## One collision body per nearby person. A distant host can serve a guest
+## with just the capsule, deferring clothes and hand props to that viewer.
+const Walker := preload("res://room_3d/pedestrian.gd")
+const Coach := preload("res://room_3d/life_coach.gd")
+const Motion := preload("res://room_3d/life_motion.gd")
+const Diary := Motion.Diary
+const Plan := Diary.Plan
+const Paths := Diary.Paths
+const DRAW := [37.,43.,49.]
+const FADE := 6.
+const WAGON_RADIUS := .79
+const TEAM_RADIUS := .46
+const EMBARK := [Diary.STEP,Diary.ALIGHT]
+const FACING := 8.
+const NET_HZ := 15.
+const SNAP := 4.
+const SCALE := .0056
+const PACK := Color("087578")
+const PARCHMENT := Color("ffefb7")
+const WAX := Color("cb2938")
+var town
+var who:String
+var walker:Walker
+var npc:CharacterBody3D
+var motion := Motion.new()
+var coach:Coach
+var mail:Node3D
+var loaf:Node3D
+var stage := ""
+var choice := ""
+var heading := 0.
+var blend := 0.
+var speed := 0.
+var target := Vector3.ZERO
+var look := 0.
+var prepared := false
+var shared := false
+var seated := false
+var meshes := []
+var _opacity := 1.
+
+func _init(scene,id:String,point:Vector3,radius:float) -> void:
+	town = scene
+	who = id
+	shared = town.locals.has(id)
+	if shared:
+		walker = town.locals[id]
+		town.homes.state(id,town.homes.WALKING)
+	else:
+		walker = Walker.new([point],town.STREET,town.STREET_PLAYER,radius)
+		town.add_child(walker.npc)
+		walker.npc.name = "Traveller "+id
+	npc = walker.npc
+	if who==Plan.DRIVER:
+		npc.get_child(0).shape.radius = WAGON_RADIUS
+		var team := CollisionShape3D.new()
+		team.shape = CapsuleShape3D.new()
+		team.shape.radius = TEAM_RADIUS
+		team.shape.height = Walker.HEIGHT
+		team.position = Coach.SHAFT+Vector3.UP*Walker.HEIGHT*.5
+		npc.add_child(team)
+	npc.position = point
+	npc.collision_layer = town.STREET
+	npc.velocity = Vector3.ZERO
+	npc.visible = false
+	npc.reset_physics_interpolation()
+	target = point
+
+func _dress() -> void:
+	prepared = true
+	if not shared:
+		walker.model.build(town.kit,who,Plan.JOBS[who].look)
+		town.signs[who] = town._text(npc,who.capitalize(),Vector3.UP*town.RESIDENT_LABEL_HEIGHT,SCALE,true)
+		town.light._shade(npc,Vector3.ZERO,Vector2(.98,.72),.74)
+	if who==Plan.DRIVER:
+		coach = Coach.new()
+		npc.add_child(coach)
+		coach.build(town.kit)
+		town.signs[who].text = "Paz  ·  Mail coach"
+	elif who==Plan.POST:
+		_parcels()
+	for item in npc.find_children("*","MeshInstance3D",true,false):
+		meshes.append(item)
+
+func _parcels() -> void:
+	var torso:Node3D = walker.model._torso
+	mail = torso.get_node_or_null("Wrapped letters")
+	loaf = torso.get_node_or_null("Oven parcel")
+	if mail:
+		return
+	var k = town.kit
+	var pos := Vector3(0,.09,-.265)
+	mail = k.group(torso,"Wrapped letters",pos)
+	k.box(mail,Vector3.ZERO,Vector3(.52,.34,.19),PACK,.04)
+	for i in range(-1,2):
+		k.box(mail,Vector3(i*.09,.116,i*.026),Vector3(.28,.22,.024),PARCHMENT,.01).rotation.z = i*.24
+	k.box(mail,Vector3(0,0,-.09),Vector3(.087,.35,.036),PARCHMENT)
+	k.ball(mail,Vector3(0,.025,-.11),Vector3(.065,.065,.028),WAX)
+	k.batch_town(mail)
+	loaf = k.group(torso,"Oven parcel",pos)
+	k.box(loaf,Vector3.ZERO,Vector3(.48,.3,.21),Color("e9a957"),.035)
+	k.box(loaf,Vector3.ZERO,Vector3(.056,.32,.23),WAX)
+	k.box(loaf,Vector3.ZERO,Vector3(.494,.06,.22),WAX)
+	k.batch_town(loaf)
+
+func close() -> void:
+	if shared:
+		npc.collision_layer = 0
+		npc.visible = false
+		npc.velocity = Vector3.ZERO
+		walker.model.position = Vector3.ZERO
+		if mail:
+			mail.hide()
+			loaf.hide()
+		_fade(0.)
+	else:
+		town.signs.erase(who)
+		npc.collision_layer = 0
+		npc.hide()
+		npc.queue_free()
+
+func _fade(value:float) -> void:
+	if is_equal_approx(value,_opacity):
+		return
+	_opacity = value
+	for mesh:MeshInstance3D in meshes:
+		mesh.transparency = value
+
+func talkable() -> bool:
+	return who!=Plan.DRIVER and not seated and stage not in EMBARK
+
+func apply_state(next:String, reason:String, amount:float) -> void:
+	stage = next
+	choice = reason
+	blend = amount
+	seated = (who==Plan.DRIVER or (stage==Diary.RETURN and choice=="coach"))
+	var passenger := seated and who!=Plan.DRIVER
+	npc.collision_layer = 0 if stage in EMBARK or passenger else town.STREET
+
+func sync(d:Diary,time:float) -> void:
+	var seated_amount := 0.
+	if d.stage in EMBARK:
+		seated_amount = clampf((d.due-time)/Plan.BOARDING,0.,1.)
+		if d.stage==Diary.STEP:
+			seated_amount = 1.-seated_amount
+	elif d.riding():
+		seated_amount = 1.
+	apply_state(d.stage,d.choice,seated_amount)
+	speed = npc.velocity.length() if d.clock else 0.
+	var face := npc.velocity
+	if town.engaged(who):
+		var observer = town._nearest_visitor(npc.position) if town.party_active and town.visitors else town.player
+		face = observer.position-npc.position
+	elif who==Plan.DRIVER and not d.clock:
+		face = Vector3.BACK if d.city==Paths.SUN else Vector3.FORWARD
+	elif d.stage==Diary.VISIT and who==Plan.POST:
+		face = Paths.Road.BESS-npc.position
+	elif d.riding():
+		face = d.clock.position(time+Plan.Day.SPEED*.2)-npc.position
+	elif d.clock and face.is_zero_approx() and not d.clock.stopped(time):
+		face = d.clock.position(time+Plan.Day.SPEED*.2)-npc.position
+	if face.x*face.x+face.z*face.z>.00001:
+		look = atan2(face.x,face.z)
+
+func follow(dt:float) -> void:
+	var weight := 1.-exp(-NET_HZ*dt)
+	if npc.position.distance_squared_to(target)>SNAP*SNAP:
+		npc.position = target
+		npc.reset_physics_interpolation()
+	else:
+		npc.position = Motion.ground(npc.position.lerp(target,weight))
+
+func show_local(dt:float,first:=false) -> void:
+	heading = look if first else lerp_angle(heading,look,1.-exp(-FACING*dt))
+	if who==Plan.DRIVER:
+		npc.rotation.y = heading
+	var radius:float = DRAW[town.stream.distance]
+	var dist:float = npc.position.distance_to(town.player.position)
+	var show:bool = town.visible and dist<radius and (town.chatting.is_empty() or town.chatting==who or dist>town.TALK_CLEARANCE)
+	npc.visible = show
+	if not show:
+		return
+	if not prepared:
+		_dress()
+	_fade(smoothstep(radius-FADE,radius,dist))
+	var model := walker.model
+	model.animate_pose = true
+	model.distant_pose = not seated and dist>town.ANIMATION_RANGE
+	model.rotation.y = 0. if coach else heading
+	model.umbrella.set_open(model,town.kit,town.raining and not seated and blend==0.,Plan.JOBS[who].look+2)
+	if mail:
+		mail.visible = stage in [Diary.WORK,Diary.DEPART,Diary.OUT,Diary.WALK_IN,Diary.WAIT,Diary.CHECK_IN,Diary.CHECK_OUT]
+		loaf.visible = not mail.visible and stage not in [Diary.COMMUTE,Diary.BED,Diary.FINISH] and choice!="late"
+	if coach:
+		model.position = Coach.DRIVER
+		coach.pose(dt,speed)
+	else:
+		model.position = Coach.SEAT.rotated(Vector3.UP,heading)*blend
+	var talking:bool = town.chatting==who
+	if seated or blend>.5:
+		model.cafe_pose(dt,talking)
+	else:
+		model.pose(dt,speed,talking)
+	var label:Label3D = town.signs[who]
+	label.position.y = town.RESIDENT_LABEL_HEIGHT+model.position.y+(town.UMBRELLA_LABEL_LIFT if model.umbrella.open else 0.)

@@ -48,6 +48,7 @@ var interact_queued := false
 var party: Party
 var bag := Bag.new()
 var dining := preload("res://room_3d/table_service.gd").new()
+var living := preload("res://room_3d/living_world.gd").new()
 var training := preload("res://room_3d/combat_range.gd").new()
 var atlas := preload("res://room_3d/town_atlas.gd").new()
 var forage := Forage.new()
@@ -111,6 +112,7 @@ func _ready() -> void:
 	atlas.routes.build(town)
 	add_child(training)
 	training.build(self)
+	living.build(self)
 	var config := ConfigFile.new()
 	if get_tree().current_scene == self and FileAccess.file_exists(VIEW_SETTINGS):
 		config.load(VIEW_SETTINGS)
@@ -273,6 +275,9 @@ func begin_solo(slot: int = 0) -> void:
 	refresh_weather()
 	town.schedule.update(0,null,false)
 	town.homes.settle()
+	if not living.start(story.saved_living):
+		story.save_locked = true
+		message = "Couldn’t read the travel ledger. Autosave off."
 	wear(story.equipped)
 	_refresh()
 	if story.in_guild or story.in_tavern or story.shop_id:
@@ -480,6 +485,7 @@ func _capture_solo() -> void:
 	story.traveller = look.duplicate()
 	story.saved_time = world_time.snapshot()
 	story.saved_habitats = training.field.wildlife.snapshot()
+	story.saved_living = living.snapshot()
 	var p := lodge.checkpoint(self)
 	if outside:
 		p = street_checkpoint(p)
@@ -538,7 +544,7 @@ func interaction_point(body, who: String) -> Vector3:
 		return Shops.ORIGINS[body.shop_id]+Shops.POINTS[body.shop_id][who]
 	return town.marker(who) if body.outside else tavern.ORIGIN+(tavern.GUEST if who=="toma" else tavern.POINTS[who])
 
-func _talk(who: String, step := "", host_day := 0) -> void:
+func _talk(who: String, step := "", host_day := 0, private_page := {}) -> void:
 	town.north.route = ""
 	town.chatting = who
 	if step.is_empty():
@@ -568,6 +574,11 @@ func _talk(who: String, step := "", host_day := 0) -> void:
 		hud.role.text = "After hours"
 	elif shop_id and who!="kit":
 		shops.show_page(who)
+	elif not private_page.is_empty() or living.owns(who):
+		var sheet:Dictionary = private_page if not private_page.is_empty() else living.page(who,self,story)
+		hud.show_page("board",sheet)
+		hud.nameplate.text = sheet.title
+		hud.role.text = sheet.role
 	elif who in town.locals:
 		_neighbour_reply(who)
 	elif who=="scribe":
@@ -580,6 +591,8 @@ func _talk(who: String, step := "", host_day := 0) -> void:
 		tavern.show_page(who)
 	else:
 		var page := story.page(who)
+		if who=="bess":
+			page.line = living.mill_note()+page.line
 		if who=="toma" and step.is_empty():
 			page.line = town.schedule.greeting()+page.line
 		if who=="mara":
@@ -612,7 +625,7 @@ func _respond(action: String) -> void:
 		hud.cloth.unfold(story)
 		return
 	var who := town.chatting
-	if who in town.locals and action in Chat.ANSWERS:
+	if who in town.locals and action in Chat.ANSWERS and not living.owns(who):
 		_neighbour_reply(who,action)
 		return
 	if who==dining.ORDER:
@@ -651,6 +664,13 @@ func _respond(action: String) -> void:
 		party.respond(action)
 		return
 	if action.is_empty():
+		return
+	if living.owns(who):
+		var message := living.answer(who,action,self,story)
+		if message:
+			_refresh()
+			hud.notify(message)
+			_save()
 		return
 	if station:
 		if not in_guild or guild.target(self)!=station:

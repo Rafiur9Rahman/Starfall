@@ -221,7 +221,9 @@ func _interact(number: int, m: Member) -> void:
 			var point: Vector3 = room.interaction_point(body,who)
 			var toward: Vector3 = point-body.actor.position
 			body.actor.rotation.y = atan2(toward.x,toward.z)
-			if who == Market.TOMA:
+			if room.living.owns(who):
+				session.cue(number,"life",JSON.stringify(room.living.page(who,body,m.story)))
+			elif who == Market.TOMA:
 				m.story.toma.begin(room.world_time.day)
 				session.cue(number,"toma_start",str(room.world_time.day))
 			else:
@@ -298,6 +300,12 @@ func answer(number: int, action: String) -> void:
 			session.progress.request_save()
 		return
 	if action.is_empty() or who.is_empty():
+		return
+	if room.living.owns(who):
+		var reply:String = room.living.answer(who,action,m.body,m.story)
+		if reply:
+			session.send_market(number,reply)
+			session.progress.request_save()
 		return
 	if who in room.Guild.NAMES:
 		if room.guild.target(m.body)!=who:

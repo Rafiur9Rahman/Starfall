@@ -249,7 +249,7 @@ func conversation(who: String) -> void:
 	var side := -1.0 if here.x>mark.x else 1.0
 	var angle := deg_to_rad(TALK_PITCH)
 	var facing := TALK_YAW*side
-	var speaker: bool = room.town.speakers.has(who) or who in room.town.locals or who=="toma"
+	var speaker: bool = room.town.speakers.has(who) or who in room.town.locals or who=="toma" or room.living.actors.has(who)
 	if speaker:
 		facing += atan2(here.x-mark.x,here.z-mark.z)
 	if who in room.town.mill.WORK:

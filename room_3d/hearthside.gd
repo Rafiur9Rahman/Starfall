@@ -93,6 +93,8 @@ func _speaker(room) -> Node3D:
 			return town.workers[who]
 		if who in town.speakers:
 			return town.speakers[who]
+		if town.life and town.life.actors.has(who):
+			return town.life.actors[who].npc
 		if who in town.locals:
 			return town.locals[who].npc
 		if who=="toma":

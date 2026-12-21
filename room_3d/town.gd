@@ -55,6 +55,7 @@ var homes := preload("res://room_3d/home_time.gd").new()
 var bakery := preload("res://room_3d/bakery_day.gd").new()
 var schedule := preload("res://room_3d/scribe_day.gd").new()
 var locals := {}
+var life
 var walker_ids: Array
 var conversations := {}
 var juno_inside := false
@@ -912,6 +913,8 @@ func _physics_process(delta: float) -> void:
 	for walker in walkers:
 		walker.model.animate_pose = visible
 		walker.model.distant_pose = walker.npc.position.distance_squared_to(player.position) > ANIMATION_RANGE*ANIMATION_RANGE
+	if life:
+		life.tick(delta)
 	# The host may be inside the shop while a guest is still on the street.
 	if party_active and party_guest:
 		if not _walker_targets.is_empty():
@@ -929,7 +932,7 @@ func _physics_process(delta: float) -> void:
 		homes.update(delta,outside)
 		if outside:
 			for who in locals:
-				if homes.owns(who) or who in garden.journeys or who in supper.trips:
+				if (life and life.owns(who)) or homes.owns(who) or who in garden.journeys or who in supper.trips:
 					continue
 				if _in_shop(who):
 					continue
@@ -945,7 +948,7 @@ func _physics_process(delta: float) -> void:
 		return
 	for who in locals:
 		var walker: Pedestrian = locals[who]
-		if _in_shop(who):
+		if _in_shop(who) or (life and life.owns(who)):
 			continue
 		walker.npc.visible = chatting.is_empty() or chatting==who or walker.npc.position.distance_to(player.position)>TALK_CLEARANCE
 
@@ -1008,6 +1011,8 @@ func _follow_walkers(delta: float) -> void:
 		var base := i*WalkerField.COUNT
 		var target := Vector3(_walker_targets[base+WalkerField.X],0,_walker_targets[base+WalkerField.Z])
 		var who: String = walker_ids[i]
+		if life and life.owns(who):
+			continue
 		var status := _walker_targets[base+WalkerField.PERFORMING]
 		var hidden := status in [homes.HOME,homes.STUDIO]
 		var changed := hidden!=homes.inside.has(who)
@@ -1028,6 +1033,8 @@ func _follow_walkers(delta: float) -> void:
 			walker.npc.reset_physics_interpolation()
 
 func marker(who: String) -> Vector3:
+	if life and life.actors.has(who):
+		return life.actors[who].npc.position
 	if who in workers:
 		return workers[who].position
 	match who:
@@ -1078,7 +1085,7 @@ func neighbour_at(point: Vector3) -> String:
 	var result := ""
 	var best := Neighbours.CONTACT_RANGE
 	for who in locals:
-		if _in_shop(who):
+		if _in_shop(who) or (life and life.owns(who)):
 			continue
 		var gap := point.distance_to(marker(who))
 		if gap<best:
@@ -1090,5 +1097,9 @@ func neighbour_at(point: Vector3) -> String:
 				continue
 			best = gap
 			result = who
+	if life:
+		var traveller:String = life.nearest(point,best)
+		if traveller:
+			return traveller
 	return result
 

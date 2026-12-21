@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 34
+const PROTOCOL := 35
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -61,6 +61,8 @@ func build(scene) -> void:
 	menu.join_requested.connect(join)
 	menu.resume_requested.connect(_resume)
 	menu.training_requested.connect(_training_visit)
+	menu.road_day = room.world_time
+	menu.mark_requested.connect(_mark_place)
 	menu.journal_requested.connect(_open_journal)
 	menu.journal_decided.connect(_close_journal)
 	menu.leave_requested.connect(leave)
@@ -99,6 +101,13 @@ func _overlay(shown: bool) -> void:
 func _resume() -> void:
 	menu.close_menu()
 	_overlay(false)
+
+func _mark_place(point:Vector2,title:String) -> void:
+	_resume()
+	if room.atlas.mark(point,title):
+		room.hud.notify("Marked "+title+"  ·  Follow the street trail")
+	else:
+		room.hud.notify(room.atlas.warning)
 
 func _training_visit() -> void:
 	_resume()
@@ -456,7 +465,8 @@ func tick(delta: float) -> void:
 			var service: PackedFloat32Array = room.dining.pack()
 			for id in _slots:
 				if id != SERVER:
-					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening,service)
+					var lives := room.living.pack(play.members[_slots[id]].body) as PackedFloat32Array
+					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening,service,lives)
 	else:
 		if send:
 			_steer.rpc_id(SERVER,direction,run,room.training.sight(),blocked,_training_serial)
@@ -524,9 +534,10 @@ func _interact() -> void:
 		play.members[_slots[id]].interact = true
 
 @rpc("authority","call_remote","unreliable_ordered",1)
-func _frame(data: PackedFloat32Array, walkers: PackedFloat32Array, door: float, opening: bool, service: PackedFloat32Array) -> void:
+func _frame(data: PackedFloat32Array, walkers: PackedFloat32Array, door: float, opening: bool, service: PackedFloat32Array, lives: PackedFloat32Array) -> void:
 	if active:
 		play.receive(data)
+		room.living.receive(lives)
 		room.town.receive_walkers(walkers)
 		room.dining.receive(service)
 		room.passage.opening = opening
@@ -680,9 +691,12 @@ func _cue(kind: String, detail: String) -> void:
 				respond("")
 			else:
 				room.lodge.show_page(detail)
-		"talk","toma_start","toma_reply":
+		"talk","toma_start","toma_reply","life":
 			if menu.is_open() or room.bag.is_open() or room.atlas.visible:
 				respond("")
+			elif kind=="life":
+				var page:Dictionary = JSON.parse_string(detail)
+				room._talk(page.who,"",0,page)
 			elif kind == "toma_start":
 				room._talk("toma","",int(detail))
 			elif kind == "toma_reply":

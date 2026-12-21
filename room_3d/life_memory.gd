@@ -1,0 +1,62 @@
+extends RefCounted
+## One copy per stable player. The ledger of work is public. A resident's
+## recognition, confidences and promises never go through copy_town().
+const Plan := preload("res://room_3d/life_plan.gd")
+const Friends := preload("res://room_3d/friendship.gd")
+const Goods := preload("res://room_3d/goods.gd")
+const MAX_DAY := Plan.Day.MAX_DAY
+const FACE := "face"
+const NAME := "name"
+const FIELDS := ["days","last_day","named","parted","promise","kept","confidence","shared"]
+var contacts := {}
+var tray_day := 0
+var incident := {}
+
+func get_contact(id:String) -> Dictionary:
+	return contacts.get(id,{days=0,last_day=0,named=false,parted=0,promise=0,kept=false,confidence=false,shared=false})
+
+func mark(id:String,day:int) -> Dictionary:
+	var record := get_contact(id)
+	var contact := Friends.new()
+	contact.last_day = int(record.last_day)
+	contact.days = int(record.days)
+	contact.visit_day = day
+	contact.contact()
+	record.days = contact.days
+	record.last_day = contact.last_day
+	contacts[id] = record
+	return record
+
+func snapshot() -> Dictionary:
+	return {contacts=contacts.duplicate(true),tray_day=tray_day,incident=incident.duplicate(true)}
+
+static func valid(data:Variant) -> bool:
+	if not data is Dictionary or data.size()!=3 or not data.get("contacts") is Dictionary:
+		return false
+	if not Goods.valid_count(data.get("tray_day"),MAX_DAY) or not data.get("incident") is Dictionary:
+		return false
+	if not data.incident.is_empty():
+		return false
+	for id in data.contacts:
+		var r = data.contacts[id]
+		if not Plan.JOBS.has(id) or not r is Dictionary or not r.has_all(FIELDS) or r.size()!=FIELDS.size():
+			return false
+		if not Friends.valid_dates(r) or r.days>r.last_day:
+			return false
+		for key in ["parted","promise"]:
+			if not Goods.valid_count(r[key],MAX_DAY):
+				return false
+		for key in ["named","kept","confidence","shared"]:
+			if not r[key] is bool:
+				return false
+		if r.confidence and (not r.kept or r.days<Friends.FAMILIAR):
+			return false
+	return true
+
+func restore(data:Dictionary) -> void:
+	contacts = data.contacts.duplicate(true)
+	for r in contacts.values():
+		for key in ["last_day","days","parted","promise"]:
+			r[key] = int(r[key])
+	tray_day = int(data.tray_day)
+	incident = data.incident.duplicate(true)

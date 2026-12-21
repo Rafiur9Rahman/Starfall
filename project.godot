@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Starfall"
 config/description="The road to Suncrest. Make a life in Starfall, solo or with up to three friends."
-config/version="0.16.1"
+config/version="0.17.0"
 config/icon="res://room_3d/starfall.svg"
 ; Keep the pre-release save and guest key location across the rename.
 config/use_custom_user_dir=true

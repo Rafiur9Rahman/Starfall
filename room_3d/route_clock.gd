@@ -54,6 +54,15 @@ func arrival() -> float:
 func _stop_time() -> float:
 	return _state.depart+maxf(0,_state.stop_m-_state.from_m)*_state.duration/length
 
+func speed() -> float:
+	return length/_state.duration
+
+func wait_left(now:float) -> float:
+	return clampf(_stop_time()+_state.wait-now,0.,_state.wait)
+
+func stopped(now:float) -> bool:
+	return _state.wait>0 and now>=_stop_time() and now<_stop_time()+_state.wait
+
 func metres(now: float) -> float:
 	var moving := maxf(0,now-_state.depart)-clampf(now-_stop_time(),0,_state.wait)
 	return minf(length,_state.from_m+moving*length/_state.duration)

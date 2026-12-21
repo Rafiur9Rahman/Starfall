@@ -24,7 +24,10 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 24
+const VERSION := 25
+const Memories := preload("res://room_3d/life_memory.gd")
+const Lives := preload("res://room_3d/life_records.gd")
+var memories := Memories.new()
 const Wildlife := preload("res://room_3d/wild_pack.gd")
 const Flour := preload("res://room_3d/suncrest_delivery.gd")
 var flour := Flour.new()
@@ -95,6 +98,7 @@ var recovered := false
 # Optional in solo checkpoints. Party clocks travel separately from wallets.
 var saved_time := {}
 var saved_habitats := []
+var saved_living := {}
 
 func price() -> int:
 	return FRIEND_PRICE if gifted else ROLL_PRICE
@@ -427,7 +431,7 @@ func act(who: String, action: String) -> String:
 	return ""
 
 func snapshot() -> Dictionary:
-	return {"version":VERSION,"flour":flour.snapshot(),"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,
+	return {"version":VERSION,"memories":memories.snapshot(),"flour":flour.snapshot(),"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,
 		"horse":horse,"rest":rest,"hungry_seconds":hungry_seconds,"last_breakfast":last_breakfast,"evening":evening.snapshot(),"coins":coins,"permit":permit,"method":method,
 		"toma":toma.snapshot(),"late_table":late_table,"bee_bags":bee_bags,
 		"guild":order.snapshot(),"in_guild":in_guild,"in_tavern":in_tavern,"shop_id":shop_id,"tea_order":tea_order,"bread_sign":bread_sign,
@@ -531,9 +535,14 @@ static func upgrade(data: Dictionary) -> void:
 		if not Wildlife.move_habitats(data.get("habitats",[])):
 			return
 		Wildlife.move_visitor(data.get("street_point"),1)
+		data.version = 24
+	if data.get("version")==24:
+		data.memories = Memories.new().snapshot()
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
+	if not Memories.valid(data.get("memories")):
+		return false
 	if not Whistle.valid(data.get("horse")) or not Flour.valid(data.get("flour")):
 		return false
 	if not Goods.valid_count(data.get("satiety"),Meals.CAP):
@@ -592,6 +601,7 @@ func _valid(data: Dictionary) -> bool:
 	return data.permit == OPEN or (not data.carrying_roll and data.deliveries == 0)
 
 func _restore_bag(data: Dictionary) -> void:
+	memories.restore(data.memories)
 	horse = data.horse
 	flour.restore(data.flour)
 	rest = int(data.rest)
@@ -637,6 +647,8 @@ func restore(path: String) -> String:
 		upgrade(data)
 		if not _valid(data):
 			continue
+		if not Lives.valid(data.get("living",{}),data.get("world")):
+			continue
 		if not Wildlife.valid(data.get("habitats",[])):
 			continue
 		if data.has("world") and not WorldTime.valid(data.world):
@@ -652,9 +664,10 @@ func restore(path: String) -> String:
 		traveller = Looks.from_checkpoint(data.get("traveller"))
 		saved_time = data.get("world",{})
 		saved_habitats = data.get("habitats",[])
+		saved_living = data.get("living",{})
 		var shape := snapshot()
 		for key in shape:
-			if key not in ["version","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","checkout_due","candle_lit"]:
+			if key not in ["version","memories","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","checkout_due","candle_lit"]:
 				set(key, int(data[key]) if shape[key] is int else data[key])
 		_restore_bag(data)
 		save_locked = false
@@ -667,13 +680,14 @@ func save(path: String) -> Error:
 		return OK
 	if save_locked:
 		return ERR_FILE_NO_PERMISSION
-	if not Wildlife.valid(saved_habitats):
+	if not Wildlife.valid(saved_habitats) or not Lives.valid(saved_living,saved_time) or not Memories.valid(memories.snapshot()):
 		return ERR_INVALID_DATA
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file:
 		return FileAccess.get_open_error()
 	var checkpoint := snapshot()
 	checkpoint.habitats = saved_habitats
+	checkpoint.living = saved_living
 	if Looks.valid(traveller):
 		checkpoint.traveller = traveller
 	if outside and street_point.size()==3:
@@ -682,7 +696,7 @@ func save(path: String) -> Error:
 		checkpoint.indoor_point = indoor_point
 	if not saved_time.is_empty():
 		checkpoint.world = saved_time
-	var written := file.store_string(JSON.stringify(checkpoint))
+	var written := file.store_string(JSON.stringify(checkpoint,"",false,true))
 	file.flush()
 	var err := file.get_error()
 	file.close()

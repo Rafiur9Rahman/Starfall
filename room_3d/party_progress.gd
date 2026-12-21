@@ -25,6 +25,9 @@ func open(room) -> Error:
 				_offline_since[key] = Time.get_ticks_msec()
 	if result==OK:
 		room.training.field.wildlife.restore(store.habitats)
+		if not room.living.start(store.living):
+			store.warning = "Couldn’t read the travel ledger. Both saves have been preserved."
+			return ERR_FILE_CORRUPT
 	return result
 
 func present(key: String) -> bool:
@@ -148,6 +151,7 @@ func save(session) -> Error:
 		return OK
 	store.world = session.room.world_time.snapshot()
 	store.habitats = session.room.training.field.wildlife.snapshot()
+	store.living = session.room.living.snapshot()
 	store.shared = session.room.story.snapshot()
 	for number in _identities:
 		store.players[_identities[number]] = _capture(session.play.members[number])

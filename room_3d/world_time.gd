@@ -80,9 +80,14 @@ func _forecast(period: int) -> Vector2:
 	return FORECAST[hash(Vector2i(weather_seed,period % MAX_DAY)) % FORECAST.size()]
 
 func weather() -> Vector2:
-	var index := floori(hour()/FORECAST_HOURS)
-	var period := (day-1)*PERIODS_PER_DAY + index
-	var progress := smoothstep(0.0,TRANSITION_HOURS,hour()-index*FORECAST_HOURS)
+	return weather_at(elapsed_seconds())
+
+# A timeline may catch up after an absence. Check the sky at the decision,
+# even if a player later opens the world during a different forecast.
+func weather_at(at: float) -> Vector2:
+	var hours := at/HOUR_SECONDS
+	var period := floori(hours/FORECAST_HOURS)
+	var progress := smoothstep(0.0,TRANSITION_HOURS,hours-period*FORECAST_HOURS)
 	return _forecast(period-1).lerp(_forecast(period),progress)
 
 static func description(sky: Vector2) -> String:

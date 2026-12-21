@@ -1,0 +1,163 @@
+extends RefCounted
+## Journeys share the player's survey. Build each short door walk once and
+## keep only a route name and a distance clock in a checkpoint.
+const Layout := preload("res://room_3d/town_layout.gd")
+const Road := Layout.Suncrest
+const K := Layout.Region
+const Homes := preload("res://room_3d/home_time.gd")
+const Clock := preload("res://room_3d/route_clock.gd")
+const GRADE_SAMPLE := 4.
+const INK := Vector2(29,-2.45)
+const BRIDGE := Vector2(36,-87)
+const STILE := Road.STILE
+const LETTERS := Vector2(42.05,-973.24)
+const MAIL_ROAD := "link/10"
+const BANK := "link/bank"
+const COACH := "coach"
+const DRAW_ASIDE := Vector2(-1.65,0.)
+const WALK := "walk"
+const APPROACH := "approach"
+const VISIT := "visit"
+const NORTH := 10
+const STAR := "Starfall"
+const SUN := "Suncrest"
+const LINKS := K.ENDPOINTS+[[STAR,SUN]]
+const TOWNS := [STAR,SUN,"Mossbell","Cinderstep","Cairnwatch","Crownmere","Tideglass","Driftlight"]
+const CAPITAL_GATES := [K.WEST,K.EAST,K.PORT]
+const HILL_GATES := [Road.WEST_EXIT,Road.EAST_EXIT]
+const TOWN_INSET := 2.
+const REVERSE := "/back"
+var paths := {}
+var lengths := {}
+var _answers := {}
+var _links := {}
+var searches := 0
+
+func build(atlas) -> void:
+	var door: Vector3 = Homes.ROOMS.rue[0]
+	_local(atlas,"rue/walk",Vector2(door.x,door.z),INK)
+	_local(atlas,"rue/approach",INK,BRIDGE)
+	for bank in [false,true]:
+		var fork := Road.BANK_LANE if bank else Road.CART_LANE
+		_add(BANK if bank else MAIL_ROAD,[BRIDGE]+Road.APPROACH+fork.slice(1)+Road.CLIMB.slice(1,-1))
+	_add("rue/visit",[STILE,Road.COURT,LETTERS])
+	var coach := []
+	for p:Vector2 in [BRIDGE]+Road.APPROACH+Road.CART_LANE.slice(1)+Road.CLIMB.slice(1,-1):
+		coach.append(p+DRAW_ASIDE)
+	_add(COACH,coach)
+	_add("step",[STILE,STILE+DRAW_ASIDE])
+	_add("alight",[BRIDGE+DRAW_ASIDE,BRIDGE])
+	_local(atlas,"rue/lodging",STILE,Vector2(32,-977))
+	_network(atlas)
+
+# A traveller steps off at the same place the next leg begins. Include the
+# gate walks in distance and time, including the crossing of the capital.
+func _network(atlas) -> void:
+	var drives := {}
+	for i in CAPITAL_GATES.size():
+		var gate:Vector2 = CAPITAL_GATES[i]
+		drives[gate] = _bends(atlas,BRIDGE,gate+K.INWARDS[i]*TOWN_INSET)
+	var hill := Road.CLIMB.slice(Road.CLIMB.find(Road.CROSSROADS),-1)
+	hill.reverse()
+	for gate in HILL_GATES:
+		drives[gate] = hill
+	for i in K.HIGHWAYS.size():
+		var line:Array = K.HIGHWAYS[i].duplicate()
+		var end:Vector2 = line.back()
+		if drives.has(line.front()):
+			line = drives[line.front()]+line
+		if drives.has(end):
+			var tail:Array = drives[end].duplicate()
+			tail.reverse()
+			line += tail
+		_add(link(i),line)
+	for city in TOWNS:
+		_links[city] = []
+	for i in LINKS.size():
+		for city in LINKS[i]:
+			_links[city].append(i)
+
+static func link(i:int, back:=false) -> String:
+	return "link/"+str(i)+(REVERSE if back else "")
+
+static func hub(city:String) -> Vector2:
+	if city==STAR:
+		return BRIDGE
+	return STILE if city==SUN else K.PLACES[city]
+
+static func destination(id:String) -> String:
+	var i := NORTH if id.begins_with(BANK) or id.begins_with(COACH) else int(id.get_slice("/",1))
+	return LINKS[i][0 if id.ends_with(REVERSE) else 1]
+
+# Eight nodes, eleven weighted edges. Per closure and origin we keep one
+# shortest path tree. A wake, view setting or save cannot trigger a search.
+func itinerary(start:String, goal:String, closed:=-1) -> Array:
+	if start==goal or not _links.has(start) or not _links.has(goal):
+		return []
+	var key := Vector2i(TOWNS.find(start),closed)
+	if not _answers.has(key):
+		searches += 1
+		var costs := {start:0.}
+		var todo := [start]
+		var routes := {start:[]}
+		while not todo.is_empty():
+			var city:String = todo.front()
+			for other in todo:
+				if costs[other]<costs[city]:
+					city = other
+			todo.erase(city)
+			for i:int in _links[city]:
+				if i==closed:
+					continue
+				var id := link(i,LINKS[i][1]==city)
+				var next := destination(id)
+				var cost:float = costs[city]+lengths[id]
+				if cost>=costs.get(next,INF):
+					continue
+				costs[next] = cost
+				routes[next] = routes[city]+[id]
+				if next not in todo:
+					todo.append(next)
+		_answers[key] = routes
+	return _answers[key].get(goal,[])
+
+func _bends(atlas,a:Vector2,b:Vector2) -> Array:
+	var steps:PackedVector2Array = atlas.local_path(a,b)
+	assert(not steps.is_empty(),"Disconnected streets")
+	var bends := [a]
+	for i in steps.size():
+		if i>0 and i+1<steps.size() and steps[i]-steps[i-1]==steps[i+1]-steps[i]:
+			continue
+		bends.append(steps[i])
+	bends.append(b)
+	return bends
+
+func _local(atlas, id:String, a:Vector2, b:Vector2) -> void:
+	_add(id,_bends(atlas,a,b))
+
+func _add(id:String, bends:Array) -> void:
+	var points := PackedVector3Array([Layout.base(bends.front())])
+	var length := 0.
+	for i in range(1,bends.size()):
+		var a:Vector2 = bends[i-1]
+		var b:Vector2 = bends[i]
+		var samples := ceili(a.distance_to(b)/GRADE_SAMPLE)
+		for j in samples:
+			var at := Layout.base(a.lerp(b,float(j+1)/samples))
+			var step := points[-1].distance_to(at)
+			if step>Clock.MIN_STEP:
+				points.append(at)
+				length += step
+	assert(length>0,id)
+	paths[id] = points
+	lengths[id] = length
+	var back := points.duplicate()
+	back.reverse()
+	paths[id+REVERSE] = back
+	lengths[id+REVERSE] = length
+
+func route(who:String, leg:String, reverse := false) -> String:
+	return who+"/"+leg+(REVERSE if reverse else "")
+
+func point(id:String, end := false) -> Vector3:
+	return paths[id][-1 if end else 0]

@@ -10,6 +10,7 @@ signal join_requested(address: String)
 signal leave_requested
 signal resume_requested
 signal training_requested
+signal mark_requested(point:Vector2, title:String)
 signal cancel_requested
 signal display_requested
 signal distance_selected(index: int)
@@ -22,6 +23,8 @@ signal character_saved(look: Dictionary)
 signal journal_requested
 signal journal_decided(action: String)
 
+const Book := preload("res://room_3d/life_book.gd")
+var road_day
 const Money := preload("res://room_3d/money.gd")
 const Slots := preload("res://room_3d/solo_slots.gd")
 const Kit := preload("res://room_3d/kit.gd")
@@ -62,7 +65,7 @@ var _effects: Button
 var _music: Button
 var music_level := DEFAULT_AMBIENCE
 var effects := DEFAULT_AMBIENCE
-enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES }
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS }
 
 var character: Dictionary
 var creator: Creator
@@ -457,8 +460,16 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 		_label("The town keeps moving while this menu is open.",16,MUTED)
 		_label("When you stop hosting, the town saves and pauses for everyone." if is_host
 				else "The host saves your progress. Rejoin while they’re hosting.",16,MUTED)
-	_button(_column,"Resume",resume_requested.emit).grab_focus()
-	_button(_column,"Journal",journal_requested.emit)
+	var resume := _button(_column,"Resume",resume_requested.emit)
+	resume.grab_focus()
+	var books := HBoxContainer.new()
+	_column.add_child(books)
+	var journal_button := _button(books,"Journal",journal_requested.emit)
+	resume.focus_neighbor_bottom = resume.get_path_to(journal_button)
+	var browse := func():
+		_settings_return = func(): show_pause(is_host,address,_count)
+		_show_roads(0)
+	_button(books,"Road book",browse)
 	var leave := "Main menu" if solo else "Leave game"
 	_button(_column,"Save and stop hosting" if is_host else leave,leave_requested.emit)
 	# Friends can arrive or leave while Settings is open. Read the live count on return.
@@ -468,6 +479,24 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 		_button(_column,"Character   ·   "+character.name,_open_character.bind(Edit.SLOT)).clip_text = true
 	var visit := "Visit North Bridge training yard"
 	_button(_column,"Check out & visit the training yard" if visit_checks_out else visit,training_requested.emit)
+
+func _show_roads(index:int) -> void:
+	var n := posmod(index,Book.PAGES.size())
+	var entry:Array = Book.PAGES[n]
+	_screen(Page.ROADS,Book.heading(road_day),entry[0])
+	_label(entry[1],18,GOLD)
+	_label(entry[2],18,PAPER)
+	_label(entry[3],17,MINT)
+	_label(Book.notice(road_day),15,MUTED)
+	for mark in entry[4]:
+		var pin := _button(_column,"Mark   ·   "+mark[0],mark_requested.emit.bind(mark[1],mark[0]))
+		if mark==entry[4].front():
+			pin.grab_focus()
+	var strip := HBoxContainer.new()
+	_column.add_child(strip)
+	_button(strip,"Previous",_show_roads.bind(n-1))
+	_button(strip,"Next   %d / %d"%[n+1,Book.PAGES.size()],_show_roads.bind(n+1))
+	_button(strip,"Back",back)
 
 func _show_settings(return_to: Callable) -> void:
 	var from_home := _page == Page.HOME
@@ -618,6 +647,6 @@ func back() -> void:
 		Page.JOIN, Page.SAVES: show_home()
 		Page.CONNECTING: cancel_requested.emit()
 		Page.PAUSE: resume_requested.emit()
-		Page.SETTINGS: _settings_return.call()
+		Page.SETTINGS, Page.ROADS: _settings_return.call()
 		Page.CHARACTER: creator.back()
 		Page.JOURNAL: journal.back()

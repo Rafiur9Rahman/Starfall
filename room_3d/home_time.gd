@@ -161,6 +161,8 @@ func update(dt: float, outdoors: bool) -> void:
 		_plan()
 	rainfall = minf(DRIZZLE,rainfall+dt) if town.raining else 0.0
 	for who: String in ROOMS:
+		if town.life and town.life.owns(who):
+			continue
 		if who in town.garden.journeys or who in town.supper.trips:
 			continue
 		if who=="juno" and town.juno_inside:
