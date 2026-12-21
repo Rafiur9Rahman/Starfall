@@ -35,8 +35,9 @@ func _ready() -> void:
 	_wayfinding()
 	_free_pins()
 	print("Checked ",_passes," road stretches")
-	if "--tour" in OS.get_cmdline_user_args():
-		await _grand_tour()
+	var riding := "--ride" in OS.get_cmdline_user_args()
+	if riding or "--tour" in OS.get_cmdline_user_args():
+		await _grand_tour(riding)
 	if "--capture" in OS.get_cmdline_user_args():
 		await _scout()
 	print("HIGHROADS failures: ",errors)
@@ -203,7 +204,11 @@ func _clear_route(path:PackedVector2Array) -> String:
 			return "blocked from %s to %s"%[a,b]
 	return ""
 
-func _grand_tour() -> void:
+func _tap(button:JoyButton) -> void:
+	await pad_button(button,true)
+	await pad_button(button,false)
+
+func _grand_tour(riding:bool) -> void:
 	# Actual left stick and sprint. Reset supplies at the towns to isolate
 	# walking from the hunger system on a journey crossing a full game day.
 	const TOLERANCE := .82
@@ -222,6 +227,16 @@ func _grand_tour() -> void:
 		room.actor.velocity = Vector3.ZERO
 		room.actor.reset_physics_interpolation()
 		await frames(8)
+		if riding:
+			room.story.horse = "Honey"
+			await _tap(JOY_BUTTON_DPAD_LEFT)
+			await frames(8)
+			await _tap(JOY_BUTTON_A)
+			await frames(3*SETTLE_TICKS)
+			verify(room.ride.mounted and room.ride.mount_name()==room.story.horse,"whistle and mount at "+str(start))
+			if not room.ride.mounted:
+				break
+			at = Vector2(room.actor.position.x,room.actor.position.z)
 		await pad_button(JOY_BUTTON_B,true)
 		for index:int in trip:
 			var reverse := index<0
@@ -250,7 +265,7 @@ func _grand_tour() -> void:
 						best = at.distance_to(goal)
 					else:
 						blocked += 1
-					if blocked>90 or ticks>BUDGET or room.training.mine()!=null or feet>.01:
+					if blocked>90 or ticks>BUDGET or room.training.mine()!=null or feet>.01 or room.ride.mounted!=riding:
 						bad = "position %s, target %s, ground gap %.3f, frame %d"%[p,goal,feet,ticks]
 						break
 				if not bad.is_empty():
@@ -261,9 +276,16 @@ func _grand_tour() -> void:
 		steer(Vector2.ZERO)
 		await pad_button(JOY_BUTTON_B,false)
 		await frames(SETTLE_TICKS)
+		if riding:
+			await _tap(JOY_BUTTON_A)
+			await frames(3*SETTLE_TICKS)
+			verify(not room.ride.mounted and room.ride.index>=0 and room._free(room.actor.position),"dismount beside the road")
+			await _tap(JOY_BUTTON_DPAD_LEFT)
+			await frames(8)
+			verify(room.ride.index<0 and room.story.horse=="Honey","recall keeps the horse")
 		if not bad.is_empty():
 			break
-	print("MEASURE controller tour %.1f m, %d frames, %.4f m off ground"%[travelled,ticks,feet])
+	print("MEASURE controller %s %.1f m, %d frames, %.4f m off ground"%["ride" if riding else "tour",travelled,ticks,feet])
 
 func _scout() -> void:
 	room.hud.show()

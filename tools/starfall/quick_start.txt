@@ -70,29 +70,46 @@ Each job earns you 1 Gold once. You can do both. Start / F2 opens the menu.
 Choose Journal to change jobs. Return to the cloth at the lodge table after
 a job. Look under the new stitches for a note.
 
+EXPLORE THE KINGDOM
+
+Open View / M. Zoom out twice with LB / minus for the whole kingdom.
+Use Up / Down to choose a town. Page right for the eight danger trails
+and right again for the eight roadside stops. Page left to go back.
+Press A / Enter to mark a stop. Close with B / Esc or View / M and follow
+the dotted course. Y finds you and brings the towns back to the top.
+
+West from Willowbank leads to Mossbell. East leads to Tideglass. From
+South Quay you can walk the causeways via Driftlight to Tideglass.
+Cinderstep, Cairnwatch and Crownmere share the northern passes. Explore
+their squares, markets and gates. Full services in the six new towns
+will come later. Look for green bench markers on the atlas. The six
+lowland benches have fruit trees beside them. Pick fruit with A / E.
+
 WALK TO SUNCREST
 
 Head past the guild and walk over North Bridge for free. A / E at the
 notice lets you pin the village oven. Open View / M and zoom out once
 with LB / minus to see both settlements. Beyond Sheep Gate take the
 left fork to the quiet pond or the right fork for the parked cart.
-Both lead to the trough. Walk uphill between the fields to the white
-sails. Bess can send you back with flour for The Sleeping Stag. Give
+Both lead to the trough. Pass Pine Rest, Bluebell Hollow and Beacon Rise.
+At Three Ways continue north through the wheat. From the bridge to Bess
+at the oven is 1,080 m. She can send you home with a sack of flour. Give
 it to the innkeeper at reception for 1 Gold once per character.
 
-TWO SIDE TRAILS
+EIGHT DANGER TRAILS
 
-Both roads are safe. Open the map and pin Bellhorn Glade or Ember Camp
+Stone roads are safe. Dirt means danger. Follow the warning signs.
+Open the map and pin Bellhorn Glade or Ember Camp
 to reach a lookout. No job is required. Approach on foot and use the
 same free gear as the training yard. You can equip it before crossing
 the stones. Step inside the marked ground to fight.
 
-• Bellhorn Glade is on the right past Sheep Gate. Let the herd graze.
+• Bellhorn Glade is on the left past Sheep Gate. Let the herd graze.
   Look for glowing Moonbells among the berries and press X / F nearby
   to collect one. Keep out of the ring of gold flowers. Protecting the
   nest comes first for Bellhorns, even when you carry no weapon.
-• Ember Camp is off Cart Lane by the parked cart. The goblins watch
-  for intruders. Move out of a red arc or face the attacker and hold
+• Turn right past the cart and follow the dirt path to Ember Camp.
+  The goblins watch for intruders. Move out of a red arc or face the attacker and hold
   your shield up. After a swing, watch for Open. Look for a dropped
   Ember badge and press X / F beside it.
 • A market counter pays 19 Copper for a Moonbell or 34 for a badge.

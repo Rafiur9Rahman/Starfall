@@ -17,6 +17,58 @@ func _check_milestones(routes) -> void:
 				"distance from %s to %s reads %d m"%[stops[i],goal,ceili(routes.meters)])
 	routes.clear()
 
+func _world_pages(capture:bool) -> void:
+	var atlas = room.atlas
+	var close_order:Array = atlas.titles.duplicate()
+	await press(KEY_Y)
+	await press(KEY_MINUS)
+	await press(KEY_MINUS)
+	verify(atlas.zoom==atlas.KINGDOM and atlas.first==0 and atlas.titles.slice(0,atlas.rows)==atlas.Sheet.CITIES.keys(),
+			"one page of eight towns when zoomed out")
+	var pins_clear := true
+	for name in atlas.Sheet.CITIES:
+		var box := Rect2(atlas.Sheet.CITIES[name][1]-atlas.Sheet.CITY_SIZE*.5,atlas.Sheet.CITY_SIZE)
+		pins_clear = pins_clear and atlas.sheet.place_at(box.get_center())==atlas.titles.find(name)
+		for pin in atlas.Sheet.Sites.TITLES+atlas.Sheet.Stops.STOPS:
+			var p:Vector2 = atlas.places[pin]
+			if box.grow(10.).has_point(atlas.at(p)) or atlas._pin(p)!=atlas.titles.find(pin):
+				pins_clear = false
+	verify(pins_clear,"every danger and bench marker stays clear of town captions and selects its own pin")
+	if capture:
+		await shot("kingdom")
+	await pad_button(JOY_BUTTON_DPAD_RIGHT,true)
+	await pad_button(JOY_BUTTON_DPAD_RIGHT,false)
+	verify(atlas.first==atlas.rows and atlas.titles.slice(atlas.first,atlas.first+atlas.rows)==atlas.Sheet.Sites.TITLES,
+			"D-pad right opens the eight danger trails")
+	if capture:
+		await shot("wilds")
+	await press(KEY_RIGHT)
+	verify(atlas.first==2*atlas.rows and atlas.titles.slice(atlas.first,atlas.first+atlas.rows)==atlas.Sheet.Stops.STOPS,
+			"a second page turn reaches all eight benches")
+	var last:Vector2 = atlas.LIST.end-Vector2(4,8)
+	var row:int = atlas._row_at(last)
+	verify(row==atlas.first+atlas.rows-1 and atlas.titles[row]==atlas.Sheet.Stops.STOPS[-1],"bottom rest row matches the hit area")
+	if capture:
+		await shot("stops")
+	await press(KEY_LEFT)
+	await press(KEY_DOWN)
+	await press(KEY_ENTER)
+	var picked:String = atlas.Sheet.Sites.TITLES[1]
+	verify(atlas.routes.label==picked and atlas.visible,"pin Ember Camp from the danger page")
+	await press(KEY_EQUAL)
+	verify(atlas.titles==close_order and atlas.titles[atlas.selected]==picked and atlas.routes.label==picked,
+			"zoom in keeps the pin and restores the local order")
+	await press(KEY_MINUS)
+	verify(atlas.first==atlas.rows and atlas.titles[atlas.selected]==picked,"return to the active trail page")
+	await press(KEY_X)
+	await press(KEY_Y)
+	verify(atlas.first==0 and atlas.selected<0 and not atlas.routes.goal.is_finite(),"find me returns to towns after clearing")
+	await press(KEY_EQUAL)
+	await press(KEY_EQUAL)
+	await press(KEY_RIGHT)
+	await press(KEY_RIGHT)
+	verify(atlas.first==2*atlas.rows and atlas.selected==atlas.first,"page through local places in whole screens")
+
 func _ready() -> void:
 	room.save_path = temp_path
 	add_child(room)
@@ -138,6 +190,7 @@ func _ready() -> void:
 	await press(KEY_M)
 	await press(KEY_X)
 	verify(atlas.visible and not routes.goal.is_finite(),"clear without closing")
+	await _world_pages(capture)
 	await press(KEY_M)
 	verify(not atlas.visible and not room.hud.minimap._trail.visible,"clear removes minimap trail")
 	verify(ink_draws[0]==0,"reopening and zooming retain the static map artwork")

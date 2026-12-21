@@ -45,7 +45,7 @@ const CITIES := {
 	"Suncrest Oven":["Suncrest",Vector2(408,119),"Grain fields"],
 	"Mossbell":["Mossbell",Vector2(98,361),"Forest town"],
 	"Cinderstep":["Cinderstep",Vector2(98,155),"Foundries"],
-	"Cairnwatch":["Cairnwatch",Vector2(586,49),"High pass"],
+	"Cairnwatch":["Cairnwatch",Vector2(647,37),"High pass"],
 	"Crownmere":["Crownmere",Vector2(726,163),"Old ruins"],
 	"Tideglass":["Tideglass",Vector2(726,356),"Seaport"],
 	"Driftlight":["Driftlight",Vector2(660,485),"Island"]
@@ -109,32 +109,47 @@ func _draw() -> void:
 	_box(self,close,AUBERGINE,COPPER)
 	_title(self,close.position+Vector2(0,30),"B   Close" if pad else "Esc   Close",17,PAPER,close.size.x,false,HORIZONTAL_ALIGNMENT_CENTER)
 	_box(self,atlas.WINDOW.grow(3),Color("eed39c"),GOLD,3)
-	_title(self,Vector2(899,123),"Places",27,PAPER,-1,true)
+	var world:bool = atlas.zoom==atlas.KINGDOM
+	var heading := "Places"
+	if world:
+		if atlas.first==0:
+			heading = "Towns"
+		elif atlas.first==atlas.rows:
+			heading = "Wilds"
+		elif atlas.first==atlas.rows*2:
+			heading = "Stops"
+	_title(self,Vector2(899,123),heading,27,PAPER,-1,true)
 	_title(self,Vector2(1014,121),"Direct",16,DIM)
-	_title(self,Vector2(1064,121),"%02d – %02d   /   %02d"%[atlas.first+1,atlas.first+atlas.ROWS,atlas.titles.size()],16,GOLD,167,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	_title(self,Vector2(1064,121),"%02d – %02d   /   %02d"%[atlas.first+1,atlas.first+atlas.shown(),atlas.titles.size()],16,GOLD,167,false,HORIZONTAL_ALIGNMENT_RIGHT)
 	var here: Vector2 = atlas.location(atlas.room)
-	for row in range(atlas.ROWS):
+	var height:float = atlas.row_height()
+	for row in atlas.shown():
 		var idx: int = atlas.first+row
-		var pos: Vector2 = atlas.LIST.position+Vector2.DOWN*row*atlas.ROW
+		var pos: Vector2 = atlas.LIST.position+Vector2.DOWN*row*height
 		var label: String = atlas.titles[idx]
 		var active: bool = idx==atlas.selected
 		var over: bool = idx==atlas.hover
-		var rect := Rect2(pos,Vector2(atlas.LIST.size.x-6,atlas.ROW-6))
+		var rect := Rect2(pos,Vector2(atlas.LIST.size.x-6,height-6))
 		var bg := PAPER if active else (Color("443555") if over else AUBERGINE)
 		var line := GOLD if over else bg
 		var c := SEA if active else PAPER
 		_box(self,rect,bg,line)
+		var middle := floorf((height-6.)*.5)
+		var icon := pos+Vector2(22,middle)
 		if label in Sites.TITLES:
-			_danger(self,pos+Vector2(22,25))
+			_danger(self,icon)
+		elif label in Stops.STOPS:
+			_bench(self,icon)
 		else:
-			_star(self,pos+Vector2(22,25),9,TEAL if active else GOLD)
-		_title(self,pos+Vector2(42,32),label,19,c,215,true)
+			_star(self,icon,9,TEAL if active else GOLD)
+		var display:String = CITIES[label][0] if world and label in CITIES else label
+		_title(self,pos+Vector2(42,middle+7),display,19,c,215,true)
 		var metres := ceili(here.distance_to(atlas.places[label]))
-		_title(self,pos+Vector2(245,31),"%d m"%metres if metres>1 else "Here",16,SEA if active else DIM,71,false,HORIZONTAL_ALIGNMENT_RIGHT)
+		_title(self,pos+Vector2(245,middle+6),"%d m"%metres if metres>1 else "Here",16,SEA if active else DIM,71,false,HORIZONTAL_ALIGNMENT_RIGHT)
 	var track := Rect2(1239,148,3,386)
 	draw_rect(track,AUBERGINE)
 	var step: float = track.size.y/atlas.titles.size()
-	draw_rect(Rect2(track.position+Vector2.DOWN*step*atlas.first,Vector2(3,step*atlas.ROWS)),GOLD)
+	draw_rect(Rect2(track.position+Vector2.DOWN*step*atlas.first,Vector2(3,step*atlas.shown())),GOLD)
 	draw_line(Vector2(900,551),Vector2(1230,551),COPPER)
 	_box(self,atlas.CLEAR,SEA,TEAL,8)
 	_star(self,Vector2(924,598),12,AQUA)
@@ -144,7 +159,7 @@ func _draw() -> void:
 		note = atlas.warning
 	_title(self,Vector2(948,592),note,18,PAPER,280,true)
 	_title(self,Vector2(948,615),"Route  %d m    ·    X   Clear"%ceili(atlas.routes.meters) if routed else ("A   Set waypoint" if pad else "Click the map or a place"),16,AQUA)
-	var guide := "Left stick   Move     D-pad   Places     LB / RB   Zoom     Y   Find me     A   Set waypoint" if pad else "WASD   Move      Arrows   Places      Wheel   Zoom      Y   Find me      Enter   Set waypoint"
+	var guide := "Left stick   Move     Up / Down   Places     Left / Right   Page     LB / RB   Zoom     Y   Find me     A   Set waypoint" if pad else "WASD   Move     Up / Down   Places     Left / Right   Page     Wheel   Zoom     Y   Find me     Enter   Set waypoint"
 	_title(self,Vector2(45,673),guide,17,PAPER,1188,false,HORIZONTAL_ALIGNMENT_CENTER)
 	_title(self,Vector2(650,63),"NORTH UP     •     %d m"%roundi(atlas.WINDOW.size.x/atlas.scale_m()),15,DIM,215,false,HORIZONTAL_ALIGNMENT_RIGHT)
 
@@ -162,13 +177,13 @@ func _danger(canvas:CanvasItem,p:Vector2) -> void:
 	canvas.draw_line(p+Vector2(0,-4),p+Vector2(0,1),PAPER,1.7,true)
 	canvas.draw_circle(p+Vector2.DOWN*4,1.16,PAPER,true,-1,true)
 
-func _bench(p:Vector2) -> void:
-	marks.draw_circle(p,7.7,PAPER,true,-1,true)
-	marks.draw_circle(p,6.65,TEAL,true,-1,true)
+func _bench(canvas:CanvasItem,p:Vector2) -> void:
+	canvas.draw_circle(p,7.7,PAPER,true,-1,true)
+	canvas.draw_circle(p,6.65,TEAL,true,-1,true)
 	for h in [-2.6,.5]:
-		marks.draw_line(p+Vector2(-4,h),p+Vector2(4,h),PAPER,1.67)
+		canvas.draw_line(p+Vector2(-4,h),p+Vector2(4,h),PAPER,1.67)
 	for x in [-2.5,2.5]:
-		marks.draw_line(p+Vector2(x,1.),p+Vector2(x,3.8),PAPER,1.5)
+		canvas.draw_line(p+Vector2(x,1.),p+Vector2(x,3.8),PAPER,1.5)
 
 func city_at(world:Vector2) -> int:
 	var pin:Vector2 = atlas.at(world)
@@ -214,7 +229,7 @@ func _kingdom() -> bool:
 		marks.draw_polyline(line,Color("3f5841"),4.1,true)
 		marks.draw_polyline(line,PAPER if i<atlas.K.SEA_START else AQUA,2.3,true)
 	for stop in Stops.STOPS:
-		_bench(atlas.at(atlas.places[stop]))
+		_bench(marks,atlas.at(atlas.places[stop]))
 	for title in Sites.TITLES:
 		_danger(marks,atlas.at(atlas.places[title]))
 	for key in CITIES:
@@ -241,7 +256,7 @@ func _kingdom() -> bool:
 		_title(marks,p+Vector2(31,5),"High road" if i==0 else "Causeway",15,SEA)
 	_danger(marks,key_at+Vector2(13,78))
 	_title(marks,key_at+Vector2(32,83),"Danger trail",15,SEA)
-	_bench(key_at+Vector2(13,105))
+	_bench(marks,key_at+Vector2(13,105))
 	_title(marks,key_at+Vector2(32,110),"Rest stop",15,SEA)
 	return atlas.selected<0 or atlas.titles[atlas.selected] in CITIES
 

@@ -8,8 +8,8 @@ const Sheet := preload("res://room_3d/atlas_sheet.gd")
 const DESK := Vector2(1280,720)
 const WINDOW := Rect2(42,94,824,536)
 const LIST := Rect2(898,148,336,392)
-const ROW := 56
-const ROWS := 7
+const LOCAL_ROWS := 7
+const KINGDOM_ROWS := 8
 const ZOOM := [1.78,3.72,7.7,13.5]
 const KINGDOM := -2
 const WORLD_SCALE := .204
@@ -40,6 +40,8 @@ var sheet := Sheet.new()
 var visible := false
 var places := {}
 var titles: Array
+var _local_titles: Array
+var rows := LOCAL_ROWS
 var cursor := MID
 var centre := MID
 var zoom := 0
@@ -138,6 +140,8 @@ func _open() -> void:
 		var label := horse+"  ·  Horse"
 		places[label] = Routes.flat(room.ride.tied)
 		titles.insert(0,label)
+	_local_titles = titles
+	rows = LOCAL_ROWS
 	room.interact_queued = false
 	_old_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -202,6 +206,7 @@ func _clear() -> void:
 func _recenter() -> void:
 	cursor = location(room)
 	selected = -1
+	first = 0
 	hover = -1
 	_pan()
 
@@ -217,10 +222,33 @@ func _pin(pos: Vector2) -> int:
 			index = i
 	return index
 
+func row_height() -> float:
+	return LIST.size.y/rows
+
+func shown() -> int:
+	return mini(rows,titles.size()-first)
+
+func _row_at(p:Vector2) -> int:
+	var index := first+floori((p.y-LIST.position.y)/row_height())
+	return index if index<titles.size() else -1
+
 func _scroll() -> void:
 	if selected>=0:
-		first = clampi(first,selected-ROWS+1,selected)
+		if zoom==KINGDOM:
+			first = selected-selected%rows
+		else:
+			first = clampi(first,selected-rows+1,selected)
 	sheet.refresh()
+
+func _page_start(index:int) -> int:
+	var last := titles.size()-1
+	var limit := last-last%rows if zoom==KINGDOM else titles.size()-rows
+	return clampi(index,0,limit)
+
+func _page(direction:int) -> void:
+	var target := first+direction*rows
+	first = _page_start(target)
+	_step(clampi(target,0,titles.size()-1))
 
 func scale_m() -> float:
 	if zoom==KINGDOM:
@@ -253,7 +281,23 @@ func _step(index: int) -> void:
 	_scroll()
 
 func _zoom(by: int) -> void:
+	var was_world := zoom==KINGDOM
 	zoom = clampi(zoom+by,KINGDOM,ZOOM.size()-1)
+	if was_world!=(zoom==KINGDOM):
+		# Eight cities, eight danger trails, eight rests. Keep the active
+		# destination, including a tied horse, as the list changes order.
+		var picked:String = titles[selected] if selected>=0 else ""
+		rows = KINGDOM_ROWS if zoom==KINGDOM else LOCAL_ROWS
+		titles = _local_titles
+		if zoom==KINGDOM:
+			titles = Sheet.CITIES.keys()+Sheet.Sites.TITLES+Sheet.Stops.STOPS
+			for label in _local_titles:
+				if label not in titles:
+					titles.append(label)
+		selected = titles.find(picked)
+		hover = -1
+		first = 0
+		_scroll()
 	_pan()
 
 func at(p: Vector2) -> Vector2:
@@ -263,7 +307,7 @@ func _mouse(event: InputEventMouse) -> void:
 	var p := (event.position-sheet.position)/sheet.scale
 	var row := sheet.place_at(p-WINDOW.position)
 	if LIST.has_point(p):
-		row = first+floori((p.y-LIST.position.y)/ROW)
+		row = _row_at(p)
 	if event is InputEventMouseMotion:
 		if row!=hover:
 			hover = row
@@ -275,8 +319,8 @@ func _mouse(event: InputEventMouse) -> void:
 			MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP:
 				var by := 1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1
 				if LIST.has_point(p):
-					first = clampi(first-by,0,titles.size()-ROWS)
-					hover = first+floori((p.y-LIST.position.y)/ROW)
+					first = _page_start(first-by*(rows if zoom==KINGDOM else 1))
+					hover = _row_at(p)
 					sheet.refresh()
 				else:
 					if WINDOW.has_point(p):
@@ -326,11 +370,11 @@ func handle(event: InputEvent) -> bool:
 	elif key==KEY_DOWN or button==JOY_BUTTON_DPAD_DOWN:
 		_step(selected+1 if selected>=0 else first)
 	elif key==KEY_UP or button==JOY_BUTTON_DPAD_UP:
-		_step(selected-1 if selected>=0 else first+ROWS-1)
+		_step(selected-1 if selected>=0 else first+shown()-1)
 	elif key==KEY_LEFT or button==JOY_BUTTON_DPAD_LEFT:
-		_step(maxi(0,first-ROWS))
+		_page(-1)
 	elif key==KEY_RIGHT or button==JOY_BUTTON_DPAD_RIGHT:
-		_step(mini(titles.size()-1,first+ROWS))
+		_page(1)
 	elif key in [KEY_EQUAL,KEY_PLUS] or button==JOY_BUTTON_RIGHT_SHOULDER:
 		_zoom(1)
 	elif key==KEY_MINUS or button==JOY_BUTTON_LEFT_SHOULDER:
