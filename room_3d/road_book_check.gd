@@ -1,0 +1,142 @@
+extends "res://room_3d/town_check.gd"
+## Controller navigation from Pause to both destinations in every chapter.
+const Book := preload("res://room_3d/life_book.gd")
+const Plan := Book.Plan
+const Paths := Book.Paths
+const Public := preload("res://room_3d/life_public.gd")
+const Talk := preload("res://room_3d/life_talk.gd")
+const WAIT := 10
+const TEST_SEED := 713
+var menu
+var capture := false
+
+func _ready() -> void:
+	capture = "--capture" in OS.get_cmdline_user_args()
+	room.save_path = temp_path
+	add_child(room)
+	await frames(WAIT)
+	room.setup_menu(false)
+	room.party._resume()
+	room.begin_solo()
+	room.world_time.weather_seed = TEST_SEED
+	menu = room.party.menu
+	room._travel(true,false)
+	await frames(WAIT)
+	await _book()
+	await _counter()
+	await _meeting()
+	print("ROAD BOOK failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func _pad(id:JoyButton) -> void:
+	await pad_button(id,true)
+	await pad_button(id,false)
+
+func _focus() -> String:
+	var focus := get_tree().root.gui_get_focus_owner()
+	return focus.text if focus is Button else ""
+
+func _image(label:String) -> void:
+	if capture:
+		await frames(2)
+		RenderingServer.force_draw(false)
+		var picture := get_viewport().get_texture().get_image()
+		verify(picture.save_png("user://"+label+".png")==OK,"saved "+label)
+
+func _open() -> void:
+	await _pad(JOY_BUTTON_START)
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+
+func _book() -> void:
+	await _open()
+	verify(menu.is_open() and menu._page==menu.Page.ROADS and "Ink & Quill" in _focus(),"Start > down > right > A")
+	if menu._page!=menu.Page.ROADS:
+		print("Selected ",_focus())
+		return
+	var at:float = room.world_time.elapsed_seconds()
+	await _image("book_first")
+	await _pad(JOY_BUTTON_LEFT_SHOULDER)
+	verify(menu._road_page==Book.PAGES.size()-1,"wrap to the last page with LB")
+	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await _pad(JOY_BUTTON_B)
+	verify(menu._page==menu.Page.PAUSE and _focus()=="Resume","B returns to pause")
+	await _pad(JOY_BUTTON_B)
+	verify(not menu.is_open() and absf(room.world_time.elapsed_seconds()-at)<WAIT,"solo clock paused while browsing")
+	for i in Book.PAGES.size():
+		for which in 2:
+			await _open()
+			for page in i:
+				await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+			if i==2 and which==0:
+				await _image("book_west")
+			if which==1:
+				await _pad(JOY_BUTTON_DPAD_DOWN)
+			var title:String = Book.PAGES[i][4][which][0]
+			var correct:bool = menu._road_page==i and title in _focus()
+			await _pad(JOY_BUTTON_A)
+			await frames(WAIT)
+			var guide = room.atlas.routes
+			verify(correct and not menu.is_open() and guide.label==title and guide.path.size()>1,
+					"pad route to "+title+"   "+str(guide.goal))
+			if i==0 and which==1:
+				await _pad(JOY_BUTTON_BACK)
+				verify(room.atlas.visible and guide.label==title,"ordinary map retains the oven")
+				await _image("book_atlas")
+				await _pad(JOY_BUTTON_B)
+			room.atlas._clear()
+
+func _place(hour:float,point:Vector2) -> void:
+	room.world_time.day = floori(hour/24.)+1
+	room.world_time.seconds = fposmod(hour,24.)*Plan.H
+	room.refresh_weather()
+	room.actor.position = Town.Layout.base(point)
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	room.orbit.yaw = 0.
+	room.orbit.pitch = deg_to_rad(16.)
+	room.orbit.desired_distance = 5.2
+	room.orbit._frame(1.)
+	for i in 280:
+		await frames(1)
+		if i>WAIT and room.town.stream.settled():
+			break
+
+func _counter() -> void:
+	var here:Vector2 = Book.K.MOSS+Plan.JOBS.fenn.work+Vector2.DOWN*1.32
+	await _place(7.75,here)
+	var world = room.living
+	var before:int = room.story.coins
+	await _pad(JOY_BUTTON_A)
+	verify(room.town.chatting=="fenn" and "Bryn" in room.hud.speech.text,
+			"the keeper explains the empty shelf in person")
+	await _image("counter_empty")
+	await _pad(JOY_BUTTON_B)
+	await _place(31.8,here)
+	var shelf:Array = world.public_life._goods.get(Plan.BELL,[])
+	verify(shelf.size()==Plan.PACKS.bryn and shelf.all(func(item): return is_instance_valid(item) and item.is_visible_in_tree()),
+			"three physical pans after Forest Pass reopens")
+	await _pad(JOY_BUTTON_A)
+	verify(room.town.chatting==Plan.BELL and "3 left" in room.hud.choices[0].text,"shop price and count on the pad")
+	await _image("counter_full")
+	await _pad(JOY_BUTTON_A)
+	await frames(WAIT)
+	verify(room.story.coins==before-Story.Goods.ITEMS.iron_pan.buy and room.story.bag.get("iron_pan")==1 and
+			world.table.people.bryn.stock==2 and not shelf[-1].visible,"one press takes one pan from the shelf")
+	await _image("counter_bought")
+
+func _meeting() -> void:
+	# Use a fresh opening and the same weather for the afternoon meeting.
+	room.world_time.day = 1
+	room.world_time.seconds = 7.*Plan.H
+	room.living.start({})
+	var here:Vector2 = Book.K.DRIFT+Plan.JOBS.lark.call+Vector2.DOWN*2.
+	await _place(16.,here)
+	var life = room.living
+	verify(life.public_life.celebration() and is_instance_valid(life.public_life._sail) and
+			life.public_life._sail.is_visible_in_tree(),"physical lanterns up over the pier")
+	verify(life.actors.has("lark") and life.actors.has("elsie") and
+			life.actors.lark.npc.is_visible_in_tree() and life.actors.elsie.npc.is_visible_in_tree(),
+			"both friends stand by the fitting")
+	await _image("two_friends")

@@ -25,6 +25,7 @@ signal journal_decided(action: String)
 
 const Book := preload("res://room_3d/life_book.gd")
 var road_day
+var _road_page := 0
 const Money := preload("res://room_3d/money.gd")
 const Slots := preload("res://room_3d/solo_slots.gd")
 const Kit := preload("res://room_3d/kit.gd")
@@ -480,10 +481,25 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 	var visit := "Visit North Bridge training yard"
 	_button(_column,"Check out & visit the training yard" if visit_checks_out else visit,training_requested.emit)
 
+func turn_page(event:InputEvent) -> void:
+	if _page!=Page.ROADS or not event.is_pressed() or event.is_echo():
+		return
+	if event is InputEventJoypadButton:
+		if event.button_index==JOY_BUTTON_LEFT_SHOULDER:
+			_show_roads(_road_page-1)
+		elif event.button_index==JOY_BUTTON_RIGHT_SHOULDER:
+			_show_roads(_road_page+1)
+	elif event is InputEventKey:
+		if event.keycode==KEY_PAGEUP:
+			_show_roads(_road_page-1)
+		elif event.keycode==KEY_PAGEDOWN:
+			_show_roads(_road_page+1)
+
 func _show_roads(index:int) -> void:
 	var n := posmod(index,Book.PAGES.size())
+	_road_page = n
 	var entry:Array = Book.PAGES[n]
-	_screen(Page.ROADS,Book.heading(road_day),entry[0])
+	_screen(Page.ROADS,Book.heading(road_day)+"      %d / %d"%[n+1,Book.PAGES.size()],entry[0])
 	_label(entry[1],18,GOLD)
 	_label(entry[2],18,PAPER)
 	_label(entry[3],17,MINT)
@@ -494,8 +510,8 @@ func _show_roads(index:int) -> void:
 			pin.grab_focus()
 	var strip := HBoxContainer.new()
 	_column.add_child(strip)
-	_button(strip,"Previous",_show_roads.bind(n-1))
-	_button(strip,"Next   %d / %d"%[n+1,Book.PAGES.size()],_show_roads.bind(n+1))
+	_button(strip,"LB   Prev",_show_roads.bind(n-1))
+	_button(strip,"RB   Next",_show_roads.bind(n+1))
 	_button(strip,"Back",back)
 
 func _show_settings(return_to: Callable) -> void:

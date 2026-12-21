@@ -193,6 +193,8 @@ func handle_menu(event: InputEvent) -> bool:
 			menu.back()
 		elif event is InputEventKey and event.pressed and event.keycode == KEY_F11:
 			room.orbit.fullscreen()
+		else:
+			menu.turn_page(event)
 		return true
 	if not toggle:
 		return false

@@ -152,6 +152,10 @@ func _landing(root:Node3D,town,title:String,site:Vector2) -> void:
 		k.box(root,Vector3(x,3.14,0),Vector3(.6,.13,2.95),fabric).rotation.x = .19
 		k.box(root,Vector3(x,2.74,1.44),Vector3(.59,.32,.12),fabric)
 		for j in 3:
+			# Keep a clear runner for the changing lots on these three
+			# counters. The rear row and the corners retain the local wares.
+			if title in ["Mossbell","Cinderstep","Tideglass"] and j<2 and i in range(1,7):
+				continue
 			var p := Vector3(x*.82,1.26,.45-j*.46)
 			match title:
 				"Mossbell","Crownmere":

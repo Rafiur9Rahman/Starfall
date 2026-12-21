@@ -14,7 +14,8 @@ const MINT := Color("4bccc1")
 const CREAM := Color("ffefd4")
 const WINE := Color("ae3744")
 const SHELVES := ["una","fenn","corin"]
-const SHELF := Vector2(-11,-10.3)
+const SHELF := Vector2(-11,-10.72)
+const DISPLAY_WIDTH := 3.12
 const BUY := "lot/"
 const PUBLIC_FIELDS := 3
 const REMEMBER := 2
@@ -54,6 +55,9 @@ func remembered() -> bool:
 func _shelf(root:Node3D,place:Vector2,id:String) -> void:
 	var k = town.kit
 	root.position = Layout.base(place)+Vector3.UP*1.13
+	k.box(root,Vector3.ZERO,Vector3(DISPLAY_WIDTH,.045,.99),CREAM,.015)
+	k.box(root,Vector3(0.,-.172,.526),Vector3(DISPLAY_WIDTH,.35,.065),WINE,.022)
+	k.box(root,Vector3(0.,-.309,.567),Vector3(DISPLAY_WIDTH,.037,.019),GOLD)
 	var pile := []
 	var count:int = Plan.STOCK[id][2]
 	for i in count:
