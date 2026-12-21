@@ -1730,3 +1730,77 @@ This pass connects all eight settlements in the first region. The
 | --- | --- |
 | `Starfall-0.16.1-Windows-x64.zip` | `506dbc63070ba9f6fac738c80f31c6e623cb78126ed4f4c85a8e83a50a2fecdb` |
 | `Starfall-0.16.1-macOS-Universal.zip` | `2d057310d707dc9728f1b9a1671ff08a7a5d4b1badadbbf1bf9cb06ea2033b1e` |
+
+## 21 December 2026 · 0.17.0 · Living World
+
+Private Phase 5 review on `phase5/living-world`, based on tested Highroads
+`e5b1da907306b801770ab171b4714d9c6bc033d6`. Linux Cloud, Godot 4.7.2.
+The owner authorised development after the automated run. Personal pad
+review remains open. See [the route and design notes](STARFALL_LIVING_WORLD.md)
+and [four-observer results](performance/2026-12-21-living-world.md).
+
+### Regional schedules
+
+- Kept one continuous 2,256 × 2,472 m survey and the original capital
+  shifts. Reused Rue's existing character for the round trip. Seventeen
+  named schedules share measurements at doors, road junctions, town
+  gates and guest beds. Workers have their own departure times, pay,
+  purses, tools, friends and places to sleep. Bess remains the miller
+  and Kip the shepherd.
+- Paz walks to the lay-by, drives north and can carry Rue home after the
+  letters arrive. Board in time, reserve supper and rent and pay once on
+  departure. The team stays in Suncrest after a wet cancellation. An
+  ordinary seven-letter run included three rides and two walks to save
+  money. Rain, rest or a conversation can change the next departure.
+- The first Forest Pass repair holds Bryn until 11:30. The closed counter
+  means lodging before three skillets reach Mossbell. Ena's wheat feeds
+  Una's shift kitchen. Tess crosses two roads and midnight to supply
+  Corin. Lark and Elsie arrange the Star Pier awning. If one arrives
+  too late, the lanterns stay down. Nima carries charts from the island
+  to the observatory. The Road book has eight pages and sixteen pins.
+- Compared all 56 ordered town pairs with an independent all-pairs
+  shortest-distance calculation on the ground samples. All 672 open
+  and single-link-closure cases connected correctly, including the
+  gate walks. 100 became longer. The largest detour added 2,498.4 m.
+  The planner needed 96 origin trees for all cases.
+- Life on the road uses a shared survey per direction and a scheduled
+  queue of stage changes and spatial updates. A single actor wakes at
+  55 m from any observer, returns to timed travel beyond 72 m from
+  everyone, and draws only within each viewer's configured range.
+  A rider and the driver share a road position even after yielding.
+
+### One world, several friendships
+
+- Applied *Save Me a Seat* 04B to real co-op identities. The wax seal,
+  wages, stock and pier fitting are public. Appointments, a remembered
+  crust or middle, walks, a rescue and a private confidence belong to
+  the person involved. A repeated line earns nothing. An accepted
+  36 m walk crossing midnight counts once. A guest who disconnected
+  before lunch can still keep a place on a later day.
+- Sight, facing, walls, rain and previous introductions affect the
+  honesty tray. Kip can tell Senn at lunch even if the visitor left.
+  A face does not disclose a name. Repayment works once. There are
+  no fines. The bell keeper's health depends on a real hostile herd
+  off the stones. Aid, a search party or a second observed strike can
+  change the outcome. Orla returns and rests before covering a loss.
+- Story 25 stores personal records and the solo traveller ledger.
+  Hosted 24 keeps one ledger outside the player records. Protocol 36
+  sends nearby poses, public results and separate private responses.
+  Invalid or mismatched trips cannot overwrite a valid checkpoint.
+
+### Problems found while playing
+
+- Moved the parked carriage into the lay-by after a bridge shoulder
+  sweep failed. Kept the driver and passenger on the same turn pivot.
+  Corrected a float dock code and bounded visible client catch-up.
+  The Compatibility renderer needed material opacity for the walkers'
+  fade. Readbacks at three opacities confirmed the change in pixels.
+- The marked oven approach exposed overlapping interaction ranges.
+  Rue stepped around the waiting player to 1.83 m away, nearer than Bess
+  but outside the old 1.7 m chat radius. The oven now shares a counter
+  radius. A flour conversation already in progress stays with Bess.
+- An autosave could fall between advancing the world clock and advancing
+  the street. A checkpoint on the exact lunch frame could omit Kip's
+  report while restoring the public wage. Settling that interval once
+  before writing fixes the report and preserves collision delays.
+  The focused regression covers the following normal tick and reload.

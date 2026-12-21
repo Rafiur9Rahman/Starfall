@@ -30,7 +30,8 @@ Bridge training. Leave your existing saves in place.
 4. **About 16:40** Approach Rue by the bread table and choose **I said
    I’d come.** A wax seal appears with Edie’s recipe. Step nearer Bess
    to talk to her about the bread or her original flour delivery.
-5. **17:45** Watch the stile. Paz can take Rue down to the bridge in
+5. **Before 17:45** Walk back from the oven towards the stile. Turn the
+   right stick to watch the coach. Paz can take Rue down to the bridge in
    the mail coach. On a clear run the team arrives around 20:00, then
    Rue walks back to the shop and home. Waiting too long to release a
    conversation can cost him his seat. There is always a walk home.
@@ -147,6 +148,13 @@ survey. Rue also walks 98.0 m from work to the stop and 14.2 m from
 the stile to the letters. The bank is a second lane on the same link.
 The coach has a parallel alignment and a lay-by. Neither is a twelfth
 connection. The region still spans 2,256 × 2,472 m including water.
+
+The [planner check](../room_3d/living_check.gd) measured the ground samples
+again with an independent all-pairs calculation. It checked 56 ordered
+pairs with everything open and the same pairs with each of eleven links
+closed. All 672 remained connected at the shortest available distance.
+100 trips became longer. The largest detour added 2,498.4 m, so an
+announced reopening can save a traveller a long walk.
 
 The host picks a shortest route by measured distance. It caches one
 tree per origin and single closure. At a decision point the carrier can

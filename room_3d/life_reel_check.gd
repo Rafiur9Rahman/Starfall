@@ -19,7 +19,8 @@ const SHOTS := [
 	["high",Plan.WEAVER,13.46,2.,7.,1.7],
 	["night",Plan.WEAVER,24.06,2.,7.,1.7],
 	["steps",Plan.STAGEHAND,13.,1.9,7.,1.7],
-	["charts","nima",14.13,2.,7.,1.7]
+	["charts","nima",14.13,2.,7.,1.7],
+	["harbour","nima",14.36,2.,7.4,1.9]
 ]
 var film := false
 var frame := 0
@@ -57,6 +58,8 @@ func _ready() -> void:
 	for s in SHOTS:
 		if s[0]=="coach" and _using("letter"):
 			await _oven()
+		if s[0]=="night" and _using("court"):
+			await _court()
 		if _using(s[0]):
 			await _passing(s[0],s[1],s[2],s[3],s[4],s[5])
 	if _using("pier"):
@@ -170,12 +173,24 @@ func _passing(label:String,id:String,hour:float,offset:float,zoom:float,seconds:
 	var base := d.at(life.table.now+(seconds*.5+.42)*Plan.Day.SPEED)
 	var forward := Vector2(base.x-here.x,base.z-here.z).normalized()
 	verify(d.clock!=null and not forward.is_zero_approx(),label+" on "+d.route)
+	if label=="harbour":
+		verify(here.z<Book.K.PORT.y and d.route==Paths.link(8,true),"walk through South Quay on the gate connector")
 	var aside := forward.orthogonal()
 	var observer := Vector2(base.x,base.z)+aside*offset
 	var lens := (aside+forward*.6).normalized()
 	await _settle(observer,atan2(lens.x,lens.y),zoom)
 	verify(life.actors.has(id) and life.actors[id].npc.is_visible_in_tree(),label+" visible")
 	await _take(label,seconds,.25)
+
+func _court() -> void:
+	_at(18.36)
+	var d:Diary = life.table.people[Plan.WEAVER]
+	verify(d.stage==Diary.BREAK and d.city=="Crownmere" and d.fed,"meal between the two legs")
+	await _settle(Book.K.CROWN+Vector2(-.94,1.),-.74,5.)
+	await _pad(ACT)
+	verify(room.town.chatting==Plan.WEAVER and "loaf" in room.hud.speech.text,"Tess stops at Arch Court")
+	await _take("court",2.35)
+	await _pad(JOY_BUTTON_B)
 
 func _pier() -> void:
 	_at(16.)

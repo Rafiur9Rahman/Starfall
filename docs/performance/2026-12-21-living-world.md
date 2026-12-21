@@ -5,10 +5,11 @@
 The [raw measurements](2026-12-21-living-world.jsonl) record the CPU,
 Godot version, source revisions and all twelve trials. Highroads
 `e5b1da9` and Living World `9ee74ea` ran in separate Git archives on
-the same Linux Cloud computer using Godot 4.7.2 headless. This measurement
-predates a follow-up to invitation handling when a guest disconnects.
-The sampling area, scheduler, population, motion and collision code
-stayed the same for that change.
+the same Linux Cloud computer using Godot 4.7.2 headless. This first run
+predates two changes. A disconnected visitor keeps an invitation until
+another visit. An autosave between clock and street updates now settles
+the same frame before writing. This fixture has no invitations or disk
+autosaves.
 
 The fixture runs the complete host scene, including previous town
 residents, creatures, four PartyPlay visitors and normal game systems.
