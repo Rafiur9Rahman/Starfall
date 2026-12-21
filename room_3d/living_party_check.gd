@@ -67,6 +67,14 @@ func _ready() -> void:
 	else:
 		_verify_owner()
 	print("READY ",role)
+	await _sessions()
+	await until(func(): return not party.active,"shutdown",RALLY)
+	verify(not FileAccess.file_exists(SAVE),"solo profile untouched")
+	if not failed:
+		print("PASS ",role)
+	get_tree().quit(int(failed))
+
+func _sessions() -> void:
 	if role=="host":
 		match scene_id:
 			"": await _depart()
@@ -77,11 +85,6 @@ func _ready() -> void:
 		await _morning()
 	elif scene_id=="oven":
 		await _afternoon()
-	await until(func(): return not party.active,"shutdown",RALLY)
-	verify(not FileAccess.file_exists(SAVE),"solo profile untouched")
-	if not failed:
-		print("PASS ",role)
-	get_tree().quit(int(failed))
 
 func _signal(key:String) -> void:
 	var file := FileAccess.open(signals_dir.path_join(key),FileAccess.WRITE)
@@ -220,7 +223,10 @@ func _morning() -> void:
 
 func _verify_owner() -> void:
 	var r := _memory()
+	var note:String = party.menu.Book.margin(0,party.menu.road_reader.call())
 	if role=="guest":
+		verify(("promised" in note if scene_id=="oven" else "soft middle" in note),
+				"the road book stays with its owner across both swaps")
 		verify(party.slot==(3 if scene_id=="oven" else 1) and room.outside,"slot change preserves identity and location")
 		verify(r.named and room.story.bag.get(Watch.ITEM)==1 and room.story.memories.incident.source=="kip",
 				"incident, name and Item Box rejoined together")
@@ -234,7 +240,7 @@ func _verify_owner() -> void:
 		verify(r.named and r.days==1 and not r.promise and not r.kept and not r.confidence,
 				"a different memory of the same courier")
 	else:
-		verify(not r.days and room.story.memories.incident.is_empty(),"no borrowed confidences or unpaid biscuits")
+		verify(not note and not r.days and room.story.memories.incident.is_empty(),"no borrowed notes, confidences or unpaid biscuits")
 
 func _receive() -> void:
 	await until(func(): return marker("oven"),"guests back in different slots",RALLY)

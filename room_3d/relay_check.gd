@@ -11,11 +11,11 @@ const Store := preload("res://room_3d/party_save.gd")
 const SLOT := "user://relay.json"
 const H := Plan.H
 const DT := 1./20.
-const START := 9.9
+const Stations := preload("res://room_3d/relay_stations.gd")
+const START := Stations.START_HOUR
 const STOP := 28.6
-const SURVEY := [[3,.17],[3,.76],[4,.24],[4,.86]]
-const VIEWS := [0,2,1,2]
-const SHOULDER := 3.32
+const SURVEY := Stations.SURVEY
+const VIEWS := Stations.VIEWS
 const TOLERANCE := .14
 const SEED := 713
 var session
@@ -58,14 +58,7 @@ func _stations() -> void:
 		var member = session.play.members[i]
 		session.play._change_zone(member.body,true)
 		member.story.outside = true
-		var walk := Paths.Clock.new()
-		var id := Paths.link(SURVEY[i][0])
-		walk.depart(life.lines.surveys[id],0.,H)
-		var m:float = walk.length*SURVEY[i][1]
-		var p := walk.position_at(m)
-		var side := p.direction_to(walk.position_at(m+1.)).cross(Vector3.UP).normalized()
-		var at := p+side*SHOULDER
-		at.y = Town.Layout.street_y(at)
+		var at := Stations.station(i,life.lines)
 		for body in bodies:
 			gap = minf(gap,at.distance_to(body.actor.position))
 		member.body.actor.position = at

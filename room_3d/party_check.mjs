@@ -22,8 +22,9 @@ const privatePack = ['--living-pack', '--combat-pack'].includes(process.argv[2])
 const combat = ['--combat','--combat-pack'].includes(process.argv[2]);
 const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
-const scene = living ? 'res://room_3d/living_party_check.tscn' : wild ? 'res://room_3d/wild_party_check.tscn' : combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
-const timeoutMs = living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
+const relay = process.argv[2] === '--relay';
+const scene = relay ? 'res://room_3d/relay_party_check.tscn' : living ? 'res://room_3d/living_party_check.tscn' : wild ? 'res://room_3d/wild_party_check.tscn' : combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
+const timeoutMs = relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
 const hostProfile = join(sandbox, 'host');
@@ -78,7 +79,7 @@ function launch(role, port, resume = false) {
       peer.output.push(line);
       if (peer.output.length > historyLines) peer.output.shift();
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
-      if (living && line.startsWith('LIFE ')) console.log(line);
+      if ((living || relay) && line.startsWith('LIFE ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
       if (combat && process.env.STARFALL_PARTY_TRACE && line.startsWith('KIT ')) console.log(role, line);
       if (role === 'guest' && line.startsWith('PASS lavender remaining on return ')) console.log(line);
@@ -179,6 +180,31 @@ async function suncrest() {
   }
   console.log('PASS split across Mossbell, Suncrest, Cairnwatch and Driftlight, three distant positions preserved');
   console.log('PASS host restart, P2 returns as P4, full box, one saved payment and duplicate answer refused');
+}
+
+// One ledger and four observations across two processes per player.
+// Check the disk as well as each client's view of the timed journey.
+async function nightRoad() {
+  async function stage(name,order,resume) {
+    const port = await reservePort();
+    for (const role of order) await start(role,port,resume);
+    for (const peer of peers) peer.canExit = true;
+    writeFileSync(join(hostProfile,name),'');
+    await waitFor('Tess on '+name, () => peers.every(peer => peer.closed));
+    return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata/Oracle Inc/starfall_coop.json'),'utf8'));
+  }
+  const hills = await stage('hills',['host','guest','late','fourth'],false);
+  if (hills.living.tess.wages !== 0 || hills.living.tess.trip.route !== 'link/3' ||
+      Object.keys(hills.players).length!==4) throw Error('Expected one unfinished High Pass trip');
+  console.log('PASS High Pass with four separate views, last observer leaves and all peers close');
+  const coast = await stage('coast',['host','fourth','late','guest'],'coast');
+  const bag = Object.keys(coast.players).filter(key => coast.players[key].story.bag.satchel);
+  if (coast.living.tess.wages !== 1 || coast.living.tess.stock !== 1 || bag.length !== 1 ||
+      Object.keys(coast.players).length !== 4 ||
+      Object.keys(hills.players).some(key => !coast.players[key] ||
+        (hills.players[key].story.coins-coast.players[key].story.coins)!==(key===bag[0]?180:0)) ||
+      coast.players[bag[0]].story.bag.satchel !== 1) throw Error('Wrong owner, stock or payment after landing');
+  console.log('PASS all four observers across midnight, reconnect at Tideglass, two claims for one sale and one delivery');
 }
 
 async function lives() {
@@ -381,7 +407,8 @@ async function market() {
 }
 
 try {
-  if (living) await lives();
+  if (relay) await nightRoad();
+  else if (living) await lives();
   else if (wild) await habitats();
   else if (combat) await practice();
   else if (road) await suncrest();
