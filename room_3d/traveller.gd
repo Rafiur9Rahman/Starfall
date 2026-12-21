@@ -229,11 +229,18 @@ func street_checkpoint(point: Vector3) -> Vector3:
 			return town.stable.tie(i)+Vector3.FORWARD*AISLE
 	return point
 
-func restore_street(point: Vector3) -> bool:
+func restore_street(point: Vector3, party_slot := -1) -> bool:
 	if not outside or not point.is_finite() or point.x<=Town.Layout.WEST or point.x>=Town.Layout.EAST or point.z>=Town.Layout.SOUTH:
 		return false
 	if point.z<=Town.Layout.NORTH and not Town.Layout.Suncrest.contains(Vector2(point.x,point.z),FOOT_RADIUS):
 		return false
+	# Travellers log back in unarmed. Put them on the waymarked verge
+	# if their last saved position is now inside a defended clearing.
+	const Sites := preload("res://room_3d/wild_sites.gd")
+	var site := Sites.zone(point)
+	if Sites.within(site,point):
+		var trail:Vector2 = Sites.landing(site,party_slot) if party_slot>=0 else Sites.ENTRY[site]
+		point = Town.Layout.Suncrest.ground(trail)
 	var north := town.meadow._bank(town.layout.north_bank,point.x)
 	var south := town.meadow._bank(town.layout.south_bank,point.x)
 	if point.z>north and point.z<south:

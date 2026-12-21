@@ -4,6 +4,8 @@ extends SceneTree
 ## Default run uses the same path and clock on the 0.15.0 baseline.
 ## --morning exercises the new character handoff and normal exit guidance.
 ## --shortcut visits directly from the lodge instead of taking the circuit.
+## --wilds takes the two side trails from North Bridge and exits via
+## Quiet Bank. The same script also runs on the pre-habitat checkpoint.
 ## See tools/astra/README.md for fixed-step vs paced measurements.
 const LAPS := 3
 const FRAMES_HZ := 60
@@ -69,6 +71,10 @@ func _start() -> void:
 		# Stand in for a player who took the key and handed it back.
 		room.lodge.use(room,room.story,"key")
 		room.lodge.answer(room.story,"desk","return")
+	if "--wilds" in args:
+		await _valley()
+		_write_results()
+		return
 	for i in (1 if timed else LAPS):
 		lap = i+1
 		if room.outside:
@@ -101,6 +107,49 @@ func _start() -> void:
 			game._submit(game.Cmd.RELEASE)
 			await _sample(kit+"_release",FRAMES_HZ*2)
 	_write_results()
+
+func _valley() -> void:
+	# The first sight of each clearing, standing near the herd, three
+	# weapons, departure, sleeping groups and a later approach. Match
+	# waypoints, speed and camera path even on a pre-encounter build.
+	const OUT := [Vector2(36,-90),Vector2(37,-123),Vector2(44,-159),Vector2(41,-174),
+		Vector2(31,-195),Vector2(29,-204),Vector2(39.25,-204),Vector2(44,-204)]
+	const FORK := [Vector2(44,-204),Vector2(29,-204),Vector2(30,-225),Vector2(36,-240),
+		Vector2(45,-256),Vector2(40,-267),Vector2(37,-271)]
+	const BACK := [Vector2(37,-271),Vector2(40,-267),Vector2(45,-256),Vector2(51,-271),
+		Vector2(53,-284),Vector2(51,-299),Vector2(42,-316),Vector2(38,-328),Vector2(26,-360),
+		Vector2(38,-328),Vector2(23,-303),Vector2(19,-290),Vector2(21,-274),
+		Vector2(27,-259),Vector2(36,-240),Vector2(30,-225),Vector2(29,-204)]
+	lap = 1
+	room._travel(true,false)
+	room.orbit.pitch = deg_to_rad(room.training.AIM_PITCH)
+	room.orbit.desired_distance = 10.
+	room.orbit.pan_time = room.orbit.PAN_TIME
+	room.orbit.yaw = 0.
+	room.actor.position = room.town.Layout.Suncrest.ground(OUT[0])
+	room.actor.reset_physics_interpolation()
+	room.orbit._frame(1.)
+	await _sample("bridge",FRAMES_HZ*2)
+	await _segments("herd",OUT)
+	await _sample("grazing",FRAMES_HZ*3)
+	await _segments("camp",FORK)
+	room.orbit.yaw = 0.
+	room.hints.using_pad = true
+	var game = room.training
+	for kit in ["WAND","BOW_BOX","BLADE"]:
+		game._submit(game.Cmd[kit])
+		await _sample(kit+"_equip",FRAMES_HZ)
+		game._submit(game.Cmd.PRESS)
+		await _sample(kit+"_attack",FRAMES_HZ)
+		game._submit(game.Cmd.RELEASE)
+		await _sample(kit+"_release",FRAMES_HZ*2)
+	await _segments("bank",BACK)
+
+func _segments(prefix:String,points:Array) -> void:
+	for i in range(1,points.size()):
+		var p:Vector2 = points[i-1]
+		var q:Vector2 = points[i]
+		await _sample(prefix+str(i),ceili(p.distance_to(q)*FRAMES_HZ/room.Model.RUN),p,q)
 
 func _outside() -> void:
 	room.interact_queued = true

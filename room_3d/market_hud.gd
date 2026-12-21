@@ -496,8 +496,17 @@ func guide(room) -> void:
 	var by_door: bool = room.passage.opening and room.passage.in_reach(room)
 	if by_door:
 		mission = "Walk through to the lodge" if outside else "Walk through to Lantern Market"
-	var in_yard:bool = outside and room.training.eligible(room)
-	if in_yard:
+	var field_guide:bool = outside and room.training.eligible(room)
+	const Sites := preload("res://room_3d/wild_sites.gd")
+	var site := Sites.zone(room.actor.position) if outside else Sites.NONE
+	if site!=Sites.NONE:
+		place = Sites.TITLES[site]
+		var count:int = room.training.field.wildlife.groups[site].living()
+		var kind:String = Sites.SPECIES[site]
+		mission = "%d %s%s   ·   Northern Road"%[count,kind,"" if count==1 else "s"]
+		if room.ride.mounted:
+			mission = "Dismount to explore"
+	elif field_guide:
 		place = "North Bridge"
 		mission = "Training yard   ·   Free loaners"
 	if location.text != place or goal.text != mission:
@@ -518,7 +527,7 @@ func guide(room) -> void:
 		minimap.follow(town,room.actor,room.orbit.yaw,destination,route.goal if destination=="pin" else waypoint)
 	# A seated visitor or a sleeping guest has already arrived. The
 	# navigation target here belongs to the next walk, not to the meal.
-	guiding = not in_yard and not destination.is_empty() and not room.occupied and room.rest_left<=0
+	guiding = not field_guide and not destination.is_empty() and not room.occupied and room.rest_left<=0
 	distance.visible = guiding
 	if guiding:
 		var point: Vector3

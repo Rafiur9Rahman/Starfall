@@ -2,6 +2,8 @@ extends Control
 ## Local guidance floats above the outdoor HUD. It never takes GUI focus.
 const Field := preload("res://room_3d/combat_field.gd")
 const Fighter := Field.Fighter
+const Sites := Field.Sites
+const Goods := Field.Wildlife.Goods
 const Score := Field.Score
 const Mode := Field.Mode
 const PAPER := Color("fff1cf")
@@ -14,6 +16,9 @@ const CONTACT_TIME := .82
 const LOCK_MIN := 23.
 const LOCK_MAX := 56.
 const LOCK_MARGIN := 5.
+const POISE_BAR := Vector2(80,6)
+const POISE_INSET := 183.
+const LOW_POISE := .34
 const BRACKET := Vector2(8.,10.)
 var host
 var pad := false
@@ -35,6 +40,10 @@ func build(game) -> void:
 	hide()
 
 func inventory_line() -> String:
+	var site := Sites.zone(host.room.actor.position)
+	if site!=Sites.NONE:
+		var equipment := _gear(f) if f and f.gear>=0 else "Free field kit"
+		return equipment+"   ·   Return it automatically when you leave "+Sites.TITLES[site]+"."
 	var loaner := "Free yard loaners" if not f or f.gear<0 else _gear(f)
 	return loaner+"   ·   On loan at North Bridge. No space or coins needed."
 
@@ -83,25 +92,44 @@ func show_action(who:Fighter,controller:bool,delta:float) -> void:
 	remaining = maxf(0.,remaining-delta)
 	queue_redraw()
 
-func _instructions() -> String:
+func _field_tip(site:int,inside:bool) -> String:
+	var wildlife:Field.Wildlife = host.field.wildlife
+	var group := wildlife.groups[site]
+	if wildlife.find_drop(site,host.room.actor.position):
+		var item:String = Goods.ITEMS[Sites.MATERIAL[site]].name
+		return ("X" if pad else "F")+"   Pick up "+item+"   ·   Stores in your Item Box"
+	if group.living()==0:
+		return "This clearing is quiet. Leave for a few hours to let the group return."
+	if not inside:
+		return "Watch from here. The herd guards the ring of gold flowers." if site==Sites.GLADE else "Goblins defend the camp beyond the orange stones. Stay on Cart Lane for safe passage."
+	if not f or f.gear<0:
+		if site==Sites.GLADE and not group.disturbed(wildlife.now):
+			return "Watch for Moonbells after grazing. Give the golden nest space and leave the herd unharmed."
+		return "Step out of the red arc before a strike. Leave the marked ground to get clear."
+	return _instructions(false)
+
+func _instructions(yard:=true) -> String:
 	var reset := "X" if pad else "F"
 	var stow := "L3" if pad else "C"
 	var actor = host.room
 	if actor.ride.index>=0 and actor.ride.nearby(actor)==actor.ride.index:
 		reset = "Recall first, then "+reset
+	var tail := "     "+reset+"  Reset" if yard else ""
 	var rt := "RT" if pad else "LMB"
 	var lt := "LT" if pad else "RMB"
 	if not f or f.gear<0:
 		return "Try the targets or step into the ring on the left.   "+reset+"   Reset"
 	if f.gear==Fighter.SWORD:
 		var guard := lt+"  Hold guard" if f.shield else ("Up" if pad else "1")+"  Add shield"
-		return "%s  Tap up to 3 times     %s     %s  Stow     %s  Reset" % [rt,guard,stow,reset]
+		return "%s  Tap up to 3 times     %s     %s  Stow" % [rt,guard,stow]+tail
 	var verb := "Cast" if f.gear==Fighter.STAFF else "Shoot"
 	if f.state==Fighter.State.STORED:
-		return rt+"  Draw bow     "+stow+"  Return loaner     "+reset+"  Reset"
-	return "%s  Aim     Hold %s, release to %s     %s  Cancel / stow     %s  Reset" % [lt,rt,verb.to_lower(),stow,reset]
+		return rt+"  Draw bow     "+stow+"  Return bow"+tail
+	return "%s  Aim     Hold %s, release to %s     %s  Cancel / stow" % [lt,rt,verb.to_lower(),stow]+tail
 
 func _target_label() -> String:
+	if Sites.wild(f.subject):
+		return Sites.SPECIES[Sites.home(f.subject)]
 	match f.subject:
 		Field.TIDE: return "Tidekeeper"
 		Field.POST: return "Red target"
@@ -148,12 +176,54 @@ func _draw() -> void:
 	draw_style_box(panel,Rect2(left,Vector2(width,CARD.y)))
 	var first := _gear(f) if f else "Choose a free loaner"
 	var keys := "Up  Sword / Shield      Right  Bow / Carry      Down  Staff" if pad else "1  Sword / Shield      2  Bow / Carry      3  Staff"
-	_text(first,left+Vector2(18,23),width*.34,GOLD,18,HORIZONTAL_ALIGNMENT_LEFT)
-	_text(_phase(),left+Vector2(width*.35,23),width*.37,MINT,17)
+	var site := Sites.zone(host.room.actor.position)
+	var phase := _phase()
+	var tone := MINT
+	var caption := ""
 	var poise := "Poise  %d" % f.poise if f and f.gear>=0 else "Free practice"
-	_text(poise,left+Vector2(width*.74-18,23),width*.26,PAPER,16,HORIZONTAL_ALIGNMENT_RIGHT)
+	if site!=Sites.NONE:
+		var wildlife:Field.Wildlife = host.field.wildlife
+		var group := wildlife.groups[site]
+		var inside := Sites.within(site,host.room.actor.position)
+		var activity := "Safe verge"
+		if inside:
+			if not group.living():
+				activity = "Quiet"
+			elif group.disturbed(wildlife.now):
+				activity = "On alert"
+				tone = ROSE
+			elif site==Sites.CAMP:
+				activity = "Guarded"
+				tone = ROSE
+			elif Sites.HEART.distance_to(Vector2(host.room.actor.position.x,host.room.actor.position.z))<=Sites.NEST:
+				activity = "Leave the nest"
+				tone = ROSE
+			else:
+				activity = "Grazing ground"
+		first = _gear(f) if f and f.gear>=0 else "Choose a free field kit"
+		phase = activity
+		if f:
+			poise = "Poise  %d" % f.poise
+			if f.poise<=0. or f.guarded() or (f.gear>=0 and f.state!=Fighter.State.REST):
+				phase = _phase() if f.gear>=0 else "Rest by the trail"
+				if f.guarded():
+					tone = MINT
+		caption = _field_tip(site,inside)
+	else:
+		caption = _instructions()
+	_text(first,left+Vector2(18,23),width*.34,GOLD,18,HORIZONTAL_ALIGNMENT_LEFT)
+	_text(phase,left+Vector2(width*.35,23),width*.37,tone,17)
+	var energy := PAPER
+	if f and site!=Sites.NONE:
+		var ratio := clampf(f.poise/Fighter.STAMINA,0.,1.)
+		energy = ROSE if ratio<=LOW_POISE else MINT
+		var bar := Rect2(left+Vector2(width-POISE_INSET,14),POISE_BAR)
+		draw_rect(bar,Color("59455f"))
+		bar.size.x *= ratio
+		draw_rect(bar,energy)
+	_text(poise,left+Vector2(width*.74-18,23),width*.26,energy,16,HORIZONTAL_ALIGNMENT_RIGHT)
 	_text(keys,left+Vector2(12,49),width-24,PAPER,17)
-	_text(_instructions(),left+Vector2(12,72),width-24,MINT,16)
+	_text(caption,left+Vector2(12,72),width-24,MINT,16)
 	var lens:Camera3D = host.room.orbit.lens
 	# Keep the brackets outside the straw rings and the sparring partner.
 	# Their separation follows the projected target, independent of zoom.

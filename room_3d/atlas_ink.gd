@@ -113,14 +113,22 @@ func _valley(survey: Road) -> void:
 	for row in range(int(Road.STILE.y)+4,int(Road.MERGE.y)-8,5):
 		var start := Vector2(Road.LAND.position.x+2,row)
 		draw_line(start,start+Vector2.RIGHT*(Road.LAND.size.x-4),Color("e3bc5f"),3.9)
+	const Sites := preload("res://room_3d/wild_sites.gd")
 	for tree: Vector3 in Pastures.SENTINELS:
 		var at := Vector2(tree.x,tree.y)
+		if Sites.reserved(at):
+			continue
 		draw_circle(at,tree.z*1.9,INK)
 		draw_circle(at-Vector2(.3,.5),tree.z*1.46,Color("62964b"))
 	for i in survey.paths.size():
 		var width := (Road.BRIDLE_RADIUS if i==1 else Road.TRACK_RADIUS)*2.
 		draw_polyline(survey.paths[i],BORDER,width+.7)
 		draw_polyline(survey.paths[i],ROAD,width)
+	for site in Sites.COUNT:
+		draw_polyline(PackedVector2Array(Sites.PATHS[site]),ROAD,1.6)
+		draw_rect(Sites.RANGE[site],Color(Sites.EDGE[site],.21))
+		draw_rect(Sites.RANGE[site],INK,false,.52)
+	draw_arc(Sites.HEART,Sites.NEST,0,TAU,24,ROAD,.85)
 	draw_circle(Road.COURT,Road.COURT_RADIUS,PAVING)
 	var span := Rect2(Road.LANDING-Vector2.RIGHT*Road.HALF_DECK,Vector2(Road.HALF_DECK*2,Road.SPAN))
 	draw_rect(span.grow(.4),INK)

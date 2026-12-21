@@ -1,5 +1,5 @@
-STARFALL    /    PHASE 3 PLAYTEST
-North Bridge training    •    {version}    •    Protocol {protocol}
+STARFALL    /    PHASE 4
+The Northern Road    •    {version}    •    Protocol {protocol}
 
 YOUR FIRST FIVE MINUTES
 
@@ -50,7 +50,7 @@ With a stowed bow, tap RT to equip again. Click the left stick again to
 return it. Back sling and Item Box carry are remembered on this device.
 After switching, closing a menu or reconnecting, release both triggers
 before pressing again. Walk out of the painted lines to return all loans.
-Only the straw targets and the sparring partner can be hit by a player.
+In the yard, you can hit straw targets and spar with the Tidekeeper.
 Poise recovers on its own. Time, weather, hunger and rest still matter.
 In co-op the targets and ring are shared. Reset affects the whole yard.
 
@@ -80,6 +80,29 @@ Both lead to the trough. Walk uphill between the fields to the white
 sails. Bess can send you back with flour for The Sleeping Stag. Give
 it to the innkeeper at reception for 1 Gold once per character.
 
+TWO SIDE TRAILS
+
+Both roads are safe. Open the map and pin Bellhorn Glade or Ember Camp
+to reach a lookout. No job is required. Approach on foot and use the
+same free gear as the training yard. You can equip it before crossing
+the stones. Step inside the marked ground to fight.
+
+• Bellhorn Glade is on the right past Sheep Gate. Let the herd graze.
+  Look for glowing Moonbells among the berries and press X / F nearby
+  to collect one. Keep out of the ring of gold flowers. Protecting the
+  nest comes first for Bellhorns, even when you carry no weapon.
+• Ember Camp is off Cart Lane by the parked cart. The goblins watch
+  for intruders. Move out of a red arc or face the attacker and hold
+  your shield up. After a swing, watch for Open. Look for a dropped
+  Ember badge and press X / F beside it.
+• A market counter pays 19 Copper for a Moonbell or 34 for a badge.
+  A find stays on the ground if your Item Box is full. Friends share
+  each find. Whoever picks it up first can trade it later.
+• Step back past the stones to get clear. If your Poise drops to zero,
+  you return to the trail with your belongings. A disturbed group stays
+  alert. Defeated members return gradually after several in-game hours
+  away from visitors. Come back later to see who has returned.
+
 FIND YOUR WAY
 
 Press View / M for the map. Choose a place with the D-pad or arrow keys.
@@ -104,7 +127,7 @@ At the guild entrance X / F reads the note. A / E opens the door.
   along the quay. Sell finds at a counter. Y / I opens the Item Box.
   Grow from 12 to 20 spaces for 2 Gold, then to 32 for another 5 Gold.
 • Explore Artisan Row. Dain sells a wearable practice sword and shield.
-  These are keepsakes. The training yard lends its own working gear.
+  These are keepsakes. Borrow working gear on the Northern Road.
 • Visit Orchard Stables near Windmill Farm. Meet each horse with A / E.
   You can own one for 8 Gold. In open ground, press D-pad Left / H to
   call your horse or send it home. A / E mounts or dismounts. Hold

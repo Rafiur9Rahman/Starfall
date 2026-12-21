@@ -27,7 +27,8 @@ const DISTRICTS := {
 # lines let the labels stay legible without hiding pins or the other lane.
 const MILESTONES := [
 	["Suncrest Oven",1,"360 m"], ["Watering Trough",-1,"250 m"],
-	["Quiet Bank",-1,""], ["Parked Cart",1,"Cart Lane"],
+	["Quiet Bank",-1,""], ["Ember Camp",1,"Goblins",-27], ["Parked Cart",1,"Cart Lane"],
+	["Bellhorn Glade",1,"Herd"],
 	["Road Fork",-1,"155 m"], ["Sheep Gate",1,"70 m"], ["North Bridge",-1,"0 m"]]
 const KEY_SIZE := Vector2(258,28)
 const KEY_MARGIN := 42.
@@ -126,7 +127,8 @@ func _draw() -> void:
 func _label_area(entry: Array) -> Rect2:
 	var pin: Vector2 = atlas.at(atlas.places[entry[0]])
 	var x := KEY_MARGIN if entry[1]<0 else window.size.x-KEY_MARGIN-KEY_SIZE.x
-	return Rect2(Vector2(x,pin.y-KEY_SIZE.y*.5),KEY_SIZE)
+	var shift:float = entry[3] if entry.size()>3 else 0.
+	return Rect2(Vector2(x,pin.y-KEY_SIZE.y*.5+shift),KEY_SIZE)
 
 func place_at(point: Vector2) -> int:
 	if atlas.zoom==atlas.REGION:

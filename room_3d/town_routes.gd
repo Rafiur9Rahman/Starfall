@@ -13,6 +13,8 @@ const LINK := Vector2i(Road.MOUTH)+Vector2i.DOWN
 const VALLEY := Rect2i(int(Road.LAND.position.x)+1,int(Road.LIMIT)+1,
 	int(Road.LAND.size.x)-1,LINK.y-int(Road.LIMIT))
 const FOOT_ROOM := .69
+const Sites := preload("res://room_3d/wild_sites.gd")
+const TERRITORY_COST := 50. # Can enter on request, never a shortcut.
 const OFF_ROAD := 3.8
 const THRESHOLD_COST := 6.0
 const DOOR_RUN := 4
@@ -124,6 +126,10 @@ func _map(point: Vector2) -> AStarGrid2D:
 						road_grid.set_point_weight_scale(cell,OFF_ROAD)
 					elif path_weight<.55:
 						road_grid.set_point_weight_scale(cell,1.25)
+		for territory:Rect2 in Sites.RANGE:
+			for x in range(int(territory.position.x)-1,int(territory.end.x)+2):
+				for z in range(int(territory.position.y)-1,int(territory.end.y)+2):
+					road_grid.set_point_weight_scale(Vector2i(x,z),TERRITORY_COST)
 		_obstacles(_town,road_grid)
 	return road_grid
 

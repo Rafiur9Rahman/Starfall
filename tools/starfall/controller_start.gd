@@ -1,6 +1,15 @@
 extends SceneTree
 ## No fixture placements. Open the project's actual title, play through
 ## a free visit using only controller events, then restart with Continue.
+## The optional --trails test pins both habitats by name, then walks
+## the recommended routes on foot in the full game.
+const TRAILS := ["Bellhorn Glade","Ember Camp","Bellhorn Glade"]
+const GUIDE_TICKS := 3
+const MAX_STEPS_PER_CELL := 21
+const STALL_LIMIT := 25
+const MIN_PROGRESS := .009
+const CELL_REACHED := .49
+const LOOKOUT_REACHED := 1.5
 const PAD := 1 # A replacement controller need not have device number zero.
 const STARTUP_TICKS := 12
 const MENU_TICKS := 15
@@ -55,7 +64,9 @@ func _axis(id:JoyAxis,value:float) -> void:
 
 func _start() -> void:
 	var data := OS.get_user_data_dir().replace("\\","/")
-	if not data.contains("/StarfallChecks-") or not data.ends_with("/Starfall North Bridge playtest"):
+	var current := "--trails" in OS.get_cmdline_user_args()
+	var profile := "/Oracle Inc" if current else "/Starfall North Bridge playtest"
+	if not data.contains("/StarfallChecks-") or not data.ends_with(profile):
 		push_error("Use a temporary private playtest profile.")
 		quit(2)
 		return
@@ -114,6 +125,11 @@ func _play(resume:bool) -> void:
 	if not _test(scene.outside and game.mine()!=null and game.panel.visible,"arrived from the title and register"):
 		return
 	_test(scene.story.room_key==scene.lodge.KEY.RETURNED and not scene.story.checkout_due,"shortcut returned the first room key")
+	if "--trails" in OS.get_cmdline_user_args():
+		for place in TRAILS:
+			if not await _trail(place):
+				return
+		return
 	var field = game.field
 	for key in [JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN]:
 		await _button(key)
@@ -150,3 +166,66 @@ func _play(resume:bool) -> void:
 	await _button(JOY_BUTTON_DPAD_RIGHT)
 	await _tick(EQUIP_TICKS)
 	_test(game.prefer_box and game.mine().item_box,"changed bow carry on the pad")
+
+func _trail(place:String) -> bool:
+	await _button(JOY_BUTTON_BACK)
+	await _button(JOY_BUTTON_LEFT_SHOULDER)
+	var atlas = scene.atlas
+	var goal:int = atlas.titles.find(place)
+	if not _test(atlas.visible and goal>=0,"map lists "+place):
+		return false
+	for i in atlas.titles.size()+1:
+		if atlas.selected==goal:
+			break
+		await _button(JOY_BUTTON_DPAD_DOWN)
+	await _button(JOY_BUTTON_A)
+	var route = atlas.routes
+	var path:PackedVector2Array = route.path.duplicate()
+	if not _test(atlas.visible and route.label==place and path.size()>1,"pin "+place+" on the pad"):
+		return false
+	await _button(JOY_BUTTON_B)
+	await _tick(MENU_TICKS)
+	var site = scene.training.field.wildlife.Sites
+	var start := _feet()
+	var cell := 0
+	var still := 0
+	var steps := 0
+	var metres := 0.
+	while cell<path.size():
+		var offset := path[cell]-_feet()
+		if offset.length()<CELL_REACHED:
+			cell += 1
+			continue
+		_steer(offset.normalized().rotated(scene.orbit.yaw))
+		await _tick(GUIDE_TICKS)
+		var movement := _feet().distance_to(start)
+		still = still+1 if movement<MIN_PROGRESS else 0
+		if still>STALL_LIMIT or steps>path.size()*MAX_STEPS_PER_CELL:
+			return _test(false,"blocked on %s at %s heading for %s"%[place,_feet(),path[cell]])
+		start = _feet()
+		metres += movement
+		steps += 1
+		var at:Vector3 = scene.actor.position
+		if site.within(site.zone(at),at):
+			return _test(false,"directions entered danger on the way to "+place)
+	_steer(Vector2.ZERO)
+	await _tick(EQUIP_TICKS)
+	var here := _feet().distance_to(atlas.places[place])<LOOKOUT_REACHED
+	var game = scene.training
+	if not _test(here and game.mine()!=null and game.panel.visible,"walked %.1f m to %s"%[metres,place]):
+		return false
+	await _button(JOY_BUTTON_DPAD_DOWN)
+	await _tick(EQUIP_TICKS)
+	return _test(game.mine().gear==game.Fighter.STAFF,"staff ready at "+place)
+
+func _steer(v:Vector2) -> void:
+	# Send both axes in the same tick so a diagonal cannot clip a corner.
+	for id in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:
+		var event := InputEventJoypadMotion.new()
+		event.axis = id
+		event.device = PAD
+		event.axis_value = v[id]
+		Input.parse_input_event(event)
+
+func _feet() -> Vector2:
+	return Vector2(scene.actor.position.x,scene.actor.position.z)

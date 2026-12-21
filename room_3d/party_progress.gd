@@ -23,6 +23,8 @@ func open(room) -> Error:
 		for key in store.players:
 			if not store.players[key].cooldowns.is_empty():
 				_offline_since[key] = Time.get_ticks_msec()
+	if result==OK:
+		room.training.field.wildlife.restore(store.habitats)
 	return result
 
 func present(key: String) -> bool:
@@ -65,7 +67,7 @@ func arrive(session, number: int, key: String) -> Dictionary:
 		if record.story.in_guild or record.story.in_tavern or record.story.shop_id:
 			session.room.guild.place(body,member.story,true,point,record.story.in_tavern,record.story.shop_id)
 		elif body.outside:
-			body.restore_street(point)
+			body.restore_street(point,number)
 		else:
 			if member.story.room_key==member.story.KeyState.ON_DESK and session.room.lodge.bedroom(point)!=previous:
 				# Pre-lodge coordinates are unrelated to the new rooms.
@@ -145,6 +147,7 @@ func save(session) -> Error:
 	if _identities.is_empty():
 		return OK
 	store.world = session.room.world_time.snapshot()
+	store.habitats = session.room.training.field.wildlife.snapshot()
 	store.shared = session.room.story.snapshot()
 	for number in _identities:
 		store.players[_identities[number]] = _capture(session.play.members[number])

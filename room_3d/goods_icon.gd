@@ -62,6 +62,31 @@ func _draw() -> void:
 			_line(Vector2(48,18),Vector2(79,49),INK,12)
 			_line(Vector2(48,18),Vector2(79,49),GOLD,7)
 			_disc(Vector2(84,13),6,GOLD)
+		"moonbell":
+			_line(Vector2(58,35),Vector2(33,86),INK,9)
+			_line(Vector2(58,35),Vector2(33,86),GREEN,5)
+			_oval(Vector2(29,68),Vector2(7,18),GREEN,-.97)
+			_oval(Vector2(56,74),Vector2(7,18),Color("53a878"),1.22)
+			for i in 5:
+				var a := i*TAU/5.
+				var p := Vector2(57,39)+Vector2.UP.rotated(a)*17.
+				_oval(p,Vector2(14,22),INK,a)
+				_oval(p,Vector2(11,19),Color("7ae4d5"),a)
+				_oval(p,Vector2(6,14),PAPER,a)
+			_disc(Vector2(57,39),11,BRASS)
+			_star(Vector2(57,39),12,GOLD)
+		"ember_badge":
+			for side in [-1,1]:
+				_line(Vector2(50,58),Vector2(50+side*19,88),INK,24)
+				_line(Vector2(50,58),Vector2(50+side*19,88),Color("c54034"),17)
+			_disc(Vector2(50,42),36,INK)
+			_disc(Vector2(50,42),32,BRASS)
+			_disc(Vector2(50,42),28,Color("823437"))
+			for i in 8:
+				var spoke := Vector2.UP.rotated(i*TAU/8)
+				_line(Vector2(50,42)+spoke*15,Vector2(50,42)+spoke*24,GOLD,5)
+			_disc(Vector2(50,42),10,GOLD)
+			_disc(Vector2(47,39),4,PAPER)
 		"iron_pan":
 			_line(Vector2(49,54),Vector2(85,15),INK,15)
 			_line(Vector2(49,54),Vector2(85,15),BRASS,9)

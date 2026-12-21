@@ -385,7 +385,9 @@ func _select(id: String) -> void:
 		var count := _count(id)
 		details = "Sells for %s at a market counter."%Money.amount(stock.sell)
 		if tab == Tab.GUIDE:
-			if id in Goods.GATHERABLE:
+			if id in Goods.WILD_FINDS:
+				details = Goods.WILD_FINDS[id]
+			elif id in Goods.GATHERABLE:
 				details = room.forage.DIRECTIONS[id]
 			elif stock.vendor.is_empty():
 				details = "Order on Artisan Row."
@@ -418,6 +420,8 @@ func _select(id: String) -> void:
 			action = "sell"
 			words = "Sell one   ·   +%s"%Money.amount(stock.sell)
 			allowed = true
+		elif id in Goods.WILD_FINDS:
+			words = "Sell at a market counter"
 		elif id in Goods.GATHERABLE:
 			details = room.forage.DIRECTIONS[id]
 			words = "Sell to Mara or Toma" if count else "Gather in town"

@@ -611,7 +611,8 @@ func receive(data: PackedFloat32Array) -> void:
 			Vector3(data[base+Field.TIE_X],0,data[base+Field.TIE_Z]),data[base+Field.TIE_YAW],
 			m.position,m.yaw,not m.received or cut)
 		var visit:bool = street and b.actor.position.distance_to(m.position)>room.training.MAX_JUMP and room.training.Yard.contains(m.position)
-		if not m.received or cut or rest_cut or ride_cut or visit:
+		var rescue:bool = street and b.actor.position.distance_to(m.position)>room.training.MAX_JUMP and room.training.Sites.zone(m.position)!=room.training.Sites.NONE
+		if not m.received or cut or rest_cut or ride_cut or visit or rescue:
 			b.actor.position = m.position
 			b.actor.rotation.y = m.yaw
 			b.sit_amount = m.blend

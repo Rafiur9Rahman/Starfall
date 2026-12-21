@@ -91,5 +91,5 @@ func present(field:Field,dt:float,seen:bool) -> void:
 					f.shot.head += f.shot.velocity*dt
 					f.shot.age += ticks
 			f.clock += dt
-			f.pose(dt,seen)
+			f.pose(dt,field.visible_to_viewer(f,seen))
 	elapsed += dt

@@ -81,6 +81,11 @@ static func _inventory(verify: Callable) -> void:
 				buyer.coins = 0
 				verify.call(entry.buy >= 0 and buyer.inventory_action("buy",item,entry.vendor) == "" and
 					buyer.inventory_action("gather",item) != "","gather without Coin "+item)
+			elif item in Goods.WILD_FINDS:
+				buyer.coins = 0
+				verify.call(entry.buy==0 and entry.sell>0 and buyer.inventory_action("buy",item,vendor)=="" and
+					buyer.inventory_action("gather",item)=="" and Goods.can_add(buyer,item),"only a field pickup grants "+item)
+				buyer.bag[item] = 1
 			elif entry.vendor.is_empty():
 				var station := ""
 				for key in Story.Shops.RECIPES:

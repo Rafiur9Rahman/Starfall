@@ -1,8 +1,10 @@
 extends RefCounted
-## Host-only resolution. The only eligible pairs are a loaner and the two
-## butts or the sparring partner, and the partner against a willing trainee.
+## Host-only resolution. Never mix yard subjects, wildlife or player slots.
+## The active clearing and host position select the complete contact list.
 ## A visitor never supplies an origin, victim, impact point or damage number.
 signal landed(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,blocked:bool)
+const Wildlife := preload("res://room_3d/wild_habitats.gd")
+const Sites := Wildlife.Sites
 const Fighter := preload("res://room_3d/combat_fighter.gd")
 const Yard := preload("res://room_3d/training_yard.gd")
 const Score := Fighter.Score
@@ -15,6 +17,8 @@ const STRAW := [22,28,44]
 const RANGED := [0,35,50]
 const ARROW_SPEED := 16.
 const SPELL_SPEED := 12.
+const LEAD_LIMIT := 1.25 # seconds of motion at release
+const LEAD_STEPS := 2
 const GRAVITY := 4.8
 const MAX_RANGE := 24.
 const AIM_RANGE := 9.
@@ -48,6 +52,7 @@ const OPEN_TIME := 2.16
 const RESET_TIME := 5.
 const RESET_DELAY := .85
 enum Mode { WAIT, GUARD, WARN, CUT, OPEN, DOWN }
+var wildlife := Wildlife.new()
 var fighters:Dictionary = {}
 var rival:Fighter
 var yard:Yard
@@ -83,7 +88,7 @@ func reset() -> void:
 	last.clear()
 
 func _ready_player(f:Fighter) -> bool:
-	return f.gear!=Fighter.NONE and not f.blocked_ui and f.poise>0. and Yard.contains(f.actor.position)
+	return f.gear!=Fighter.NONE and not f.blocked_ui and f.poise>0. and (Yard.contains(f.actor.position) or Sites.zone(f.actor.position)!=Sites.NONE)
 
 func _partner(dt:float) -> void:
 	# Tidekeeper follows the closest armed participant, then commits to
@@ -91,7 +96,7 @@ func _partner(dt:float) -> void:
 	var focus:Fighter
 	var gap := SENSE
 	for f:Fighter in fighters.values():
-		if not _ready_player(f):
+		if not _ready_player(f) or not Yard.contains(f.actor.position):
 			continue
 		var d := f.actor.position.distance_to(rival.actor.position)
 		if d<gap:
@@ -156,7 +161,7 @@ func tick(dt:float,visible:bool) -> void:
 		f.advance(dt)
 		f.lift = _lift(f,rival)
 		aim_at(f)
-		f.pose(dt,visible,false)
+		f.pose(dt,visible_to_viewer(f,visible),false)
 	# Solve both wrists and guards before resolving either direction.
 	if mode!=Mode.DOWN:
 		_blade(rival)
@@ -171,9 +176,16 @@ func tick(dt:float,visible:bool) -> void:
 	# the leading end of a trail on the redirected tip on the impact tick.
 	rival.present(dt,visible)
 	for f:Fighter in fighters.values():
-		f.present(dt,visible)
+		f.present(dt,visible_to_viewer(f,visible))
+
+func visible_to_viewer(f:Fighter,yard_visible:bool) -> bool:
+	if f==rival or Yard.contains(f.actor.position):
+		return yard_visible
+	return room.outside and room.actor.position.distance_squared_to(f.actor.position)<Sites.DRAW*Sites.DRAW
 
 func _centre(id:int) -> Vector3:
+	if Sites.wild(id):
+		return wildlife.centre(id)
 	if id==TIDE:
 		return rival.actor.position+Vector3.UP*Fighter.FOCUS_HEIGHT
 	return yard.targets[POST-id]
@@ -188,7 +200,9 @@ func _clear_lane(f:Fighter,id:int,origin:Vector3,end:Vector3) -> bool:
 	for other:int in _contacts(f):
 		if other==id:
 			continue
-		var extent := BODY if other==TIDE else TARGET
+		var extent:Vector3 = BODY if other==TIDE else TARGET
+		if Sites.wild(other):
+			extent = Sites.RADII[Sites.home(other)]
 		if _fraction(origin,end,_centre(other),extent)<1.:
 			return false
 	return true
@@ -274,9 +288,17 @@ func _defender(id:int) -> Fighter:
 	return rival if id==TIDE else fighters.get(id)
 
 func _contacts(f:Fighter) -> Array:
-	if f==rival:
-		return fighters.keys()
 	var ids := []
+	if f==rival:
+		for slot:int in fighters:
+			if Yard.contains(fighters[slot].actor.position):
+				ids.append(slot)
+		return ids
+	var site := Sites.zone(f.actor.position)
+	if site!=Sites.NONE:
+		return wildlife.contacts(f,site)
+	if not Yard.contains(f.actor.position):
+		return ids
 	for i in yard.hp.size():
 		if yard.hp[i]>0:
 			ids.append(POST-i)
@@ -289,7 +311,9 @@ func _test(f:Fighter,id:int,a:Vector3,b:Vector3,radius:float,from:Vector3) -> Di
 	var t := INF
 	var shielded := false
 	var normal := f.actor.basis.z
-	if id<=POST:
+	if Sites.wild(id):
+		t = _fraction(a,b,wildlife.centre(id),Sites.RADII[Sites.home(id)]+pad)
+	elif id<=POST:
 		t = _fraction(a,b,yard.targets[POST-id],TARGET+pad)
 	else:
 		var target := _defender(id)
@@ -317,7 +341,9 @@ func _apply(f:Fighter,contact:Dictionary,cut:int,direction:Vector3) -> void:
 	var id:int = contact.subject
 	var guard:bool = contact.blocked
 	var amount:int = STRAW[cut] if f.gear==Fighter.SWORD else RANGED[f.gear]
-	if id<=POST:
+	if Sites.wild(id):
+		wildlife.hit(f,id,amount)
+	elif id<=POST:
 		yard.age[POST-id] = 0.
 		yard.hp[POST-id] = maxi(0,yard.hp[POST-id]-amount)
 	else:
@@ -369,7 +395,14 @@ func _launch(f:Fighter) -> void:
 	var pos := f.model.to_global(f.rig.spell_launch)
 	if arrow:
 		pos = f.rig.bow.arrow.to_global(Vector3.LEFT*Fighter.Rig.ARROW_END)
-	var span := f.target-pos
+	var destination := f.target
+	if f.pad_assist and Sites.wild(f.subject):
+		var unit := wildlife.animal(f.subject)
+		var speed := ARROW_SPEED if arrow else SPELL_SPEED
+		for iteration in LEAD_STEPS:
+			var delay := minf(LEAD_LIMIT,destination.distance_to(pos)/speed)
+			destination = Road.ground(unit.intercept(delay))+Vector3.UP*Sites.HEIGHT[unit.site]
+	var span := destination-pos
 	var flat := Vector2(span.x,span.z).length()
 	var travel := maxf(.01,flat/ARROW_SPEED)
 	var velocity := span.normalized()*SPELL_SPEED
@@ -413,10 +446,12 @@ func _flight(f:Fighter,a:Vector3,b:Vector3) -> void:
 		if contact and contact.weight<best:
 			best = contact.weight
 			nearest = contact
-	# All flight is confined to the range, which has its own permanent
-	# collision survey. No physics query can select a citizen or a player.
+	# Shots end at the same boundary that permits contact. No travelling
+	# bolt can leave a clearing and find a target on another trail.
 	var impact:Vector3 = nearest.point if nearest else b
-	if (obstacle and not nearest) or not Yard.contains(impact) or impact.y<=Road.height(impact.z) or f.shot.start.distance_to(impact)>MAX_RANGE:
+	var site := Sites.zone(f.actor.position)
+	var inside := Yard.contains(impact) if site==Sites.NONE else Sites.within(site,impact)
+	if (obstacle and not nearest) or not inside or impact.y<=Road.height(impact.z) or f.shot.start.distance_to(impact)>MAX_RANGE:
 		f.shot.clear()
 	elif nearest:
 		_apply(f,nearest,0,direction)

@@ -14,13 +14,14 @@ import { stripVTControlCharacters } from 'node:util';
 const project = resolve(import.meta.dirname, '..');
 // Pass --packs from the desktop checker to use the two verified release
 // packs in a clean working directory, with the test itself kept external.
-const packs = process.argv[2] === '--packs' ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
+const packs = ['--packs','--wild-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
 const practicePack = process.argv[2] === '--combat-pack' ? realpathSync(process.argv[3]) : null;
 const combat = process.argv[2] === '--combat' || Boolean(practicePack);
-const scene = combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
+const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
+const scene = wild ? 'res://room_3d/wild_party_check.tscn' : combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
 const timeoutMs = 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
@@ -58,7 +59,7 @@ function launch(role, port, resume = false) {
     const useMac = ['guest','late','duplicate','visitor'].includes(role) !== Boolean(resume);
     const pack = packs[useMac ? 1 : 0];
     entry = ['--main-pack', pack, '--script', join(project, 'tools/starfall/party_packs.gd')];
-    env.STARFALL_PACK_CHECK = join(project, 'room_3d/party_check.gd');
+    env.STARFALL_PACK_CHECK = join(project, wild ? 'room_3d/wild_party_check.gd' : 'room_3d/party_check.gd');
     if (role === 'host') console.log('Host pack ' + (useMac ? 'macOS' : 'Windows') + ' on Windows Godot');
   }
   const child = spawn(godot, [
@@ -206,6 +207,36 @@ async function practice() {
   console.log('PASS disconnect while guarding, clean rejoin, full bag, empty wallet, horse and four checkouts on disk');
 }
 
+async function habitats() {
+  const port = await reservePort();
+  await start('host', port);
+  await start('guest', port);
+  await start('late', port);
+  await start('fourth', port);
+  for (const peer of peers) peer.canExit = true;
+  writeFileSync(join(hostProfile, 'four-ready'), '');
+  await waitFor('field trip and rescue', () => peers.every(peer => peer.closed));
+  const path = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
+  function verifySharedSave() {
+    const world = JSON.parse(readFileSync(path, 'utf8'));
+    const players = Object.values(world.players);
+    const count = players.reduce((n,p) => n + (p.story.bag.ember_badge || 0), 0);
+    const camp = world.habitats[1];
+    if (players.length !== 4 || 'habitats' in world.shared || players.some(p => 'habitats' in p.story) ||
+        count !== 1 || camp.toll !== 1 || camp.members[0].hp !== 0 || camp.members[0].drop.length)
+      throw Error('Expected one world, one defeat and a single owner');
+  }
+  verifySharedSave();
+  console.log('PASS sword combo, guest-only terrain, late join, two claims, separated groups, rescue');
+  const again = await reservePort();
+  for (const role of ['host','fourth','late','guest']) await start(role, again, 'reload');
+  for (const peer of peers) peer.canExit = true;
+  writeFileSync(join(hostProfile, 'restore'), '');
+  await waitFor('reordered arrivals', () => peers.every(peer => peer.closed));
+  verifySharedSave();
+  console.log('PASS four players after restart, changed slots, safe re-entry and reward ownership');
+}
+
 async function market() {
   const port = await reservePort();
   const flow = launch('flow', port);
@@ -287,7 +318,8 @@ async function market() {
 }
 
 try {
-  if (combat) await practice();
+  if (wild) await habitats();
+  else if (combat) await practice();
   else if (road) await suncrest();
   else await market();
 } catch (error) {

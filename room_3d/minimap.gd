@@ -118,6 +118,12 @@ func _draw_chart(layout, fountain: Vector2) -> void:
 		var width := (Road.BRIDLE_RADIUS if i==1 else Road.TRACK_RADIUS)*2.
 		_chart.draw_polyline(layout.suncrest.paths[i],SHORE,width+.55)
 		_chart.draw_polyline(layout.suncrest.paths[i],ROAD,width)
+	const Sites := preload("res://room_3d/wild_sites.gd")
+	for site in Sites.COUNT:
+		_chart.draw_polyline(PackedVector2Array(Sites.PATHS[site]),PAVING,1.6)
+		_chart.draw_rect(Sites.RANGE[site],Color(Sites.EDGE[site],.16))
+		_chart.draw_rect(Sites.RANGE[site],Sites.EDGE[site],false,.38)
+	_chart.draw_arc(Sites.HEART,Sites.NEST,0,TAU,24,GOLD,.43)
 	_chart.draw_circle(Road.COURT,Road.COURT_RADIUS,PAVING)
 	const Yard := preload("res://room_3d/training_yard.gd")
 	_chart.draw_polyline(PackedVector2Array(Yard.PATH),PAVING,1.95)

@@ -14,6 +14,10 @@ const EXPANSION := {
 }
 const MAX_COIN := Money.MAXIMUM
 const GATHERABLE := ["apple","lavender","shell","pear","orange"]
+const WILD_FINDS := {
+	"moonbell":"Look for shed flowers where Bellhorns feed in Bellhorn Glade.",
+	"ember_badge":"Look for a fallen goblin’s badge in Ember Camp."
+}
 const ITEMS := {
 	"apple": {name="Orchard apple",detail="A crisp apple grown at Windmill Farm.",buy=10,sell=6,
 		vendor="mara",wearable=false,colour=Color("e56e57")},
@@ -49,6 +53,10 @@ const ITEMS := {
 		vendor="dain",wearable=false,colour=Color("91b5c5")},
 	"orange": {name="Sun orange",detail="Thin skin, sweet juice. The millers save the peel for their bread.",buy=0,sell=8,
 		vendor="mara",wearable=false,colour=Color("ffa441")},
+	"moonbell": {name="Moonbell",detail="A luminous flower shed by a grazing Bellhorn. Perfumed like wild mint.",buy=0,sell=19,
+		vendor="",wearable=false,colour=Color("76ebd3")},
+	"ember_badge": {name="Ember badge",detail="A copper sunburst from an Ember goblin’s sash. Still warm to the touch.",buy=0,sell=34,
+		vendor="",wearable=false,colour=Color("ff985e")},
 }
 
 

@@ -2,6 +2,7 @@ extends RefCounted
 ## A few reusable models arranged in the same cells as the town trees.
 ## Keep the long view up the middle open from the bridge to the sails.
 const Road := preload("res://room_3d/suncrest_route.gd")
+const Sites := preload("res://room_3d/wild_sites.gd")
 const Groves := preload("res://room_3d/town_scenery.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const SEED := 28091
@@ -151,7 +152,7 @@ func _tree(town, poses: Array, p: Vector2, size: float) -> void:
 	# Consume the random angle before excluding a windbreak tree. Other
 	# trees, their collisions and the grass verge stay in their old places.
 	var yard:Rect2 = town.valley.yard.LIMIT
-	if yard.grow(CAMERA_MARGIN).has_point(p):
+	if yard.grow(CAMERA_MARGIN).has_point(p) or Sites.reserved(p):
 		return
 	poses.append(Transform3D(frame,base-Vector3.UP*.07))
 	var width := Groves.TREE_RADIUS*size*2

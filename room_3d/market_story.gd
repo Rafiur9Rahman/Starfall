@@ -24,7 +24,8 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 22
+const VERSION := 23
+const Wildlife := preload("res://room_3d/wild_pack.gd")
 const Flour := preload("res://room_3d/suncrest_delivery.gd")
 var flour := Flour.new()
 const Whistle := preload("res://room_3d/horse_whistle.gd")
@@ -93,6 +94,7 @@ var save_locked := false
 var recovered := false
 # Optional in solo checkpoints. Party clocks travel separately from wallets.
 var saved_time := {}
+var saved_habitats := []
 
 func price() -> int:
 	return FRIEND_PRICE if gifted else ROLL_PRICE
@@ -521,6 +523,9 @@ static func upgrade(data: Dictionary) -> void:
 	if data.get("version")==21:
 		# A returning player may have paid for a room and never used the bed.
 		data.checkout_due = false
+		data.version = 22
+	if data.get("version")==22:
+		# Wildlife belongs to the world. Keep it out of the personal snapshots.
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
@@ -627,6 +632,8 @@ func restore(path: String) -> String:
 		upgrade(data)
 		if not _valid(data):
 			continue
+		if not Wildlife.valid(data.get("habitats",[])):
+			continue
 		if data.has("world") and not WorldTime.valid(data.world):
 			continue
 		indoor_point = []
@@ -639,6 +646,7 @@ func restore(path: String) -> String:
 			street_point = street
 		traveller = Looks.from_checkpoint(data.get("traveller"))
 		saved_time = data.get("world",{})
+		saved_habitats = data.get("habitats",[])
 		var shape := snapshot()
 		for key in shape:
 			if key not in ["version","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","checkout_due","candle_lit"]:
@@ -654,10 +662,13 @@ func save(path: String) -> Error:
 		return OK
 	if save_locked:
 		return ERR_FILE_NO_PERMISSION
+	if not Wildlife.valid(saved_habitats):
+		return ERR_INVALID_DATA
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file:
 		return FileAccess.get_open_error()
 	var checkpoint := snapshot()
+	checkpoint.habitats = saved_habitats
 	if Looks.valid(traveller):
 		checkpoint.traveller = traveller
 	if outside and street_point.size()==3:

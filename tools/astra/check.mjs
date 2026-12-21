@@ -38,6 +38,8 @@ const suites = {
   economy: ['room_3d/economy_check', 'ECONOMY failures: 0'],
   suncrest: ['room_3d/suncrest_check', 'SUNCREST failures: 0'],
   combat: ['room_3d/combat_check', 'COMBAT failures: 0'],
+  wild: ['room_3d/wild_check', 'WILD failures: 0'],
+  habitat: ['room_3d/habitat_check', 'HABITAT failures: 0'],
   journey: ['room_3d/journey_check', 'JOURNEY failures: 0'],
   slots: ['room_3d/slots_check', 'SLOTS failures: 0'],
   character: ['room_3d/character_check', 'CHARACTER failures: 0'],
@@ -88,7 +90,7 @@ function run(name) {
   try {
     let count = launch(name, profile);
     // The second process must use the checkpoint from this same suite.
-    if (['bag','evening','slots','week','suncrest','combat'].includes(name)) count += launch(name, profile, true);
+    if (['bag','evening','slots','week','suncrest','combat','wild'].includes(name)) count += launch(name, profile, true);
     return count ? `${name} ${count}` : name;
   } finally {
     if (dirname(realpathSync(profile)) === temp && realpathSync(profile) === profile)

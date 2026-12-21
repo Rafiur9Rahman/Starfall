@@ -269,6 +269,7 @@ func begin_solo(slot: int = 0) -> void:
 		apply_look(Looks.legacy_player())
 	if not story.saved_time.is_empty():
 		world_time.restore(story.saved_time)
+	training.field.wildlife.restore(story.saved_habitats)
 	refresh_weather()
 	town.schedule.update(0,null,false)
 	town.homes.settle()
@@ -478,6 +479,7 @@ func _refresh() -> void:
 func _capture_solo() -> void:
 	story.traveller = look.duplicate()
 	story.saved_time = world_time.snapshot()
+	story.saved_habitats = training.field.wildlife.snapshot()
 	var p := lodge.checkpoint(self)
 	if outside:
 		p = street_checkpoint(p)

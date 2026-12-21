@@ -14,18 +14,21 @@ import tempfile
 import zipfile
 
 
-PREVIOUS_NAMES = ("Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
+PREVIOUS_NAMES = ("Starfall-0.15.1-Windows-x64.zip", "Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
 PREVIOUS = {
+    "9e3a5ce5171e72a0657fe6a71f4b4727d546b3ddd3a5886778efc4f1fb59c6fd": ("0.15.1", [22, 21]),
     "bf9f5b40263351b07d894a488c5b2d862afbfe39e43773e74cbf5e982d326586": ("0.11.1", [9, 8]),
     "361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc": ("0.12.0", [16, 15]),
     "88debc92bb8254571b2f15d21976e60c9662d2d811734fb81e74fabde5647077": ("0.13.0", [20, 19]),
 }
-SOLO_SCHEMA, HOST_SCHEMA = 22, 21
+SOLO_SCHEMA, HOST_SCHEMA = 23, 22
 NEW_ORDER = {"stage": 0, "slice": ""}
 COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
+    "wild_habitats.gd", "wild_sync.gd", "wild_pack.gd", "wild_roamer.gd", "wild_sites.gd",
+    "wild_models.gd", "wild_pose.gd", "wild_views.gd", "wild_trails.gd",
     "training_yard.gd", "combat_range.gd", "combat_field.gd", "combat_guide.gd", "combat_fighter.gd",
     "combat_sync.gd", "combat_score.gd", "combat_performer.gd", "combat_archery.gd", "combat_shield.gd",
     "combat_samples.gd", "combat_flourish.gd", "combat_flare.gdshader", "combat_item_box.gd", "combat_call.gdshader",
@@ -59,6 +62,7 @@ FAT_LAYOUTS = {
     b"\xbf\xba\xfe\xca": "<IIQQII",
 }
 SIMULATION_FRAMES = 150
+TRAIL_FRAMES = 16_500
 TIMEOUT_SECONDS = 60
 PROFILE = Path("Godot/app_userdata/Oracle Inc")
 SOLO = "starfall_market.json"
@@ -176,8 +180,11 @@ def isolated(root):
 
 def launch(command, root, env, mode):
     log = root / f"{mode}.log"
+    frames = TRAIL_FRAMES if mode == "trails" else SIMULATION_FRAMES
     command = [*map(str, command), "--headless", "--log-file", str(log),
-               "--fixed-fps", "60", "--quit-after", str(SIMULATION_FRAMES)]
+               "--fixed-fps", "60", "--quit-after", str(frames)]
+    if mode == "trails":
+        command.extend(["--", "--trails"])
     if mode in ("solo", "resume"):
         command.extend(["--", "--solo"])
     if mode == "seed":
@@ -254,7 +261,7 @@ def check_upgrade(root, previous, packs, release, schemas):
             require(story["checkout_due"] is False, f"An earlier guest would lose their booking in {label}")
             # Previous Suncrest flour state was compared field by field, including
             # the difference between an unpaid order and its completed delivery.
-            if release in {"0.14.0", "0.15.0"}:
+            if release in {"0.14.0", "0.15.0", "0.15.1"}:
                 require(story["flour"]["stage"] in (1, 2), f"Lost an existing order in {label}")
                 continue
             require(story["flour"] == NEW_ORDER, f"Wrong initial flour state in {label}")
@@ -282,6 +289,8 @@ def smoke(root, command, label, user_dir=PROFILE):
             require(not save.exists(), "The menu started solo automatically")
         elif mode == "solo":
             first = json.loads(save.read_text(encoding="utf-8"))
+            require(len(first["habitats"]) == 2 and all(len(group["members"]) == 3 for group in first["habitats"]),
+                    "Both habitats must be present in a new saved world")
             require(first["world"]["seed"] and first["bag"] == {} and first["evening"]["origin"] == ""
                     and first["coins"] == 5 * COPPER_PER_GOLD and first["version"] == SOLO_SCHEMA
                     and first["flour"] == NEW_ORDER and first["horse"] == "" and first["box_slots"] == 12 and first["rest"] == 1440
@@ -294,12 +303,22 @@ def smoke(root, command, label, user_dir=PROFILE):
             save.write_text(json.dumps(first), encoding="utf-8")
         else:
             second = json.loads(save.read_text(encoding="utf-8"))
+            require(second["habitats"] == first["habitats"], "The sleeping habitats changed in the lodge")
             require(second["evening"] == first["evening"] and second["bag"] == first["bag"],
                     "The saved choice was lost or awarded supplies on resume")
             require(second["world"]["seed"] == first["world"]["seed"]
                     and second["world"]["seconds"] > first["world"]["seconds"],
                     "Relaunch did not continue the saved clock and forecast")
         print(f"PASS {label}, {mode}")
+
+
+def trails(root, godot, pack, label):
+    # External harness. All player actions, maps and collision come from this PCK.
+    env, _ = isolated(root)
+    script = Path(__file__).resolve().with_name("controller_start.gd")
+    result = launch([godot, "--main-pack", pack, "--script", script], root, env, "trails")
+    require("CONTROLLER START failures: 0" in result, result[-1200:])
+    print("PASS", label, "pad from New Game to the yard, glade, camp and glade")
 
 
 def main():
@@ -323,6 +342,8 @@ def main():
                 extract_windows(windows, root / "game")
             smoke(root / "windows", [root / "game/Starfall.exe"], "extracted Windows build")
             smoke(root / "mac", [godot, "--main-pack", mac_pack], "macOS game data in Windows Godot")
+            trails(root / "StarfallChecks-glade-win", godot, root / "game/Starfall.pck", "Windows data")
+            trails(root / "StarfallChecks-glade-mac", godot, mac_pack, "macOS data")
             previous = args.previous or [args.windows_zip.parent / name for name in PREVIOUS_NAMES]
             for index, old in enumerate(previous):
                 if not args.previous and not old.is_file():
@@ -335,9 +356,10 @@ def main():
                 runner = Path(__file__).resolve().parents[2] / "room_3d/party_check.mjs"
                 print("Testing co-op across both release data packs in Windows Godot", flush=True)
                 # The runner owns the ENet sockets, timeout and peer cleanup.
-                result = subprocess.run(["node", runner, "--packs", root / "game/Starfall.pck",
-                                         mac_pack, godot], cwd=root, check=False)
-                require(result.returncode == 0, "Exported co-op test failed")
+                for mode in ("--packs", "--wild-packs"):
+                    result = subprocess.run(["node", runner, mode, root / "game/Starfall.pck",
+                                             mac_pack, godot], cwd=root, check=False)
+                    require(result.returncode == 0, f"Exported co-op test failed for {mode}")
     except (ValueError, KeyError, OSError, RuntimeError, struct.error, zipfile.BadZipFile,
             plistlib.InvalidFileException, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"FAIL {error}\n")

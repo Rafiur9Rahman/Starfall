@@ -1,10 +1,11 @@
 extends Node
 ## The same yard is accessible on foot or by an explicit pause-menu visit.
-## Outside its painted bounds there are no player weapon actions or victims.
+## The same controls work in the two marked habitats. Streets and lanes are safe.
 const Field := preload("res://room_3d/combat_field.gd")
 const Fighter := Field.Fighter
 const Score := Field.Score
 const Yard := Field.Yard
+const Sites := Field.Sites
 const Cmd := Fighter.InputCode
 const Guide := preload("res://room_3d/combat_guide.gd")
 const Sync := preload("res://room_3d/combat_sync.gd")
@@ -48,6 +49,7 @@ func build(scene) -> void:
 	_prepare_score()
 	field = Field.new()
 	field.setup(room,score)
+	field.wildlife.build(self)
 	field.landed.connect(_landed)
 	# The opponent's first fitting is the largest one. Finish it behind
 	# the title screen, then keep the yard asleep until someone is nearby.
@@ -91,7 +93,7 @@ func mine() -> Fighter:
 	return field.fighters.get(local_slot()) if field else null
 
 func eligible(body) -> bool:
-	return body.outside and Yard.contains(body.actor.position) and not body.ride.mounted and body.ride.grace<=0. and not body.occupied and not body.passage.crossing and not body.portal.opening
+	return body.outside and (Yard.contains(body.actor.position) or Sites.zone(body.actor.position)!=Sites.NONE) and not body.ride.mounted and body.ride.grace<=0. and not body.occupied and not body.passage.crossing and not body.portal.opening
 
 func blocked() -> bool:
 	return (not room._solo_running and not _online()) or room.bag.is_open() or room.atlas.visible or room.hud.panel.visible or (room.party and room.party.menu.is_open())
@@ -178,14 +180,18 @@ func handle(event:InputEvent) -> bool:
 	elif key==KEY_C or button==JOY_BUTTON_LEFT_STICK:
 		code = Cmd.STOW
 	elif key==KEY_F or button==JOY_BUTTON_X:
-		code = Cmd.RESET
+		code = Cmd.RESET if Yard.contains(room.actor.position) else Cmd.PICKUP
 	if code<0:
 		return false
-	for i in triggers.size():
-		locked[i] = triggers[i]
+	if code!=Cmd.PICKUP:
+		_lock_held()
 	room.hints.using_pad = event is InputEventJoypadButton
 	_submit(code)
 	return true
+
+func _lock_held() -> void:
+	for i in triggers.size():
+		locked[i] = triggers[i]
 
 func visit() -> void:
 	pending_visit = true
@@ -277,7 +283,7 @@ func arrive(note:String) -> void:
 		room.hud.notify(note)
 
 func command(slot:int,code:int,axis:Vector2,pad:=false) -> void:
-	if _guest() or code<0 or code>Cmd.VISIT or not axis.is_finite():
+	if _guest() or code<0 or code>Cmd.PICKUP or not axis.is_finite():
 		return
 	var body = _body(slot)
 	if not body:
@@ -299,8 +305,12 @@ func command(slot:int,code:int,axis:Vector2,pad:=false) -> void:
 	f.blocked_ui = false
 	f.pad_assist = pad
 	set_aim(slot,axis)
+	if code==Cmd.PICKUP:
+		if f.poise>0.:
+			field.wildlife.collect(slot,body,Sites.zone(body.actor.position))
+		return
 	if code==Cmd.RESET:
-		if field.reset_delay<=0.:
+		if Yard.contains(body.actor.position) and field.reset_delay<=0.:
 			field.reset()
 			f.poise = Fighter.STAMINA
 			f.clear()
@@ -371,11 +381,13 @@ func _physics_process(dt:float) -> void:
 	if not _online() and pause:
 		panel.hide()
 		return
+	field.wildlife.tick(dt)
 	if _guest():
 		sync.present(field,dt,seen)
 	else:
 		if seen or not field.fighters.is_empty():
 			field.tick(dt,seen)
+		field.wildlife.flush()
 		if _online():
 			_send_in -= dt
 			if _send_in<=0.:
@@ -406,7 +418,7 @@ func _landed(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,norma
 func show_hit(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,guard:bool) -> void:
 	if not field:
 		return
-	var f:Fighter = field.rival if source==Field.TIDE else field.fighters.get(source)
+	var f:Fighter = field.rival if source==Field.TIDE else field.fighters.get(subject if Sites.wild(source) else source)
 	if f:
 		f.impact(at,normal,kind,cut,guard)
 	if source==local_slot() or subject==local_slot():

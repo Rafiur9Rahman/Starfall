@@ -87,6 +87,9 @@ func _catalogue() -> void:
 	places["West Bridge"] = Vector2(Layout.BRIDGE_X[0],town.Ferry.LAST_PASS.y)
 	places["North Gate"] = Layout.NORTH_GATE+Vector2.DOWN*3
 	places.merge(ROAD.PINS)
+	const Sites := preload("res://room_3d/wild_sites.gd")
+	for site in Sites.COUNT:
+		places[Sites.TITLES[site]] = Sites.ENTRY[site]
 	titles = places.keys()
 
 func _shop(id: String) -> Vector2:

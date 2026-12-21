@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 32
+const PROTOCOL := 33
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -490,6 +490,22 @@ func send_training(data:PackedFloat32Array) -> void:
 func _drill(data:PackedFloat32Array) -> void:
 	if active and not hosting:
 		room.training.receive(data)
+
+func send_wildlife(site:int,data:PackedFloat32Array) -> void:
+	const Sites := preload("res://room_3d/wild_sites.gd")
+	for id in _slots:
+		if id==SERVER:
+			continue
+		var body = play.members[_slots[id]].body
+		var p:Vector3 = body.actor.position
+		if body.outside and Vector2(p.x,p.z).distance_squared_to(Sites.BOUNDS[site].get_center())<=Sites.SLEEP*Sites.SLEEP:
+			_wild_frame.rpc_id(id,data)
+
+@rpc("authority","call_remote","unreliable_ordered",3)
+func _wild_frame(data:PackedFloat32Array) -> void:
+	if active and not hosting and not _leaving:
+		var wildlife = room.training.field.wildlife
+		wildlife.sync.receive(wildlife.groups,data)
 
 func send_impact(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,guard:bool) -> void:
 	for id in _slots:
