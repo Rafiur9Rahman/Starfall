@@ -2,9 +2,9 @@ extends "res://room_3d/road_book_check.gd"
 ## Actual room, HUD, third-person lens and conversations. This camera test
 ## cuts to a time and a viewpoint, then lets the game run at 60 Hz.
 ## For the renderer use --disable-render-loop --fixed-fps 60 -- --capture.
-## --film writes a PNG sequence at 15 fps from the same simulation.
+## --film writes a PNG sequence at 30 fps from the same simulation.
 const Diary := Talk.Diary
-const FPS := 15
+const FPS := 30
 const EVERY := 60/FPS
 const WARM := 360
 const DT := 1./60.
