@@ -24,6 +24,7 @@ func _ready() -> void:
 	room._travel(true,false)
 	await frames(WAIT)
 	await _book()
+	await _notes()
 	await _notices()
 	await _counter()
 	await _meeting()
@@ -104,6 +105,30 @@ func _place(hour:float,point:Vector2) -> void:
 		await frames(1)
 		if i>WAIT and room.town.stream.settled():
 			break
+
+func _notes() -> void:
+	var mem:Talk.Memory = room.story.memories
+	var r := mem.mark(Plan.POST,room.world_time.day)
+	r.promise = 1
+	await _open()
+	var visible := false
+	for row in menu._column.get_children():
+		if row is Label and "I promised to meet Rue" in row.text:
+			visible = row.is_visible_in_tree()
+	verify(visible and Book.margin(0,Talk.Memory.new()).is_empty(),"the promise appears on its owner’s page")
+	await _pad(JOY_BUTTON_B)
+	await _pad(JOY_BUTTON_B)
+	r.promise = 0
+	r.shared = true
+	r.kept = true
+	r.outing = 1
+	r.slice = Talk.Memory.SOFT
+	verify("soft middle" in Book.margin(0,mem),"a private taste replaces the promise")
+	mem.contacts.erase(Plan.POST)
+	var all := []
+	for group in Book.PERSONAL:
+		all.append_array(group.keys())
+	verify(all.size()==Plan.JOBS.size() and Plan.JOBS.has_all(all),"a margin entry for each travelling household")
 
 func _notices() -> void:
 	var public_life:Public = room.living.public_life

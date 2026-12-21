@@ -4,6 +4,18 @@ const Paths := preload("res://room_3d/life_paths.gd")
 const Plan := preload("res://room_3d/life_plan.gd")
 const Road := Paths.Road
 const K := Paths.K
+const Memory := preload("res://room_3d/life_memory.gd")
+const PERSONAL := [
+	{"rue":"at the oven"},
+	{"paz":"by the stile"},
+	{"ena":"in Cinderstep","una":"by the forge","bryn":"in Mossbell","orla":"in Starfall"},
+	{"tess":"in Tideglass","keir":"by the flags","miri":"at the arch","ansel":"in Suncrest"},
+	{"lark":"at Star Pier","elsie":"at Star Pier","corin":"by the stage"},
+	{"nima":"in Starfall"},
+	{"kip":"at the oven","senn":"at the oven"},
+	{"fenn":"at the stall"}
+]
+const TIN_PAGE := 6
 const PAGES := [
 	["The mill post","Starfall   •   Suncrest",
 	"Rue sorts Edie’s letters outside Ink & Quill. Walk with the red coat, run ahead to Bess or meet him on his way home.",
@@ -38,6 +50,37 @@ const PAGES := [
 	"08:00   Leave Bell Landing\nAround noon   Check the bell on fair days",
 	[["Bell Landing",K.MOSS+Plan.JOBS.fenn.work],["Fern Hollow trail",K.Sites.PATHS[Plan.HOLLOW][0]]]]
 ]
+
+# The margin belongs to the reader. Use only their own record, never
+# another player's letter or the host's list of precise locations.
+static func margin(page:int,mem:Memory) -> String:
+	if page==TIN_PAGE and not mem.incident.is_empty():
+		return "I put the two Silver back." if mem.incident.paid else "I owe the red tin two Silver."
+	var name := ""
+	var last := 0
+	for who in PERSONAL[page]:
+		var entry := mem.get_contact(who)
+		if entry.promise:
+			return "I promised to meet %s %s."%[who.capitalize(),PERSONAL[page][who]]
+		if entry.last_day>last:
+			name = who
+			last = entry.last_day
+	if not name:
+		return ""
+	var r := mem.get_contact(name)
+	if name==Plan.POST and r.slice:
+		return "Rue saves me the soft middle." if r.slice==Memory.SOFT else "Rue saves me the crust."
+	if r.rescue:
+		return "I helped Fenn get up at Fern Hollow."
+	if r.confidence:
+		return "%s trusted me with a story."%name.capitalize()
+	if r.kept:
+		return "I kept my promise to %s."%name.capitalize()
+	if r.walk:
+		return "I walked part of the way with %s."%name.capitalize()
+	if r.shared:
+		return "I shared a bite with %s."%name.capitalize()
+	return "I introduced myself to %s."%name.capitalize() if r.named else ""
 
 static func heading(day) -> String:
 	return "ROAD BOOK     •     Day %d    %s"%[day.day,Plan.stamp(day.elapsed_seconds())]

@@ -62,6 +62,8 @@ func build(scene) -> void:
 	menu.resume_requested.connect(_resume)
 	menu.training_requested.connect(_training_visit)
 	menu.road_day = room.world_time
+	# Joining a party replaces the local story object after menu setup.
+	menu.road_reader = func(): return room.story.memories
 	menu.mark_requested.connect(_mark_place)
 	menu.journal_requested.connect(_open_journal)
 	menu.journal_decided.connect(_close_journal)

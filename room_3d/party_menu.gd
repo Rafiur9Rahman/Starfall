@@ -25,6 +25,7 @@ signal journal_decided(action: String)
 
 const Book := preload("res://room_3d/life_book.gd")
 var road_day
+var road_reader:Callable
 var _road_page := 0
 const Money := preload("res://room_3d/money.gd")
 const Slots := preload("res://room_3d/solo_slots.gd")
@@ -504,6 +505,10 @@ func _show_roads(index:int) -> void:
 	_label(entry[2],18,PAPER)
 	_label(entry[3],17,MINT)
 	_label(Book.notice(road_day),15,MUTED)
+	if road_reader.is_valid():
+		var note := Book.margin(n,road_reader.call())
+		if note:
+			_label(note,16,GOLD)
 	for mark in entry[4]:
 		var pin := _button(_column,"Mark   ·   "+mark[0],mark_requested.emit.bind(mark[1],mark[0]))
 		if mark==entry[4].front():
