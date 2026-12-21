@@ -2,6 +2,8 @@ extends CanvasLayer
 ## Local 3D HUD. Currency, journal and conversation all read the same story.
 const Story := preload("res://room_3d/market_story.gd")
 const Minimap := preload("res://room_3d/minimap.gd")
+const RoadGuide := preload("res://room_3d/road_guide.gd")
+const DANGER := Color("ffb483")
 const SERIF := preload("res://data/theme/shop_serif.tres")
 const PAPER := Color("fff1cf")
 const GOLD := Color("ffcf78")
@@ -34,6 +36,7 @@ signal shop_requested
 var location := Label.new()
 var top := PanelContainer.new()
 var goal := Label.new()
+var _guide := RoadGuide.new()
 const NORMAL_BALANCE := 20
 const LONG_BALANCE := 15
 const WIDE_MONEY := 100000000
@@ -499,22 +502,41 @@ func guide(room) -> void:
 	var field_guide:bool = outside and room.training.eligible(room)
 	const Sites := preload("res://room_3d/wild_sites.gd")
 	var site := Sites.zone(room.actor.position) if outside else Sites.NONE
+	var here := Vector2(room.actor.position.x,room.actor.position.z)
+	var touring := outside and not RoadGuide.Region.CAPITAL.has_point(here) and not field_guide
+	var exploring:bool = touring and not waypoint.is_finite() and not room.story.flour.carrying() and not room.story.order.active()
+	var caution := false
+	if touring:
+		_guide.locate(here,place)
+		place = _guide.title
+		caution = _guide.danger
+		if exploring:
+			mission = _guide.caption
+		elif caution:
+			place = "Danger   ·   "+place
 	if site!=Sites.NONE:
 		place = Sites.TITLES[site]
-		var count:int = room.training.field.wildlife.groups[site].living()
-		var kind:String = Sites.SPECIES[Sites.KIND[site]]
-		mission = "%d %s%s   ·   Northern Road"%[count,kind,"" if count==1 else "s"]
-		if room.ride.mounted:
-			mission = "Dismount to explore"
+		caution = true
+		if exploring:
+			var count:int = room.training.field.wildlife.groups[site].living()
+			var kind:String = Sites.SPECIES[Sites.KIND[site]]
+			mission = "%d %s%s   ·   Danger"%[count,kind,"" if count==1 else "s"]
+			if room.ride.mounted:
+				mission = "Dismount to explore"
 	elif field_guide:
 		place = "North Bridge"
 		mission = "Training yard   ·   Free loaners"
+	var ink := DANGER if caution else GOLD
+	if location.get_theme_color("font_color")!=ink:
+		location.add_theme_color_override("font_color",ink)
 	if location.text != place or goal.text != mission:
 		location.text = place
 		goal.text = mission
 		top.reset_size()
 	var destination: String = town.target if outside else "door"
-	if outside and by_door:
+	if exploring:
+		destination = ""
+	elif outside and by_door:
 		destination = "door"
 		waypoint = Vector2.INF
 	elif pinned:

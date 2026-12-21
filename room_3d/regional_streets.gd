@@ -19,18 +19,9 @@ const PALETTE := {
 	"Tideglass":[Color("fff6df"),Color("16366e"),Color("2c75ae"),2.22,Vector2(-1.,1.)],
 	"Driftlight":[Color("db9160"),Color("ad4032"),Color("f67d30"),2.49,Vector2(-2.,1.)]
 }
-const LANDINGS := {
-	"Mossbell":"Bell Landing", "Cinderstep":"Public Forge", "Cairnwatch":"Beacon Hearth",
-	"Crownmere":"Arch Court", "Tideglass":"Lighthouse Square", "Driftlight":"Star Pier"
-}
 const FOOTPRINT := 40.
 const MARKET_EDGE := Vector2(-11.,-11.)
 const PICNIC := Vector2(-9.,10.)
-const NAMES := [
-	["Starfall","Mossbell"],["Mossbell","Cinderstep"],["Cinderstep","Cairnwatch"],
-	["Cairnwatch","Crownmere"],["Crownmere","Tideglass"],["Tideglass","Starfall"],
-	["Cinderstep","Suncrest"],["Suncrest","Crownmere"],["Starfall","Driftlight"],["Driftlight","Tideglass"]
-]
 const CROSS_SIGN := Vector2(44.8,-863.)
 const ROAD_SIGNS := [
 	[Vector2(-143,84.45),"Mossbell",1.57],
@@ -73,13 +64,13 @@ func build(town) -> void:
 		var route:Array = K.HIGHWAYS[i]
 		for end in [0,1]:
 			var point:Vector2 = route[0] if end==0 else route[-1]
-			var title:String = NAMES[i][end]
+			var title:String = K.ENDPOINTS[i][end]
 			if title not in K.PLACES:
 				continue
 			var facing := point.direction_to(route[1] if end==0 else route[-2])
 			var place := point+facing*FOOTPRINT+facing.orthogonal()*6.15
 			var angle := atan2(facing.x,facing.y)
-			_post(town,place,angle,title,NAMES[i][1-end],PALETTE[title][1])
+			_post(town,place,angle,title,K.ENDPOINTS[i][1-end],PALETTE[title][1])
 	for spec in ROAD_SIGNS:
 		_post(town,spec[0],spec[2],spec[1],"Starfall" if spec[0].y>-800 else "Suncrest",VERDANT)
 	town._block(town,Vector3(.33,4.22,.33),true).position = Layout.base(CROSS_SIGN)
@@ -128,7 +119,7 @@ func _square(town,at:Vector2,title:String,variant:int) -> void:
 	town._lamp(Layout.base(at+Vector2(11.,10.)),town.LAMP_DIAMETER,false)
 	var stall := at+MARKET_EDGE
 	town._block(town,Vector3(4.3,3.01,2.5)).position = Layout.base(stall)
-	town.stream.detail(stall,LANDINGS[title],_landing.bind(town,title,stall))
+	town.stream.detail(stall,K.LANDINGS[title],_landing.bind(town,title,stall))
 	var species := [2,0,0,1,2,1][variant] as int
 	for side:float in [-1.,1.]:
 		for dx in [-36.,-16.,16.,36.]:
@@ -172,7 +163,7 @@ func _landing(root:Node3D,town,title:String,site:Vector2) -> void:
 					k.cyl(root,p,.17,.17,.43,tint[2] if j%2 else Kit.GOLD,8).rotation.z = PI*.5
 	k.box(root,Vector3(0,3.26,1.15),Vector3(4.08,.68,.18),Kit.GOLD,.045)
 	k.box(root,Vector3(0,3.26,1.24),Vector3(3.99,.59,.12),tint[1])
-	town._text(root,LANDINGS[title],Vector3(0,3.25,1.32),.0085,false)
+	town._text(root,K.LANDINGS[title],Vector3(0,3.25,1.32),.0085,false)
 	k.batch_town(root)
 
 func _post(town,p:Vector2,yaw:float,title:String,other:String,paint:Color) -> void:

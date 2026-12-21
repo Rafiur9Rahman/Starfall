@@ -32,6 +32,7 @@ func _ready() -> void:
 	for path in [Region.Road.WEST_LANE,Region.Road.EAST_LANE]:
 		_corridor(path,Region.Road.TOWN_RADIUS,false)
 	_wilderness()
+	_wayfinding()
 	_free_pins()
 	print("Checked ",_passes," road stretches")
 	if "--tour" in OS.get_cmdline_user_args():
@@ -117,6 +118,29 @@ func _wilderness() -> void:
 				if site>=Sites.VALLEY_COUNT:
 					covered = covered and absf(Region.height(p)-Region.height(centre))<.02
 		verify(covered,"patrol is on the ground in "+Sites.TITLES[site])
+
+func _wayfinding() -> void:
+	var guide := preload("res://room_3d/road_guide.gd").new()
+	var paths = room.town.layout
+	for i in Region.HIGHWAYS.size():
+		var path:Array = Region.HIGHWAYS[i]
+		var mid:Vector2 = path[path.size() / 2]
+		guide.locate(mid,paths.district(mid))
+		verify(not guide.danger and guide.title==Region.MILE_NAMES[i] and
+				Region.ENDPOINTS[i][0] in guide.caption and Region.ENDPOINTS[i][1] in guide.caption,
+				"both destinations named on "+Region.MILE_NAMES[i])
+	for name in Region.PLACES:
+		var p:Vector2 = Region.PLACES[name]
+		guide.locate(p,paths.district(p))
+		verify(guide.title==name and guide.caption==Region.LANDINGS[name],"arrival at "+name)
+	for site in Sites.COUNT:
+		var trail:Array = Sites.PATHS[site]
+		var fork:Vector2 = trail[0]
+		var arrow := Vector2.from_angle(-Sites.sign_yaw(site))
+		guide.locate(fork,paths.district(fork))
+		verify(not guide.danger and arrow.dot(fork.direction_to(trail[1]))>.99,"safe fork and sign "+Sites.TITLES[site])
+		guide.locate(trail[1],paths.district(trail[1]))
+		verify(guide.danger and guide.title==Sites.TITLES[site],"advance warning on "+Sites.TITLES[site])
 
 func _free_pins() -> void:
 	var routes = room.atlas.routes

@@ -28,6 +28,7 @@ var pre_draw := 0
 var samples := PackedStringArray()
 var detail_counts := {}
 var last_detail := 0
+var profiled_jobs := 0
 var timed := false
 var morning := false
 var shortcut := false
@@ -114,7 +115,7 @@ func _start() -> void:
 	_write_results()
 
 func _highroads() -> void:
-	# Sample four distant approaches at running speed. Keep the cold view
+	# Sample six distant approaches at running speed. Keep the cold view
 	# switch separate, as normal players cross every metre in between.
 	const LEGS := {
 		"valley":[Vector2(50,-395),Vector2(32,-419),Vector2(6,-436),Vector2(-8,-452),Vector2(-13,-476)],
@@ -240,7 +241,9 @@ func _sample(phase:String,count:int,a:=Vector2.ZERO,b:=Vector2.ZERO) -> void:
 		if dt>BUDGET_US: late+=1
 		var cost := 0
 		var job := ""
-		if stream.loaded_details>last_detail:
+		# Retiring a cell may hide a simultaneous load in the resident count.
+		if stream.profiled_jobs!=profiled_jobs:
+			profiled_jobs = stream.profiled_jobs
 			for key in stream.job_times:
 				var n:int = stream.job_times[key].size()
 				for k in range(detail_counts.get(key,0),n):

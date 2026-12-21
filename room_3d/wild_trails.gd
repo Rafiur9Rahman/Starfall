@@ -22,6 +22,8 @@ const DARK := Color("402235")
 const MARIGOLD := Color("ffb441")
 const INK := [Color("145558"),Color("7c2c29")]
 const SPACING := 2.46
+const FLOWER_COUNT := 62
+const ORCHID_STYLES := 3
 const SCALE := Sites.TRACK_WIDTH*.5
 var k:Kit
 var town
@@ -39,12 +41,11 @@ func paint(ground,mask:Image) -> void:
 func build(host) -> void:
 	town = host
 	k = town.kit
+	_prepare_patches()
 	for site in Sites.COUNT:
 		var p:Vector2 = Sites.SIGNS[site]
 		town._block(town,Vector3(.35,3.,.35),true).position = Terrain.ground(p)
 		town.stream.detail(p,"Side trail",_sign.bind(site))
-		town.stream.detail(Sites.ENTRY[site],"Boundary stones",_markers.bind(site))
-		town.stream.detail(Sites.RANGE[site].get_center(),"Feeding patches",_forage.bind(site))
 		if Sites.KIND[site]==Sites.GLADE:
 			_herd(Sites.OFFSET[site])
 		else:
@@ -54,9 +55,6 @@ func _herd(shift:Vector2) -> void:
 	for p:Vector2 in STONES:
 		town._block(town,Vector3(1.21,2.8,1.21),true).position = Terrain.ground(p+shift)
 		town.stream.detail(p+shift,"Herd stone",_stone.bind(p+shift))
-	var centre := Sites.HEART+shift
-	town.stream.detail(centre,"Bellhorn nest",_nest.bind(centre))
-	town.stream.detail(centre,"Wild orchids",_orchids.bind(centre))
 
 func _camp(shift:Vector2,site:int) -> void:
 	for i in TENTS.size():
@@ -80,7 +78,7 @@ func _sign(root:Node3D,site:int) -> void:
 	root.position = Terrain.ground(Sites.SIGNS[site])
 	var kind:int = Sites.KIND[site]
 	var glade := kind==Sites.GLADE
-	root.rotation.y = Sites.SIGN_YAW[site]
+	root.rotation.y = Sites.sign_yaw(site)
 	var edge:Color = Sites.EDGE[Sites.KIND[site]]
 	k.box(root,Vector3.UP*1.55,Vector3(.24,3.17,.24),DARK,.035)
 	k.cyl(root,Vector3.UP*3.14,.29,.04,.43,INK[kind],6)
@@ -91,17 +89,59 @@ func _sign(root:Node3D,site:int) -> void:
 		var p := Vector3(0,2.41,.15)
 		k.box(face,p,Vector3(3.75,.75,.19),edge,.036)
 		k.box(face,p+Vector3.BACK*.072,Vector3(3.67,.665,.12),INK[kind],.028)
-		var direction := Vector3.RIGHT if Sites.RIGHT_TURN[site] else Vector3.LEFT
-		k.box(face,p+direction*s*1.79,Vector3(.51,.51,.15),edge).rotation.z = PI*.25
+		k.box(face,p+Vector3.RIGHT*s*1.79,Vector3(.51,.51,.15),edge).rotation.z = PI*.25
 		town._text(face,Sites.TITLES[site],p+Vector3.BACK*.15,.0086,false)
 		k.box(face,Vector3(0,1.73,.19),Vector3(3.22,.52,.14),DARK,.026)
 		town._text(face,Sites.WARNINGS[kind],Vector3(0,1.73,.275),.0063,false)
 	k.batch_town(root)
 	town.valley.roadside.register_sign(root,4.34,3.84)
 
-func _markers(root:Node3D,site:int) -> void:
+# Each clearing shares the small repeated models. Only transforms belong
+# to a particular site. The stream batches them by the same cells as trees.
+func _prepare_patches() -> void:
+	var stones := [[[],[]],[[],[]]]
+	var forage := [[],[]]
+	var flowers := []
+	var nests := []
+	for i in ORCHID_STYLES:
+		flowers.append([])
+	for site in Sites.COUNT:
+		var species:int = Sites.KIND[site]
+		_markers(stones[species],site)
+		for i in Sites.SIZE:
+			var route:Array = Sites.turns(site*Sites.SIZE+i)
+			for j in [0,2]:
+				var turn := Basis(Vector3.UP,-TAU*i*.28/4.)
+				forage[species].append(Transform3D(turn,Terrain.ground(route[j])))
+		if species==Sites.GLADE:
+			var centre:Vector2 = Sites.HEART+Sites.OFFSET[site]
+			_orchids(flowers,centre)
+			nests.append(Transform3D(Basis.IDENTITY,Terrain.ground(centre)))
+	for species in stones.size():
+		for tall in 2:
+			var marker := k.group(town,"Boundary stone")
+			_marker(marker,species,tall==1)
+			town.stream.prepare(k,marker,stones[species][tall])
+		var bush := k.group(town,"Feeding patch")
+		_forage(bush,species)
+		town.stream.prepare(k,bush,forage[species])
+	for style in ORCHID_STYLES:
+		var flower := k.group(town,"Wild orchids")
+		_orchid(flower,style)
+		town.stream.prepare(k,flower,flowers[style])
+	var wreath := k.group(town,"Bellhorn nest")
+	_nest(wreath)
+	town.stream.prepare(k,wreath,nests)
+
+func _marker(root:Node3D,species:int,tall:bool) -> void:
+	var dye := k.lantern(Sites.EDGE[species],.96)
+	k.cyl(root,Vector3.UP*.14,.32,.18,.34,STONE,6)
+	k.cyl(root,Vector3.UP*.35,.19,.096,.14,dye,6)
+	if tall:
+		k.cyl(root,Vector3.UP*.47,.1,.012,.22,dye,6)
+
+func _markers(poses:Array,site:int) -> void:
 	var land:Rect2 = Sites.RANGE[site]
-	var dye := k.lantern(Sites.EDGE[Sites.KIND[site]],.96)
 	var corners := [land.position,Vector2(land.end.x,land.position.y),land.end,Vector2(land.position.x,land.end.y)]
 	for i in 4:
 		var a:Vector2 = corners[i]
@@ -109,11 +149,8 @@ func _markers(root:Node3D,site:int) -> void:
 		var count := ceili(a.distance_to(b)/SPACING)
 		for j in count:
 			var p := Terrain.ground(a.lerp(b,float(j)/count))
-			k.cyl(root,p+Vector3.UP*.14,.32,.18,.34,STONE,6)
-			k.cyl(root,p+Vector3.UP*.35,.19,.096,.14,dye,6)
-			if j==0 or (Sites.KIND[site]==Sites.CAMP and i==2 and absf(p.x-Sites.ENTRY[site].x)<2.7):
-				k.cyl(root,p+Vector3.UP*.47,.1,.012,.22,dye,6)
-	k.batch_town(root)
+			var tall:bool = j==0 or (Sites.KIND[site]==Sites.CAMP and i==2 and absf(p.x-Sites.ENTRY[site].x)<2.7)
+			poses[int(tall)].append(Transform3D(Basis.IDENTITY,p))
 
 func _stone(root:Node3D,p:Vector2) -> void:
 	root.position = Terrain.ground(p)
@@ -133,35 +170,31 @@ func _stone(root:Node3D,p:Vector2) -> void:
 		k.rod(root,base.lerp(end,.61),Vector3(.51*side,3.04,0),.057,k.GOLD)
 	k.batch_town(root)
 
-func _nest(root:Node3D,centre:Vector2) -> void:
+func _nest(root:Node3D) -> void:
 	# A broken wreath marks the exact radius that the herd protects.
 	for j in 32:
 		var angle := TAU*j/32.
-		var p := Terrain.ground(centre+Vector2.RIGHT.rotated(angle)*Sites.NEST)
+		var p := _local(Vector2.RIGHT.rotated(angle)*Sites.NEST)
 		k.ball(root,p+Vector3.UP*.072,Vector3(.28,.19,.4),Color("618439"),7).rotation.y = -angle
 		if j%2==0:
 			k.ball(root,p+Vector3.UP*.34,Vector3(.192,.19,.192),k.lantern(Sites.DEN_TINT,1.38),7)
 	for j in 9:
-		var p := Terrain.ground(centre+Vector2.RIGHT.rotated(TAU*j/9.)*.78)
+		var p := _local(Vector2.RIGHT.rotated(TAU*j/9.)*.78)
 		k.ball(root,p+Vector3.UP*.086,Vector3(.45,.24,.43),Color("c08545"),7)
 	for i in 3:
-		var p := Terrain.ground(centre+Vector2.RIGHT.rotated(TAU*i/3.)*.32)
+		var p := _local(Vector2.RIGHT.rotated(TAU*i/3.)*.32)
 		k.ball(root,p+Vector3.UP*.29,Vector3(.24,.4,.24),k.CREAM,9)
 		Models.bloom(k,root,p+Vector3.UP*.68,.22)
-	k.batch_town(root)
 
-func _forage(root:Node3D,site:int) -> void:
-	for i in Sites.SIZE:
-		var route:Array = Sites.turns(site*Sites.SIZE+i)
-		for j in [0,2]:
-			var p := Terrain.ground(route[j])
-			for t in 4:
-				var a := TAU*(t+i*.28)/4.
-				var q := p+Vector3(cos(a),0,sin(a))*.47
-				k.ball(root,q+Vector3.UP*.11,Vector3(.31,.19,.25),Color("659539") if t%2 else Color("3b7448"),7)
-				var fruit := q+Vector3.UP*.33
-				k.ball(root,fruit,Vector3(.115,.13,.113),Color("968be6") if Sites.KIND[site]==Sites.GLADE else MARIGOLD,7)
-	k.batch_town(root)
+func _local(point:Vector2) -> Vector3:
+	return Vector3(point.x,0.,point.y)
+
+func _forage(root:Node3D,species:int) -> void:
+	for t in 4:
+		var q := _local(Vector2.from_angle(TAU*t/4.)*.47)
+		k.ball(root,q+Vector3.UP*.11,Vector3(.31,.19,.25),Color("659539") if t%2 else Color("3b7448"),7)
+		var berry := Color("968be6") if species==Sites.GLADE else MARIGOLD
+		k.ball(root,q+Vector3.UP*.33,Vector3(.115,.13,.113),berry,7)
 
 func _tent(root:Node3D,i:int,p:Vector2,site:int) -> void:
 	root.position = Terrain.ground(TENTS[i])
@@ -243,18 +276,20 @@ func _wall(root:Node3D,pose:Transform3D) -> void:
 		k.box(root,Vector3(0,y,.26),Vector3(6.01,.167,.11),k.WOOD)
 	k.batch_town(root)
 
-func _orchids(root:Node3D,centre:Vector2) -> void:
+func _orchids(poses:Array,centre:Vector2) -> void:
 	# Bands outside the herd's patrol, well clear of the visitor trail.
-	var blossom := k.lantern(Models.MINT,.87)
-	for i in 62:
+	for i in FLOWER_COUNT:
 		var a := -PI*.61+.27*sin(i*.7)+i*TAU*.57
 		var offset := Vector2(cos(a)*14.31,sin(a)*19.33)
 		if offset.x>0 and absf(offset.y)<6.1:
 			continue
 		var p := Terrain.ground(centre+offset)
-		k.ball(root,p+Vector3.UP*.13,Vector3(.55,.35,.53),Color("376b58"),7)
-		for j in 3:
-			var top := p+Vector3(.36*cos(j*2.),.55+.29*cos(i+j),.32*sin(j*2.))
-			k.rod(root,p,top,.028,Color("47965c"),5)
-			k.cyl(root,top,.14,.081,.23,blossom if j==0 else Color("bc86f6"),6)
-	k.batch_town(root)
+		poses[i%ORCHID_STYLES].append(Transform3D(Basis(Vector3.UP,a),p))
+
+func _orchid(root:Node3D,style:int) -> void:
+	var blossom := k.lantern(Models.MINT,.87)
+	k.ball(root,Vector3.UP*.13,Vector3(.55,.35,.53),Color("376b58"),7)
+	for j in 3:
+		var top := Vector3(.36*cos(j*2.),.55+.29*cos(TAU*style/ORCHID_STYLES+j),.32*sin(j*2.))
+		k.rod(root,Vector3.ZERO,top,.028,Color("47965c"),5)
+		k.cyl(root,top,.14,.081,.23,blossom if j==0 else Color("bc86f6"),6)

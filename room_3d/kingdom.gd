@@ -58,6 +58,15 @@ const HIGHWAYS := [
 	[PORT,Vector2(84,252),Vector2(168,336),Vector2(279,336),Vector2(417,474),DRIFT],
 	[DRIFT,Vector2(693,474),Vector2(798,369),Vector2(798,255),Vector2(876,177),TIDE]
 ]
+const LANDINGS := {
+	"Mossbell":"Bell Landing", "Cinderstep":"Public Forge", "Cairnwatch":"Beacon Hearth",
+	"Crownmere":"Arch Court", "Tideglass":"Lighthouse Square", "Driftlight":"Star Pier"
+}
+const ENDPOINTS := [
+	["Starfall","Mossbell"],["Mossbell","Cinderstep"],["Cinderstep","Cairnwatch"],
+	["Cairnwatch","Crownmere"],["Crownmere","Tideglass"],["Tideglass","Starfall"],
+	["Cinderstep","Suncrest"],["Suncrest","Crownmere"],["Starfall","Driftlight"],["Driftlight","Tideglass"]
+]
 const MILE_NAMES := ["Bellwood Way","Forest Pass","Copper Ascent","The High Pass",
 	"The Old Road","Pier Walk","Foundry Trail","Kingsway","Lantern Causeway","Island Steps"]
 const SEA_START := 8

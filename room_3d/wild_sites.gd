@@ -46,9 +46,6 @@ const PATHS := [
 		Vector2(430,-72),Vector2(430,-83)]]
 const SIGNS := [Vector2(22,-206.75),Vector2(57.5,-273.75),Vector2(-462,74),Vector2(-910,-483),
 	Vector2(-514,-1340),Vector2(523,-1330),Vector2(778,-351),Vector2(403,32)]
-# Sign faces for the outgoing traveller. Each arrow indicates the first turn.
-const SIGN_YAW := [.43,-.43,1.3,.14,.45,-.35,-.63,1.06]
-const RIGHT_TURN := [false,true,true,true,false,false,true,false]
 const WARNINGS := ["Danger · Guarded nest","Danger · Goblins"]
 const TRACK_WIDTH := 2.85
 const DIRTS := [Color("aa5930"),Color("bc4c23")]
@@ -118,6 +115,11 @@ static func wild(id:int) -> bool:
 static func home(id:int) -> int:
 	@warning_ignore("integer_division")
 	return (FIRST-id)/SIZE
+
+# A plaque's local +X is the direction of the arrow tip on both faces.
+static func sign_yaw(site:int) -> float:
+	var fork:Vector2 = PATHS[site][0]
+	return -fork.direction_to(PATHS[site][1]).angle()
 
 static func by_trail(p:Vector2,margin:float) -> bool:
 	for path:Array in PATHS:

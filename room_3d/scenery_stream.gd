@@ -43,6 +43,7 @@ var loaded_details := 0
 # Enabled only by the crossing benchmark.
 var profile_jobs := false
 var job_times := {}
+var profiled_jobs := 0
 var _details: Array[Detail] = []
 var _anchor := Vector2.ZERO
 var _dirty := true
@@ -280,6 +281,7 @@ func tick(town: Node3D, player: Vector3, delta: float, preview := false) -> void
 			var start_us := Time.get_ticks_usec() if profile_jobs else 0
 			job.builder.call(root)
 			if profile_jobs:
+				profiled_jobs += 1
 				if not job_times.has(job.label):
 					job_times[job.label] = PackedFloat64Array()
 				job_times[job.label].append(Time.get_ticks_usec()-start_us)
