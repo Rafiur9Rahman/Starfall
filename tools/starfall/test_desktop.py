@@ -29,6 +29,8 @@ MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
     "kingdom.gd", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res",
+    "city_gates.gd", "city_landmarks.gd", "regional_streets.gd", "road_guide.gd", "south_quay.gd",
+    "rural_groves.gd", "wayside.gd", "waystations.gd", "world_paths.gd", "foothills.gdshader",
     "wild_habitats.gd", "wild_sync.gd", "wild_pack.gd", "wild_roamer.gd", "wild_sites.gd",
     "wild_models.gd", "wild_pose.gd", "wild_views.gd", "wild_trails.gd",
     "training_yard.gd", "combat_range.gd", "combat_field.gd", "combat_guide.gd", "combat_fighter.gd",
