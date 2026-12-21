@@ -18,10 +18,10 @@ const packs = ['--packs','--wild-packs'].includes(process.argv[2]) ? process.arg
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
-const practicePack = process.argv[2] === '--combat-pack' ? realpathSync(process.argv[3]) : null;
-const combat = process.argv[2] === '--combat' || Boolean(practicePack);
+const privatePack = ['--living-pack', '--combat-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const combat = ['--combat','--combat-pack'].includes(process.argv[2]);
 const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
-const living = process.argv[2] === '--living';
+const living = ['--living','--living-pack'].includes(process.argv[2]);
 const scene = living ? 'res://room_3d/living_party_check.tscn' : wild ? 'res://room_3d/wild_party_check.tscn' : combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
 const timeoutMs = living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
@@ -49,12 +49,12 @@ function launch(role, port, resume = false) {
   if (!resume) mkdirSync(profile);
   // Limit rendering work without changing the rate of the network clock.
   const env = testEnvironment(profile);
-  const cwd = packs || practicePack ? sandbox : project;
+  const cwd = packs || privatePack ? sandbox : project;
   let entry = ['--scene', scene];
-  if (practicePack) {
-    entry = ['--main-pack', practicePack, '--script', join(project, 'tools/starfall/party_packs.gd')];
-    env.STARFALL_PACK_CHECK = join(project, 'room_3d/combat_party_check.gd');
-    if (role === 'host') console.log('Four peers using the extracted North Bridge playtest PCK');
+  if (privatePack) {
+    entry = ['--main-pack', privatePack, '--script', join(project, 'tools/starfall/party_packs.gd')];
+    env.STARFALL_PACK_CHECK = join(project, living ? 'room_3d/living_party_check.gd' : 'room_3d/combat_party_check.gd');
+    if (role === 'host') console.log('Four peers using the extracted private playtest PCK');
   } else if (packs) {
     // Switch data sets at restart, including the host and its saved world.
     const useMac = ['guest','late','duplicate','visitor'].includes(role) !== Boolean(resume);
@@ -183,7 +183,8 @@ async function suncrest() {
 
 async function lives() {
   const signal = name => writeFileSync(join(hostProfile,name),'');
-  const checkpoint = () => JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata/Oracle Inc/starfall_coop.json'),'utf8'));
+  const profile = privatePack ? 'Starfall Living World playtest' : 'Oracle Inc';
+  const checkpoint = () => JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
   const stop = async name => {
     for (const peer of peers) peer.canExit = true;
     signal(name);
@@ -249,7 +250,7 @@ async function practice() {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile, 'checkpoint'), '');
   await waitFor('practice checkpoint', () => peers.every(peer => peer.closed));
-  const profile = practicePack ? 'Starfall North Bridge playtest' : 'Oracle Inc';
+  const profile = privatePack ? 'Starfall North Bridge playtest' : 'Oracle Inc';
   const save = join(hostProfile, 'Godot/app_userdata', profile, 'starfall_coop.json');
   const world = JSON.parse(readFileSync(save, 'utf8'));
   const players = Object.values(world.players);

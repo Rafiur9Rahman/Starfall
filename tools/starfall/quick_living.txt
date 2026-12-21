@@ -1,0 +1,72 @@
+STARFALL    /    PHASE 5
+Living World    •    {version}    •    Protocol {protocol}
+
+START HERE
+
+Extract the whole ZIP to a fresh folder.
+{launch}
+{signing}
+Please leave your normal Starfall saves where they are.
+
+Choose New Game. Choose a look, then a background or Decide later.
+You wake at 07:00. Pick up your gold key, head downstairs and step
+out of the Sleeping Stag. Confirm checkout at the door if asked.
+
+A WALK WITH RUE
+
+1. Press Start, down, right, A to open the Road book. Mark Ink & Quill
+   with A. Use View to check your route. Follow the dots into the square.
+   Press A near Rue. Arrange to meet him in Suncrest. He leaves around
+   08:15. On a wet morning give him another half hour.
+2. Follow the red coat past the guild and over North Bridge. You can run
+   ahead. Mark Suncrest oven on the same page and follow the road uphill.
+   Rue stops for a break. Meet him beside Bess around 16:40 if on time.
+   Press A to keep your promise. The post runs even if you stay at home.
+3. Watch the stile at 17:45. If the coach is there, the weather is fair
+   and he can afford the seat, Rue rides back with Paz. If he misses the
+   last call he walks. The mail coach carries residents only.
+
+MORE TO FIND
+
+LB and RB turn Road book pages. Each page has two useful map pins.
+
+• Wheat & iron. Fenn’s stall in Mossbell starts empty. Forest Pass
+  repairs delay Bryn. Look for three pans the next morning before
+  Fenn leaves to check the bell. Buying one removes it for everybody.
+• The night walk. Find Tess at Beacon Hearth before 10:00. The weaver
+  walks the High Pass to Crownmere and on to Tideglass overnight.
+• A sail for two. Lark walks the Island Steps. Look for Elsie by the
+  Star Pier bench around 16:00. Look up after the two friends meet.
+• The red tin. Visit the Suncrest honesty tray in the morning. Kip can
+  recognise a face or a name and give Senn a report at lunch. You can
+  make good a missed payment. There are no fines.
+• The hollow bell. Stone roads stay safe. The dirt trail past Fern Hollow
+  enters a real habitat. Give the herd space. If a roused herd strikes
+  Fenn, stand close and press A to help. Staying through a second attack
+  after the warning runs out can permanently change this save.
+
+Solo pauses in the menu. A hosted world runs while friends are connected
+and the host keeps it open. Save and stop hosting pauses the world.
+Choose Continue hosting and have guests rejoin using their same profiles.
+Players share deliveries and stock. Your promises and confidences are
+your own. Repeating a greeting will not make someone trust you.
+
+UP TO FOUR PLAYERS
+
+Everyone needs this build. Use a trusted private network. Choose Host
+a game and use Start to see the private address. Friends choose Join
+a game and enter that address. Do not expose UDP 24736 publicly.
+A new profile counts as a new guest. Keep your player key private.
+
+CONTROLS
+
+Left stick / WASD       Move                Hold B / Shift    Run
+Right stick / mouse     Look                LB, RB / wheel   Zoom
+A / E                   Talk, use           X / F            Second action
+View / M                Map                 Y / I            Item Box
+Start / F2              Menu                B / Esc          Back
+LB, RB / PgUp, PgDn     Turn Road book pages
+D-pad Left / H          Call or dismiss your own horse
+
+When reporting a problem please include day, hour, weather, location,
+what you tried and whether you were solo, hosting or visiting.

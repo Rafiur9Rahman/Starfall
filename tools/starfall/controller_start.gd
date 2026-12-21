@@ -66,6 +66,8 @@ func _start() -> void:
 	var data := OS.get_user_data_dir().replace("\\","/")
 	var current := "--trails" in OS.get_cmdline_user_args()
 	var profile := "/Oracle Inc" if current else "/Starfall North Bridge playtest"
+	if not current and data.ends_with("/Starfall Living World playtest"):
+		profile = "/Starfall Living World playtest"
 	if not data.contains("/StarfallChecks-") or not data.ends_with(profile):
 		push_error("Use a temporary private playtest profile.")
 		quit(2)
@@ -104,6 +106,8 @@ func _play(resume:bool) -> void:
 	await _tick(MENU_TICKS)
 	if not _test(scene._solo_running and not scene.party.menu.is_open(),"controller reaches solo play"):
 		return
+	if OS.get_user_data_dir().ends_with("Starfall Living World playtest"):
+		await _mark_bookshop()
 	var game = scene.training
 	if resume:
 		var f = game.mine()
@@ -166,6 +170,19 @@ func _play(resume:bool) -> void:
 	await _button(JOY_BUTTON_DPAD_RIGHT)
 	await _tick(EQUIP_TICKS)
 	_test(game.prefer_box and game.mine().item_box,"changed bow carry on the pad")
+
+func _mark_bookshop() -> void:
+	for press in [JOY_BUTTON_START,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_A,
+			JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_LEFT_SHOULDER]:
+		await _button(press)
+	var page := root.gui_get_focus_owner()
+	if not _test(page is Button and "Ink & Quill" in page.text,"reach the Road book and turn both ways"):
+		return
+	await _button(JOY_BUTTON_A)
+	await _tick(MENU_TICKS)
+	_test(not scene.party.menu.is_open() and scene.atlas.routes.label=="Ink & Quill",
+			"pin the letter run from the actual main scene")
+	scene.atlas._clear()
 
 func _trail(place:String) -> bool:
 	await _button(JOY_BUTTON_BACK)

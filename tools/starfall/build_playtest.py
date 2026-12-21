@@ -1,4 +1,4 @@
-"""Make isolated, private North Bridge playtests. No upload or game profile access."""
+"""Make isolated, private North Bridge or Living World playtests. No upload or game profile access."""
 import argparse
 import hashlib
 import os
@@ -20,7 +20,10 @@ WINDOWS = "Starfall-Combat-Windows-x64.zip"
 SOURCE = "Starfall-Combat-source.zip"
 MAX_SECONDS = 420
 LIMIT = 12000
-PEER_TIMEOUT = 540
+PEER_TIMEOUT = 900
+LIVING_PROFILE = PROFILE.with_name("Starfall Living World playtest")
+LIVING_SOURCE = "Starfall-Living-World-source.zip"
+LIVING_WIN = "Starfall-Living-World-Windows-x64.zip"
 LINUX_PLAYER = "linux_release.x86_64"
 
 
@@ -50,15 +53,29 @@ def play_twice(where, command, script, marker, checks=None):
     print("PASS extracted", where.name, total, marker.lower(), "assertions over two runs", flush=True)
 
 
-def check_scripts(root):
-    # Keep the three external scripts together, with relative inheritance.
+def check_scripts(root, living):
+    # Keep the external scripts together, with relative inheritance.
     # Their res:// game paths still point to the selected PCK or source ZIP.
-    for name in ("check.gd", "town_check.gd", "combat_check.gd"):
+    drivers = ("living_check.gd", "road_book_check.gd", "traffic_check.gd") if living else ("combat_check.gd",)
+    for name in ("check.gd", "town_check.gd", *drivers):
         code = (ROOT / "room_3d" / name).read_text(encoding="utf-8")
         for base in ("check.gd", "town_check.gd"):
             code = code.replace(f'extends "res://room_3d/{base}"', f'extends "{base}"')
         (root / name).write_text(code, encoding="utf-8")
-    return root / "combat_check.gd"
+    return [root / name for name in drivers]
+
+
+def living_checks(where, command, drivers):
+    for driver in drivers:
+        profile = where / driver.stem
+        env, _ = isolated(profile)
+        env["STARFALL_PLAYTEST_CHECK"] = str(driver)
+        marker = driver.stem.removesuffix("_check").replace("_", " ").upper() + " failures: 0"
+        out = run([*command, "--headless", "--fixed-fps", "60", "--quit-after", str(LIMIT),
+                   "--script", HERE / "playtest_check.gd"], profile, env)
+        require(marker in out, "Missing " + marker + "\n" + out[-1500:])
+        count = sum(line.startswith("PASS ") for line in out.splitlines())
+        print("PASS extracted", where.name, count, driver.stem, flush=True)
 
 
 def build(root, args):
@@ -76,7 +93,8 @@ def build(root, args):
     config = game / "project.godot"
     text = config.read_text(encoding="utf-8")
     require(PROFILE.as_posix() in text, "Unexpected production profile")
-    config.write_text(text.replace(PROFILE.as_posix(), USER_DIR.as_posix()), encoding="utf-8")
+    user_dir = LIVING_PROFILE if args.living else USER_DIR
+    config.write_text(text.replace(PROFILE.as_posix(), user_dir.as_posix()), encoding="utf-8")
     protocol = re.search(r"^const PROTOCOL := (\d+)$", (game / "room_3d/party.gd").read_text(encoding="utf-8"), re.M)[1]
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain", "--", *("room_3d", "project.godot",
@@ -91,10 +109,11 @@ def build(root, args):
     require(notices.stat().st_size > 0, "Missing engine notices")
     with notices.open("a", encoding="utf-8") as stream:
         stream.write("\n\n" + (ROOT / "room_3d/audio/SOURCES.md").read_text(encoding="utf-8"))
-    instructions = (HERE / "quick_start.txt").read_text(encoding="utf-8")
-    header = f"Private playtest    /    Godot {ENGINE}\nNorth Bridge training    {current}\n\n"
-    destination = "Separate saves in %APPDATA%\\" + str(USER_DIR).replace("/", "\\") + "."
-    sources = root / SOURCE
+    instructions = (HERE / ("quick_living.txt" if args.living else "quick_start.txt")).read_text(encoding="utf-8")
+    name = "Living World" if args.living else "North Bridge training"
+    header = f"Private playtest    /    Godot {ENGINE}\n{name}    {current}\n\n"
+    destination = "Separate saves in %APPDATA%\\" + str(user_dir).replace("/", "\\") + "."
+    sources = root / (LIVING_SOURCE if args.living else SOURCE)
     with ZipFile(sources, "w", ZIP_DEFLATED) as bundle:
         for item in runtime:
             bundle.write(item, item.relative_to(root).as_posix())
@@ -111,7 +130,7 @@ def build(root, args):
     win.mkdir()
     run([editor, "--headless", "--path", game, "--import"], root, env)
     run([editor, "--headless", "--path", game, "--export-release", "Starfall Windows", win / "Starfall.exe"], root, env)
-    binary = root / WINDOWS
+    binary = root / (LIVING_WIN if args.living else WINDOWS)
     with ZipFile(binary, "w", ZIP_DEFLATED) as bundle:
         for item in sorted(win.rglob("*")):
             if item.is_file():
@@ -131,29 +150,33 @@ def build(root, args):
         require(names == {GUIDE, notices.name, START, *(item.relative_to(root).as_posix() for item in runtime)},
                 "Source playtest contains unexpected files")
         bundle.extractall(extracted / "source")
-    scripts = check_scripts(root)
+    scripts = check_scripts(root, args.living)
     source = extracted / "source/game"
     source_command = [editor, "--path", source]
     run([*source_command, "--headless", "--import"], root, env)
     windows_command = [editor, "--main-pack", extracted / "binary/Starfall.pck"]
     for name, command in (("source", source_command), ("Windows-PCK", windows_command)):
-        smoke(root / ("boot-" + name), command, name, USER_DIR)
-        play_twice(root / name, command, "playtest_check.gd", "COMBAT", scripts)
+        smoke(root / ("boot-" + name), command, name, user_dir)
+        if args.living:
+            living_checks(root / name, command, scripts)
+        else:
+            play_twice(root / name, command, "playtest_check.gd", "COMBAT", scripts[0])
         play_twice(root / ("pad-" + name), command, "controller_start.gd", "CONTROLLER START")
     if os.name == "nt":
-        smoke(root / "native", [extracted / "binary/Starfall.exe"], "Windows native", USER_DIR)
+        smoke(root / "native", [extracted / "binary/Starfall.exe"], "Windows native", user_dir)
     elif linux:
         # Release templates ignore path overrides. A matching basename
         # picks up the exact PCK that came from the Windows ZIP.
         player = extracted / "binary/Starfall"
         shutil.copyfile(templates / LINUX_PLAYER, player)
         player.chmod(0o700)
-        smoke(root / "native", [player], "Linux release template with Windows-PCK", USER_DIR)
+        smoke(root / "native", [player], "Linux release template with Windows-PCK", user_dir)
         require(not (root / "native/Roaming" / PROFILE).exists(), "Unexpected production save folder")
         print("Windows game data verified on Linux. The PE and CMD still need native Windows testing.")
     if args.party:
         peers = ROOT / "room_3d/party_check.mjs"
-        subprocess.run(["node", peers, "--combat-pack", extracted / "binary/Starfall.pck"],
+        mode = "--living-pack" if args.living else "--combat-pack"
+        subprocess.run(["node", peers, mode, extracted / "binary/Starfall.pck"],
                        env=dict(env, GODOT_BIN=editor), cwd=ROOT, timeout=PEER_TIMEOUT, check=True)
     args.output.mkdir(parents=True, exist_ok=True)
     for path in (binary, sources):
@@ -167,6 +190,7 @@ def main():
     parser.add_argument("--godot", default=os.environ.get("GODOT_BIN", "godot"))
     parser.add_argument("--templates", type=Path, required=True, help="Official Godot 4.7.2 standard templates.tpz")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--living", action="store_true", help="Build and check the private Phase 5 playtest")
     parser.add_argument("--party", action="store_true", help="Exercise the extracted PCK with four local ENet peers")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="StarfallChecks-playtest-") as work:

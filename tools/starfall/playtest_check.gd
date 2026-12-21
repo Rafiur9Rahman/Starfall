@@ -6,7 +6,8 @@ func _initialize() -> void:
 
 func _begin() -> void:
 	var driver := OS.get_environment("STARFALL_PLAYTEST_CHECK").replace("\\","/")
-	if not driver.ends_with("/combat_check.gd") or not OS.get_user_data_dir().contains("StarfallChecks-"):
+	const ALLOWED := ["combat_check.gd","living_check.gd","road_book_check.gd","traffic_check.gd"]
+	if driver.get_file() not in ALLOWED or not driver.is_absolute_path() or not OS.get_user_data_dir().contains("StarfallChecks-"):
 		push_error("Run from build_playtest.py with an isolated profile.")
 		quit(2)
 		return

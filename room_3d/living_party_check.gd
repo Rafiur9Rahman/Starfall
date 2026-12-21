@@ -1,4 +1,4 @@
-extends "res://room_3d/party_check.gd"
+extends "party_check.gd"
 ## Four independent game processes. The fixture sets locations and skips
 ## distant travel time. Peers see only network frames and use real input.
 const Table := preload("res://room_3d/life_timetable.gd")
