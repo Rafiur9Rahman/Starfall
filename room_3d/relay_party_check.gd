@@ -1,7 +1,7 @@
 extends "res://room_3d/living_party_check.gd"
 ## Run with node room_3d/party_check.mjs --relay. Four Godot processes,
 ## one observed approach each. Only jump the unattended parts of the road.
-const Posts := preload("res://room_3d/relay_stations.gd")
+const Posts := preload("res://room_3d/relay_stations_check.gd")
 const WEAVER := Plan.WEAVER
 const COAST_ORDER := ["host","fourth","late","guest"]
 const SITE := "corin"
