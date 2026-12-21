@@ -20,6 +20,7 @@ WINDOWS = "Starfall-Combat-Windows-x64.zip"
 SOURCE = "Starfall-Combat-source.zip"
 MAX_SECONDS = 420
 LIMIT = 12000
+POST_FRAMES = 48000
 PEER_TIMEOUT = 900
 LIVING_PROFILE = PROFILE.with_name("Starfall Living World playtest")
 LIVING_SOURCE = "Starfall-Living-World-source.zip"
@@ -40,13 +41,13 @@ def run(command, cwd, env):
     return text
 
 
-def play_twice(where, command, script, marker, checks=None):
+def play_twice(where, command, script, marker, checks=None, frames=LIMIT):
     env, _ = isolated(where)
     if checks:
         env["STARFALL_PLAYTEST_CHECK"] = str(checks)
     total = 0
     for extra in ([], ["--", "--resume"]):
-        out = run([*command, "--headless", "--fixed-fps", "60", "--quit-after", str(LIMIT),
+        out = run([*command, "--headless", "--fixed-fps", "60", "--quit-after", str(frames),
                    "--script", HERE / script, *extra], where, env)
         require(marker + " failures: 0" in out, "Missing " + marker + " result\n" + out[-1500:])
         total += sum(line.startswith("PASS ") for line in out.splitlines())
@@ -160,6 +161,7 @@ def build(root, args):
         smoke(root / ("boot-" + name), command, name, user_dir)
         if args.living:
             living_checks(root / name, command, scripts)
+            play_twice(root / ("post-" + name), command, "controller_post.gd", "CONTROLLER START", frames=POST_FRAMES)
         else:
             play_twice(root / name, command, "playtest_check.gd", "COMBAT", scripts[0])
         play_twice(root / ("pad-" + name), command, "controller_start.gd", "CONTROLLER START")

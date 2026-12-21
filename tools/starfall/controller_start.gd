@@ -62,12 +62,16 @@ func _axis(id:JoyAxis,value:float) -> void:
 	Input.parse_input_event(e)
 	await _tick(BUTTON_TICKS)
 
+func _profile() -> String:
+	if "--trails" in OS.get_cmdline_user_args():
+		return "/Oracle Inc"
+	if OS.get_user_data_dir().ends_with("/Starfall Living World playtest"):
+		return "/Starfall Living World playtest"
+	return "/Starfall North Bridge playtest"
+
 func _start() -> void:
 	var data := OS.get_user_data_dir().replace("\\","/")
-	var current := "--trails" in OS.get_cmdline_user_args()
-	var profile := "/Oracle Inc" if current else "/Starfall North Bridge playtest"
-	if not current and data.ends_with("/Starfall Living World playtest"):
-		profile = "/Starfall Living World playtest"
+	var profile := _profile()
 	if not data.contains("/StarfallChecks-") or not data.ends_with(profile):
 		push_error("Use a temporary private playtest profile.")
 		quit(2)
@@ -84,7 +88,7 @@ func _start() -> void:
 	print("CONTROLLER START failures: ",failures)
 	quit(int(failures!=0))
 
-func _play(resume:bool) -> void:
+func _solo(resume:bool) -> void:
 	var home := root.gui_get_focus_owner()
 	var title := "Continue Saved Game" if resume else "New Game"
 	if not _test(scene.scene_file_path=="res://room_3d/room.tscn" and home is Button and title in home.text,
@@ -105,6 +109,11 @@ func _play(resume:bool) -> void:
 		await _button(JOY_BUTTON_A)
 	await _tick(MENU_TICKS)
 	if not _test(scene._solo_running and not scene.party.menu.is_open(),"controller reaches solo play"):
+		return
+
+func _play(resume:bool) -> void:
+	await _solo(resume)
+	if failures:
 		return
 	if OS.get_user_data_dir().ends_with("Starfall Living World playtest"):
 		await _mark_bookshop()

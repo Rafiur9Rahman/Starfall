@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { scopes } from './suites.mjs';
 import { upstream } from './session.mjs';
 import { play, stop, buttons } from './play.mjs';
 
@@ -13,7 +14,6 @@ const { serveStdio } = require('@modelcontextprotocol/server/stdio');
 const exec = promisify(execFile);
 const axis = {type:'number',minimum:-1,maximum:1};
 const obj = (properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
-const scopes = ['room','lodge','camera','sight','doors','walks','hearth','atlas','postings','needs','dining','shifts','homes','farm','garden','supper','stable','ward','museum','water','apron','artisan','town','clock','saves','character','slots','week','economy','journey','suncrest','highroads','combat','wild','habitat','bag','evening','routes','scenery','both','all'];
 const tools = [
   {name:'godot_playtest',description:'Starfall 3D isolated gamepad tests. controller walks, runs and turns, door exits, market runs to square. shop/street start free play. Steps hold sticks (up = ly -1) and buttons for ms then release. Keep open to continue within 75s. Optional final PNG.',
     inputSchema:obj({
