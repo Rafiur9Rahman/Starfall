@@ -1,6 +1,7 @@
 extends "res://room_3d/town_check.gd"
 ## Test a real stationary player, including the lead horse. The physics
 ## bodies must pass rather than advancing the timetable through the player.
+const Schedule := preload("res://room_3d/life_timetable.gd")
 const Actor := preload("res://room_3d/life_actor.gd")
 const Plan := Actor.Plan
 const Diary := Actor.Diary
@@ -99,24 +100,38 @@ func _unload() -> void:
 			break
 	verify(d.offset.length()>.69,"walker is mid-sidestep")
 	room.actor.position = Town.Layout.base(FAR)
-	for i in 18:
-		_step()
+	# Actually move the physics collider away before measuring. Changing
+	# only the transform leaves a phantom obstacle until the next tick.
+	room.actor.force_update_transform()
+	await frames(18)
 	verify(life.actors.is_empty() or not life.actors.has(Plan.POST),"last observer releases the moving courier")
-	var origin := d.at(life.table.now)+d.offset
 	var pay := d.wages
 	var due := d.due
 	var save:Dictionary = JSON.parse_string(JSON.stringify(life.snapshot(),"",false,true))
+	# A cold walker has already spent part of the time returning to the
+	# lane. Saving evaluates exactly that remaining displacement.
+	var origin := d.at(life.table.now)+d.offset
+	print("At checkpoint ",origin," slip ",d.offset)
 	verify(life.start(save),"reload the detour from the recorded distance")
 	d = life.table.people.rue
 	room.actor.position = origin+Vector3.RIGHT*8.
+	room.actor.force_update_transform()
 	life.tick(DT)
+	var shadow := Schedule.new(life.lines,sky)
+	verify(shadow.open(save,life.table.now),"open the same sidestep without an observer")
+	shadow.advance(life.table.now+Plan.Day.SPEED*3.)
+	var aside:Dictionary = shadow.snapshot().rue
+	verify(absf(aside.offset[0])+absf(aside.offset[1])<EPS and absf(aside.due-due)<EPS,
+			"offscreen walker uses elapsed road time to clear an offset without moving the arrival")
 	var first:Vector3 = life.actors.rue.npc.position
 	verify(_xz(first,origin)<.01 and absf(d.due-due)<.01,"rehydrate the exact offset, arrival and remaining delay")
 	var step := 0.
 	for i in 170:
 		var before:Vector3 = life.actors.rue.npc.position
-		_step()
-		step = maxf(step,before.distance_to(life.actors.rue.npc.position))
+		await frames(1)
+		var after:Vector3 = life.actors.rue.npc.position
+		step = maxf(step,before.distance_to(after))
+	print("Recovered ",first," max step ",step," offset ",d.offset," paid ",d.wages-pay)
 	verify(step<.081 and d.offset.length()<.01 and d.wages==pay,"smooth recovery after the observer changes")
 
 func _distance() -> void:

@@ -20,6 +20,9 @@ var ledger := {}
 var _heap := []
 var _cells := {}
 var _positions := {}
+# Only a small number of travellers leave an observer mid-sidestep.
+# Project their return to the lane on a wake, event or checkpoint.
+var _aside := {}
 var _tokens := {}
 var _serial := 0
 var _scan := -1.
@@ -64,6 +67,8 @@ func add(id:String, d:Diary, time:float) -> void:
 	_schedule(id,d,time)
 
 func snapshot() -> Dictionary:
+	for id in _aside.keys():
+		_recentre(id,now)
 	var data := {}
 	for id in people:
 		data[id] = people[id].snapshot()
@@ -85,7 +90,27 @@ func notice(d:Diary,time:float) -> void:
 static func cell(p:Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/BUCKET),floori(p.z/BUCKET))
 
+func _recentre(id:String,until:float) -> void:
+	if not _aside.has(id):
+		return
+	var d:Diary = people[id]
+	var before:float = _aside[id]
+	var at := minf(d.due,until)
+	if at<=before:
+		return
+	# Rejoining the stones takes time. Keep an unfinished stop intact.
+	if d.stage in [Diary.STEP,Diary.ALIGHT]:
+		d.offset *= (d.due-at)/(d.due-before)
+	elif d.clock:
+		var seconds := (d.clock.metres(at)-d.clock.metres(before))/d.speed()
+		d.offset = d.offset.move_toward(Vector3.ZERO,seconds*Plan.RECENTRE_PACE)
+	if d.offset.is_zero_approx() or at==d.due:
+		_aside.erase(id)
+	else:
+		_aside[id] = at
+
 func _erase(id:String) -> void:
+	_aside.erase(id)
 	_tokens.erase(id)
 	if not _positions.has(id):
 		return
@@ -104,6 +129,8 @@ func _schedule(id:String,d:Diary,time:float) -> void:
 			_cells[c] = {}
 		_cells[c][id] = true
 		if d.clock:
+			if not d.offset.is_zero_approx():
+				_aside[id] = time
 			at = minf(at,time+BUCKET_DRIFT*Day.SPEED/d.speed())
 	_serial += 1
 	_tokens[id] = _serial
@@ -163,6 +190,7 @@ func _nearby(time:float, viewers:PackedVector3Array) -> void:
 					var d:Diary = people[id]
 					probes += 1
 					if d.Clock.near_any(d.at(time),viewers,false,Walk.WAKE,Walk.SLEEP):
+						_recentre(id,time)
 						_erase(id)
 						awake[id] = d
 
@@ -176,7 +204,7 @@ func advance(time:float, viewers:=PackedVector3Array(), detail:=Callable()) -> v
 	# one person's whole day first could erase an appointment with a friend.
 	if step>MAX_FRAME:
 		for id in awake:
-			_schedule(id,awake[id],time)
+			_schedule(id,awake[id],now)
 		awake.clear()
 	var scan := time>=_scan or viewers.is_empty()
 	if detail.is_valid() and step>0 and step<=MAX_FRAME:
@@ -202,6 +230,7 @@ func advance(time:float, viewers:=PackedVector3Array(), detail:=Callable()) -> v
 		var id:String = event[2]
 		if event[1]!=_tokens.get(id):
 			continue
+		_recentre(id,time)
 		_erase(id)
 		var d:Diary = people[id]
 		var at := minf(time,d.due)
