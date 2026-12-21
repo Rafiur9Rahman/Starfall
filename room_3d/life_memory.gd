@@ -9,12 +9,18 @@ const FACE := "face"
 const NAME := "name"
 const INCIDENT := ["when","seen","source","evidence","told","paid","receipt"]
 const FIELDS := ["days","last_day","named","parted","promise","kept","confidence","shared"]
+# An outing can cross midnight. Keep its route number separately from
+# contact dates so the next morning is never a second invitation.
+const MOMENTS := ["outing","walk","rescue","slice"]
+const CRUST := "crust"
+const SOFT := "soft"
 var contacts := {}
 var tray_day := 0
 var incident := {}
 
 func get_contact(id:String) -> Dictionary:
-	return contacts.get(id,{days=0,last_day=0,named=false,parted=0,promise=0,kept=false,confidence=false,shared=false})
+	return contacts.get(id,{days=0,last_day=0,named=false,parted=0,promise=0,kept=false,confidence=false,
+		shared=false,outing=0,walk=0,rescue=0,slice=""})
 
 func mark(id:String,day:int) -> Dictionary:
 	var record := get_contact(id)
@@ -22,11 +28,17 @@ func mark(id:String,day:int) -> Dictionary:
 	contact.last_day = int(record.last_day)
 	contact.days = int(record.days)
 	contact.visit_day = day
-	contact.contact()
+	if day>contact.last_day:
+		contact.contact()
 	record.days = contact.days
 	record.last_day = contact.last_day
 	contacts[id] = record
 	return record
+
+static func closeness(r:Dictionary) -> Friends.Stage:
+	var contact := Friends.new()
+	contact.days = int(r.days)
+	return contact.stage(r.shared,r.kept,r.confidence)
 
 func snapshot() -> Dictionary:
 	return {contacts=contacts.duplicate(true),tray_day=tray_day,incident=incident.duplicate(true)}
@@ -70,8 +82,18 @@ static func valid(data:Variant) -> bool:
 		return false
 	for id in data.contacts:
 		var r = data.contacts[id]
-		if not Plan.JOBS.has(id) or not r is Dictionary or not r.has_all(FIELDS) or r.size()!=FIELDS.size():
+		if not Plan.JOBS.has(id) or not r is Dictionary or not r.has_all(FIELDS):
 			return false
+		if r.size()!=FIELDS.size():
+			if r.size()!=FIELDS.size()+MOMENTS.size() or not r.has_all(MOMENTS):
+				return false
+			for event in ["outing","walk","rescue"]:
+				if not Goods.valid_count(r[event],MAX_DAY) or (r[event]>0 and not r.shared):
+					return false
+			if r.slice not in ["",CRUST,SOFT] or (r.slice!="" and (id!=Plan.POST or not r.outing)):
+				return false
+			if r.rescue and id!=Plan.BELL:
+				return false
 		if not Friends.valid_dates(r) or r.days>r.last_day:
 			return false
 		for key in ["parted","promise"]:
@@ -80,6 +102,8 @@ static func valid(data:Variant) -> bool:
 		for key in ["named","kept","confidence","shared"]:
 			if not r[key] is bool:
 				return false
+		if r.kept and (not r.shared or r.promise>0):
+			return false
 		if r.confidence and (not r.kept or r.days<Friends.FAMILIAR):
 			return false
 	if not data.incident.is_empty():
@@ -91,7 +115,9 @@ static func valid(data:Variant) -> bool:
 func restore(data:Dictionary) -> void:
 	contacts = data.contacts.duplicate(true)
 	for r in contacts.values():
-		for key in ["last_day","days","parted","promise"]:
+		if not r.has("outing"):
+			r.merge({outing=0,walk=0,rescue=0,slice=""})
+		for key in ["last_day","days","parted","promise","outing","walk","rescue"]:
 			r[key] = int(r[key])
 	tray_day = int(data.tray_day)
 	incident = data.incident.duplicate(true)

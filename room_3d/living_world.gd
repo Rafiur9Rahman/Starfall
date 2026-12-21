@@ -21,6 +21,7 @@ var town
 var lines := Paths.new()
 var table:Table
 var watch := Watch.new()
+var company := preload("res://room_3d/life_company.gd").new()
 var safety := Safety.new()
 var public_life := Public.new()
 var _presented := -1
@@ -50,6 +51,7 @@ func start(records:Dictionary) -> bool:
 	for actor:Actor in actors.values():
 		actor.close()
 	actors.clear()
+	company.clear()
 	table = schedule
 	table.on_event = watch.exchange
 	public_life.refresh(table)
@@ -135,6 +137,7 @@ func tick(dt:float) -> void:
 				a.npc.reset_physics_interpolation()
 		a.sync(d,time)
 		a.show_local(dt,first or jump)
+	company.tick(self,jump)
 
 func nearest(point:Vector3, distance:float) -> String:
 	var found := ""

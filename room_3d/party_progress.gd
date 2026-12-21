@@ -153,6 +153,9 @@ func save(session) -> Error:
 	store.habitats = session.room.training.field.wildlife.snapshot()
 	store.living = session.room.living.snapshot()
 	store.shared = session.room.story.snapshot()
+	# The host, too, owns a private record. Never file their introductions,
+	# receipts or confidences with the common town state.
+	store.shared.memories = session.room.Story.Memories.new().snapshot()
 	for number in _identities:
 		store.players[_identities[number]] = _capture(session.play.members[number])
 	var now := Time.get_ticks_msec()

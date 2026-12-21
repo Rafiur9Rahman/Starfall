@@ -173,6 +173,8 @@ func sync(d:Diary,time:float) -> void:
 		face = Vector3.BACK
 	elif d.stage==Diary.VISIT and who in [Plan.SHEPHERD,Plan.GUARD]:
 		face = town.life.Watch.point()-npc.position
+	elif d.stage==Diary.RING and who==Plan.BELL:
+		face = town.life.public_life.Layout.base(town.life.public_life.CHIME_FOOT)-npc.position
 	elif d.stage==Diary.VISIT and who==Plan.POST:
 		face = Paths.Road.BESS-npc.position
 	elif d.stage==Diary.VISIT and Plan.PAIRS.has(who):

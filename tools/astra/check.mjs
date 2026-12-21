@@ -36,6 +36,7 @@ const suites = {
   saves: ['room_3d/party_save_check', 'PARTY SAVE failures: 0'],
   week: ['room_3d/week_check', 'WEEK failures: 0'],
   economy: ['room_3d/economy_check', 'ECONOMY failures: 0'],
+  companions: ['room_3d/companions_check', 'COMPANIONS failures: 0'],
   book: ['room_3d/road_book_check', 'ROAD BOOK failures: 0'],
   traffic: ['room_3d/traffic_check', 'TRAFFIC failures: 0'],
   scale: ['room_3d/life_scale_check', 'LIFE SCALE failures: 0'],

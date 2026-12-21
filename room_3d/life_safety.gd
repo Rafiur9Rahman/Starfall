@@ -115,5 +115,6 @@ func help(body,story) -> bool:
 	d.assisted(room.world_time.elapsed_seconds(),true)
 	var record:Dictionary = story.memories.mark(FENN,room.world_time.day)
 	record.shared = true
+	record.rescue = d.round_id
 	_notify(body.actor.position,SAVED)
 	return true

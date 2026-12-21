@@ -29,7 +29,7 @@ MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
     "living_world.gd", *(f"life_{part}.gd" for part in (
-        "actor", "book", "coach", "diary", "memory", "motion", "paths", "plan", "public",
+        "actor", "book", "coach", "company", "diary", "memory", "motion", "paths", "plan", "public",
         "records", "safety", "talk", "timetable", "tools", "watch")),
     "kingdom.gd", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res",
     "city_gates.gd", "city_landmarks.gd", "regional_streets.gd", "road_guide.gd", "south_quay.gd",

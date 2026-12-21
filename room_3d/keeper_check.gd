@@ -109,6 +109,9 @@ func _actual_hazard() -> void:
 	await frames(16)
 	var d:Diary = life.table.people.fenn
 	var group:Herd = wild.groups[SITE]
+	verify(is_instance_valid(life.public_life._chime) and life.public_life._chime.is_visible_in_tree()
+			and life.public_life._chime.global_position.distance_to(d.at(life.table.now))<2.1,
+			"the physical chime is at the end of the walk")
 	verify(group.awake and d.stage==Diary.RING and life.actors.has(FENN),"one physical bell keeper beside a real herd")
 	verify(not life.safety.target(group,wild.now).is_finite(),"a peaceful herd ignores the bell keeper")
 	# The sight line and the real committed strike must both succeed.

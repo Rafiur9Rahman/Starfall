@@ -13,7 +13,14 @@ const GOLD := Color("ffce67")
 const MINT := Color("4bccc1")
 const CREAM := Color("ffefd4")
 const WINE := Color("ae3744")
+const SOLD_OUT := {"una":"fruit loaves","fenn":"iron skillets","corin":"courier bags"}
 const SHELVES := ["una","fenn","corin"]
+const CHIME_FOOT := Paths.CHIME+Vector2(.18,1.88)
+const POLE := Color("683744")
+const WATER := Color("147282")
+const BUNTING_START := -12.
+const BUNTING_SPAN := 23
+const BUNTING_TOP := 4.08
 const SHELF := Vector2(-11,-10.72)
 const DISPLAY_WIDTH := 3.12
 const BUY := "lot/"
@@ -25,6 +32,7 @@ var town
 var _goods := {}
 var _sail:Node3D
 var _bell:Node3D
+var _chime:Node3D
 var _news := PackedInt32Array()
 
 func build(scene) -> void:
@@ -34,6 +42,30 @@ func build(scene) -> void:
 		town.stream.detail(place,"Counter stock",_shelf.bind(place,id))
 	town.stream.detail(K.DRIFT,"Festival awning",_pier)
 	town.stream.detail(K.MOSS,"Hollow bell",_bell_tree)
+	town._block(town,Vector3(.19,2.48,.19),true).position = Layout.base(CHIME_FOOT)
+	town.stream.detail(CHIME_FOOT,"Glade chime",_hanger)
+
+func _hanger(root:Node3D) -> void:
+	_chime = root
+	root.position = Layout.base(CHIME_FOOT)
+	var k = town.kit
+	var p := Vector3.UP*2.41
+	k.cyl(root,p*.5,.125,.076,p.y,POLE,8)
+	for height in [.19,1.1,1.92,2.33]:
+		k.cyl(root,Vector3.UP*height,.124,.127,.081,COPPER,8)
+	k.ball(root,p,Vector3.ONE*.126,GOLD)
+	k.rod(root,p+Vector3.BACK*.25,p+Vector3.FORWARD*.86,.072,POLE,8)
+	k.rod(root,p+Vector3.DOWN*.54,p+Vector3.FORWARD*.52,.046,POLE,6)
+	var bell := p+Vector3.FORWARD*.66
+	k.rod(root,bell,bell+Vector3.DOWN*.36,.026,Iron,6)
+	k.cyl(root,bell+Vector3.DOWN*.49,.235,.12,.42,GOLD,12)
+	k.cyl(root,bell+Vector3.DOWN*.71,.316,.216,.102,COPPER,12)
+	k.ball(root,bell+Vector3.DOWN*.82,Vector3.ONE*.08,Iron)
+	k.rod(root,bell+Vector3.DOWN*.85,bell+Vector3.DOWN*1.17,.018,CREAM,6)
+	k.cyl(root,bell+Vector3.DOWN*1.28,.038,.112,.23,WINE,6)
+	for i in 3:
+		k.box(root,Vector3(0,1.7-i*.15,.2+.04*i),Vector3(.027,.25,.32),[MINT,CREAM,WINE][i],.007).rotation.x = i*.22
+	k.batch_town(root)
 
 func _bell_tree(root:Node3D) -> void:
 	_bell = root
@@ -84,9 +116,26 @@ func _pier(root:Node3D) -> void:
 	_sail = root
 	root.position = Layout.base(K.DRIFT+Vector2(0.,10.))
 	var k = town.kit
-	var last := Vector3(-12.,4.,0.)
-	for i in range(1,24):
-		var p := Vector3(-12.+i,4.-.75*sin(PI*i/23.),0.)
+	# The two existing lamps carry the ridge line. A scalloped two-colour
+	# canvas hangs over the bench only after the fitting succeeds.
+	for x in [BUNTING_START,BUNTING_START+BUNTING_SPAN]:
+		k.cyl(root,Vector3(x,3.8,0.),.042,.038,.63,COPPER,8)
+		k.ball(root,Vector3(x,BUNTING_TOP,0.),Vector3.ONE*.09,GOLD)
+	var left := Vector3(BUNTING_START,3.52,0.)
+	var right := left+Vector3.RIGHT*5.8
+	k.rod(root,left,right,.044,POLE,8)
+	k.rod(root,left+Vector3.UP*.55,right,.023,Iron,6)
+	for i in 12:
+		var rib := left+Vector3.RIGHT*(.24+i*.48)
+		var tint:Color = [WATER,MINT,WATER,CREAM,WINE,COPPER][i%6]
+		for s:float in [-1.,1.]:
+			var end := rib+Vector3(0.,-.49,s*.98)
+			k.box(root,(rib+end)*.5,Vector3(.485,.041,1.12),tint,.01).rotation.x = s*.464
+			k.ball(root,end,Vector3(.245,.16,.04),tint,8)
+			k.ball(root,end+Vector3.DOWN*.14,Vector3(.04,.05,.04),GOLD,6)
+	var last := Vector3(BUNTING_START,BUNTING_TOP,0.)
+	for i in range(1,BUNTING_SPAN+1):
+		var p := Vector3(BUNTING_START+i,BUNTING_TOP-.75*sin(PI*i/BUNTING_SPAN),0.)
 		var colour:Color = [MINT,GOLD,WINE,CREAM][i%4]
 		k.rod(root,last,p,.021,Iron)
 		if i%4==0:

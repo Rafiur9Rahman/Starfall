@@ -12,6 +12,14 @@ const KEEP := "life_keep"
 const CONFIDE := "life_trust"
 const SHARE := "life_share"
 const CHAT := "life_chat"
+const MIDDLE := "life_middle"
+const COMPANY := "life_company"
+const WALK_METRES := 36.
+const LOCAL_MEETING := {
+	"una":"by the forge", "keir":"by the flags", "miri":"at the arch",
+	"corin":"by the stage", "elsie":"at Star Pier", "kip":"at the oven",
+	"senn":"at the oven", "fenn":"back at the stall"
+}
 # Day at work, purpose, private confidence. A relationship never depends
 # on another visitor's choices, and working friends can still say no.
 const VOICES := {
@@ -74,6 +82,12 @@ static func _rue(d:Diary,r:Dictionary,wet:bool) -> String:
 			return "Too late. I’ll keep the letters dry and try the oven again."
 		if r.promise==d.round_id:
 			return "You came! Bess read the whole letter aloud. Even the bit at the end that said ‘turn over’."
+		if r.outing==d.round_id:
+			return "There’s a crumb on your sleeve. Don’t worry, you can keep that one."
+		if r.slice==Memory.SOFT:
+			return "Soft middle, still warm. I asked Bess to leave yours under the cloth."
+		if r.slice==Memory.CRUST:
+			return "There’s a corner with your name on it. I had to rescue it from Edie."
 		if r.parted==d.round_id:
 			return "You made good time from the square. Here, take the warm end. I promised Edie I’d save her the crust."
 		return "That was a recipe from Edie. Bess is already changing the quantities. Shall we try a piece?"
@@ -91,6 +105,18 @@ static func _rue(d:Diary,r:Dictionary,wet:bool) -> String:
 		if wet:
 			return "I’ve wrapped the letters in my scarf. If it clears, I’ll dry it by Bess’s oven."
 		return "Bess is trying Edie’s bread recipe. If you get there first, ask her to leave the oven on."
+	if d.stage==Diary.WORK:
+		match Memory.closeness(r):
+			Memory.Friends.Stage.CLOSE_FRIENDS:
+				return "I posted one of my stories. Sit with me when I open the reply? I’d like you to be here."
+			Memory.Friends.Stage.TRUSTED:
+				return "I’m writing the last page on the way up. Can I read it to you at the oven?"
+			Memory.Friends.Stage.FRIENDS:
+				return "Save me a little road past the bridge. I know a tune you can walk to."
+			Memory.Friends.Stage.REGULAR:
+				if r.confidence:
+					return "I put my own address on the corner, just like we said. It’s a small place to start."
+				return "I’ve saved a place for you again. Edie asked if we should start cutting a third slice."
 	if r.kept:
 		return "Same walk to the oven today? I’ve folded your bit of the recipe into the back pocket."
 	return "Edie’s written to Bess. I leave Ink & Quill at 08:15. North Bridge, then straight up to the Suncrest oven."
@@ -99,6 +125,8 @@ static func line(d:Diary,r:Dictionary,wet:bool,now:float) -> String:
 	if d.who==Plan.BELL:
 		if d.stage==Diary.MENDING:
 			return "That’s it. Slowly. I’ll keep the bell tied up till I get my breath back."
+		if r.promise==d.round_id and d.stage==Diary.FINISH:
+			return "You remembered. Sit by the stall with me. I’ll tell you about the hollow."
 		if d.choice=="danger":
 			return "The Bellhorns are roused. I’m turning back. I’ll come another day."
 		if d.stage==Diary.RING:
@@ -106,13 +134,15 @@ static func line(d:Diary,r:Dictionary,wet:bool,now:float) -> String:
 		if d.choice=="safe":
 			return "A quiet day at the counter for me. I’ve walked quite enough."
 		if d.choice=="aid":
-			return "I remember that hand you gave me by the bell. Thank you." if r.shared else "I was lucky someone heard the bell."
+			return "I remember that hand you gave me by the bell. Thank you." if r.rescue==d.round_id else "I was lucky someone heard the bell."
 	if d.choice=="cover":
 		return "I’ve put my saplings away. I’ll keep the landing bell ringing for Fenn."
 	if d.stage==Diary.WAIT:
 		return "Road crew ahead. They’ll let us through at %s. I’d spend longer walking round."%Plan.stamp(d.due)
 	if d.choice=="detour" and d.stage in [Diary.RETURN,Diary.OUT]:
 		return "The work gang’s taken up the stones. I’m going round by %s."%Diary.Paths.destination(d.route)
+	if d.stage in [Diary.OUT,Diary.RETURN] and r.walk==d.round_id:
+		return "Good to have you beside me. The next hill looks a little smaller."
 	if d.stage==Diary.BREAK or (d.clock and d.clock.stopped(now)):
 		return "Half a loaf, a stretch and a drink. My feet know every stone on this road."
 	if d.who==Plan.POST:
@@ -139,6 +169,20 @@ static func line(d:Diary,r:Dictionary,wet:bool,now:float) -> String:
 		return VOICES[d.who][0]
 	return VOICES[d.who][1]
 
+static func can_walk(d:Diary,r:Dictionary,now:float) -> bool:
+	return d.stage in [Diary.OUT,Diary.RETURN] and not d.riding() and d.who!=Plan.DRIVER and (
+			r.walk!=d.round_id and d.clock and d.clock.length-d.clock.metres(now)>WALK_METRES+1.)
+
+static func _meeting(d:Diary) -> bool:
+	if d.who==Plan.BELL:
+		return d.stage==Diary.FINISH
+	return d.stage==Diary.VISIT and d.choice!="late"
+
+static func _invite(d:Diary,world) -> bool:
+	if d.stage not in BEFORE or d.choice in ["cover","safe"]:
+		return false
+	return d.who!=Plan.NURSERY or not world.table.needs_cover()
+
 static func page(d:Diary,story,body,world) -> Dictionary:
 	var r := story.memories.get_contact(d.who) as Dictionary
 	var greeting := line(d,r,world.town.raining,world.table.now)
@@ -153,22 +197,28 @@ static func page(d:Diary,story,body,world) -> Dictionary:
 			options.append(sale)
 		else:
 			var source:String = Plan.STOCK[Public.stall(d)][0]
-			var item:String = Plan.STOCK[Public.stall(d)][1]
+			var empty:String = Public.SOLD_OUT[Public.stall(d)]
 			greeting = "I’m out of %s. %s brings the next lot from %s."%[
-				Public.Goods.ITEMS[item].name.to_lower(),source.capitalize(),Plan.JOBS[source].from]
+				empty,source.capitalize(),Plan.JOBS[source].from]
+			if d.who==Plan.BELL and d.stage==Diary.FINISH and r.promise==d.round_id:
+				greeting = "You remembered. No pans yet, but I’ve got time to sit with you."
 	if not r.named:
 		options.append([NAME,"Introduce myself"])
-	if d.stage in BEFORE and r.promise!=d.round_id and not r.kept:
-		options.append([PROMISE,"I’ll meet you in "+d.job.to])
-	if d.stage==Diary.VISIT and d.choice!="late":
+	if _invite(d,world) and r.promise!=d.round_id and not r.kept:
+		var place:String = LOCAL_MEETING.get(d.who,"in "+d.job.to)
+		options.append([PROMISE,"I’ll meet you "+place])
+	if _meeting(d) and r.outing!=d.round_id:
 		if r.promise==d.round_id:
 			options.append([KEEP,"I said I’d come."])
-		elif r.last_day!=world.room.world_time.day or not r.shared:
+		elif d.who==Plan.POST:
+			options.append([SHARE,"Share the crust"])
+			options.append([MIDDLE,"I like the soft middle."])
+		else:
 			options.append([SHARE,"Stay for a bite"])
+	if can_walk(d,r,world.table.now) and not world.company.joined(story,d):
+		options.append([COMPANY,"Walk together for a while"])
 	if r.kept and r.days>=Memory.Friends.FAMILIAR and not r.confidence:
 		options.append([CONFIDE,"We can talk here."])
-	elif r.confidence and d.who==Plan.POST and d.stage==Diary.WORK:
-		greeting = "I put my own address on the corner, just like we said. It’s a small place to start."
 	if d.who!=Plan.POST and options.size()<2 and d.stage!=Diary.VISIT:
 		options.append([CHAT,"Who are you meeting?"])
 	if d.who==Plan.POST and options.size()<2:
@@ -191,9 +241,11 @@ static func answer(d:Diary,action:String,story,body,world) -> String:
 		return VOICES[d.who][1]
 	if action==Old.LIFE:
 		return Old.LINES.rue.life
+	if action==COMPANY:
+		return world.company.begin(world,d,body,story)
 	var r := memory.get_contact(d.who)
 	# Extending an unkept promise isn't another day spent together.
-	if action!=PROMISE or r.days==0:
+	if action!=CONFIDE and (action!=PROMISE or r.days==0):
 		r = memory.mark(d.who,day)
 	if d.stage in BEFORE:
 		r.parted = d.round_id
@@ -205,14 +257,23 @@ static func answer(d:Diary,action:String,story,body,world) -> String:
 			return "I’ll remember that, %s. I’m %s."%[body.look.name,d.who.capitalize()]
 		PROMISE:
 			r.promise = d.round_id
-			return "I’ll save you a place by %s."%d.job.friend
+			if d.who==Plan.BELL:
+				return "Come back after my bell round. If the herd’s restless, I’ll be back early."
+			if LOCAL_MEETING.has(d.who):
+				return "Look for me %s. I’ll save you a place."%LOCAL_MEETING[d.who]
+			return "I’ll save you a place in %s."%d.job.to
 		KEEP:
 			r.promise = 0
 			r.kept = true
+			r.outing = d.round_id
 			r.shared = true
 			return "I kept a seat for you. I’m glad you came."
-		SHARE:
+		SHARE,MIDDLE:
+			r.outing = d.round_id
 			r.shared = true
+			if d.who==Plan.POST:
+				r.slice = Memory.SOFT if action==MIDDLE else Memory.CRUST
+				return "I’ll keep the middle warm for you." if action==MIDDLE else "The crust is yours. I’ll remember."
 			return "We’ve time to split this before the walk back."
 		CONFIDE:
 			r.confidence = true
