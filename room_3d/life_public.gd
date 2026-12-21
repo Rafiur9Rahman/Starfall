@@ -6,6 +6,8 @@ const Paths := preload("res://room_3d/life_paths.gd")
 const Diary := preload("res://room_3d/life_diary.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const K := Paths.K
+const Bakehouse := preload("res://room_3d/suncrest_village.gd")
+const POSTING_INTERVAL := .5*Plan.H
 const Layout := Paths.Layout
 const Iron := Color("333149")
 const COPPER := Color("e59748")
@@ -30,6 +32,10 @@ const MAIL := 0
 const AWNING := 1
 var town
 var _goods := {}
+var _labels := {}
+var _envelope:Node3D
+var _boards := {}
+var _posting := -1
 var _sail:Node3D
 var _bell:Node3D
 var _chime:Node3D
@@ -40,10 +46,76 @@ func build(scene) -> void:
 	for id in SHELVES:
 		var place:Vector2 = K.PLACES[Plan.JOBS[id].from]+SHELF
 		town.stream.detail(place,"Counter stock",_shelf.bind(place,id))
+	town.stream.detail(Bakehouse.BOARD,"Edie’s recipe",_recipe)
 	town.stream.detail(K.DRIFT,"Festival awning",_pier)
 	town.stream.detail(K.MOSS,"Hollow bell",_bell_tree)
 	town._block(town,Vector3(.19,2.48,.19),true).position = Layout.base(CHIME_FOOT)
 	town.stream.detail(CHIME_FOOT,"Glade chime",_hanger)
+
+# A hand-written card on the existing bread board. The recipe and
+# matching loaf are public, the choice of whom to share it with is private.
+func _recipe(root:Node3D) -> void:
+	_envelope = root
+	var k = town.kit
+	root.position = Paths.Road.ground(Bakehouse.BOARD)
+	root.rotation.y = Bakehouse.OVEN_ANGLE
+	k.box(root,Vector3(0.,.79,.58),Vector3(1.74,.4,.066),WINE,.035)
+	k.box(root,Vector3(0.,.79,.615),Vector3(1.64,.32,.016),CREAM,.019)
+	town._text(root,"Edie’s loaf",Vector3(0.,.793,.627),.0046,false).modulate = WINE
+	# The folded paper rests against the flour sack, facing the courtyard.
+	var letter:Node3D = k.group(root,"Recipe",Vector3(.56,1.193,.406))
+	letter.rotation.x = -.27
+	k.box(letter,Vector3.ZERO,Vector3(.505,.32,.04),CREAM,.009)
+	for side in [-1,1]:
+		k.rod(letter,Vector3(side*.239,.146,.03),Vector3(0.,-.038,.03),.012,COPPER)
+	k.ball(letter,Vector3(0.,-.044,.029),Vector3(.062,.062,.028),WINE)
+	k.batch_town(root)
+	root.visible = letters()
+
+# Clip a notice to each end of a carrier closure, using existing posts
+# outside the walking lanes. Only the currently streamed boards exist.
+func post(root:Node3D,city:String,other:String) -> void:
+	for works in Plan.REPAIR_HOURS:
+		var road:int = works[0]
+		var ends:Array = K.ENDPOINTS[road]
+		if city not in ends or other not in ends:
+			continue
+		var k = town.kit
+		var board:Node3D = k.group(root,"Road works",Vector3.UP*1.43)
+		for side in [-1.,1.]:
+			var face:Node3D = k.group(board,"Notice",Vector3.BACK*side*.16)
+			face.rotation.y = 0. if side>0. else PI
+			k.box(face,Vector3.ZERO,Vector3(3.82,1.04,.086),GOLD,.052)
+			k.box(face,Vector3.BACK*.043,Vector3(3.7,.946,.04),WINE,.018)
+			var opens := Plan.stamp(works[2]*Plan.H)
+			town._text(face,"Freight from "+opens,Vector3(0.,.198,.076),.0067,false)
+			town._text(face,"Walkers welcome",Vector3(0.,-.205,.076),.0057,false).modulate = GOLD
+		k.batch_town(board)
+		_boards[board] = road
+		board.tree_exiting.connect(_retire_post.bind(board),CONNECT_ONE_SHOT)
+		board.visible = Plan.works(town.get_parent().world_time.elapsed_seconds())[0]==road
+		return
+
+func _retire_post(board:Node3D) -> void:
+	_boards.erase(board)
+
+func clock(now:float) -> void:
+	# All work parties start and end on the hour or half hour. This
+	# includes the midnight rollover even for a guest with no timetable.
+	var current := floori(now/POSTING_INTERVAL)
+	if _posting==current:
+		return
+	_posting = current
+	var closed:int = Plan.works(now)[0]
+	for board in _boards:
+		board.visible = _boards[board]==closed
+	_update_daily()
+
+func _update_daily() -> void:
+	if is_instance_valid(_sail):
+		_sail.visible = celebration()
+	if is_instance_valid(_envelope):
+		_envelope.visible = letters()
 
 func _hanger(root:Node3D) -> void:
 	_chime = root
@@ -90,6 +162,7 @@ func _shelf(root:Node3D,place:Vector2,id:String) -> void:
 	k.box(root,Vector3.ZERO,Vector3(DISPLAY_WIDTH,.045,.99),CREAM,.015)
 	k.box(root,Vector3(0.,-.172,.526),Vector3(DISPLAY_WIDTH,.35,.065),WINE,.022)
 	k.box(root,Vector3(0.,-.309,.567),Vector3(DISPLAY_WIDTH,.037,.019),GOLD)
+	_labels[id] = town._text(root,"",Vector3(0.,-.172,.568),.0048,false)
 	var pile := []
 	var count:int = Plan.STOCK[id][2]
 	for i in count:
@@ -173,13 +246,19 @@ func receive(news:PackedInt32Array) -> void:
 		_show_stock(id)
 	if is_instance_valid(_bell):
 		_bell.visible = remembered()
-	if is_instance_valid(_sail):
-		_sail.visible = celebration()
+	_update_daily()
 
 func _show_stock(id:String) -> void:
 	if not _goods.has(id):
 		return
 	var count := 0 if _news.is_empty() else _news[PUBLIC_FIELDS+SHELVES.find(id)]
+	if is_instance_valid(_labels[id]):
+		var item:Dictionary = Goods.ITEMS[Plan.STOCK[id][1]]
+		var line:String = "Due from "+Plan.STOCK[id][0].capitalize()
+		if count>0:
+			line = "%s  ·  %s"%[item.name,Plan.Money.amount(item.buy)]
+		if _labels[id].text!=line:
+			_labels[id].text = line
 	var art:Array = _goods[id]
 	for i in art.size():
 		if is_instance_valid(art[i]):

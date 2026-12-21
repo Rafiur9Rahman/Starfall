@@ -189,10 +189,13 @@ func _sign(root:Node3D,town,p:Vector2,yaw:float,title:String,other:String,tint:C
 		face.rotation.y = 0. if side==1 else PI
 		k.box(face,Vector3(0,2.63,.11),Vector3(4.45,.96,.133),tint,.049)
 		var name := title if side==1 else other
-		town._text(face,name.to_upper(),Vector3(0,2.63,.184),.0109,false)
+		var size := .0093 if name.length()>=10 else .0109
+		town._text(face,name.to_upper(),Vector3(0,2.63,.184),size,false)
 		for x in [-1.97,1.97]:
 			k.star(face,Vector3(x,2.63,.2),.112,PAPER)
 	k.batch_town(root)
+	if town.life:
+		town.life.public_life.post(root,title,other)
 	town.valley.roadside.register_sign(root,4.65,4.3)
 
 func _cross(root:Node3D,town) -> void:

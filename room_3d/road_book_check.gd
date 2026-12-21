@@ -5,6 +5,7 @@ const Plan := Book.Plan
 const Paths := Book.Paths
 const Public := preload("res://room_3d/life_public.gd")
 const Talk := preload("res://room_3d/life_talk.gd")
+const NORTH_GATE := Book.K.MOSS+Vector2(-3.25,-34.)
 const WAIT := 10
 const TEST_SEED := 713
 var menu
@@ -23,6 +24,7 @@ func _ready() -> void:
 	room._travel(true,false)
 	await frames(WAIT)
 	await _book()
+	await _notices()
 	await _counter()
 	await _meeting()
 	print("ROAD BOOK failures: ",errors)
@@ -103,11 +105,32 @@ func _place(hour:float,point:Vector2) -> void:
 		if i>WAIT and room.town.stream.settled():
 			break
 
+func _notices() -> void:
+	var public_life:Public = room.living.public_life
+	await _place(8.,NORTH_GATE)
+	var opened := false
+	var removed := false
+	for board:Node3D in public_life._boards:
+		if public_life._boards[board]==1 and board.visible:
+			opened = true
+			public_life.clock(11.5*Plan.H)
+			removed = not board.visible
+	verify(opened and removed,"Mossbell’s actual Forest Pass sign changes at 11:30")
+	var board := Public.Bakehouse.BOARD+Vector2.DOWN*3.
+	await _place(15.,board)
+	var card:Node3D = public_life._envelope
+	verify(is_instance_valid(card) and not card.visible,"Edie’s recipe has not arrived")
+	await _place(17.,board)
+	verify(card.is_visible_in_tree() and public_life.letters(),"the wax seal appears at the oven after the letters")
+	await _place(24.01,board)
+	verify(not card.visible and not public_life.letters(),"a fresh bread board at midnight")
+
 func _counter() -> void:
 	var here:Vector2 = Book.K.MOSS+Plan.JOBS.fenn.work+Vector2.DOWN*1.32
 	await _place(7.75,here)
 	var world = room.living
 	var before:int = room.story.coins
+	verify(world.public_life._labels[Plan.BELL].text=="Due from Bryn","empty shelf names the expected smith")
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting=="fenn" and "Bryn" in room.hud.speech.text,
 			"the keeper explains the empty shelf in person")
@@ -117,6 +140,7 @@ func _counter() -> void:
 	var shelf:Array = world.public_life._goods.get(Plan.BELL,[])
 	verify(shelf.size()==Plan.PACKS.bryn and shelf.all(func(item): return is_instance_valid(item) and item.is_visible_in_tree()),
 			"three physical pans after Forest Pass reopens")
+	verify("Iron skillet" in world.public_life._labels[Plan.BELL].text,"price card replaces supplier notice")
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting==Plan.BELL and "3 left" in room.hud.choices[0].text,"shop price and count on the pad")
 	await _image("counter_full")

@@ -328,6 +328,7 @@ func _walk(delta: float, axis: Vector2) -> float:
 
 func refresh_weather() -> void:
 	var sky := world_time.weather()
+	living.public_life.clock(world_time.elapsed_seconds())
 	fixtures.set_hour(world_time.hour())
 	town.apply_weather(world_time.hour(),sky.x,sky.y)
 	hud.set_world_time(world_time.day,world_time.hour(),WorldTime.description(sky))
