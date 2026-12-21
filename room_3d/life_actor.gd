@@ -1,6 +1,7 @@
 extends RefCounted
 ## One collision body per nearby person. A distant host can serve a guest
 ## with just the capsule, deferring clothes and hand props to that viewer.
+const Fade := preload("res://room_3d/life_fade.gd")
 const Walker := preload("res://room_3d/pedestrian.gd")
 const Coach := preload("res://room_3d/life_coach.gd")
 const Motion := preload("res://room_3d/life_motion.gd")
@@ -42,8 +43,7 @@ var look := 0.
 var prepared := false
 var shared := false
 var seated := false
-var meshes := []
-var _opacity := 1.
+var fade := Fade.new()
 
 func _init(scene,id:String,point:Vector3,radius:float) -> void:
 	town = scene
@@ -90,8 +90,6 @@ func _dress() -> void:
 		if who==Plan.BELL:
 			signal_flag = town._text(npc,"",Vector3.UP*2.26,.0068,true)
 			signal_flag.modulate = Color("ffbf6c")
-	for item in npc.find_children("*","MeshInstance3D",true,false):
-		meshes.append(item)
 
 func _parcels() -> void:
 	var torso:Node3D = walker.model._torso
@@ -124,19 +122,12 @@ func close() -> void:
 		if mail:
 			mail.hide()
 			loaf.hide()
-		_fade(0.)
+		fade.restore()
 	else:
 		town.signs.erase(who)
 		npc.collision_layer = 0
 		npc.hide()
 		npc.queue_free()
-
-func _fade(value:float) -> void:
-	if is_equal_approx(value,_opacity):
-		return
-	_opacity = value
-	for mesh:MeshInstance3D in meshes:
-		mesh.transparency = value
 
 func talkable() -> bool:
 	return not seated and stage not in EMBARK and stage not in [Diary.HURT,Diary.LOST]
@@ -230,12 +221,15 @@ func show_local(dt:float,first:=false) -> void:
 		return
 	if not prepared:
 		_dress()
-	_fade(smoothstep(radius-FADE,radius,dist))
 	var model := walker.model
 	model.animate_pose = true
 	model.distant_pose = not seated and dist>town.ANIMATION_RANGE
 	model.rotation.y = 0. if team else heading
+	var canopy := model.umbrella.shade
 	model.umbrella.set_open(model,town.kit,town.raining and not seated and blend==0. and stage not in [Diary.LOST,Diary.HURT],Plan.JOBS[who].look+2)
+	if canopy!=model.umbrella.shade:
+		fade.restore()
+	fade.apply(npc,smoothstep(radius-FADE,radius,dist))
 	if mail:
 		mail.visible = stage in [Diary.WORK,Diary.DEPART,Diary.OUT,Diary.WALK_IN,Diary.WAIT,Diary.CHECK_IN,Diary.CHECK_OUT]
 		loaf.visible = not mail.visible and stage not in [Diary.COMMUTE,Diary.BED,Diary.FINISH] and choice!="late"

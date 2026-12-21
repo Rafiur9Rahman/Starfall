@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://room_3d/life_reel_check.gd" id="1"]
+
+[node name="LifeReelCheck" type="Node"]
+script = ExtResource("1")

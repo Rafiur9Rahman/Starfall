@@ -140,12 +140,25 @@ func _distance() -> void:
 	var here := d.at(life.table.now)
 	room.actor.position = here+Vector3.RIGHT*42.
 	var before := d.due
+	var original := {}
 	for level in [0,1,2]:
 		room.set_view_distance(level,false)
 		life.tick(0.)
 		var actor:Actor = life.actors.rue
 		verify(actor.npc.visible==(level>0) and actor.npc.collision_layer!=0 and before==d.due,
 				"draw distance %d changes this view only"%level)
+		if level==1:
+			var translucent := true
+			for paint:StandardMaterial3D in actor.fade._paints:
+				original[paint] = paint.albedo_color
+				var copy:StandardMaterial3D = actor.fade._paints[paint]
+				translucent = translucent and paint!=copy and copy.albedo_color.a<paint.albedo_color.a
+			verify(translucent and not original.is_empty(),"only local material copies fade near 43 m")
+		if level==2:
+			var restored := actor.fade._pieces.is_empty()
+			for paint:StandardMaterial3D in original:
+				restored = restored and original[paint]==paint.albedo_color
+			verify(restored,"the long view restores Rue without tinting another walker")
 	room.actor.position = here+Vector3.RIGHT*62.
 	for i in 12:
 		_step()

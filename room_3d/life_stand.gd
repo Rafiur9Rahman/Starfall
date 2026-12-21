@@ -15,8 +15,7 @@ var body := StaticBody3D.new()
 var dock := Dock.AWAY
 var heading := 0.
 var _shown := false
-var _meshes := []
-var _opacity := 0.
+var _fade := Actor.Fade.new()
 
 func _shape(offset:Vector3,radius:float) -> void:
 	var capsule := CapsuleShape3D.new()
@@ -78,12 +77,7 @@ func present(actors:Dictionary,dt:float) -> void:
 		cart.name = "North Bridge coach"
 		town.add_child(cart)
 		cart.build(town.kit)
-		_meshes = cart.find_children("*","MeshInstance3D",true,false)
-	var alpha := smoothstep(radius-Actor.FADE,radius,dist)
-	if not is_equal_approx(_opacity,alpha):
-		_opacity = alpha
-		for item:MeshInstance3D in _meshes:
-			item.transparency = alpha
+	_fade.apply(cart,smoothstep(radius-Actor.FADE,radius,dist))
 	if moving:
 		heading = driver.heading
 	elif not _shown:
