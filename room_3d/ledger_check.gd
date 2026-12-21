@@ -14,6 +14,22 @@ const RIDE := 18.25*Plan.H
 const SOLO := "user://ledger_solo.json"
 const HOSTED := "user://ledger_hosted.json"
 const SAMPLE_EVERY := 37
+const WEATHER_SEEDS := [SEED,50,763291,1,87222,Plan.Day.MAX_SEED]
+const REPLAY_DAYS := 32
+# Sample both sides of the last boarding step as well as ordinary travel.
+const HOURS := [7.,10.55,13.2,16.4,17.742,Plan.COACH_BACK,18.2,21.9,23.5]
+const TRACK := [Plan.POST,Plan.WEAVER,Plan.STAGEHAND,Plan.SMITH]
+const MAX_GAP := .82*Plan.H
+const REOPEN_EVERY := 11
+const LEAVE_EVERY := 3
+const TIME_EPS := .01
+const POINT_EPS := .002
+const COMPARE := ["stage","route","choice","round_id","money","stock","fares","wages",
+		"helping","fed","returning","city"]
+var comparisons := 0
+var reopened := 0
+var transitions := 0
+var largest := 0.
 var life
 var sky:Plan.Day
 
@@ -30,6 +46,10 @@ func _ready() -> void:
 	sky.weather_seed = SEED
 	_schedule()
 	_files()
+	for value:int in WEATHER_SEEDS:
+		_replay(value)
+	print("Replay samples=",comparisons," JSON reloads=",reopened,
+			" transitions=",transitions," largest position difference=",largest)
 	print("LEDGER failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -72,6 +92,61 @@ func _schedule() -> void:
 	verify(nights.size()==Plan.JOBS.size() and samples>DAYS*100,"all households, %d event checkpoints"%samples)
 	verify(states.has_all(Diary.MOVING) and states.has_all([Diary.LODGING,Diary.BOARD,Diary.WAIT,Diary.BREAK,Diary.RING]),
 			"accepted every kind of walking and driving, repairs, rest and overnight stays")
+
+# The same timetable must have the same outcome however we partition
+# unattended time. Exercise the four observer cells but omit collisions
+# here. Traffic and the ENet relay cover real bodies and movement delays.
+func _replay(value:int) -> void:
+	var day := Plan.Day.new()
+	day.weather_seed = value
+	var resumed := Table.new(life.lines,day)
+	var continuous := Table.new(life.lines,day)
+	var random := RandomNumberGenerator.new()
+	random.seed = value
+	resumed.open({},START)
+	continuous.open({},START)
+	var gaps := 0
+	var finished := 0
+	for date in REPLAY_DAYS:
+		for hour:float in HOURS:
+			var target := date*Plan.D+hour*Plan.H
+			continuous.advance(target)
+			while resumed.now<target:
+				var viewers := PackedVector3Array()
+				if gaps%LEAVE_EVERY:
+					for id:String in TRACK:
+						viewers.append(resumed.people[id].at(resumed.now))
+				resumed.advance(minf(target,resumed.now+random.randf_range(1.,MAX_GAP)),viewers)
+				gaps += 1
+				if gaps%REOPEN_EVERY==0:
+					var world := _world(resumed.now)
+					world.seed = value
+					var data := _copy(resumed.snapshot())
+					var other := Table.new(life.lines,day)
+					if not Records.valid(data,world) or not other.open(data,resumed.now):
+						verify(false,"could not reopen seed %d at %s"%[value,world])
+						return
+					finished += resumed.events
+					resumed = other
+					reopened += 1
+			for id:String in Plan.JOBS:
+				var a:Diary = continuous.people[id]
+				var b:Diary = resumed.people[id]
+				var gap := a.at(target).distance_to(b.at(target))
+				largest = maxf(largest,gap)
+				if gap>POINT_EPS or absf(a.due-b.due)>TIME_EPS or (
+						absf(a.met_at-b.met_at)>TIME_EPS or absf(a.last_visit-b.last_visit)>TIME_EPS):
+					verify(false,"%s drift after reopening seed %d at %s"%[id,value,target])
+					return
+				for key in COMPARE:
+					if a.get(key)!=b.get(key):
+						verify(false,"%s %s differs in seed %d at %s"%[id,key,value,target])
+						return
+				comparisons += 1
+	transitions += continuous.events
+	verify(continuous.events==resumed.events+finished,
+			"seed %d across %d days repeated all %d transitions exactly once"%[
+			value,REPLAY_DAYS,continuous.events])
 
 func _bad(data:Dictionary,world:Dictionary) -> Dictionary:
 	var bad := data.duplicate(true)

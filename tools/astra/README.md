@@ -49,7 +49,7 @@ Set `STARFALL_CHECK_TRACE=1` to keep individual assertions and measurements on s
 | `living`, `residents` | Measured roads, all single closures, offscreen decisions, local services, island meeting and overnight work |
 | `traffic`, `coach` | Body sweeps, yielding, dock and boarding, return service and budgets across days |
 | `companions`, `watch`, `keeper` | Personal time, promises, evidence, repayment, habitat contact and relief |
-| `ledger`, `relay` | Checkpoint boundaries, damage rejection and multiple viewers across a journey |
+| `ledger`, `relay` | Checkpoint boundaries, damage rejection, six 32-day reload comparisons and multiple viewers across a journey |
 | `scale` | Four host observers plus 512 synthetic travellers |
 
 Use the three new party switches separately. Each starts a host and
@@ -64,6 +64,21 @@ For a repeatable CPU comparison on Linux run
 It exports the committed HEAD and Highroads from Git into disposable
 trees and writes twelve samples as JSON lines. See the [methods and
 measurements](../../docs/performance/2026-12-21-living-world.md).
+
+To make an offline copy of the road atlas, choose a new HTML file
+outside the working tree and run from the project root.
+
+```sh
+node tools/starfall/living_atlas/build.mjs ../Starfall-Road-Atlas.html
+```
+
+Open the resulting file in a browser. It contains the in-game chart
+and five days of five-minute samples from a fresh host timetable.
+Use **Resident days** to check the eight highlights, then **Road
+closures** to compare any two towns. The builder recalculates shortest
+distances, walks the reported links and checks the highlighted events.
+If a map or timetable change affects a highlight, update the recording
+checks and template together. It requires no server or saved game.
 
 To capture cuts in a temporary graphics session, use an isolated
 `StarfallChecks-` profile and run Godot with `--fixed-fps 60

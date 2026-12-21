@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Starfall • The road atlas</title>
+<style>
+* {box-sizing:border-box}
+:root{--ink:#251b32;--dark:#2e2239;--aub:#772f46;--muted:#645565;--gold:#efb15f;--paper:#fff9e9;--cool:#155c59;--line:#ddcaac;--pale:#f3e6cb}
+body{margin:0;color:var(--ink);background:#f5ecd9;font:16px/1.42 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:auto;padding:0 30px 25px}
+header{background:var(--ink);color:var(--paper);border-bottom:4px solid var(--gold);margin-bottom:22px}
+header>div{max-width:1240px;margin:auto;display:flex;justify-content:space-between;align-items:center;padding:18px 30px;gap:22px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.02em;line-height:1.12}h1{font-size:clamp(29px,3vw,40px);font-weight:600}
+.brand,.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;text-transform:uppercase}
+.brand{color:#ffcb79;margin-bottom:4px}
+.eyebrow{color:var(--aub)}h2{font-size:28px;margin:4px 0}h3{font-size:20px}
+.tabs{display:flex;gap:2px;padding:4px;border-radius:9px;background:#44334c}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button,select{min-height:40px;background:var(--paper);padding:7px 12px;border:1px solid #bda98a;border-radius:6px}
+button:disabled{color:#77665b;opacity:.45;cursor:default}
+button:hover:not(:disabled),select:hover{border-color:var(--aub);background:#fff2d1}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #128985;outline-offset:2px}
+.tabs button{border:none;background:transparent;color:#f6e6ce;font-weight:650;min-width:136px}
+.tabs button[aria-pressed=true],.tabs button:hover{background:#ffd486;color:var(--ink)}
+.layout{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(365px,1fr);gap:26px;align-items:start}
+.map{padding:7px;background:var(--ink);border-radius:7px;overflow:hidden;margin:0;position:relative}
+#paper{display:block;width:100%;height:auto;max-height:calc(100vh - 178px);min-height:475px;background:#2e7074}
+figcaption{display:flex;gap:9px 18px;flex-wrap:wrap;align-items:center;justify-content:space-between;color:#fff4d8;padding:10px 6px 4px;font-size:13px}
+figcaption span{display:flex;align-items:center;gap:7px}.key{display:inline-block;height:4px;width:20px;background:#fff1cb;border-radius:2px}
+.hot{background:#ec9951;height:5px}.closed{background:repeating-linear-gradient(to right,#ff8285 0px,#ff8285 6px,transparent 6px,transparent 9px)}
+#mapbox{background:#eddfbb;border-radius:8px;box-shadow:0 5px 12px #49283612}
+.stats{border:1px solid var(--line);background:#fff8e7;border-radius:0 0 7px 7px;padding:12px 18px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.stats strong{display:block;color:var(--cool);font:700 20px Georgia,serif}.stats span{font-size:12px;color:var(--muted)}
+aside{min-width:0}
+.intro{margin:6px 0 14px;color:#594857;font-size:15px}
+label{display:block;font-size:13px;font-weight:700}
+select{display:block;width:100%;margin:5px 0 0;background:#fffaf0;font-size:16px;font-weight:500}
+.time{background:var(--ink);color:var(--paper);padding:15px 18px 12px;border-radius:8px;margin-top:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.time strong{font-size:23px;font-family:Georgia,serif}
+#weather{color:#ffce7f;font-size:14px;font-weight:600}
+input[type=range]{accent-color:#f2b356;min-width:0;flex:1;width:100%;height:25px}
+.time button{background:#503c57;border:0;color:var(--paper);min-height:31px;padding:4px 8px;font-size:14px}
+.time button:hover{color:var(--ink)}.time .row:nth-child(2){margin-top:8px}.time small{display:block;margin-top:5px;color:#dccecf;font-size:12px}
+.detail{margin:15px 0;padding:16px 19px;background:var(--paper);border-radius:7px;border:1px solid var(--line);box-shadow:0 2px 0 #775d4126}
+.detail h2{font-size:25px}.detail .eyebrow{letter-spacing:.08em}.detail p{margin-top:7px;font-size:15px}
+.sub{font-size:14px;color:var(--muted)}
+.trip{border-bottom:1px solid var(--line);padding-bottom:11px}
+dl{display:flex;gap:10px 22px;flex-wrap:wrap;margin:12px 0 0}dt{font-size:12px;color:#695165}dd{font-weight:720;margin:2px 0 0;color:var(--cool);font-variant-numeric:tabular-nums}
+.shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.shortcuts button{text-align:left;line-height:1.23;font-size:14px;font-weight:620}.shortcuts span{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:4px}
+.shortcuts button.active{background:var(--cool);color:white;border-color:var(--cool)}.shortcuts button.active span{color:#e7efdc}
+.route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end;margin:10px 0}
+#swap{font-size:16px;font-weight:700;min-width:39px}
+#legs{list-style:none;padding:0;margin:14px 0 2px}#legs li{border-left:3px solid var(--gold);padding:1px 0 12px 17px;margin-left:6px;position:relative}
+#legs li:last-child{padding-bottom:2px}#legs li:before{content:"";position:absolute;left:-8px;top:5px;border:3px solid var(--ink);border-radius:50%;background:var(--gold);width:7px;height:7px}
+#legs li span{float:right;font-size:14px;font-weight:650;color:var(--cool)}#legs small{display:block;color:var(--muted)}
+#extra{margin:10px 0 0;border-top:1px solid var(--line);padding-top:9px}
+footer{margin:21px 0 0;padding:16px 0 0;border-top:1px solid #d0bda0;font-size:13px;color:#655568;line-height:1.52}
+footer p+p{margin-top:5px}
+.mapname{fill:var(--ink);font:700 49px Georgia,serif;paint-order:stroke;stroke:#fff9dd;stroke-width:10px;stroke-linejoin:round}
+.cartouche{font:700 35px system-ui,sans-serif;letter-spacing:3px}
+#track,#roadworks,#network{stroke-linecap:round;stroke-linejoin:round;fill:none}
+[hidden]{display:none!important}
+@media (max-width:880px){.layout{grid-template-columns:1fr;gap:20px}#paper{min-height:0;max-height:none}#mapbox{max-width:575px;width:100%;margin:auto}aside{max-width:575px;margin:auto;width:100%}.tabs button{min-width:0}header>div{flex-wrap:wrap;gap:12px}header{margin-bottom:14px}.stats{padding:10px 13px}}
+@media (max-width:560px){main,header>div{padding-left:12px;padding-right:12px}.tabs{width:100%}.tabs button{flex:1;font-size:15px}.map{padding:4px}figcaption{font-size:12px;gap:6px}figcaption .key{width:13px}.stats strong{font-size:17px}.stats span{font-size:11px}.time{padding:12px}.time .row{gap:8px}.time button{font-size:13px}.detail{padding:14px}select{font-size:15px}h2{font-size:25px}}
+</style></head>
+<body><header><div><div><div class="brand">✦ &nbsp; Starfall &nbsp; / &nbsp; Living World</div><h1>The road atlas</h1></div>
+<nav class="tabs" aria-label="Atlas view"><button id="clocktab" aria-pressed="true" aria-controls="clockpanel">Resident days</button><button id="plantab" aria-pressed="false" aria-controls="planpanel">Road closures</button></nav>
+</div></header>
+<main>
+<noscript>The road atlas needs JavaScript to display the local recording. It works offline.</noscript>
+<div class="layout"><div id="mapbox">
+<figure class="map">
+<svg id="paper" viewBox="0 0 2256 2472" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The eight settlements of Starfall">
+<image href="data:image/png;base64,__CHART__" width="2256" height="2472" preserveAspectRatio="none"/>
+<g id="network"></g><g id="roadworks"></g><g id="track"></g><g id="towns"></g><g id="others"></g><g id="subject"></g>
+<g transform="translate(225,213)" fill="#241b34"><path d="M0 -69 L32 30 L0 13 L-32 30Z"/><path fill="#d59344" d="M0 -69L32 30L0 13Z"/><text x="0" y="77" text-anchor="middle" font-size="44" font-family="Georgia,serif" font-weight="bold">N</text></g>
+<g transform="translate(113,2323)" stroke="#fff1d6" stroke-width="7"><path d="M0 -16V0H500V-16M250 0V-12"/><text x="250" y="-37" fill="#fff1d6" stroke="none" font-size="42" font-weight="600" text-anchor="middle">500 m</text></g>
+</svg>
+<figcaption><span><i class="key hot"></i><b id="legend">Selected route</b></span><span><i class="key"></i>Stone road</span><span><i class="key closed"></i><b id="worklegend">Freight delay</b></span></figcaption>
+</figure>
+<div class="stats"><div><strong>2,256 × 2,472 m</strong><span>Survey including water</span></div><div><strong>8 towns</strong><span>11 connections</span></div><div><strong>672 checks</strong><span>All connected</span></div></div>
+</div>
+<aside>
+<section id="clockpanel">
+<div class="eyebrow">Five days from the game</div>
+<h2>Where is everyone?</h2>
+<p class="intro">Pick a resident and move through the day. Each stop shows what happened on the host clock with no player intervention.</p>
+<label>Resident<select id="actor"></select></label>
+<div class="time">
+<div class="row"><strong id="stamp"></strong><span id="weather"></span></div>
+<div class="row"><button id="earlier" aria-label="One game hour earlier">−1 h</button><input id="slider" aria-label="Time on the host clock" type="range" min="0" step="1"><button id="later" aria-label="One game hour later">+1 h</button></div>
+<small>5-minute steps &nbsp; · &nbsp; Day 1 at 07:00 through Day 5 at 23:55</small>
+</div>
+<div class="detail" id="who" aria-live="polite"></div>
+<h3>Moments to find</h3><div class="shortcuts" id="moments"></div>
+</section>
+<section id="planpanel" hidden>
+<div class="eyebrow">All 56 ordered pairs</div><h2>What if a link closes?</h2>
+<p class="intro">Compare the shortest surveyed route with the same journey after a closure. Distances include slopes and walks between gates.</p>
+<div class="route"><label>From<select id="src"></select></label><button id="swap" title="Reverse the route" aria-label="Reverse the route">⇄</button><label>To<select id="dst"></select></label></div>
+<label>Link removed for this test<select id="closed"></select></label>
+<div class="detail" aria-live="polite">
+<div class="eyebrow" id="pair"></div>
+<h2 id="length"></h2>
+<div id="compare" class="sub"></div>
+<ol id="legs"></ol><p id="extra"></p></div>
+<h3>Try a crossing</h3><div class="shortcuts" id="trips"></div>
+</section>
+</aside></div>
+<footer><p><strong>Private review • Starfall 0.17.0</strong> &nbsp; Recorded in Godot 4.7.2 with weather seed 713. This offline viewer uses the game's chart, surveyed roads and host timetable. It never reads or changes a save.</p>
+<p id="notes"></p></footer>
+</main><script>
+const data = __RECORDING__;
+const $ = id => document.getElementById(id);
+const towns=Object.keys(data.places),people=Object.keys(data.people),[westEdge,northEdge]=data.span,frames=data.samples;
+const meters=x=>x.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+' m';
+const pad=n=>String(n).padStart(2,'0');
+const stamp=t=>'Day '+(1+Math.floor(t/1440))+' · '+pad(Math.floor(t/60)%24)+':'+pad(t%60);
+const cityOffsets={Starfall:[-235,-120],Suncrest:[-50,117],Mossbell:[36,128],Cinderstep:[-28,-127],Cairnwatch:[0,-125],Crownmere:[-148,148],Tideglass:[18,124],Driftlight:[-100,133]};
+const title=s=>s[0].toUpperCase()+s.slice(1);
+const x=p=>p[0]-westEdge,y=p=>p[1]-northEdge;
+const line=(name,color,w,dash='none')=>'<polyline stroke="'+color+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'" points="'+data.paths[name].map(p=>x(p)+','+y(p)).join(' ')+'"/>';
+const pathId=n=>'link/'+n,roadId=leg=>leg.startsWith('coach')||leg.startsWith('link/bank')?10:leg.startsWith('link/')?Number(leg.split('/')[1]):-1;
+const dot=(p,r,color,border='#2f223d',width=6)=>'<circle cx="'+x(p)+'" cy="'+y(p)+'" r="'+r+'" fill="'+color+'" stroke="'+border+'" stroke-width="'+width+'"/>';
+function fill(id,rows){$(id).replaceChildren(...rows.map(p=>new Option(p[1],p[0])))}
+fill('actor',people.map(n=>[n,title(n)+'  ·  '+data.people[n][0]]));
+for(const id of ['src','dst']) fill(id,towns.map(n=>[n,n]));
+fill('closed',[[-1,'All roads open'],...data.roads.map((r,i)=>[i,r[0]])]);
+$('network').innerHTML=data.roads.map((r,i)=>line(pathId(i),'#4d5140',17)+line(pathId(i),'#fff1ce',10)).join('');
+function draw(active,closure,hubs=[],subject=null){
+  const blocked=closure>=0?'link/'+closure:'';
+  $('roadworks').innerHTML=blocked?line(blocked,'#fff5da',20)+line(blocked,'#b93442',15,'17 18'):'';
+  $('worklegend').textContent=blocked?data.roads[closure][0]+' closed':'All links open';
+  $('track').innerHTML=active.map(name=>line(name,'#512643',28)+line(name,'#ffb54b',16)).join('');
+  $('towns').innerHTML=towns.map(t=>{
+    const p=data.places[t],[dx,dy]=cityOffsets[t],selected=hubs.includes(t);
+    const tx=x(p)+dx;
+    let ty=y(p)+dy;
+    // A letter travelling along a gate connector can cover a town's name.
+    // Put the label on the other side while the selected traveller passes.
+    if(subject&&Math.abs(x(subject)-tx)<t.length*17+62&&Math.abs(y(subject)-(ty-16))<85)ty=y(p)-dy;
+    return '<g><path d="M'+x(p)+' '+y(p)+'L'+tx+' '+(ty-(dy>0?21:-5))+'" stroke="#422b41" stroke-width="5"/>'+
+        dot(p,selected?38:28,selected?'#ffd581':'#fff5dc','#35203b',8)+dot(p,selected?17:10,selected?'#932441':'#245455','none',0)+
+        '<text class="mapname" text-anchor="middle" x="'+tx+'" y="'+ty+'">'+t+'</text></g>';
+  }).join('');
+}
+const scenes=[
+ ['ena',4,16,0,'A three-road detour'],['bryn',1,10,0,'Waiting for repairs'],
+ ['bryn',2,7,45,'A stocked counter'],['tess',2,0,5,'Wool after midnight'],
+ ['lark',1,16,0,'A plan with Elsie'],['nima',1,14,20,'Through South Quay'],
+ ['rue',1,18,5,'A seat with Paz'],['rue',5,18,20,'Saving for a fare']
+];
+const trips=[
+ ['Suncrest','Cinderstep',6,'Ena’s diversion'],['Cairnwatch','Tideglass',3,'No High Pass'],
+ ['Starfall','Suncrest',10,'No northern link'],['Tideglass','Driftlight',9,'Island Steps closed'],
+ ['Starfall','Mossbell',0,'Longest diversion'],['Driftlight','Cairnwatch',-1,'From sea to summit']
+];
+const state={
+ home:'At home',commute:'Walking to work',work:'At work',depart:'Leaving work',out:'On the road',
+ walk_in:'Arriving',visit:'Visiting',to_stop:'Walking back to the road',board:'Waiting to leave',
+ return:'Heading home',unload:'Unloading',finish:'Finishing work',bed:'Walking home',wait:'Waiting at the gate',
+ break:'Meal between roads',check_in:'Looking for a bed',lodging:'Asleep in a guest room',
+ check_out:'Checking out',step:'Boarding',alight:'Stepping down',bells:'Walking to the trail',fern:'On the forest path',
+ ring:'At the hollow bell',back_trail:'Leaving the hollow',back_road:'Returning to the stones',hurt:'Injured',
+ mending:'Recovering',lost:'Lost at the bell',memorial:'Remembered'
+};
+const reason={
+ coach:'Paz charges 20 Copper on departure. Rue must have 14 more for supper and rent.',
+ saving:'A seat would leave too little for supper and rent. Rue is walking.',
+ missed:'Boarding has closed for today.',rain:'Rain cancelled the return service.',repair:'A short repair is worth waiting for.',
+ detour:'Following the open roads around the repair.',shower:'A shower delayed the start of this shift.',
+ night:'The counter closed before delivery. A guest bed and seven hours of rest come first.',
+ late:'The counter has shut.',cover:'Covering for the bell keeper.',danger:'A warning from Fern Hollow.'
+};
+const lots={ena:'loaves at Una’s',bryn:'skillets at Mossbell',tess:'bags at Corin’s'};
+function travelLegs(i,k){
+ const run=[frames[i][3][k][3]];
+ const isJourney=a=>['out','return','break','wait'].includes(a[2]);
+ if(isJourney(frames[i][3][k])){
+   for(const sign of [-1,1]){
+     for(let j=i+sign;j>=0&&j<frames.length;j+=sign){
+       const a=frames[j][3][k];if(!isJourney(a))break;
+       if(sign<0)run.unshift(a[3]);else run.push(a[3]);
+     }
+   }
+ }
+ return [...new Set(run)].filter(s=>roadId(s)>=0||s.startsWith('fenn/fern')||s.startsWith('fenn/bells'))
+}
+function describe(k,a){
+ const [role,home,to,friend,purpose,pace]=data.people[k];
+ const [px,py,stage,route,city,choice,purse,payments,fares,stock,indoors,helping,paused,due]=a;
+ const road=roadId(route);
+ const actualRoad=route.startsWith('link/bank')?'Northern Road, bank lane':road>=0?data.roads[road][0]:city;
+ let status=paused?'Rest by the road':state[stage]||title(stage);
+ if(stage==='visit'&&lots[k]&&choice!=='late')status='Goods delivered';
+ if(k==='rue'&&stage==='return'&&choice==='coach')status='On the mail coach';
+ if(k==='paz'&&['out','return'].includes(stage))status='Driving the mail coach';
+ if((k==='lark'||k==='elsie')&&stage==='visit'&&helping)status='Fitting the awning';
+ if(stage==='visit'&&k==='rue'&&choice!=='late')status='Letters at the oven';
+ const pos=['out','return','bells','back_road'].includes(stage)?actualRoad:city;
+ const stats=[['Purse',purse+' Copper'],['Paydays',payments],...(lots[k]?[['Stock',stock+' '+lots[k]]]:k==='rue'?[['Paid rides',fares]]:[])];
+ let message='';
+ if(!indoors||stage==='lodging')message=reason[choice]||'';
+ if(phaseIsPast(stage)) message='';
+ if(healthMessage(k,stage))message=healthMessage(k,stage);
+ if((k==='lark'||k==='elsie')&&stage==='visit')message=helping?'Both friends reached Star Pier. The lantern awning is up.':'Waiting for '+friend+' at Star Pier. One person cannot raise the sail.';
+ if(k==='bryn'&&stage==='wait'&&due===690)message='Forest Pass reopens at 11:30. Bryn will reach Mossbell after closing time.';
+ if(k==='rue'&&stage==='visit')message='Bess has the letter. The recipe is public. Any promise to meet Rue belongs to the player who made it.';
+ if(k==='rue'&&stage==='board')message='Rue is at the stile before last call. The fare changes hands when the coach leaves.';
+ if(k==='paz'&&stage==='board')message='Waiting for the 17:45 service to North Bridge.';
+ if(k==='tess'&&stage==='break')message='A meal at Arch Court before the next road. This trip crosses midnight.';
+ if(stage==='wait'&&choice==='repair'&&due!==690)message+=' Next decision at '+stamp(due).split(' · ')[1]+'.';
+ if(!message&&['out','return'].includes(stage)&&road>=0)message=title(k)+' '+(k==='paz'?'drives':'walks')+' at '+pace.toFixed(2)+' m/s. '+data.roads[road][0]+' connects '+data.roads[road][1]+' and '+data.roads[road][2]+'.';
+ if(!message)message=home===to?'Home and work in '+home+'.':'Home in '+home+'. This shift connects '+home+' and '+to+'.';
+ $('who').innerHTML='<div class="trip"><div class="eyebrow">'+title(k)+' &nbsp; / &nbsp; '+pos+'</div><h2>'+status+'</h2><div class="sub">'+purpose+' &nbsp; · &nbsp; Friend &nbsp; '+friend+'</div><p>'+message+'</p></div><dl>'+stats.map(s=>'<div><dt>'+s[0]+'</dt><dd>'+s[1]+'</dd></div>').join('')+'</dl>';
+}
+function phaseIsPast(s){return ['bed','unload','finish','home','visit','check_out','walk_in','to_stop'].includes(s)}
+function healthMessage(k,s){return k==='fenn'&&s==='ring'?'Fenn checks the bell on a dirt trail. A quiet herd leaves the keeper alone.':''}
+function residents(){
+ const i=Number($('slider').value),[t,weather,closed,all]=frames[i],k=$('actor').value;
+ const p=all[k],where=data.people[k],journey=travelLegs(i,k);
+ $('stamp').textContent=stamp(t);$('slider').setAttribute('aria-valuetext',stamp(t));$('weather').textContent=weather;
+ $('earlier').disabled=i<=0;$('later').disabled=i>=frames.length-1;
+ $('legend').textContent=title(k)+(journey.length?' · current trip':' · location');
+ draw(journey,closed,[where[1],where[2]],p);
+ $('worklegend').textContent=closed<0?'No freight hold':data.roads[closed][0]+' · freight hold';
+ $('others').innerHTML=people.filter(w=>w!==k&&!all[w][10]).map(w=>'<g><title>'+title(w)+'</title>'+dot(all[w],12,'#176e64','#fff1c9',4)+'</g>').join('');
+ const nx=x(p),ny=y(p);
+ $('subject').innerHTML='<g><title>'+title(k)+'</title><circle cx="'+nx+'" cy="'+ny+'" r="44" fill="#fee1ad" stroke="#5c2342" stroke-width="7"/><circle cx="'+nx+'" cy="'+ny+'" r="33" fill="#9d2c4c"/><text x="'+nx+'" y="'+(ny+18)+'" fill="#fff5d7" font-family="Georgia,serif" font-size="56" font-weight="bold" text-anchor="middle">'+k[0].toUpperCase()+'</text></g>';
+ $('paper').setAttribute('aria-label',title(k)+' at '+stamp(t)+'. '+state[p[2]]+' in or near '+(roadId(p[3])>=0?data.roads[roadId(p[3])][0]:p[4]));
+ describe(k,p);
+ for(const [j,b] of Array.from($('moments').children).entries()){const [key,d,h,m]=scenes[j];b.classList.toggle('active',key===k&&(d-1)*1440+h*60+m===t)}
+}
+function scene(n){const [k,d,h,m]=scenes[n];$('actor').value=k;$('slider').value=((d-1)*1440+h*60+m-frames[0][0])/data.step;residents()}
+function planner(){
+ const a=$('src').value,b=$('dst').value,c=Number($('closed').value);
+ const key=a+'/'+b+'/',[length,ids]=data.links[key+c],open=data.links[key+'-1'][0];
+ const d=length-open;
+ $('legend').textContent='Shortest route';draw(ids,c,[a,b]);$('others').innerHTML='';$('subject').innerHTML='';
+ $('pair').textContent=a+'  →  '+b;
+ $('length').textContent=meters(length)+' · '+ids.length+(ids.length===1?' leg':' legs');
+ $('compare').textContent=c<0?'All connections open':(d>.05?meters(d)+' farther':'No added distance')+' · '+meters(open)+' when open';
+ $('legs').innerHTML=ids.map(leg=>{
+   const [s,p,q,metres]=data.roads[roadId(leg)];
+   const reverse=leg.endsWith('back');
+   return '<li><span>'+meters(metres)+'</span><strong>'+s+'</strong><small>'+(reverse?q:p)+' → '+(reverse?p:q)+'</small></li>'
+ }).join('');
+ $('paper').setAttribute('aria-label',$('pair').textContent+' · '+$('length').textContent);
+ $('extra').textContent=c<0?'With all eleven links open, every pair has a continuous measured path.':d>.05?'On a working day, a carrier can wait for a short repair instead of taking the longer route.':'The shortest trip is still available. This closure affects other journeys.';
+ for(const [j,f] of Array.from($('trips').children).entries()){const r=trips[j];f.classList.toggle('active',r[0]===a&&r[1]===b&&r[2]===c)}
+}
+function trip(a,b,c){$('src').value=a;$('dst').value=b;$('closed').value=c;planner()}
+function addShortcuts(id,items,handler){
+ items.forEach((item,n)=>{
+  const b=document.createElement('button');
+  b.innerHTML=item[item.length-1]+'<span>'+(id==='moments'?title(item[0])+' · D'+item[1]+' '+pad(item[2])+':'+pad(item[3]):item[0]+' → '+item[1])+'</span>';
+  b.onclick=()=>handler(n);$(id).append(b)
+ })
+}
+function view(plan){
+ $('clocktab').setAttribute('aria-pressed',String(!plan));$('plantab').setAttribute('aria-pressed',String(plan));
+ $('clockpanel').hidden=plan;$('planpanel').hidden=!plan;
+ $('notes').textContent=plan?'All eleven single closures and the open network were checked against independent all-pairs distances. Of 672 journeys, 100 lengthened. The largest detour added 2,498.4 m. These hypothetical closures remove a link for the comparison only. The game keeps paved roads open to players.':'A letter marks one resident. Small teal dots show others outside. Positions come from five-minute samples without local collisions. Trips are shown in gold. A marker at a door can mean someone is resting inside. Several people can share a spot at this scale. The recording includes no player purchases, private memories or attacks.';
+ if(plan) planner();else residents()
+}
+$('slider').max=frames.length-1;
+addShortcuts('moments',scenes,scene); addShortcuts('trips',trips,n=>trip(...trips[n]));
+$('clocktab').onclick=()=>view(false);$('plantab').onclick=()=>view(true);
+$('actor').onchange=residents;$('slider').oninput=residents;
+for(const [key,n] of [['earlier',-1],['later',1]]) $(key).onclick=()=>{$('slider').value=Number($('slider').value)+n*60/data.step;residents()};
+$('swap').onclick=()=>trip($('dst').value,$('src').value,$('closed').value);
+for(const [field,other] of [['src','dst'],['dst','src']]){
+ $(field).onchange=()=>{if($(field).value===$(other).value)$(other).value=towns.find(n=>n!==$(field).value);planner()}
+}
+$('closed').onchange=planner;
+trip(...trips[0]);scene(0);view(false)
+</script></body></html>

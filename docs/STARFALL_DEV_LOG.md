@@ -1830,3 +1830,24 @@ and [four-observer results](performance/2026-12-21-living-world.md).
   consecutive shower periods in the fixture, and then advanced the host
   to a known clear spell. All four processes now have to report the same
   seed, dry sky and dry street before closing. The game forecast is unchanged.
+
+### Checking the larger region
+
+- The [offline atlas builder](../tools/starfall/living_atlas/build.mjs)
+  starts a fresh game in a disposable profile. It records five days
+  with seed 713 from the real host timetable at five-minute intervals.
+  The output keeps the game's map, all 672 trip comparisons and 1,356
+  samples of 17 people in one HTML file. No interpolated positions,
+  player intervention or physical collisions in this recording.
+  Checked the eight shortcuts, time and resident controls, route reversal,
+  all 672 combinations and narrow layout in offline Chromium. Rebuild
+  with the [portable checks](../tools/astra/README.md#living-world-checks).
+- The expanded `ledger` check compares a continuous timetable with
+  irregular gaps, changing observer cells and many reloads at the same
+  seed. Six forecasts over 32 days each produced 31,382 transitions
+  in each run. Across 1,125 full-precision JSON reloads, all 29,376
+  sampled positions matched with zero measured drift. The jobs, choices,
+  money, pay counts, tickets, stock, help and appointments also agreed.
+  This deliberately leaves movement sweeps to the separate traffic,
+  regional and four-process tests. It runs alongside the scan of 16
+  days of individual schedule boundaries and both damaged-save checks.
