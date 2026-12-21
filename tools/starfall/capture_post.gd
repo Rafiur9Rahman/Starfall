@@ -14,9 +14,10 @@ const VIEWS := {
 const TICKS_PER_FRAME := 2
 const BRIDGE_TICKS := 210
 const ARRIVAL_METRES := 5.5
-const COACH_LEAD := .6
+const COACH_LEAD_SECONDS := .6
+const SIM_HZ := 60
 const READ_TICKS := 156
-const CLIP_LIMIT := 60*12
+const CLIP_LIMIT := SIM_HZ*12
 var _clips := false
 var _clip := ""
 var _duration := 0
@@ -35,6 +36,9 @@ func _play(resume:bool) -> void:
 		_finish_clip()
 		for cut in (["oven","coach"] if resume else ["bridge"]):
 			_test(_counts.get(cut,0)>0,"continuous "+cut+" recording")
+		if resume and not failures:
+			var duration:float = life.Plan.BOARDING/life.Plan.Day.SPEED
+			_test(_counts.coach*TICKS_PER_FRAME>duration*SIM_HZ,"record the full step aboard and departure")
 	var required := ["continue","reopened","village","early","arrival","keep","boarding","homeward"] if resume else [
 			"title","at_desk","promise","leaving","bridge","fork","trough","hill"]
 	for label in required:
@@ -61,7 +65,9 @@ func _tick(count:int) -> void:
 		if _second and _written.has("early"):
 			if rue.stage==life.Diary.WALK_IN and scene.actor.position.distance_to(rue.at(life.table.now))<ARRIVAL_METRES:
 				_begin_clip("oven")
-			elif rue.stage==life.Diary.BOARD and rue.due-life.table.now<COACH_LEAD:
+			# The timetable stores game seconds. A single 60 Hz tick already
+			# advances it by a whole second on the 24-minute day.
+			elif rue.stage==life.Diary.BOARD and rue.due-life.table.now<=COACH_LEAD_SECONDS*life.Plan.Day.SPEED:
 				_begin_clip("coach")
 		if not _clip:
 			continue
