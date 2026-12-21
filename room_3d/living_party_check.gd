@@ -228,7 +228,7 @@ func _verify_owner() -> void:
 			verify(r.promise==1 and not r.kept and room.story.coins==START and
 					room.actor.position.distance_to(Watch.point())<Watch.REACH,"resume by the tray before delivery")
 		else:
-			verify(r.kept and r.confidence and r.days>=3 and room.story.coins==START-Watch.PRICE,
+			verify(r.kept and r.confidence and r.days>=3 and r.slice==Talk.Memory.SOFT and room.story.coins==START-Watch.PRICE,
 					"confidence and one settled receipt after two slot changes")
 	elif role=="late":
 		verify(r.named and r.days==1 and not r.promise and not r.kept and not r.confidence,
@@ -309,7 +309,7 @@ func _afternoon() -> void:
 	for visit in [2,3]:
 		await until(func(): return (marker("bite"+str(visit)) and _same_person() and _can_talk(RUE) and
 				life.actors.rue.stage==Diary.VISIT),"later meeting",GROUP_WAIT)
-		await choose(RUE,Talk.SHARE)
+		await choose(RUE,Talk.MIDDLE)
 		await until(func(): return _memory().days>=visit,"one day at a time")
 		if visit==3:
 			await choose(RUE,Talk.CONFIDE)
@@ -319,6 +319,8 @@ func _afternoon() -> void:
 
 func _walk_in() -> void:
 	await until(func(): return _same_person(),"first frame before the stile",GROUP_WAIT)
+	verify(life.stand.dock==life.Stand.Dock.STILE and life.stand.cart and life.stand.cart.visible and
+			life.actors.has(Plan.DRIVER) and not life.actors.paz.seated,"a parked vehicle and a driver at the mill")
 	var actor = life.actors.rue
 	var point:Vector3 = actor.npc.position
 	var gap:float = point.distance_to(room.actor.position)

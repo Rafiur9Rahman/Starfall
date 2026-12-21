@@ -27,6 +27,7 @@ func _ready() -> void:
 	sky.weather_seed = SEED
 	life = room.living
 	_books()
+	_budget()
 	_rain()
 	_parked()
 	_watch()
@@ -77,6 +78,27 @@ func _books() -> void:
 	verify(Plan.coach_choice(Plan.JOBS.rue,LAST_CALL-Plan.BOARDING,cash,sky)=="missed",
 			"arriving as boarding closes cannot create a zero-time event")
 
+func _budget() -> void:
+	var service := _open(7.)
+	var courier:Diary = service.people.rue
+	var rode := 0
+	var saved := 0
+	var next_fare := false
+	for turn in 300:
+		service.advance(courier.due)
+		if courier.stage!=Diary.RETURN:
+			continue
+		if courier.choice=="saving":
+			saved += 1
+		if courier.riding():
+			rode += 1
+			if saved:
+				next_fare = true
+				break
+	print("Ordinary purse after ",courier.wages," letters, rides=",rode," saving walks=",saved)
+	verify(next_fare and saved>0 and rode==courier.fares and courier.money>=Plan.RESERVE,
+			"unmodified wages lead to an affordable ride, thrift and another paid seat")
+
 func _rain() -> void:
 	var service := _open(7.)
 	for day in SAMPLE_DAYS:
@@ -122,6 +144,15 @@ func _parked() -> void:
 	verify(not stand.cart.visible and stand.body.collision_layer==Town.STREET,"no visuals needed for parked collision")
 	var frame:PackedFloat32Array = life.pack(room)
 	verify(frame[0]==Stand.Dock.BRIDGE,"the host can tell a distant guest which dock is in use")
+	room.town.party_guest = true
+	stand.park(Stand.Dock.AWAY)
+	life.receive(frame)
+	verify(stand.dock==Stand.Dock.BRIDGE,"the actual float frame decodes as a dock")
+	for bad in [PackedFloat32Array([.5]),PackedFloat32Array([3.]),PackedFloat32Array([NAN]),
+			PackedFloat32Array([0.,1.])]:
+		life.receive(bad)
+	verify(stand.dock==Stand.Dock.BRIDGE,"broken frames leave the last complete dock in place")
+	room.town.party_guest = false
 
 func _watch() -> void:
 	var driver:Diary = life.table.people.paz

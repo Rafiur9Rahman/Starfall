@@ -6,6 +6,10 @@ const Money := preload("res://room_3d/money.gd")
 const H := Day.HOUR_SECONDS
 const D := Day.DAY_SECONDS
 const STREET_PACE := 2.1
+const RECENTRE_PACE := 1.24
+# Room, food and a ticket cost 43 Copper. A 26-Copper mail run
+# needs some walking days to pay for another ride.
+const MAIL_PAY := 26
 const COACH_PACE := 8.
 const COACH_OUT := 9.5
 const COACH_BACK := 17.75
@@ -73,7 +77,7 @@ const COATS := {
 # are absolute, so we can keep the original crooked lanes and doorsteps.
 const JOBS := {
 	"rue":{role="Courier",from="Starfall",to="Suncrest",friend="Bess",purpose="Letters for the mill",
-		rise=6.75,leave=8.25,bed=21.28,pace=2.48,coach=COACH_BACK,purse=42,wage=44,look=2},
+		rise=6.75,leave=8.25,bed=21.28,pace=2.48,coach=COACH_BACK,purse=42,wage=MAIL_PAY,look=2},
 	DRIVER:{role="Coach driver",from="Starfall",to="Suncrest",friend="Rue",purpose="North Bridge coach",
 		rise=8.1,leave=COACH_OUT,bed=21.,pace=COACH_PACE,coach=COACH_BACK,purse=35,wage=25,look=0},
 	# Grain, tools and the nursery circuit.

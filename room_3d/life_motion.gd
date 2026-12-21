@@ -11,7 +11,6 @@ const ANTICIPATE := 1.75
 const FAST_APPROACH := 3.6
 const YIELD_UNTIL := .45
 const PASS_LEAD := 2.
-const RETURN_SPEED := 1.24
 const SLIP_SPEED := 1.58
 const RECHECK := .28
 const BLOCKED := .008
@@ -98,7 +97,7 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> 
 					break
 		elif town.visible:
 			_anticipate(npc,d,forward.normalized(),town.player)
-	var offset := d.offset.move_toward(sidestep,dt*(SLIP_SPEED if hold>0 else RETURN_SPEED))
+	var offset := d.offset.move_toward(sidestep,dt*(SLIP_SPEED if hold>0 else Plan.RECENTRE_PACE))
 	var proposed := Walk._level(base+offset-last)
 	var collision := npc.move_and_collide(proposed)
 	if collision:

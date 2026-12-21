@@ -56,7 +56,8 @@ def play_twice(where, command, script, marker, checks=None):
 def check_scripts(root, living):
     # Keep the external scripts together, with relative inheritance.
     # Their res:// game paths still point to the selected PCK or source ZIP.
-    drivers = ("living_check.gd", "road_book_check.gd", "traffic_check.gd") if living else ("combat_check.gd",)
+    drivers = ("living_check.gd", "road_book_check.gd", "traffic_check.gd",
+               "companions_check.gd", "mail_coach_check.gd") if living else ("combat_check.gd",)
     for name in ("check.gd", "town_check.gd", *drivers):
         code = (ROOT / "room_3d" / name).read_text(encoding="utf-8")
         for base in ("check.gd", "town_check.gd"):

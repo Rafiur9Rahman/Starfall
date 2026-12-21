@@ -370,7 +370,12 @@ func transition(env) -> void:
 				_road(env,time)
 		CHECK_IN:
 			_meal(time,Plan.DINNER)
-			_hold(LODGING,Plan.next_hour(time,Plan.OPENS))
+			money = maxi(0,money-Plan.RENT)
+			var rested := time+Plan.REST_HOURS*H
+			var opens := Plan.day_start(rested)+Plan.OPENS*H
+			if fposmod(rested,D)>=Plan.CLOSE*H:
+				opens += D
+			_hold(LODGING,maxf(rested,opens))
 		WALK_IN:
 			_meet(env,time)
 		LODGING:
@@ -378,7 +383,13 @@ func transition(env) -> void:
 		VISIT:
 			_go(TO_STOP,lines.route(who,Paths.VISIT,true),time)
 		TO_STOP:
-			_return(env,time)
+			if choice=="late" and lines.paths.has(who+"/lodging"):
+				# A conversation on the last street can miss closing time
+				# even when the original ETA was fine. Keep the same cargo.
+				choice = "night"
+				_go(CHECK_IN,who+"/lodging",time)
+			else:
+				_return(env,time)
 		BOARD:
 			# Delaying the passenger does not delay the scheduled carriage.
 			if env.people[Plan.DRIVER].stage!=BOARD or absf(time+Plan.BOARDING-env.people[Plan.DRIVER].due)>.001:

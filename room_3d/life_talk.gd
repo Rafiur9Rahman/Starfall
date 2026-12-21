@@ -79,7 +79,7 @@ static func _rue(d:Diary,r:Dictionary,wet:bool) -> String:
 	if d.choice=="shower" and d.stage==Diary.WORK:
 		return "Half an hour for this to blow over. Even wrapped in my scarf, a page can drink a lot of rain."
 	if d.stage in [Diary.CHECK_IN,Diary.CHECK_OUT]:
-		return "The mill’s shut. Bess left me the key to the spare room. I’ll knock after seven."
+		return "Bess left me a key to the spare room. I’ll bring the letters after breakfast."
 	if d.stage==Diary.VISIT:
 		if d.choice=="late":
 			return "Too late. I’ll keep the letters dry and try the oven again."
@@ -159,7 +159,7 @@ static func line(d:Diary,r:Dictionary,wet:bool,now:float) -> String:
 	if d.who==Plan.POST:
 		return _rue(d,r,wet)
 	if d.stage in [Diary.CHECK_IN,Diary.CHECK_OUT]:
-		return "I missed the counter at %s. The guest house has a spare bed until seven."%d.job.to
+		return "I missed the counter at %s. A bed, a little sleep, and I’ll try again."%d.job.to
 	if d.stage==Diary.VISIT:
 		if d.who in Plan.MEETING:
 			if d.met_at>=d.shift and d.met_at>0.:

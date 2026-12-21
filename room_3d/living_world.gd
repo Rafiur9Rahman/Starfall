@@ -197,9 +197,14 @@ func receive(data:PackedFloat32Array) -> void:
 	for x in data:
 		if not is_finite(x):
 			return
-	if data[0] not in [Stand.Dock.AWAY,Stand.Dock.BRIDGE,Stand.Dock.STILE]:
+	# PackedFloat32Array values are floats. Variant array membership
+	# distinguishes 1.0 from Dock.BRIDGE even when numeric equality holds.
+	if data[0]!=floorf(data[0]) or data[0]<Stand.Dock.AWAY or data[0]>Stand.Dock.STILE:
 		return
 	for i in range(1,data.size(),Wire.SIZE):
+		if data[i]!=floorf(data[i]) or data[i+Wire.STAGE]!=floorf(data[i+Wire.STAGE]) or (
+				data[i+Wire.CHOICE]!=floorf(data[i+Wire.CHOICE]) or data[i+Wire.BLEND]<0. or data[i+Wire.BLEND]>1.):
+			return
 		var id := int(data[i+Wire.INDEX])
 		var stage := int(data[i+Wire.STAGE])
 		var choice := int(data[i+Wire.CHOICE])

@@ -219,6 +219,9 @@ async function lives() {
   function check(world) {
     const story = world.players[key].story;
     const peers = Object.entries(world.players).filter(([id]) => id !== key).map(([,p]) => p.story);
+    if (Object.keys(world.shared.memories.contacts).length || world.shared.memories.incident.when ||
+        story.memories.contacts.rue.slice !== 'soft' || peers.filter(p => p.memories.contacts.rue?.slice === 'crust').length !== 1)
+      throw Error('The pastry choices escaped their owner or changed after a seat swap');
     if (peers.length !== 3 || !story.memories.contacts.rue.confidence || !story.memories.contacts.rue.kept ||
         story.memories.incident.paid <= 0 || story.bag.biscuit !== 1 || story.coins !== road.players[key].story.coins - 20 ||
         peers.some(p => p.memories.contacts.rue?.confidence || p.memories.incident.when || p.bag.biscuit) ||
