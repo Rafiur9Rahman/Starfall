@@ -209,8 +209,13 @@ func _oven() -> void:
 		if rue.stage==life.Diary.VISIT:
 			break
 		await _tick(1)
+	# The world hands over the letters after this frame’s interaction pass.
+	# Let the player see the new prompt before asking them to press A.
+	await _tick(MENU_TICKS)
 	_report("arrival")
 	if not _test(rue.wages==1 and life.public_life.letters() and life.actors.has(RUE),"one delivery at the oven"):
+		return
+	if not _test(scene.hints.text.text=="Talk to Rue","the oven prompt offers the courier before confirming"):
 		return
 	print("POST oven speakers ",life.actors.rue.npc.position," / ",scene.town.marker("bess"))
 	await _button(ACT)
