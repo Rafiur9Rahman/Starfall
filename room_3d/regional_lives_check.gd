@@ -13,6 +13,10 @@ const SEED := 713
 const DAY_HOURS := Plan.D/H
 const FOUNDRY_WORKS_DAY := 4
 const FOUNDRY_TRAIL := 6
+const LAMP_DAY := 5
+const BEFORE_CHARTS := 9.55
+const LAST_LAMP_HOUR := 23.
+const PIER_HOUR := 16.
 const BEFORE_GRAIN := 7.
 const GRAIN_VISIT_LIMIT := DAY_HOURS+11.
 var life
@@ -36,13 +40,16 @@ func _ready() -> void:
 	_observe("bryn",11.35,22.25)
 	_observe("orla",8.32,16.5)
 	_observe("tess",9.95,30.5)
-	_observe("nima",9.55,18.5)
+	_observe(Plan.NAVIGATOR,BEFORE_CHARTS,18.5)
 	_observe("lark",9.93,17.2)
 	# A full closure adds over two kilometres. Follow the actual carrier
 	# all the way to Una instead of stopping at the first route choice.
 	_observe(Plan.GRAIN,BEFORE_GRAIN,16.)
 	var morning := (FOUNDRY_WORKS_DAY-1)*DAY_HOURS
 	_observe(Plan.GRAIN,morning+BEFORE_GRAIN,morning+GRAIN_VISIT_LIMIT,FOUNDRY_TRAIL)
+	var lamps := (LAMP_DAY-1)*DAY_HOURS
+	_observe(Plan.NAVIGATOR,lamps+BEFORE_CHARTS,lamps+LAST_LAMP_HOUR,Plan.CAUSEWAY)
+	_charts()
 	print("REGIONAL LIVES failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -119,6 +126,46 @@ func _plans() -> void:
 	performer.delay(no_show.now+6.*H,no_show.now)
 	no_show.advance(19.*H)
 	verify(performer.met_at==0. and no_show.people.elsie.met_at==0.,"a missed appointment keeps the lanterns down")
+
+# Compare the fifth shift with the normal crossing. Stop during the
+# second road, then again inside the capital. Neither stop is a sale.
+func _charts() -> void:
+	var start := (LAMP_DAY-1)*Plan.D
+	var env := _prepare(BEFORE_GRAIN)
+	env.advance(start+BEFORE_CHARTS*H)
+	var n:Diary = env.people[Plan.NAVIGATOR]
+	var prior := n.wages
+	var old_money := n.money
+	var voice := Talk.Memory.new().get_contact(Plan.NAVIGATOR)
+	verify(n.stage==Diary.WORK and "lamps" in Talk.line(n,voice,false,env.now),
+			"Nima explains the lamp work before setting out")
+	env.advance(start+PIER_HOUR*H)
+	verify(n.route==Paths.link(Plan.PIER_WALK) and n.city=="Tideglass" and n.wages==prior and
+			"Pier Walk" in Talk.line(n,voice,false,env.now),"charts on Pier Walk after a meal at Tideglass")
+	var copy := Table.new(lines,sky)
+	if not copy.open(_json(env.snapshot()),env.now):
+		verify(false,"restore the Pier Walk leg")
+		return
+	var night := start+LAST_LAMP_HOUR*H
+	env.advance(night)
+	copy.advance(night)
+	verify(n.stage==Diary.LODGING and n.city==Paths.STAR and n.wages==prior and
+			n.money==old_money-Plan.PACKED_LUNCH-Plan.DINNER-Plan.RENT and _equal(copy.snapshot(),env.snapshot()),
+			"miss closing time, pay for one bed and keep the same sealed charts")
+	var morning := Table.new(lines,sky)
+	if not morning.open(_json(copy.snapshot()),night):
+		verify(false,"restore Nima at the inn")
+		return
+	var leaving := n.due
+	env.advance(leaving)
+	morning.advance(leaving)
+	verify(n.stage==Diary.CHECK_OUT and "charts" in Talk.line(n,voice,false,env.now),
+			"Nima leaves on foot after a night at the inn")
+	var finish := leaving+2.*H
+	env.advance(finish)
+	morning.advance(finish)
+	verify(n.wages==prior+1 and n.last_visit>=leaving and _equal(morning.snapshot(),env.snapshot()),
+			"one chart delivery the next morning after two restarts")
 
 func _json(value:Dictionary) -> Dictionary:
 	return JSON.parse_string(JSON.stringify(value,"",false,true))
@@ -274,5 +321,8 @@ func _observe(id:String,start:float,end:float,closed:=-1) -> void:
 		verify(used==expected and d.wages==prior+1 and d.stock==Plan.PACKS.ena and d.stage==Diary.VISIT and
 				(sky.day==1 if closed<0 else sky.day==FOUNDRY_WORKS_DAY+1),
 				"four loaves once at Una’s counter after %d measured leg(s)"%expected.size())
+	if id==Plan.NAVIGATOR and closed==Plan.CAUSEWAY:
+		verify(used==expected and Paths.link(Plan.PIER_WALK) in used and d.wages==prior and d.stage==Diary.LODGING,
+				"walk through Tideglass and the east gate into Starfall lodging")
 	verify(complete and blocked<10. and travel>=measured*.95 and largest<.22,
 			"bounded observed movement on "+id+"’s surveyed route")

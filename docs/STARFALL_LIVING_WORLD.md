@@ -53,7 +53,7 @@ keep going while you read in co-op.
 | Mossbell to Starfall | Orla carries saplings to the flower shop along Bellwood Way. | After a lost bell keeper, Orla returns, rests and covers the stall. Existing town services remain available. |
 | Cairnwatch to Tideglass | Tess leaves the hearth at 10:00, crosses the High Pass, takes a meal break in Crownmere and walks the Old Road past midnight. | The closed counter means a bed and seven hours of rest before handing wool to Corin. Two bags become available. |
 | Tideglass to Driftlight | Lark leaves the stage at 10:00. Elsie walks down from the sail loft to meet him at Star Pier. | Look above the bench around 16:00. The lantern awning goes up only when their visits overlap. No invitation is required. |
-| Driftlight to Starfall | Nima carries charts over Lantern Causeway, through the harbour gate and up to the observatory. | Watch for her case near the museum before she sets off back across the water. |
+| Driftlight to Starfall | Nima carries charts over Lantern Causeway, through the harbour gate and up to the observatory. | Watch for her case near the museum. Lamp repairs can send her via Tideglass and Pier Walk instead. |
 | Crownmere to Suncrest | Ansel brings paper for the oven recipes along Kingsway. | Miri minds the old arch while he is away. |
 
 Each counter trades when its keeper is present between 07:00 and 19:30.
@@ -127,20 +127,24 @@ choice, next event, purse, shift, last handover, stock, meeting and care
 state. The route geometry belongs to the atlas and can be shared by many
 clocks. Guest seats carry no ownership.
 
-| Surveyed leg | Stops | Metres |
-| --- | --- | ---: |
-| Bellwood Way | Starfall – Mossbell | 970.3 |
-| Forest Pass | Mossbell – Cinderstep | 1,387.1 |
-| Copper Ascent | Cinderstep – Cairnwatch | 1,271.2 |
-| High Pass | Cairnwatch – Crownmere | 1,053.7 |
-| Old Road | Crownmere – Tideglass | 1,198.1 |
-| Pier Walk | Tideglass – Starfall | 926.3 |
-| Foundry Trail | Cinderstep – Suncrest | 1,011.6 |
-| Kingsway | Suncrest – Crownmere | 963.0 |
-| Lantern Causeway | Starfall – Driftlight | 999.0 |
-| Island Steps | Driftlight – Tideglass | 636.8 |
-| Northern Road | North Bridge – Suncrest stile | 1,070.1 |
-| Bank alternative | Same two stops | 1,071.4 |
+The final column counts ordered journeys made longer if that one
+road closes. The traveller column gives a person to watch on a normal
+five-day rotation with weather seed 713. Some routes need a diversion.
+
+| Surveyed leg | Stops | Metres | Traveller | Longer trips out of 56 |
+| --- | --- | ---: | --- | ---: |
+| Bellwood Way | Starfall – Mossbell | 970.3 | Orla | 10 |
+| Forest Pass | Mossbell – Cinderstep | 1,387.1 | Bryn | 4 |
+| Copper Ascent | Cinderstep – Cairnwatch | 1,271.2 | Ena on her diversion | 4 |
+| High Pass | Cairnwatch – Crownmere | 1,053.7 | Tess | 10 |
+| Old Road | Crownmere – Tideglass | 1,198.1 | Tess | 8 |
+| Pier Walk | Tideglass – Starfall | 926.3 | Nima on lamp day | 8 |
+| Foundry Trail | Cinderstep – Suncrest | 1,011.6 | Ena | 10 |
+| Kingsway | Suncrest – Crownmere | 963.0 | Ansel | 12 |
+| Lantern Causeway | Starfall – Driftlight | 999.0 | Nima | 8 |
+| Island Steps | Driftlight – Tideglass | 636.8 | Lark | 6 |
+| Northern Road | North Bridge – Suncrest stile | 1,070.1 | Rue | 20 |
+| Bank alternative | Same two stops | 1,071.4 | Rue in rain | Same link |
 
 These lengths include the gate connectors and grade used by the
 traveller. They differ from the bare highway lengths in the Highroads
@@ -159,8 +163,8 @@ announced reopening can save a traveller a long walk.
 The host picks a shortest route by measured distance. It caches one
 tree per origin and single closure. At a decision point the carrier can
 wait up to five game hours for a short repair or take the open route.
-Work on Forest Pass, the High Pass, Island Steps and Foundry Trail
-rotates over four days. Public gate signs show when freight can resume.
+Work on Forest Pass, the High Pass, Island Steps, Foundry Trail and
+Lantern Causeway rotates over five days. Public gate signs show when freight can resume.
 Walking players are free to pass. Once someone is on a link they finish
 it before deciding on the next one. A carrier already on a diversion
 keeps following the open route through a meal stop while the repair
@@ -172,6 +176,13 @@ With Foundry Trail closed she takes Kingsway to Crownmere, the High Pass
 to Cairnwatch and Copper Ascent to Cinderstep. This takes until the next
 morning. In the measured run the full walk from work to the kitchen
 covered 3,313.4 m, compared with 1,034.8 m on a clear first day.
+
+On day five the crew relights Lantern Causeway from 08:00 to 18:00.
+Nima carries her charts down the Island Steps, stops to eat in Tideglass
+and takes Pier Walk through the east gate. The two roads cover 1,563.1 m,
+against 999.0 m on the usual crossing. With a late arrival she pays for
+lodging in Starfall and takes the charts to the observatory next morning.
+The next leg home uses the causeway if it's open.
 
 A walk uses that person's pace. The midpoint break is 0.16 game hours
 on shorter links or 0.33 at 1,000 m or more. Changing roads adds half an

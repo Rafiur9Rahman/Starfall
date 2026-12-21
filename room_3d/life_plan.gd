@@ -35,11 +35,15 @@ const LONG_BREAK := .33*H
 const LONG_TRIP := 1000.
 const WAIT_TOLERANCE := 5.*H
 const FOREST_PASS := 1
+const PIER_WALK := 5
+const CAUSEWAY := 8
+const NAVIGATOR := "nima"
 const REPAIR_HOURS := [
 	[FOREST_PASS,7.,11.5], # Forest Pass, first work party
 	[3,7.,13.],  # Ice above the beacon
 	[9,14.,19.], # Steps surfaced at low tide
-	[6,5.,18.]   # Foundry Trail, full working day
+	[6,5.,18.],  # Foundry Trail, full working day
+	[CAUSEWAY,8.,18.] # Relight the causeway lamps, leaving the footway clear
 ]
 const SHEPHERD := "kip"
 const GUARD := "senn"
@@ -121,7 +125,7 @@ const JOBS := {
 	"elsie":{role="Sailmaker",from="Driftlight",to="Driftlight",friend="Lark",purpose="Bring sailcloth to the pier",
 		rise=6.7,leave=14.7,bed=21.55,pace=1.81,coach=0.,purse=37,wage=32,look=5,visit=3.35,
 		home=20.,work=Vector2(-11.,-8.),call=Vector2(-9.9,7.85)},
-	"nima":{role="Navigator",from="Driftlight",to="Starfall",friend="Lyra",purpose="Charts for the observatory",
+	NAVIGATOR:{role="Navigator",from="Driftlight",to="Starfall",friend="Lyra",purpose="Charts for the observatory",
 		rise=7.65,leave=9.6,bed=22.6,pace=2.51,coach=0.,purse=44,wage=41,look=1,
 		home=-20.,work=Vector2(6.,-6.),call=Vector2(5.,-47.)},
 	# A real shift around the communal oven. Bess retains her public

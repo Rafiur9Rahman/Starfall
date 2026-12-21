@@ -63,7 +63,7 @@ const VOICES := {
 		"I’ll wait by the pier till dusk. It takes two of us to stretch that sail.",
 		"Lark sings beautifully when he thinks nobody’s listening."],
 	"nima":["Pick a star. Any one you can find again.",
-		"Across the causeway to the observatory. Lyra and I disagree about the tail of the Swan.",
+		"Charts for the observatory. Lyra and I disagree about the tail of the Swan.",
 		"I name the bright ones after people I miss. Only on my own chart."],
 	"kip":["It’s the quiet ones you have to count twice. They like hiding behind the gate.",
 		"Bess gets the first fleece. I get a warm heel and five minutes off my feet.",
@@ -155,6 +155,15 @@ static func line(d:Diary,r:Dictionary,wet:bool,now:float) -> String:
 		return "I’ve put my saplings away. I’ll keep the landing bell ringing for Fenn."
 	if d.stage==Diary.WAIT:
 		return "Road crew ahead. They’ll let us through at %s. I’d spend longer walking round."%Plan.stamp(d.due)
+	if d.who==Plan.NAVIGATOR and not d.returning:
+		if d.stage==Diary.OUT and d.route==Diary.Paths.link(Plan.PIER_WALK):
+			return "I can see the observatory from Pier Walk. By the time I get there they’ll have locked up."
+		if d.stage==Diary.BREAK and d.city=="Tideglass":
+			return "A bowl of chowder here, then Pier Walk. Lyra can wait till morning for her stars."
+		if d.choice=="detour" or (d.stage in [Diary.WORK,Diary.DEPART] and Plan.works(now)[0]==Plan.CAUSEWAY):
+			return "They’re mending the lamps on the causeway. I’ll take the Steps to Tideglass with the charts."
+		if d.stage==Diary.CHECK_OUT:
+			return "First light. Time for the observatory. I kept the charts flat under the mattress."
 	if d.choice=="detour" and d.stage in [Diary.RETURN,Diary.OUT]:
 		return "The work gang’s taken up the stones. I’m going round by %s."%Diary.Paths.destination(d.route)
 	if d.stage in [Diary.OUT,Diary.RETURN] and r.walk==d.round_id:

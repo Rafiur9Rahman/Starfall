@@ -8,6 +8,9 @@ const Talk := preload("res://room_3d/life_talk.gd")
 const NORTH_GATE := Book.K.MOSS+Vector2(-3.25,-34.)
 const WAIT := 10
 const TEST_SEED := 713
+const LAMP_DAY := 5
+const LAMP_MORNING := (LAMP_DAY-1)*Plan.D/Plan.H
+const LAMP_OPEN := 18.
 var menu
 var capture := false
 
@@ -28,6 +31,7 @@ func _ready() -> void:
 	await _notices()
 	await _counter()
 	await _meeting()
+	await _lamp_signs()
 	print("ROAD BOOK failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -224,3 +228,18 @@ func _meeting() -> void:
 			life.actors.lark.npc.is_visible_in_tree() and life.actors.elsie.npc.is_visible_in_tree(),
 			"both friends stand by the fitting")
 	await _image("two_friends")
+
+func _lamp_signs() -> void:
+	var news:Public = room.living.public_life
+	for place:Vector2 in [Book.K.DRIFT,Book.K.PORT]:
+		await _place(LAMP_MORNING+10.,place)
+		var sign:Node3D
+		for item:Node3D in news._boards:
+			if news._boards[item]==Plan.CAUSEWAY and item.is_visible_in_tree():
+				sign = item
+				break
+		verify(is_instance_valid(sign) and "Lantern Causeway until 18:00" in Book.notice(room.world_time),
+				"visible notice and matching Road book on lamp day at "+str(place))
+		if sign:
+			news.clock((LAMP_MORNING+LAMP_OPEN)*Plan.H)
+			verify(not sign.visible,"freight notice removed at the posted hour at "+str(place))
