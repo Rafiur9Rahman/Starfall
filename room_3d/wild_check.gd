@@ -23,9 +23,9 @@ const SETTLE := 20
 const LOOSE := 145
 const WEAPON_READY := 52
 const LOOKOUT := Vector2(45,-256)
-const QUIET := Vector2(44,-204)
-const CAMP_EDGE := Vector2(37,-271)
-const TARGET := Vector2(37,-277)
+const QUIET := Vector2(-26,-204)
+const CAMP_EDGE := Vector2(106,-271)
+const TARGET := Vector2(106,-277)
 const TEST_SEED := 5145
 var wild:Wildlife
 var field:Field
@@ -153,7 +153,7 @@ func _peace() -> void:
 		await _pad(JOY_BUTTON_X)
 		verify(not unit.drop.is_finite() and room.story.bag.get("moonbell",0)==1 and room.story.coins==coins,"controller takes a flower exactly once")
 		verify(not group.disturbed(wild.now) and unit.flower_day==room.world_time.day,"peaceful pickup leaves herd calm")
-	await _place(Sites.HEART,Vector2(55,-205),36)
+	await _place(Sites.HEART,Sites.HEART+Vector2(-1,-1),36)
 	verify(group.members.any(func(m):return m.target>=0),"walking into the nest raises a warning")
 	await _place(Sites.ENTRY[G])
 	await frames(120)
@@ -187,7 +187,7 @@ func _crossing_shots() -> void:
 	for gear in [Fighter.STAFF,Fighter.BOW]:
 		await _place(LOOKOUT)
 		wild.restore([])
-		await _place(QUIET,Vector2(46,-216))
+		await _place(QUIET,Vector2(-28,-216))
 		var f:Fighter = room.training.mine()
 		await _pad(DOWN if gear==Fighter.STAFF else RIGHT)
 		await frames(WEAPON_READY)
@@ -196,7 +196,7 @@ func _crossing_shots() -> void:
 		var unit := wild.groups[G].members[1]
 		var destination:Vector2 = unit.route[2]
 		unit.leg = 2
-		unit.origin = Vector2(45,-216)
+		unit.origin = Vector2(-27,-216)
 		unit.point = unit.origin
 		unit.departed = wild.now
 		unit.heading = unit.origin.direction_to(destination)

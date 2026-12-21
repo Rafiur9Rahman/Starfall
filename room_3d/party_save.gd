@@ -6,7 +6,8 @@ const Goods := preload("res://room_3d/goods.gd")
 const Forage := preload("res://room_3d/forage.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SAVE := "user://starfall_coop.json"
-const VERSION := 22
+const VERSION := 23
+const FIRST_HABITATS := 22
 const HOST := "host"
 const SHA256_LENGTH := 64
 const RECORD_KEYS := ["story","position","yaw","cooldowns"]
@@ -126,11 +127,17 @@ func load_game() -> Error:
 		if Goods.valid_count(data.get("version"),VERSION-1) and data.version >= 1 and (
 				data.get("players") is Dictionary and data.get("shared") is Dictionary):
 			# Upgrade in memory. Preserve the original backup until a verified save.
+			if data.version==FIRST_HABITATS:
+				if not Market.Wildlife.move_habitats(data.get("habitats")):
+					continue
+			else:
+				data.habitats = []
 			Market.upgrade(data.shared)
 			for record in data.players.values():
 				if record is Dictionary and record.get("story") is Dictionary:
+					if record.story.get("outside")==true:
+						Market.Wildlife.move_visitor(record.get("position"),2)
 					Market.upgrade(record.story)
-			data.habitats = []
 			data.version = VERSION
 		var status := _check(data)
 		if status == ERR_FILE_UNRECOGNIZED:

@@ -14,19 +14,21 @@ import tempfile
 import zipfile
 
 
-PREVIOUS_NAMES = ("Starfall-0.15.1-Windows-x64.zip", "Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
+PREVIOUS_NAMES = ("Starfall-0.16.0-Windows-x64.zip", "Starfall-0.15.1-Windows-x64.zip", "Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
 PREVIOUS = {
+    "e3f7760f8c42a14887622785c940f2da3e742b50b9cb4260f121728155b602c0": ("0.16.0", [23, 22]),
     "9e3a5ce5171e72a0657fe6a71f4b4727d546b3ddd3a5886778efc4f1fb59c6fd": ("0.15.1", [22, 21]),
     "bf9f5b40263351b07d894a488c5b2d862afbfe39e43773e74cbf5e982d326586": ("0.11.1", [9, 8]),
     "361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc": ("0.12.0", [16, 15]),
     "88debc92bb8254571b2f15d21976e60c9662d2d811734fb81e74fabde5647077": ("0.13.0", [20, 19]),
 }
-SOLO_SCHEMA, HOST_SCHEMA = 23, 22
+SOLO_SCHEMA, HOST_SCHEMA = 24, 23
 NEW_ORDER = {"stage": 0, "slice": ""}
 COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
+    "kingdom.gd", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res",
     "wild_habitats.gd", "wild_sync.gd", "wild_pack.gd", "wild_roamer.gd", "wild_sites.gd",
     "wild_models.gd", "wild_pose.gd", "wild_views.gd", "wild_trails.gd",
     "training_yard.gd", "combat_range.gd", "combat_field.gd", "combat_guide.gd", "combat_fighter.gd",
@@ -204,7 +206,11 @@ def launch(command, root, env, mode):
 def compare_fields(before, after, label, coin_scale):
     # Each schema has its own version. New fields are welcome, but changing or
     # dropping an old player's value must be an explicit migration decision.
-    if isinstance(before, dict):
+    if isinstance(before, list):
+        require(isinstance(after, list) and len(after) == len(before), f"Changed list length at {label}")
+        for i, value in enumerate(before):
+            compare_fields(value, after[i], f"{label}[{i}]", coin_scale)
+    elif isinstance(before, dict):
         require(isinstance(after, dict), f"Expected an object for {label}")
         for field, value in before.items():
             if field != "version":
@@ -212,9 +218,16 @@ def compare_fields(before, after, label, coin_scale):
                 # Old Coin had no fractions. Preserve its whole Gold value.
                 expected = value * coin_scale if field == "coins" else value
                 compare_fields(expected, after[field], f"{label}.{field}", coin_scale)
+    elif ".habitats[" in label and label.endswith(".departed"):
+        # Godot parses full-precision JSON timestamps to the adjacent double.
+        require(type(after) in (int, float) and abs(before - after) < 1e-10,
+                f"Changed {label} from {before} to {after}")
+    elif ".habitats[" in label and (".start[" in label or ".drop[" in label):
+        # These metres are stored as single-precision Vector2 components.
+        require(type(after) in (int, float) and abs(before - after) < 0.00002, f"Moved {label} incorrectly")
     else:
         require(before == after and isinstance(before, bool) == isinstance(after, bool),
-                f"Changed {label} during migration")
+                f"Changed {label} from {before} to {after} during migration")
 
 
 def migrate(root, old, packs, godot):
@@ -247,6 +260,27 @@ def check_upgrade(root, previous, packs, release, schemas):
     source_files = [(profile / name).read_bytes() for name in MIGRATION]
     require([data["version"] for data in originals] == schemas and len(originals[1]["players"]) == 4,
             "Unexpected old save versions or player count")
+    if release in {"0.14.0", "0.15.0", "0.15.1", "0.16.0"}:
+        originals[0]["street_point"][1] -= 540
+        for guest in originals[1]["players"].values():
+            point = guest["position"]
+            if point[2] == -451:
+                point[2] -= 540
+            elif point[2] == -201:
+                point[0] = 18 - point[0]
+            elif point[2] == -282:
+                point[0] += 69
+    # In the two clearings only x moves. Compare every other field with the old
+    # writer, including the two dropped items, alarm and return timers.
+    if release == "0.16.0":
+        for old in originals:
+            require(len(old["habitats"]) == 2, "Expected both older habitats")
+            for index, herd in enumerate(old["habitats"]):
+                require(herd["toll"] and herd["members"][0]["drop"], "Incomplete habitat fixture")
+                for unit in herd["members"]:
+                    for pos in (unit["start"], unit["drop"]):
+                        if pos:
+                            pos[0] = 18 - pos[0] if index == 0 else 69 + pos[0]
     for label, pack in packs:
         for name, content in zip(MIGRATION, source_files):
             (profile / name).write_bytes(content)
@@ -261,7 +295,7 @@ def check_upgrade(root, previous, packs, release, schemas):
             require(story["checkout_due"] is False, f"An earlier guest would lose their booking in {label}")
             # Previous Suncrest flour state was compared field by field, including
             # the difference between an unpaid order and its completed delivery.
-            if release in {"0.14.0", "0.15.0", "0.15.1"}:
+            if release in {"0.14.0", "0.15.0", "0.15.1", "0.16.0"}:
                 require(story["flour"]["stage"] in (1, 2), f"Lost an existing order in {label}")
                 continue
             require(story["flour"] == NEW_ORDER, f"Wrong initial flour state in {label}")

@@ -104,7 +104,7 @@ func _settle(body, start: Vector3, point: Vector3, facing: float) -> void:
 	offset = body.actor.basis.inverse()*(start-point) if grace>0 else Vector3.ZERO
 
 func _fits(body, at: Vector3, big: bool, ignore: int) -> bool:
-	if at.z<=Layout.NORTH and not Layout.Suncrest.contains(Vector2(at.x,at.z),RADIUS if big else body.FOOT_RADIUS):
+	if not Layout.can_stand(Vector2(at.x,at.z),RADIUS if big else body.FOOT_RADIUS):
 		return false
 	var test := PhysicsShapeQueryParameters3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -305,6 +305,7 @@ func travel(body, dt: float, axis: Vector3, fast: bool) -> float:
 	actor.velocity = actor.velocity.move_toward(move,dt*(BRAKE if brake else ACCEL))
 	var previous := actor.position
 	actor.move_and_slide()
+	Layout.shore(previous,actor)
 	return previous.distance_to(actor.position)/dt
 
 func pose(body, dt: float, speed: float, seated: float, steering: float) -> void:

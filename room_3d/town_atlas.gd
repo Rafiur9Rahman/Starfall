@@ -10,14 +10,18 @@ const WINDOW := Rect2(42,94,824,536)
 const LIST := Rect2(898,148,336,392)
 const ROW := 56
 const ROWS := 7
-const ZOOM := [2.46,4.38,7.7,13.5]
+const ZOOM := [1.78,3.72,7.7,13.5]
+const KINGDOM := -2
+const WORLD_SCALE := .204
+const K := Layout.Region
 const REGION := -1
-const REGION_SCALE := .83
+const REGION_SCALE := .415
 const PAN_LEAD := 28.0
 const ROAD := Layout.Suncrest
 const MID := Vector2((Layout.WEST+Layout.EAST)*.5,(Layout.NORTH+Layout.SOUTH)*.5)
-const LOW := Vector2(Layout.WEST+1,ROAD.LIMIT+1)
-const HIGH := Vector2(Layout.EAST-1,Layout.SOUTH-1)
+const LOW := K.EXTENT.position+Vector2.ONE*K.STEP
+const HIGH := K.EXTENT.end-Vector2.ONE*K.STEP
+const VALLEY_CENTRE := Vector2(0,(ROAD.LIMIT+Layout.SOUTH)*.5)
 const SNAP := 14.0
 const CURSOR_RATE := 345.0
 const DEAD_ZONE := .24
@@ -92,6 +96,9 @@ func _catalogue() -> void:
 	const Sites := preload("res://room_3d/wild_sites.gd")
 	for site in Sites.COUNT:
 		places[Sites.TITLES[site]] = Sites.ENTRY[site]
+	places["Larkspur Gardens"] = Layout.GARDENS
+	places["South Quay"] = Layout.SOUTH_GATE
+	places.merge(K.PLACES)
 	titles = places.keys()
 
 func _shop(id: String) -> Vector2:
@@ -196,6 +203,8 @@ func _recenter() -> void:
 	_pan()
 
 func _pin(pos: Vector2) -> int:
+	if zoom==KINGDOM:
+		return sheet.city_at(pos)
 	var best: float = SNAP/scale_m()
 	var index := -1
 	for i in titles.size():
@@ -211,19 +220,25 @@ func _scroll() -> void:
 	sheet.refresh()
 
 func scale_m() -> float:
+	if zoom==KINGDOM:
+		return WORLD_SCALE
 	return REGION_SCALE if zoom==REGION else ZOOM[zoom]
 
+func on_route_map() -> bool:
+	return zoom==REGION and centre==VALLEY_CENTRE
+
 func _pan() -> void:
-	# Open at the familiar town scale. One more notch out frames both
-	# settlements. A road pin scrolls north without shrinking town labels.
-	var mid := (HIGH+LOW)*.5
-	var moveable := ((HIGH-LOW)*.5-WINDOW.size*.5/scale_m()+Vector2.ONE*6).max(Vector2.ZERO)
-	centre = cursor.clamp(mid-moveable,mid+moveable)
-	if zoom==0:
-		# Moving the stick over the old neatline should never jerk the
-		# paper a hundred metres in a frame.
-		var north := smoothstep(-Layout.NORTH-PAN_LEAD,-Layout.NORTH+PAN_LEAD,-cursor.y)
-		centre = MID.lerp(centre,north)
+	# One notch out shows the road key, two show the full kingdom.
+	# Far from the valley, the middle scale follows the local road.
+	centre = cursor
+	if zoom==KINGDOM:
+		centre = K.EXTENT.get_center()
+	elif zoom==REGION:
+		if absf(cursor.x)<=Layout.EAST+PAN_LEAD and cursor.y>=ROAD.LIMIT-PAN_LEAD and cursor.y<=Layout.SOUTH+PAN_LEAD:
+			centre = VALLEY_CENTRE
+	elif zoom==0:
+		var shift := maxf(absf(cursor.x)-Layout.EAST,absf(cursor.y-MID.y)-K.CAPITAL.size.y*.5)
+		centre = MID.lerp(cursor,smoothstep(-PAN_LEAD,PAN_LEAD,shift))
 	warning = ""
 	sheet.refresh()
 
@@ -235,7 +250,7 @@ func _step(index: int) -> void:
 	_scroll()
 
 func _zoom(by: int) -> void:
-	zoom = clampi(zoom+by,REGION,ZOOM.size()-1)
+	zoom = clampi(zoom+by,KINGDOM,ZOOM.size()-1)
 	_pan()
 
 func at(p: Vector2) -> Vector2:

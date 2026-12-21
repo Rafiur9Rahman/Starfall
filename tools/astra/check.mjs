@@ -36,6 +36,7 @@ const suites = {
   saves: ['room_3d/party_save_check', 'PARTY SAVE failures: 0'],
   week: ['room_3d/week_check', 'WEEK failures: 0'],
   economy: ['room_3d/economy_check', 'ECONOMY failures: 0'],
+  highroads: ['room_3d/highroad_check', 'HIGHROADS failures: 0'],
   suncrest: ['room_3d/suncrest_check', 'SUNCREST failures: 0'],
   combat: ['room_3d/combat_check', 'COMBAT failures: 0'],
   wild: ['room_3d/wild_check', 'WILD failures: 0'],
@@ -62,7 +63,7 @@ function launch(name, profile, resume = false) {
   const [scene, marker, route] = suites[name];
   const result = spawnSync(godot, [
     '--headless', '--path', root, '--fixed-fps', String(name === 'camera' ? cameraFps : fps),
-    '--scene', `res://${scene}.tscn`, '--quit-after', String(name === 'suncrest' ? 24000 : frameLimit),
+    '--scene', `res://${scene}.tscn`, '--quit-after', String(name === 'suncrest' ? 62000 : ['stable','town'].includes(name) ? 21000 : frameLimit),
     ...(resume ? ['--', '--resume'] : route ? ['--', route] : []),
   ], { env: testEnvironment(profile), windowsHide: true, timeout: name === 'suncrest' ? 600_000 : timeoutMs, encoding: 'utf8' });
   if (result.error) throw result.error;

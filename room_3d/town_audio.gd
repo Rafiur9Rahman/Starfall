@@ -177,8 +177,10 @@ func surface(at: Vector3, outdoors: bool) -> String:
 		return "wood"
 	if Layout.CENTRE.grow(MARKET_BLEND).has_point(p) or _bridge(p):
 		return "stone"
+	if Layout.Region.outer(p):
+		return "stone" if Layout.Region.margin(p)<=0. else "grass"
 	if p.y<Layout.NORTH:
-		return "stone" if p.y<=Road.STILE.y and _room.town.valley.weight(p)>.1 else "grass"
+		return "stone" if _room.town.valley.stone(p) else "grass"
 	var uv := (p-Vector2(Layout.WEST,Layout.NORTH))/Vector2(Layout.EAST-Layout.WEST,Layout.SOUTH-Layout.NORTH)
 	var pixel := Vector2i((uv*Vector2(_mask.get_size())).floor()).clamp(Vector2i.ZERO,_mask.get_size()-Vector2i.ONE)
 	# The cart track around the mill is earth. Its footfall stays soft.

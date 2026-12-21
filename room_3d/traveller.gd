@@ -160,6 +160,7 @@ func move_body(delta: float, motion: Vector3, run: bool) -> float:
 	var before := actor.position
 	actor.move_and_slide()
 	if outside:
+		Town.Layout.shore(before,actor)
 		actor.position.y = Town.Layout.street_y(actor.position)
 	var moved := actor.position-before
 	if not motion.is_zero_approx():
@@ -230,9 +231,9 @@ func street_checkpoint(point: Vector3) -> Vector3:
 	return point
 
 func restore_street(point: Vector3, party_slot := -1) -> bool:
-	if not outside or not point.is_finite() or point.x<=Town.Layout.WEST or point.x>=Town.Layout.EAST or point.z>=Town.Layout.SOUTH:
-		return false
-	if point.z<=Town.Layout.NORTH and not Town.Layout.Suncrest.contains(Vector2(point.x,point.z),FOOT_RADIUS):
+	var p := Vector2(point.x,point.z)
+	var rural := Town.Layout.Region.outer(p)
+	if not outside or not point.is_finite() or not Town.Layout.can_stand(p,FOOT_RADIUS):
 		return false
 	# Travellers log back in unarmed. Put them on the waymarked verge
 	# if their last saved position is now inside a defended clearing.
@@ -243,7 +244,7 @@ func restore_street(point: Vector3, party_slot := -1) -> bool:
 		point = Town.Layout.Suncrest.ground(trail)
 	var north := town.meadow._bank(town.layout.north_bank,point.x)
 	var south := town.meadow._bank(town.layout.south_bank,point.x)
-	if point.z>north and point.z<south:
+	if not rural and point.z>north and point.z<south:
 		var deck := false
 		for x in Town.Layout.BRIDGE_X:
 			if absf(point.x-x)<Town.Layout.BRIDGE_WIDTH*.5-FOOT_RADIUS:

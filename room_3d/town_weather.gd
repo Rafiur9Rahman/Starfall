@@ -186,12 +186,10 @@ func _build_rain(town) -> void:
 	drops.instance_count = RAIN_DROPS
 	for i in RAIN_DROPS:
 		drops.set_instance_transform(i,Transform3D.IDENTITY)
-	var bounds := Rect2(town.Layout.WEST,town.Layout.NORTH,
-			town.Layout.EAST-town.Layout.WEST,town.Layout.SOUTH-town.Layout.NORTH).grow(RAIN_RADIUS)
-	var valley: Rect2 = town.Layout.Suncrest.LAND.grow(RAIN_RADIUS)
-	bounds = bounds.merge(valley)
+	var bounds:Rect2 = town.Layout.Region.EXTENT.grow(RAIN_RADIUS)
+	const PEAK := preload("res://room_3d/foothills.gd").MAX_ALTITUDE
 	drops.custom_aabb = AABB(Vector3(bounds.position.x,0,bounds.position.y),
-			Vector3(bounds.size.x,RAIN_HEIGHT+town.Layout.Suncrest.RISE,bounds.size.y))
+			Vector3(bounds.size.x,RAIN_HEIGHT+PEAK,bounds.size.y))
 	_shower.multimesh = drops
 	_shower.material_override = rain_material
 	_shower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

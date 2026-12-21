@@ -9,7 +9,7 @@ const SLOT := 2
 const TOLERANCE := .16
 const LEGACY := 20
 const STALL_TICKS := 90
-const WALK_LIMIT := 14_000
+const WALK_LIMIT := 52_000
 const COUNTER := Vector2(-4.26,2.5)
 var walked := 0.
 var ground_error := 0.
@@ -76,7 +76,7 @@ func _survey() -> void:
 	var path := road.journey
 	print("MEASURE northern road %.2f m   %.2f s walking   %.2f s running"%[
 			path.length,path.arrival()/Road.World.SPEED,path.length/room.Model.RUN])
-	verify(absf(path.length-360.)<2. and path.position_at(path.length).is_equal_approx(Road.ground(Road.COURT)),
+	verify(absf(path.length-Road.LENGTH_METRES)<2. and path.position_at(path.length).is_equal_approx(Road.ground(Road.COURT)),
 			"surveyed route ends at the court")
 	var stops := [Road.GATE,Road.FORK,Road.MERGE]
 	for i in stops.size():
@@ -110,9 +110,9 @@ func _survey() -> void:
 		verify(hit>.3 and hit<.8,"deck parapet holds a moving capsule "+str(side))
 		var rim := Road.LANDING+Vector2.RIGHT*side*(Road.HALF_DECK+1.)
 		verify(sweep(query,rim+Vector2.UP*2.,rim+Vector2.DOWN*2.)<1.,"no walk into northern channel "+str(side))
-	for point: Vector2 in [Vector2(36,-99),Vector2(5,-212),Vector2(42,-432)]:
+	for point: Vector2 in [Vector2(36,-99),Vector2(5,-212),Vector2(-45,-251),Vector2(42,-972)]:
 		verify(Road.contains(point,room.FOOT_RADIUS),"valid crossing or field "+str(point))
-	for point: Vector2 in [Vector2(12,-99),Vector2(-45,-251),Vector2(42,-475)]:
+	for point: Vector2 in [Vector2(12,-99),Vector2(Road.LAND.position.x-1,-251),Vector2(42,Road.LIMIT-1)]:
 		verify(not Road.contains(point,room.FOOT_RADIUS),"reject sea and unbuilt land "+str(point))
 
 func _outbound() -> void:
@@ -137,7 +137,7 @@ func _outbound() -> void:
 	await press(KEY_E)
 	await press(KEY_1)
 	var atlas = room.atlas
-	verify(atlas.routes.label==Road.PIN and atlas.routes.meters>340,"bridge notice marks the oven")
+	verify(atlas.routes.label==Road.PIN and atlas.routes.meters>Road.LENGTH_METRES*.95,"bridge notice marks the oven")
 	await _map()
 	var windmill = town.valley.windmill
 	verify(windmill.skyline.visible and not is_instance_valid(windmill.mill),"Low shows the sails without loading the village")
@@ -154,7 +154,7 @@ func _outbound() -> void:
 	if not await _walk(town.layout.suncrest.paths[0]):
 		return
 	print("MEASURE from the notice to Bess %.2f m   %.2f s under walk input"%[walked,float(ticks)/Engine.physics_ticks_per_second])
-	verify(walked>355. and walked<365. and ground_error<EPS,"walked the measured grade on foot")
+	verify(absf(walked-Road.LENGTH_METRES)<6. and ground_error<EPS,"walked the measured grade on foot")
 	verify(s.coins==0 and s.flour.stage==Flour.Stage.OFFERED and not s.evening.beacon,"free travel without lighting the lamp")
 	verify(town.district()==Road.VILLAGE_TITLE and town.nearest()=="bess" and not atlas.routes.goal.is_finite(),
 			"road and minimap arrive in range of the miller")
@@ -169,7 +169,7 @@ func _outbound() -> void:
 	shore.reverse()
 	# Call the saved horse halfway down the slope. Continue on foot to
 	# exercise the real follower at two very different elevations.
-	var bend := climb.find(Vector2(26,-372))
+	var bend := climb.find(Vector2(26,-912))
 	if not await _walk(climb.slice(0,bend+1)):
 		return
 	var answer := Whistle.request(room,s,Whistle.CALL,s.horse)
@@ -313,7 +313,7 @@ func _tour() -> void:
 		for mode in 3:
 			room.set_view_distance(mode,false)
 			await _view("trough-%d"%mode,Vector2(38,-324),0,10,9)
-			await _view("crest-%d"%mode,Vector2(26,-372),-10,10,9)
+			await _view("crest-%d"%mode,Vector2(26,-912),-10,10,9)
 		return
 	room.set_view_distance(1,false)
 	await _view("landing",Vector2(36,-114),-8,12,8)
@@ -322,14 +322,14 @@ func _tour() -> void:
 	await _view("cart",Vector2(44,-254),-53,15,7)
 	await _view("bank",Vector2(20,-282),44,16,9)
 	await _view("trough",Vector2(39,-324),-17,15,9)
-	await _view("fields",Vector2(26,-368),-13,12,9)
-	await _view("court",Vector2(42,-424),-3,10,7)
-	await _view("oven",Vector2(42,-431),-38,13,6)
-	await _view("mill",Vector2(42,-440),-3,9,9)
+	await _view("fields",Vector2(26,-908),-13,12,9)
+	await _view("court",Vector2(42,-964),-3,10,7)
+	await _view("oven",Vector2(42,-971),-38,13,6)
+	await _view("mill",Vector2(42,-980),-3,9,9)
 	room.town.apply_weather(18.8,.28,0.)
-	await _view("sunset",Vector2(42,-429),-9,14,8)
+	await _view("sunset",Vector2(42,-969),-9,14,8)
 	room.town.apply_weather(21.,.8,.92)
-	await _view("rain",Vector2(42,-427),-6,12,8)
+	await _view("rain",Vector2(42,-967),-6,12,8)
 
 # Low, normal walking zoom, the real opening forecast. Move the camera
 # between stops for the lighting review. _outbound and _return_to_stag
@@ -345,8 +345,8 @@ func _first_night() -> void:
 	await _evening_view(19.19,"sheep",Vector2(44,-152))
 	await _evening_view(19.66,"lanes",Vector2(36,-235))
 	await _evening_view(20.31,"shower",Vector2(39,-325),-17.)
-	await _evening_view(20.68,"wheat",Vector2(26,-368),-13.)
-	await _evening_view(21.13,"arrival",Vector2(42,-424))
+	await _evening_view(20.68,"wheat",Vector2(26,-908),-13.)
+	await _evening_view(21.13,"arrival",Vector2(42,-964))
 	await _evening_view(21.15,"hearth",Road.COURT)
 	room.story.flour.choose(Flour.TAKE)
 	room._refresh()

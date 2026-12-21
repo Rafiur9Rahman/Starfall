@@ -21,19 +21,19 @@ const HOME_PAINT := [
 ]
 # x, z, quarter turns. Private cottages have the same brass slots as town.
 const HOMES := [
-	Vector3(31,-426,1),Vector3(53,-425,-1),Vector3(32,-441,0),Vector3(52,-444,0),
-	Vector3(18,-439,1),Vector3(62,-436,-1),Vector3(22,-456,0),Vector3(61,-462,0)]
+	Vector3(31,-966,1),Vector3(53,-965,-1),Vector3(32,-981,0),Vector3(52,-984,0),
+	Vector3(18,-979,1),Vector3(62,-976,-1),Vector3(22,-996,0),Vector3(61,-1002,0)]
 const HOME_FOOT := Vector3(7.9,7.1,6.28)
-const STALLS := [Vector3(37.1,-426.8,1.10),Vector3(46.9,-427.3,-1.16)]
-const BANNER := Vector2(38.25,-419.7)
+const STALLS := [Vector3(37.1,-966.8,1.10),Vector3(46.9,-967.3,-1.16)]
+const BANNER := Vector2(38.25,-959.7)
 # Roof pegs keep the crossing line above the camera at the oven.
 const PEGS := [Vector3(-8,7.75,6),Vector3(8,7.75,7),Vector3(-7,6.5,-6),Vector3(7,6.5,-9)]
 const OVEN_ANGLE := -.54
-const BOARD := Vector2(48.71,-431.57)
-const BUNDLES := [Vector2(35,-392),Vector2(22.45,-368),Vector2(32,-368),
-	Vector2(25.6,-387.3),Vector2(35.7,-409.8),Vector2(44.7,-409.5),
-	Vector2(38.4,-424.2),Vector2(45.76,-424.6),Vector2(34.6,-434.9),
-	Vector2(48.76,-433.9),Vector2(37.85,-449.9),Vector2(47,-451.)]
+const BOARD := Vector2(48.71,-971.57)
+const BUNDLES := [Vector2(35,-932),Vector2(22.45,-908),Vector2(32,-908),
+	Vector2(25.6,-927.3),Vector2(35.7,-949.8),Vector2(44.7,-949.5),
+	Vector2(38.4,-964.2),Vector2(45.76,-964.6),Vector2(34.6,-974.9),
+	Vector2(48.76,-973.9),Vector2(37.85,-989.9),Vector2(47,-991.)]
 const FLICKER_SPEED := 4.3
 const FIRE_TINT := Color("ff903e")
 const HEAT := 2.95

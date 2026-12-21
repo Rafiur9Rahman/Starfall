@@ -3,13 +3,13 @@ extends RefCounted
 ## contain art only. Party movement always sees the same fixed obstacles.
 const Road := preload("res://room_3d/suncrest_route.gd")
 const Kit := preload("res://room_3d/kit.gd")
-const CART := Road.CART+Vector2(4.35,.8)
+const CART := Road.CART+Vector2(7.25,1.05)
 const CART_YAW := -.42
-const TROUGH := Road.MERGE+Vector2(4.34,-1.42)
-const JUNCTIONS := [Road.FORK+Vector2(0,-8.8),Road.MERGE+Vector2(-.7,10.15)]
+const TROUGH := Road.MERGE+Vector2(6.64,-1.42)
+const JUNCTIONS := [Road.FORK+Vector2(0,-12.6),Road.MERGE+Vector2(-1.,13.1)]
 const MARKS := [70.,155.,250.]
 const MEADOW_POST := Color("206367")
-const CART_POST := Color("943b24")
+const CART_POST := Color("265579")
 const SANDSTONE := Color("d8a982")
 const IRON := Color("443651")
 const LINEN := Color("ffe5ae")
@@ -61,7 +61,7 @@ func build(town) -> void:
 	for i in MARKS.size():
 		var metre: float = MARKS[i]
 		var p: Vector3 = town.layout.suncrest.journey.position_at(metre)
-		var point := Vector2(p.x,p.z)+Vector2.RIGHT*([3.46,4.12,-4.56][i] as float)
+		var point := Vector2(p.x,p.z)+Vector2.RIGHT*([5.4,6.3,-6.86][i] as float)
 		_block(town,point,Vector3(.56,.94,.48))
 		stream.detail(point,"Roadside stone",_mile.bind(town,point,int(metre)))
 	_block(town,CART,Vector3(2.45,1.8,3.15),CART_YAW)
@@ -120,7 +120,7 @@ func _directions(root: Node3D, town, at: Vector2, northbound: bool) -> void:
 func _gate(root: Node3D, town) -> void:
 	root.position = Road.ground(Road.GATE)
 	for side: int in [-1,1]:
-		var post := Vector3(side*3.5,0,0)
+		var post := Vector3(side*Road.GATE_HALF,0,0)
 		k.box(root,post+Vector3.UP*1.13,Vector3(.29,2.28,.31),RIM,.026)
 		k.cyl(root,post+Vector3.UP*2.36,.291,.084,.32,DARK,4).rotation.y = PI*.25
 		k.ball(root,post+Vector3.UP*2.58,Vector3.ONE*.13,k.GOLD)

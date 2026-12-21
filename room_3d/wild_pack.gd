@@ -36,12 +36,47 @@ func _init(place:int,seed:int,now:float) -> void:
 static func _number(value:Variant,lo:float,hi:float,whole:=false) -> bool:
 	return (value is int or value is float) and is_finite(value) and value>=lo and value<=hi and (not whole or value==floor(value))
 
-static func _location(p:Variant,place:int) -> bool:
+# The 0.16.0 clearings moved to opposite sides of the high road. The
+# glade is reflected east to west so visitors approach from the road.
+const OLD_RANGE := [Rect2(42,-218,16,25),Rect2(30,-288,14,18)]
+const MIRROR_SUM := 18.
+const CAMP_SHIFT := 69.
+
+static func _remap(point:Array,site:int) -> void:
+	point[0] = MIRROR_SUM-point[0] if site==Sites.GLADE else point[0]+CAMP_SHIFT
+
+static func move_visitor(point:Variant,axis:int) -> void:
+	if not point is Array or point.size()!=3 or not _number(point[0],-500,500) or not _number(point[axis],-500,500):
+		return
+	# Keep a traveller at the mill, stalls or wheat field when the longer
+	# road is inserted between the trough and the last climb.
+	if point[axis]<=-340. and point[axis]>=-474. and point[0]>=3. and point[0]<=69.:
+		point[axis] -= 540.
+		return
+	for site in OLD_RANGE.size():
+		if OLD_RANGE[site].has_point(Vector2(point[0],point[axis])):
+			# restore_street resolves this to a safe, per-player landing.
+			_remap(point,site)
+			return
+
+static func move_habitats(saved:Variant) -> bool:
+	# Reject malformed records before mutating any nested arrays. Preserve
+	# patrol leg, health, drops, alarm, time away and population.
+	if not valid(saved,OLD_RANGE):
+		return false
+	for site in saved.size():
+		for entry in saved[site].members:
+			_remap(entry.start,site)
+			if not entry.drop.is_empty():
+				_remap(entry.drop,site)
+	return valid(saved)
+
+static func _location(p:Variant,area:Rect2) -> bool:
 	if not (p is Array and p.size()==2 and _number(p[0],-500,500) and _number(p[1],-500,500)):
 		return false
-	return Sites.RANGE[place].has_point(Vector2(p[0],p[1]))
+	return area.has_point(Vector2(p[0],p[1]))
 
-static func valid(saved:Variant) -> bool:
+static func valid(saved:Variant,areas:Array=Sites.RANGE) -> bool:
 	if not saved is Array or (saved.size()!=Sites.COUNT and not saved.is_empty()):
 		return false
 	const LAST := (MAX_DAY+1)*DAY
@@ -58,9 +93,9 @@ static func valid(saved:Variant) -> bool:
 				return false
 			if not _number(entry.heal,0,LAST) or not _number(entry.day,0,MAX_DAY,true) or not _number(entry.leg,0,Sites.TURNS[0].size()-1,true):
 				return false
-			if not _number(entry.departed,-DAY,LAST) or not _location(entry.start,place):
+			if not _number(entry.departed,-DAY,LAST) or not _location(entry.start,areas[place]):
 				return false
-			if not entry.drop is Array or (not entry.drop.is_empty() and not _location(entry.drop,place)):
+			if not entry.drop is Array or (not entry.drop.is_empty() and not _location(entry.drop,areas[place])):
 				return false
 	return true
 
@@ -127,13 +162,14 @@ func _sense(unit:Roamer,players:Dictionary,now:float,clear:Callable) -> void:
 	var seen := Vector2.ZERO
 	for slot:int in players:
 		var at:Vector2 = players[slot]
-		if site==Sites.GLADE and not unit.enraged and at.distance_to(Sites.HEART)>Sites.NEST:
+		var nest := site==Sites.GLADE and at.distance_to(Sites.HEART)<=Sites.NEST
+		if site==Sites.GLADE and not unit.enraged and not nest:
 			continue
 		var to := at-unit.point
 		var gap := to.length()
 		var sticky := unit.target==slot
 		var radius:float = SIGHT[site]+(ALERT_REACH if unit.enraged else 0.)+(LEASH if sticky else 0.)
-		if gap>radius or (not sticky and not unit.enraged and gap>HEARING and unit.heading.dot(to.normalized())<-.35):
+		if gap>radius or (not nest and not sticky and not unit.enraged and gap>HEARING and unit.heading.dot(to.normalized())<-.35):
 			continue
 		var score := gap-(LEASH if sticky else 0.)
 		if score<nearest and clear.call(unit,slot):

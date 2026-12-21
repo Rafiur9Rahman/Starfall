@@ -140,7 +140,7 @@ func _ride_north() -> void:
 func _ride_lane(lane: PackedVector2Array, label: String) -> bool:
 	const CORNER := 2.2
 	const BRAKE_AT := 4.2
-	const TICK_LIMIT := 2600
+	const TICK_LIMIT := 7200 # Includes the full 1,080 m high road.
 	const HALT := 36
 	var ticks := 0
 	var on_grade := true

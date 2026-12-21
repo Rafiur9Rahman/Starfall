@@ -10,15 +10,22 @@ const FIRST := -10 # Training uses -1 through -3. Player slots start at zero.
 const TITLES := ["Bellhorn Glade","Ember Camp"]
 const SPECIES := ["Bellhorn","Ember goblin"]
 const MATERIAL := ["moonbell","ember_badge"]
-const BOUNDS := [Rect2(38,-221,23,32),Rect2(28,-291,18,25)]
-const RANGE := [Rect2(42,-218,16,25),Rect2(30,-288,14,18)]
-const HEART := Vector2(54,-204)
+# Both danger paths peel OUT from the high road. The gap between the
+# two paved lanes is public, even when the entire camp is on alert.
+const BOUNDS := [Rect2(-54,-226,36,44),Rect2(88,-304,36,38)]
+const RANGE := [Rect2(-50,-223,26,37),Rect2(92,-299,28,29)]
+const HEART := Vector2(-36,-204)
 const NEST := 3.6
-const ENTRY := [Vector2(39.25,-204),Vector2(40,-267)]
+const ENTRY := [Vector2(-21.25,-204),Vector2(109,-267)]
 const PATHS := [
-	[Vector2(29,-204),Vector2(34,-205),ENTRY[GLADE],Vector2(43,-204)],
-	[Vector2(45,-256),Vector2(43,-261),ENTRY[CAMP],Vector2(39,-271)]]
-const SIGNS := [Vector2(34,-200.74),Vector2(41.1,-260.7)]
+	[Vector2(29,-204),Vector2(21,-204),Vector2(12,-207),Vector2(5,-207),
+		Vector2(-6,-201),Vector2(-13,-201),ENTRY[GLADE],Vector2(-25,-204)],
+	[Vector2(51,-271),Vector2(60,-271),Vector2(72,-266),Vector2(80,-257),
+		Vector2(91,-253),Vector2(101,-254),Vector2(108,-260),ENTRY[CAMP],Vector2(108,-271)]]
+const SIGNS := [Vector2(22,-206.75),Vector2(57.5,-273.75)]
+const WARNINGS := ["Danger · Guarded nest","Danger · Goblins"]
+const TRACK_WIDTH := 2.85
+const DIRTS := [Color("aa5930"),Color("bc4c23")]
 const EDGE := [Color("71e9cd"),Color("ff9a55")]
 const DEN_TINT := Color("ffdd87")
 const WATCH := 52.
@@ -33,12 +40,12 @@ const RADII := [Vector3(.60,.58,.60),Vector3(.45,.68,.45)]
 const HEIGHT := [.81,.79]
 const FEET := [.54,.42]
 const TURNS := [ # Forage, lookout, forage, bed. Corridors do not cross.
-	[Vector2(44,-200),Vector2(47,-195),Vector2(49,-199),Vector2(47,-203)],
-	[Vector2(45,-209),Vector2(43.5,-215),Vector2(52,-216),Vector2(50,-211)],
-	[Vector2(54,-208),Vector2(56,-204),Vector2(54,-197),Vector2(52.5,-203)],
-	[Vector2(32,-273),Vector2(35,-272),Vector2(35,-279),Vector2(32,-278)],
-	[Vector2(42,-278),Vector2(42,-272),Vector2(38,-273),Vector2(39,-279)],
-	[Vector2(33,-282),Vector2(40,-282),Vector2(42,-286),Vector2(32,-286)]]
+	[Vector2(-26,-200),Vector2(-29,-195),Vector2(-31,-199),Vector2(-29,-203)],
+	[Vector2(-27,-209),Vector2(-25.5,-215),Vector2(-44,-217),Vector2(-39,-211)],
+	[Vector2(-36,-208),Vector2(-41,-204),Vector2(-36,-199),Vector2(-32,-204)],
+	[Vector2(101,-273),Vector2(104,-272),Vector2(104,-279),Vector2(101,-278)],
+	[Vector2(111,-278),Vector2(111,-272),Vector2(107,-273),Vector2(108,-279)],
+	[Vector2(96,-283),Vector2(111,-282),Vector2(116,-294),Vector2(98,-296)]]
 const RESCUE_SPACING := 1.34
 
 static func zone(p:Vector3) -> int:
@@ -64,8 +71,15 @@ static func home(id:int) -> int:
 	@warning_ignore("integer_division")
 	return (FIRST-id)/SIZE
 
+static func by_trail(p:Vector2,margin:float) -> bool:
+	for path:Array in PATHS:
+		for i in range(1,path.size()):
+			if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,path[i-1],path[i]))<margin*margin:
+				return true
+	return false
+
 static func reserved(p:Vector2) -> bool:
 	for bounds:Rect2 in BOUNDS:
 		if bounds.grow(TREE_CLEARANCE).has_point(p):
 			return true
-	return false
+	return by_trail(p,TRACK_WIDTH*.5+TREE_CLEARANCE)

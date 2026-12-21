@@ -142,7 +142,7 @@ func _blend_ridge(gap: float, far_plane: float) -> void:
 		slope_paint.set_shader_parameter("skirt",skirt)
 
 func present(camera: Camera3D, here: Vector2, delta: float) -> void:
-	if here.y>Road.MOUTH.y+APPROACH:
+	if here.y>Road.MOUTH.y+APPROACH or (absf(here.x-Road.MOUTH.x)>Road.HALF_VALLEY+6. or here.y<Road.LIMIT-6.):
 		skyline.hide()
 		return
 	if not Settings.reduced_motion:

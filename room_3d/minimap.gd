@@ -97,7 +97,9 @@ func trail(route, enabled: bool) -> void:
 	if enabled and (_last_from!=route._last or _last_goal!=route.goal):
 		_last_goal = route.goal
 		_last_from = route._last
-		_line = route.remaining()
+		# Only draw the part visible in a 40 m disc. A three-kilometre
+		# journey must never rebuild thousands of vertices per step.
+		_line = route.path.slice(route._cursor,route._cursor+80)
 		_trail.queue_redraw()
 
 func _draw_trail() -> void:
@@ -109,18 +111,28 @@ func _draw_chart(layout, fountain: Vector2) -> void:
 	# Draw once in metres. Reuse the terrain paths and collider footprints
 	# directly so a future road or bridge edit also moves it on the map.
 	var limits := Rect2(Vector2(layout.WEST,layout.NORTH),Vector2(layout.EAST-layout.WEST,layout.SOUTH-layout.NORTH))
+	const Region := preload("res://room_3d/kingdom.gd")
+	_chart.draw_texture_rect(Region.chart(),Region.EXTENT,false,Color(.38,.5,.62))
+	for route in Region.HIGHWAYS:
+		var line := PackedVector2Array(route)
+		_chart.draw_polyline(line,SHORE,2.*Region.ROAD_RADIUS+.64)
+		_chart.draw_polyline(line,ROAD,2.*Region.ROAD_RADIUS)
+	for p:Vector2 in Region.PLACES.values():
+		for lane in Region.lanes(p):
+			_chart.draw_line(lane[0],lane[1],ROAD,Region.COURT_LANE*2.)
+		_chart.draw_circle(p,Region.COURT,ROAD)
 	_chart.draw_rect(limits,FOREST)
 	const Road := preload("res://room_3d/suncrest_route.gd")
 	_chart.draw_rect(Road.LAND,FOREST)
 	_chart.draw_rect(Rect2(Road.LAND.position.x,Road.LANDING.y,Road.LAND.size.x,Road.SPAN),BLUE)
 	_chart.draw_rect(Rect2(Road.POOL-Road.POOL_SIZE*.5,Road.POOL_SIZE),BLUE)
 	for i in layout.suncrest.paths.size():
-		var width := (Road.BRIDLE_RADIUS if i==1 else Road.TRACK_RADIUS)*2.
+		var width:float = Road.WIDTHS[i]*2.
 		_chart.draw_polyline(layout.suncrest.paths[i],SHORE,width+.55)
 		_chart.draw_polyline(layout.suncrest.paths[i],ROAD,width)
 	const Sites := preload("res://room_3d/wild_sites.gd")
 	for site in Sites.COUNT:
-		_chart.draw_polyline(PackedVector2Array(Sites.PATHS[site]),PAVING,1.6)
+		_chart.draw_polyline(PackedVector2Array(Sites.PATHS[site]),Color("e48442"),2.85)
 		_chart.draw_rect(Sites.RANGE[site],Color(Sites.EDGE[site],.16))
 		_chart.draw_rect(Sites.RANGE[site],Sites.EDGE[site],false,.38)
 	_chart.draw_arc(Sites.HEART,Sites.NEST,0,TAU,24,GOLD,.43)
@@ -140,6 +152,8 @@ func _draw_chart(layout, fountain: Vector2) -> void:
 		_chart.draw_polyline(road,Color("dfb181"),layout.ROAD_WIDTH+.55)
 	for road in layout.roads:
 		_chart.draw_polyline(road,ROAD,layout.ROAD_WIDTH)
+	for road in layout.BOULEVARDS:
+		_chart.draw_polyline(PackedVector2Array(road),ROAD,2.*Road.TRACK_RADIUS)
 	for plaza in layout.PLAZAS:
 		_chart.draw_circle(plaza,layout.PLAZAS[plaza],ROAD)
 	var water: PackedVector2Array = layout.north_bank.duplicate()

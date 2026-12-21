@@ -114,6 +114,9 @@ const Kit := preload("res://room_3d/kit.gd")
 var kit: Kit
 var sound := preload("res://room_3d/town_audio.gd").new()
 var wildlife := preload("res://room_3d/wildlife.gd").new()
+var promenade := preload("res://room_3d/south_quay.gd").new()
+var arrivals := preload("res://room_3d/regional_streets.gd").new()
+var highlands := preload("res://room_3d/foothills.gd").new()
 var meadow := preload("res://room_3d/town_meadow.gd").new()
 var layout := Layout.new()
 var north := North.new()
@@ -192,14 +195,17 @@ func build(room) -> void:
 	room.forage.reserve_banks(self)
 	_path_lights()
 	valley.fixtures(self)
+	promenade.build(self)
+	arrivals.build(self)
 	_fixtures()
 	ground.light_river(water_lights,moorings)
 	Scenery.new().build(self)
 	for i in meadow.crowns.size():
 		sight.crown(self,meadow.crowns[i],meadow.spreads[i])
 	meadow.build(self,ground.paving)
-	preload("res://room_3d/foothills.gd").new().build(self)
+	highlands.build(self,ground.river)
 	valley.build(self,ground)
+	preload("res://room_3d/rural_groves.gd").new().build(self)
 	wildlife.build(self,meadow.perches)
 	sound.build(room,ground.roads)
 	_people(room.FOOT_RADIUS)
@@ -409,7 +415,7 @@ func reserve_plot(area: Rect2) -> void:
 
 func _bench(at: Vector2, yaw := 0.0) -> void:
 	var district := layout.district(at)
-	var bench := kit.group(self,"%s bench %d" % [district,benches.size()+1],Layout.Suncrest.ground(at))
+	var bench := kit.group(self,"%s bench %d" % [district,benches.size()+1],Layout.base(at))
 	bench.rotation.y = yaw
 	_block(bench,BENCH)
 	benches.append(bench)
@@ -785,7 +791,8 @@ func _process(delta: float) -> void:
 	sound.advance(delta,here,visible)
 	if not visible:
 		return
-	weather.rain_level(Layout.Suncrest.height(here.y) if here.y<Layout.NORTH else 0.)
+	weather.rain_level(Layout.street_y(player.position))
+	highlands.advance(here)
 	meadow.advance(delta,here)
 	mill.present(delta)
 	stable.present(delta)

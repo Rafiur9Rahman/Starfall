@@ -8,8 +8,8 @@ const Kit := preload("res://room_3d/kit.gd")
 const SEED := 28091
 const CAMERA_MARGIN := 14. # Full starting orbit around the practice boundary.
 const RAIL := 3
-const HARVEST_FROM := 270
-const HARVEST_TO := 336
+const HARVEST_FROM := 990
+const HARVEST_TO := 1056
 const SWATH := 3
 const AWNS := [Color("ffcd53"),Color("ed8c28"),Color("ffea9f")]
 const FENCE := Color("9e5137")
@@ -19,23 +19,23 @@ const LEAF := [Color("30614b"),Color("599133"),Color("9eba47")]
 # The sheep gate has two open leaves on the lane. Gaps between the other
 # rails leave the fields accessible on foot and on horseback.
 const HURDLES := [
-	[Vector2(40.5,-159),Vector2(4,-159)],
-	[Vector2(47.5,-159),Vector2(68,-159)],
-	[Vector2(40.5,-159),Vector2(39.9,-162.4)],
-	[Vector2(47.5,-159),Vector2(48.1,-162.4)],
+	[Road.GATE-Vector2.RIGHT*Road.GATE_HALF,Vector2(4,-159)],
+	[Road.GATE+Vector2.RIGHT*Road.GATE_HALF,Vector2(68,-159)],
+	[Road.GATE-Vector2.RIGHT*Road.GATE_HALF,Road.GATE+Vector2(-Road.GATE_HALF-.6,-3.4)],
+	[Road.GATE+Vector2.RIGHT*Road.GATE_HALF,Road.GATE+Vector2(Road.GATE_HALF+.6,-3.4)],
 	[Vector2(36,-141),Vector2(30,-125)],
-	[Vector2(47,-138),Vector2(48.4,-149)],
+	[Vector2(49,-138),Vector2(50.4,-149)],
 	[Vector2(33,-180),Vector2(26.2,-193)],
 	[Vector2(35,-210),Vector2(36,-224)],
 	[Vector2(43,-241),Vector2(51,-251)],
-	[Vector2(57.8,-280),Vector2(56,-299)],
+	[Vector2(60,-280),Vector2(58,-299)],
 	[Vector2(30,-292),Vector2(34,-303)],
-	[Vector2(39,-342),Vector2(31,-359)],
-	[Vector2(21,-357),Vector2(21,-372)],
-	[Vector2(23,-382),Vector2(31,-400)],
-	[Vector2(38,-389),Vector2(45,-404)],
-	[Vector2(37,-411),Vector2(36,-423)],
-	[Vector2(47,-411),Vector2(48,-423)]
+	[Vector2(39,-882),Vector2(31,-899)],
+	[Vector2(19.8,-897),Vector2(19.8,-912)],
+	[Vector2(21,-922),Vector2(29,-940)],
+	[Vector2(39,-929),Vector2(47,-944)],
+	[Vector2(35,-951),Vector2(34,-963)],
+	[Vector2(49,-951),Vector2(50,-963)]
 ]
 # x, z and height multiplier. The rest of the trees form a drifting
 # windbreak along the horizon, with clearings around the water.
@@ -51,10 +51,10 @@ const SENTINELS := [
 	Vector3(27,-289,1.29),Vector3(39,-297,1.38),Vector3(60,-298,1.53),
 	Vector3(15,-305,1.62),Vector3(31,-310,1.25),Vector3(52,-316,1.79),
 	Vector3(21,-325,1.61),Vector3(48,-334,1.32),Vector3(19,-339,1.68),
-	Vector3(16,-381,1.58),Vector3(24,-406,1.46),Vector3(55,-411,1.87),
-	Vector3(32,-418,1.47),Vector3(55,-437,1.42),Vector3(26,-437,1.37),
-	Vector3(29,-452,1.8),Vector3(56,-455,1.78),Vector3(35,-464,1.63),
-	Vector3(49,-467,1.88)
+	Vector3(16,-921,1.58),Vector3(24,-946,1.46),Vector3(55,-951,1.87),
+	Vector3(32,-958,1.47),Vector3(55,-977,1.42),Vector3(26,-977,1.37),
+	Vector3(29,-992,1.8),Vector3(56,-995,1.78),Vector3(35,-1004,1.63),
+	Vector3(49,-1007,1.88)
 ]
 var k: Kit
 var _rng := RandomNumberGenerator.new()
@@ -82,7 +82,7 @@ func _grain(town) -> void:
 	for metre in range(HARVEST_FROM,HARVEST_TO,SWATH):
 		var at: Vector3 = town.layout.suncrest.journey.position_at(metre)
 		for side: float in [-1.,1.]:
-			for row in [4.65,8.25,14.3]:
+			for row in [6.4,9.8,14.3]:
 				var p := Vector2(at.x+side*row,at.z)+Vector2.from_angle(_rng.randf()*TAU)*.55
 				var tilt := Basis(Vector3.UP,_rng.randf_range(-.64,.64))
 				poses.append(Transform3D(Road.slope(p.y)*tilt,Road.ground(p)))
@@ -104,7 +104,8 @@ func _fences(town) -> void:
 	for side: int in [-1,1]:
 		var x := Road.MOUTH.x+Road.HALF_VALLEY*side
 		var start := Vector2(x,Road.LANDING.y)
-		_rail(poses,start,Vector2(x,Road.LIMIT))
+		_rail(poses,start,Vector2(x,Road.OPEN_SOUTH))
+		_rail(poses,Vector2(x,Road.OPEN_NORTH),Vector2(x,Road.LIMIT))
 		_rail(poses,start,Road.LANDING+Vector2.RIGHT*Road.HALF_DECK*side)
 	_rail(poses,Road.LAND.position,Vector2(Road.LAND.end.x,Road.LIMIT))
 	for pair in HURDLES:
@@ -136,7 +137,7 @@ func _groves(town) -> void:
 		_tree(town,groups[style],Vector2(v.x,v.y),v.z)
 	for side: float in [-1.,1.]:
 		for z in range(-116,int(Road.LIMIT)+2,-9):
-			if side<0 and z>=-302 and z<=-265:
+			if Road.open_side(z,-4.) or (side<0 and z>=-302 and z<=-265):
 				continue
 			var edge := Road.MOUTH.x+side*(Road.HALF_VALLEY-_rng.randf_range(1.35,5.1))
 			var type := _rng.randi_range(0,2)
@@ -171,7 +172,7 @@ func _borders(town) -> void:
 		var poses := []
 		for side: float in [-1.,1.]:
 			for z in range(int(Road.LIMIT),int(Road.LANDING.y),3):
-				if _rng.randf()>.72:
+				if _rng.randf()>.72 or Road.open_side(z,-2.):
 					continue
 				var edge := Road.MOUTH.x+side*(Road.HALF_VALLEY+_rng.randf_range(.36,1.4))
 				var size := _rng.randf_range(.94,2.17)

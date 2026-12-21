@@ -29,10 +29,10 @@ const STONE := .49
 const DOT_HEIGHT := .115
 const DOT_COUNT := 9
 const DOT_SPACE := 1.45
-const SURVEY_RADIUS := 2
 const DOT_RISE := .015
 var grid: AStarGrid2D
 var road_grid: AStarGrid2D
+var regions := preload("res://room_3d/world_paths.gd").new()
 var goal := Vector2.INF
 var label := ""
 var path := PackedVector2Array()
@@ -91,6 +91,7 @@ func build(town) -> void:
 	# Prepare both small walking grids together while the town loads.
 	# A first waypoint outside the gate then needs only a path search.
 	_build_road(town)
+	regions.build(plan)
 	_place_markers(town)
 
 func _obstacles(town, map: AStarGrid2D) -> void:
@@ -155,6 +156,10 @@ func _mark(map: AStarGrid2D, collider: CollisionShape3D, anchor := Vector2.INF) 
 	else:
 		return
 	var bounds := axis.abs()*extent.x+axis.orthogonal().abs()*extent.y
+	if Layout.Region.outer(at):
+		if map==grid:
+			regions.reserve(Rect2(at-bounds,bounds*2.))
+		return
 	var low := Vector2i((at-bounds).floor()).max(map.region.position)
 	var high := Vector2i((at+bounds).ceil()).min(map.region.end-Vector2i.ONE)
 	for x in range(low.x,high.x+1):
@@ -169,6 +174,8 @@ func _mark(map: AStarGrid2D, collider: CollisionShape3D, anchor := Vector2.INF) 
 func nearest(point: Vector2) -> Vector2:
 	if not point.is_finite():
 		return Vector2.INF
+	if Layout.Region.outer(point):
+		return regions.nearest(point)
 	var map := _map(point)
 	var cell := Vector2i(point.round()).clamp(map.region.position,map.region.end-Vector2i.ONE)
 	if point.distance_to(Vector2(cell))>RELOCATE:
@@ -193,6 +200,13 @@ func nearest(point: Vector2) -> Vector2:
 	return best
 
 func route(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var start := nearest(a)
+	var end := nearest(b)
+	if not start.is_finite() or not end.is_finite():
+		return PackedVector2Array()
+	return regions.route(self,start,end)
+
+func local_path(a:Vector2, b:Vector2) -> PackedVector2Array:
 	var start := nearest(a)
 	var end := nearest(b)
 	if not start.is_finite() or not end.is_finite():
@@ -229,15 +243,14 @@ func _start(steps: PackedVector2Array) -> void:
 	meters = _travelled[-1]
 	_next = path[mini(path.size()-1,LOOK_AHEAD)]
 
-# Grid paths alternate cardinal and diagonal steps even on a straight
-# lane. Use a short chord along the grade to estimate walking distance
-# without changing any cells or cutting a corner with a physical marker.
+# The sparse survey retains each bend. Measure along the road surface.
 func _step_length(i: int) -> float:
+	if Layout.Region.outer(path[i]) or Layout.Region.outer(path[i-1]):
+		return Vector3(path[i].x,Layout.Region.height(path[i]),path[i].y).distance_to(
+				Vector3(path[i-1].x,Layout.Region.height(path[i-1]),path[i-1].y))
 	if path[i-1].y>=Layout.NORTH and path[i].y>=Layout.NORTH:
 		return path[i-1].distance_to(path[i])
-	var a := maxi(0,i-1-SURVEY_RADIUS)
-	var b := mini(path.size()-1,i+SURVEY_RADIUS)
-	return Road.ground(path[a]).distance_to(Road.ground(path[b]))/float(b-a)
+	return Road.ground(path[i-1]).distance_to(Road.ground(path[i]))
 
 func clear() -> void:
 	goal = Vector2.INF
@@ -268,7 +281,8 @@ func follow(here: Vector2) -> Vector2:
 		if d<distance:
 			nearest_index = j
 			distance = d
-	if distance>REJOIN_DISTANCE:
+	var reconnect := Layout.Region.ROAD_RADIUS if Layout.Region.outer(here) else REJOIN_DISTANCE
+	if distance>reconnect:
 		var new_path := route(here,goal)
 		if new_path.is_empty():
 			_markers.hide()

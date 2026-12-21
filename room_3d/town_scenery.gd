@@ -1,6 +1,6 @@
 extends RefCounted
 ## Repeated exteriors and planting. Each model is built once.
-## Only street-level objects need physics, the distant hills are scenery.
+## The original planting retains its seed when the capital grows.
 const Layout := preload("res://room_3d/town_layout.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const Cottage := preload("res://room_3d/cottage.gd")
@@ -17,7 +17,6 @@ const ROW_LENGTH := 21.0
 const LANE_MARGIN := 2.24
 const HILL_STEP := 15
 const FAR_EDGE := 26
-const SUMMIT_SETBACK := 35.0
 const PINE := 0
 const MAPLE := 1
 const LINDEN := 2
@@ -33,7 +32,7 @@ func build(town) -> void:
 	rng.seed = SEED
 	k = town.kit
 	_homes(town)
-	_hills(town)
+	_seed_groves()
 	_groves(town)
 
 # Prefer another frontage if two houses share the same stretch of lane.
@@ -94,28 +93,15 @@ func _homes(town) -> void:
 		Cottage.new().build(k,root,style)
 		town.stream.prepare(k,root,poses[style])
 
-func _hills(town) -> void:
-	var ridges := k.group(town,"Valley rim")
-	var tones := [Color("514265"),Color("564767"),Color("3b3f60")]
-	for j in 4:
-		var north_south := j%2==0
-		var low := Layout.WEST if north_south else Layout.NORTH
-		var high := Layout.EAST if north_south else Layout.SOUTH
-		for offset in range(int(low)-FAR_EDGE,int(high)+FAR_EDGE,HILL_STEP):
-			var dist := rng.randf_range(FAR_EDGE,FAR_EDGE*1.7)
-			var setback := dist+SUMMIT_SETBACK
-			var x: float = offset if north_south else (Layout.WEST-setback if j==1 else Layout.EAST+setback)
-			var z: float = (Layout.NORTH-setback if j==0 else Layout.SOUTH+setback) if north_south else offset
-			# Keep the same random draws for all capital trees. Move only
-			# the peaks that would otherwise cover the new valley.
-			if j==0 and absf(x-Layout.NORTH_END.x)<Layout.Suncrest.HALF_VALLEY+dist:
-				z = Layout.Suncrest.LIMIT-setback
-			var h := rng.randf_range(14.,39.) if j!=3 else rng.randf_range(7.,16.)
-			var shade: Color = tones[rng.randi_range(0,tones.size()-1)]
-			k.cyl(ridges,Vector3(x,h*.5-2,z),dist*.84,1.3,h,shade,7)
-			if h>30.:
-				k.cyl(ridges,Vector3(x,h*.9-2,z),dist*.19,.25,h*.27,Color("c89fb3"),7)
-	k.batch(ridges)
+func _seed_groves() -> void:
+	# Retain the draws formerly used for decorative mountain cones. Moving
+	# trees in an existing world can trap someone on their next login.
+	for edge in 4:
+		var span := Layout.EAST-Layout.WEST if edge%2==0 else Layout.OLD_QUAY-Layout.NORTH
+		for i in ceili((span+2*FAR_EDGE)/HILL_STEP):
+			rng.randf()
+			rng.randf()
+			rng.randi_range(0,2)
 
 func _clear(plan: Layout, p: Vector2) -> bool:
 	if Layout.CENTRE.grow(1).has_point(p) or Rect2(-142,-62,21,32).has_point(p):
@@ -126,7 +112,7 @@ func _clear(plan: Layout, p: Vector2) -> bool:
 	for centre: Vector2 in Layout.PLAZAS:
 		if p.distance_to(centre) < Layout.PLAZAS[centre]+ROAD_MARGIN:
 			return false
-	for road in plan.roads:
+	for road in plan.roads.slice(0,plan.roads.size()-Layout.BOULEVARDS.size()):
 		for i in range(1,road.size()):
 			var nearest := Geometry2D.get_closest_point_to_segment(p,road[i-1],road[i])
 			if p.distance_to(nearest)<Layout.ROAD_WIDTH*.5+ROAD_MARGIN:
@@ -137,6 +123,14 @@ func _reserved(plots: Array[Rect2], point: Vector2) -> bool:
 	for plot in plots:
 		if plot.has_point(point):
 			return true
+	return false
+
+func _new_road(p:Vector2) -> bool:
+	for path in Layout.BOULEVARDS+[[Vector2(121,-6),Layout.Region.EAST]]:
+		for i in range(1,path.size()):
+			var near := Geometry2D.get_closest_point_to_segment(p,path[i-1],path[i])
+			if p.distance_to(near)<Layout.Suncrest.TRACK_RADIUS+ROAD_MARGIN:
+				return true
 	return false
 
 func _groves(town) -> void:
@@ -155,11 +149,11 @@ func _groves(town) -> void:
 	# More trees at the edge, with scattered orchard trees in the town.
 	# Seeding before the pass keeps the same colliders after reloading.
 	for ix in ceili((Layout.EAST-Layout.WEST)/TREE_PITCH):
-		for iz in ceili((Layout.SOUTH-Layout.NORTH)/TREE_PITCH):
+		for iz in ceili((Layout.OLD_QUAY-Layout.NORTH)/TREE_PITCH):
 			var x := Layout.WEST+TREE_PITCH*(ix+rng.randf_range(.18,.82))
 			var z := Layout.NORTH+TREE_PITCH*(iz+rng.randf_range(.18,.82))
 			var p := Vector2(x,z)
-			var forest := x<Layout.WEST+16 or x>Layout.EAST-13 or z<Layout.NORTH+18 or z>Layout.SOUTH-14
+			var forest := x<Layout.WEST+16 or x>Layout.EAST-13 or z<Layout.NORTH+18 or z>Layout.OLD_QUAY-14
 			if not forest and rng.randf()>.55:
 				continue
 			if Geometry2D.is_point_in_polygon(p,water) or not _clear(plan,p):
@@ -170,7 +164,7 @@ func _groves(town) -> void:
 			var pose := Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),at)
 			# Consume the same random draws even when a planted garden replaces
 			# this tree. Moving a bench should not reshuffle the rest of town.
-			if _reserved(town.reserved_plots,p):
+			if _reserved(town.reserved_plots,p) or _new_road(p):
 				continue
 			_plant(town,poses,pose,type,size)
 	for type in poses.size():

@@ -65,9 +65,11 @@ func recover_checkpoint(body,point:Vector3) -> Vector3:
 			return nearby_point
 	return Vector3.INF
 
-func paint(ground,mask:Image) -> void:
+func paint_entry(ground,mask:Image) -> void:
 	for i in range(1,PATH.size()):
 		ground._paint(mask,PATH[i-1],PATH[i],1.05,Road.LAND.position,.41)
+
+func paint(ground,mask:Image) -> void:
 	ground._paint(mask,RING,RING,RADIUS+.34,Road.LAND.position,.37)
 	for p:Vector2 in POSTS:
 		ground._paint(mask,p+Vector2.UP*.72,Vector2(p.x,ENTRY.y),1.85,Road.LAND.position,.48)

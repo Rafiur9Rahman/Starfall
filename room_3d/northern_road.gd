@@ -9,7 +9,7 @@ const FRAME := Color("713738")
 const SUN := Layout.Suncrest
 const COPING := Color("d59b78")
 const PIER := Color("756175")
-const GATE_HALF := Layout.ROAD_WIDTH*.5+.55
+const GATE_HALF := SUN.GATE_HALF
 const ARCH_HEIGHT := 5.2
 const POST_WIDTH := .54
 const BRIDGE_WIDTH := Layout.NORTH_BANK_GAP*2
@@ -34,7 +34,7 @@ const COURSES := 6
 # The joint stagger repeats every two rows and the tint every four.
 const STONE_PATTERN := [Color("b58173"),Color("bc887b"),Color("a77974"),Color("c49082")]
 const PAVING_ROWS := 4
-const STONES_ACROSS := 6
+const STONES_ACROSS := 9
 const PARAPET := .5
 const BEACON_COLOUR := Color("62dfff")
 const BEACON_RANGE := 5.4
@@ -275,7 +275,7 @@ func _crossing(root: Node3D, town) -> void:
 	k.box(post,Vector3.UP*1.84,Vector3(3.25,.84,.18),k.GOLD,.05)
 	for face: int in [-1,1]:
 		k.box(post,Vector3(0,1.84,.08*face),Vector3(3.12,.73,.1),TEAL)
-		var title := "SUNCREST   360 m" if face>0 else "STARFALL"
+		var title := "SUNCREST   1,080 m" if face>0 else "STARFALL"
 		var label: Label3D = town._text(post,title,Vector3(0,1.84,.14*face),.0055 if face>0 else .0075,false)
 		label.rotation.y = 0 if face>0 else PI
 	k.batch_town(post)

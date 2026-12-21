@@ -543,7 +543,7 @@ func _capital_loaded(stream) -> bool:
 	for key in stream.catalog:
 		var near: bool = stream._distance_sq(key)<=radius*radius
 		for job in stream.catalog[key].details:
-			if job.loaded!=near or (job.at.y>=room.town.Layout.NORTH and not job.loaded):
+			if job.loaded!=near or (room.town.Layout.Region.CAPITAL.has_point(job.at) and not job.loaded):
 				return false
 			expected += int(near)
 	return expected==stream.loaded_details

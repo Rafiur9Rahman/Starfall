@@ -541,7 +541,7 @@ func route_checks() -> void:
 	var bank := sweep(query,Vector2(0,SOUTH_ROAD_Z),Vector2(0,middle))
 	verify(bank>0.0 and bank<1.0,"south embankment blocks river entry")
 	const PROBE := 3.0
-	for edge in [Vector2(layout.WEST,-26),Vector2(layout.EAST,-15),Vector2(-44,layout.NORTH),Vector2(-11,layout.SOUTH)]:
+	for edge in [Vector2(layout.WEST,-26),Vector2(layout.EAST,-50),Vector2(-44,layout.NORTH),Vector2(-11,layout.SOUTH)]:
 		var across := Vector2.RIGHT if edge.x in [layout.WEST,layout.EAST] else Vector2.DOWN
 		across *= signf(edge.dot(across))
 		var reach := sweep(query,edge-across*PROBE,edge+across*PROBE)
@@ -578,7 +578,7 @@ func check_districts(query: PhysicsShapeQueryParameters3D) -> void:
 
 func check_streets(query: PhysicsShapeQueryParameters3D) -> void:
 	# Test the centre and two passing lines on every road. The deliberate
-	# end stops at the four town limits have their own tests above.
+	# end stops at the closed outer lanes have their own tests above.
 	const SIDE := .75
 	var layout = room.town.layout
 	var inset: float = room.FOOT_RADIUS+Ground.PARAPET

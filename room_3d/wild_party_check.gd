@@ -7,9 +7,9 @@ const G := Sites.GLADE
 const C := Sites.CAMP
 const DROP := "ember_badge"
 const TRIGGER := .91
-const EDGE := Vector2(37,-270.72)
-const ATTACKER := Vector2(37,-272.06)
-const OTHER := Vector2(38.15,-270.66)
+const EDGE := Vector2(106,-270.72)
+const ATTACKER := Vector2(106,-272.06)
+const OTHER := Vector2(107.15,-270.66)
 const NEW_DAY := "reload"
 const SYNC_FRAMES := 22
 

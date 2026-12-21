@@ -3,7 +3,7 @@ extends "res://room_3d/party_check.gd"
 ## starting positions. Movement and interactions come from the clients.
 const Road := BridgePlan.Suncrest
 const Flour := StartStory.Flour
-const HILL := -404.
+const HILL := -944.
 const SHORE := Road.POOL.x+Road.POOL_SIZE.x*.5
 const RALLY := 150.
 const POSITIONS := [BY_MARA,Road.COURT,Road.BANK,AT_BARRIER]

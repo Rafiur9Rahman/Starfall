@@ -2,10 +2,40 @@ extends RefCounted
 ## Survey in metres. Map north is -Z, with the shop on the north side
 ## of the market. Roads, river meshes, collision and the HUD use this plan.
 const Suncrest := preload("res://room_3d/suncrest_route.gd")
-const WEST := -150.0
-const EAST := 150.0
+const Region := preload("res://room_3d/kingdom.gd")
+const WEST := Region.CAPITAL.position.x
+const EAST := Region.CAPITAL.end.x
 const NORTH := Suncrest.MOUTH.y
-const SOUTH := 120.0
+const OLD_QUAY := 120.0
+const SOUTH := Region.CAPITAL.end.y
+const GARDENS := Vector2(-53,151)
+const SOUTH_GATE := Vector2(84,151)
+const BOULEVARDS := [
+	[Region.WEST,Vector2(-126,78),Vector2(-116,79),Vector2(-112,79),Vector2(-112,76)],
+	[Vector2(-141,OLD_QUAY),Vector2(-130,139),Vector2(-116,150),Vector2(-92,151),
+		Vector2(-76,151),GARDENS,Vector2(-10,151),Vector2(28,151),Vector2(51,151),SOUTH_GATE,Region.PORT],
+	[Vector2(-76,OLD_QUAY),Vector2(-76,151),Vector2(-67,173),Vector2(-53,178),Vector2(-31,176),
+		Vector2(-15,167),Vector2(-10,151),Vector2(-11,OLD_QUAY)],
+	[Vector2(22,101),Vector2(22,120),Vector2(28,151),Vector2(38,170),Vector2(61,177),
+		Vector2(74,175),Vector2(84,165)],
+	[Vector2(98,OLD_QUAY),Vector2(96,134),SOUTH_GATE]
+]
+const SOUTH_HOMES := [
+	# Door faces the nearest street. The third coordinate is the street Z.
+	Vector3(-127,159,142),Vector3(-117,163,150),Vector3(-107,163,150),Vector3(-97,163,151),
+	Vector3(-63,128,151),Vector3(-42,129,151),Vector3(-31,129,151),Vector3(-21,129,151),
+	Vector3(2,136,151),Vector3(13,136,151),Vector3(42,136,151),Vector3(54,136,151),
+	Vector3(66,136,151),Vector3(78,136,151)
+]
+const GARDEN_WALKS := [
+	[Vector2(-53,151),Vector2(-53,138),Vector2(-53,128)],
+	[Vector2(-53,151),Vector2(-53,164),Vector2(-53,178)],
+	[Vector2(-75,151),Vector2(-68,164),Vector2(-53,164),Vector2(-35,164),Vector2(-26,151)],
+	[Vector2(-105,151),Vector2(-89,151),Vector2(-89,174),Vector2(-117,174),
+		Vector2(-135,163),Vector2(-135,136)],
+	[Vector2(5,151),Vector2(5,172),Vector2(18,181),Vector2(38,170)],
+	[Vector2(84,151),Vector2(104,157),Vector2(104,172),Vector2(84,183)]
+]
 const ROAD_WIDTH := 6.0
 const Shops := preload("res://room_3d/shop_catalog.gd")
 # Streets meet the safe landing. The moving door leaf belongs to the
@@ -49,7 +79,7 @@ const PLAZAS := {
 	Vector2(-114,-31): 7.0, Vector2(-83,-12): 6.0, Vector2(-54,-1): 7.0,
 	Vector2(0,-49): 9.0, Vector2(89,-6): 12.0, Vector2(-103,76): 7.0,
 	Vector2(-40,49): 7.0, Vector2(22.5,49): 7.0, Vector2(-10,82): 14.0,
-	Vector2(69,88): 10.0
+	Vector2(69,88): 10.0, GARDENS: 11.0, SOUTH_GATE: 10.0
 }
 
 # Each straight section between bridge mouths is shared by the quay,
@@ -83,13 +113,24 @@ static func willow_y(z: float) -> float:
 static func on_span(p: Vector3) -> bool:
 	return p.z>QUAY and p.z<SOUTH_QUAY and (absf(p.x-BRIDGE_X[0])<=BRIDGE_WIDTH*.5 or absf(p.x-BRIDGE_X[1])<=BRIDGE_WIDTH*.5)
 
+static func base(at:Vector2) -> Vector3:
+	var point := Vector3(at.x,0,at.y)
+	point.y = street_y(point)
+	return point
+
 static func street_y(p: Vector3) -> float:
+	var here := Vector2(p.x,p.z)
+	if Region.outer(here):
+		return Region.height(here)
 	if p.z<NORTH:
 		return Suncrest.height(p.z)
 	return willow_y(p.z) if on_span(p) else 0.
 
 static func bank(p: Vector3) -> Basis:
 	# Derivative of the deck curve. Keep the capsule upright.
+	var here := Vector2(p.x,p.z)
+	if Region.outer(here):
+		return Region.grade(here)
 	if p.z<NORTH:
 		return Suncrest.slope(p.z)
 	if not on_span(p):
@@ -111,13 +152,21 @@ func _init() -> void:
 	]))
 	south_bank.append_array(PackedVector2Array([
 		Vector2(33,SOUTH_QUAY), Vector2(43,45), Vector2(51,52), Vector2(60,64),
-		Vector2(76,74), Vector2(91,81), Vector2(100,94), Vector2(111,SOUTH),
+		Vector2(76,74), Vector2(91,81), Vector2(100,94), Vector2(111,OLD_QUAY),
+		Vector2(115,154),Vector2(120,SOUTH),
 		Vector2(EAST,SOUTH+20)
 	]))
 	_market()
 	_north_roads()
 	_south_roads()
 	neighbourhood.survey(self)
+	for path in BOULEVARDS:
+		roads.append(PackedVector2Array(path))
+	for path in GARDEN_WALKS:
+		neighbourhood.paths.append(PackedVector2Array(path))
+	for home:Vector3 in SOUTH_HOMES:
+		var door := Vector2(home.x,home.y+signf(home.z-home.y)*2.8)
+		neighbourhood.paths.append(PackedVector2Array([door,Vector2(home.x,home.z)]))
 
 func _market() -> void:
 	roads.append_array([
@@ -177,13 +226,13 @@ func _south_roads() -> void:
 	roads.append_array([
 		PackedVector2Array([Vector2(-103,76),Vector2(-88,76),Vector2(-77,72),Vector2(-69,55),
 			Vector2(-57,49),Vector2(31,49),Vector2(41,55),Vector2(48,67),Vector2(58,76),
-			Vector2(69,83),Vector2(69,88),Vector2(73,99),Vector2(86,113),Vector2(98,SOUTH)]),
-		PackedVector2Array([Vector2(-141,SOUTH),Vector2(-123,86),Vector2(-112,76),
+			Vector2(69,83),Vector2(69,88),Vector2(73,99),Vector2(86,113),Vector2(98,OLD_QUAY)]),
+		PackedVector2Array([Vector2(-141,OLD_QUAY),Vector2(-123,86),Vector2(-112,76),
 			Vector2(-103,76),Vector2(-113,61),Vector2(-109,53),Vector2(-98,47),
 			Vector2(-82,47),Vector2(-73,64)]),
 		PackedVector2Array([Vector2(-97,76),Vector2(-95,91),Vector2(-87,100),
 			Vector2(-54,100),Vector2(-43,96),Vector2(-40,85),Vector2(-40,62)]),
-		PackedVector2Array([Vector2(-76,100),Vector2(-76,SOUTH)]),
+		PackedVector2Array([Vector2(-76,100),Vector2(-76,OLD_QUAY)]),
 		PackedVector2Array([Vector2(-54,49),Vector2(-56,76),Vector2(-61,84),
 			Vector2(-73,86),Vector2(-88,76)]),
 		PackedVector2Array([Vector2(-40,62),Vector2(-31,69),Vector2(-18,70),Vector2(9,70),Vector2(22.5,62)]),
@@ -191,14 +240,46 @@ func _south_roads() -> void:
 			Vector2(-22,99),Vector2(-9,103),Vector2(4,100),Vector2(13,90),
 			Vector2(13,79),Vector2(5,70)]),
 		PackedVector2Array([Vector2(-29,91),Vector2(-41,92)]),
-		PackedVector2Array([Vector2(-9,103),Vector2(-11,SOUTH)]),
+		PackedVector2Array([Vector2(-9,103),Vector2(-11,OLD_QUAY)]),
 		PackedVector2Array([Vector2(9,95),Vector2(22,101),Vector2(50,99),Vector2(73,99),
 			Vector2(86,99),Vector2(96,104)]),
 		PackedVector2Array([Vector2(30,100),Vector2(30,77),Vector2(36,69),Vector2(48,67)]),
 		PackedVector2Array([Vector2(31,75),Vector2(69,88)])
 	])
 
+static func can_stand(at:Vector2, radius:float) -> bool:
+	if Region.outer(at):
+		return Region.open_ground(at)
+	if at.y<NORTH:
+		if Suncrest.open_side(at.y,radius):
+			return true
+		return Suncrest.contains(at,radius)
+	return true
+
+static func shore(before:Vector3, actor:CharacterBody3D) -> void:
+	# Only the rural coast is open. The parapets, course rails and river
+	# bridges use real shapes. Preserve tangential motion along the beach.
+	var from := Vector2(before.x,before.z)
+	var to := Vector2(actor.position.x,actor.position.z)
+	if not (Region.outer(to) or Region.outer(from)):
+		return
+	if Region.open_ground(to) and (Region.outer(to) or can_stand(to,0.)):
+		return
+	if Region.open_ground(Vector2(from.x,to.y)) and Region.outer(Vector2(from.x,to.y)):
+		actor.position.x = before.x
+		actor.velocity.x = 0.
+	elif Region.open_ground(Vector2(to.x,from.y)) and Region.outer(Vector2(to.x,from.y)):
+		actor.position.z = before.z
+		actor.velocity.z = 0.
+	else:
+		actor.position = before
+		actor.velocity = Vector3.ZERO
+
 func district(at: Vector2) -> String:
+	if Region.outer(at):
+		return Region.district(at)
+	if at.y>OLD_QUAY:
+		return "Larkspur Gardens" if at.x<22. else "South Quay"
 	if at.y<NORTH and Suncrest.contains(at):
 		return Suncrest.district(at)
 	if at.y >= SOUTH_QUAY:

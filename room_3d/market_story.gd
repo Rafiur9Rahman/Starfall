@@ -24,7 +24,7 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 23
+const VERSION := 24
 const Wildlife := preload("res://room_3d/wild_pack.gd")
 const Flour := preload("res://room_3d/suncrest_delivery.gd")
 var flour := Flour.new()
@@ -250,7 +250,7 @@ func page(who: String) -> Dictionary:
 		if evening.pinned==Evening.WATCH and evening.watch==Evening.Stage.OPEN:
 			notice = evening.bridge_page()
 		elif evening.beacon:
-			notice.line = "The lamp burns blue above North Bridge. Follow the cart tracks to Suncrest. Both lanes meet at the trough."
+			notice.line = "The lamp burns blue above North Bridge. Stay on stone for Suncrest. The dirt tracks lead into dangerous country."
 		notice.options.append(["find_suncrest","Mark Suncrest Oven on my map"])
 		return notice
 	if who in Order.PAGES:
@@ -272,7 +272,7 @@ func _market_page(who: String) -> Dictionary:
 		"guild":
 			return _page("The teal banners lead to North Bridge. Walk across for Suncrest’s white sails. Nell still needs a hand with the lamp.",[["find_bridge","Mark the bridge on my map"]])
 		"bridge":
-			return _page("Suncrest   ·   360 m north. Follow the cart tracks through the sheep gate. Both lanes meet at the trough. Keep the white sails ahead for the village oven.")
+			return _page("Suncrest   ·   1,080 m north. Both paved roads meet at the trough. Stay on stone past Pine Rest and the beacon, then follow the white sails. The dirt trails are dangerous.")
 		MARA:
 			match permit:
 				FIRST:
@@ -526,6 +526,11 @@ static func upgrade(data: Dictionary) -> void:
 		data.version = 22
 	if data.get("version")==22:
 		# Wildlife belongs to the world. Keep it out of the personal snapshots.
+		data.version = 23
+	if data.get("version")==23:
+		if not Wildlife.move_habitats(data.get("habitats",[])):
+			return
+		Wildlife.move_visitor(data.get("street_point"),1)
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:

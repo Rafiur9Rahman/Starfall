@@ -19,19 +19,35 @@ const DISTRICTS := {
 	"Artisan Row":Vector2(91,-36), "Willowbank":Vector2(-98,47),
 	"Festival Green":Vector2(-9,100), "Starfall Harbour":Vector2(70,108),
 	"Lantern Market":Vector2(-37,-35),
-	"Suncrest":Vector2(5,-442), "Sheep Gate":Vector2(8,-159),
+	"Larkspur Gardens":Vector2(-54,126),"South Quay":Vector2(69,137),
+	"Suncrest":Vector2(5,-982), "Sheep Gate":Vector2(8,-159),
 	"Quiet Bank":Vector2(-15,-287), "Cart Lane":Vector2(87,-279),
 	"Watering Trough":Vector2(91,-328)
 }
 # At regional scale use the paper either side of the narrow road. Leader
 # lines let the labels stay legible without hiding pins or the other lane.
 const MILESTONES := [
-	["Suncrest Oven",1,"360 m"], ["Watering Trough",-1,"250 m"],
-	["Quiet Bank",-1,""], ["Ember Camp",1,"Goblins",-27], ["Parked Cart",1,"Cart Lane"],
-	["Bellhorn Glade",1,"Herd"],
-	["Road Fork",-1,"155 m"], ["Sheep Gate",1,"70 m"], ["North Bridge",-1,"0 m"]]
-const KEY_SIZE := Vector2(258,28)
+	["Suncrest Oven",1,"1,080 m"], ["Watering Trough",-1,"250 m",-74],
+	["Quiet Bank",-1,"",-54], ["Ember Camp",1,"Danger · East",-29],
+	["Parked Cart",1,"Cart Lane",5], ["Bellhorn Glade",-1,"Danger · West",-4],
+	["Road Fork",-1,"155 m",-34], ["Sheep Gate",1,"70 m",8], ["North Bridge",-1,"0 m",3],
+	["Three Ways",-1,"972 m",44], ["Beacon Rise",1,"800 m"], ["Bluebell Hollow",1,"593 m"],
+	["Pine Rest",-1,"427 m",-39]]
+const KEY_SIZE := Vector2(278,28)
 const KEY_MARGIN := 42.
+# Keep city captions on the unused parchment margin. The anchors below
+# use desk pixels. The leaders follow the road survey, even on a controller.
+const CITIES := {
+	"Sleeping Stag":["Starfall",Vector2(295,459),"Capital"],
+	"Suncrest Oven":["Suncrest",Vector2(408,119),"Grain fields"],
+	"Mossbell":["Mossbell",Vector2(98,361),"Forest town"],
+	"Cinderstep":["Cinderstep",Vector2(98,155),"Foundries"],
+	"Cairnwatch":["Cairnwatch",Vector2(586,49),"High pass"],
+	"Crownmere":["Crownmere",Vector2(726,163),"Old ruins"],
+	"Tideglass":["Tideglass",Vector2(726,356),"Seaport"],
+	"Driftlight":["Driftlight",Vector2(660,485),"Island"]
+}
+const CITY_SIZE := Vector2(149,51)
 const WINDS := 16
 const ROSE := Vector2(48,61)
 var atlas
@@ -83,8 +99,8 @@ func _draw() -> void:
 	draw_rect(Rect2(28,24,1224,672),Color("946b4e"),false,1)
 	_star(self,Vector2(59,56),16,GOLD)
 	_title(self,Vector2(87,68),"Starfall",37,PAPER,-1,true)
-	var northern:bool = atlas.zoom==atlas.REGION or atlas.centre.y<=atlas.Layout.NORTH
-	_title(self,Vector2(260,64),"R O A D    M A P" if northern else "T O W N    M A P",15,GOLD)
+	var northern:bool = atlas.zoom==atlas.REGION or not atlas.K.CAPITAL.has_point(atlas.centre)
+	_title(self,Vector2(260,64),"W O R L D    A T L A S" if atlas.zoom==atlas.KINGDOM else ("R O A D    M A P" if northern else "T O W N    M A P"),15,GOLD)
 	var pad: bool = atlas.room.hints.using_pad
 	var close: Rect2 = atlas.CLOSE
 	_box(self,close,AUBERGINE,COPPER)
@@ -120,7 +136,7 @@ func _draw() -> void:
 	if atlas.warning:
 		note = atlas.warning
 	_title(self,Vector2(948,592),note,18,PAPER,280,true)
-	_title(self,Vector2(948,615),"X   Clear waypoint" if routed else ("A   Set waypoint" if pad else "Click the map or a place"),16,AQUA)
+	_title(self,Vector2(948,615),"%d m    ·    X   Clear"%ceili(atlas.routes.meters) if routed else ("A   Set waypoint" if pad else "Click the map or a place"),16,AQUA)
 	var guide := "Left stick   Move     D-pad   Places     LB / RB   Zoom     Y   Find me     A   Set waypoint" if pad else "WASD   Move      Arrows   Places      Wheel   Zoom      Y   Find me      Enter   Set waypoint"
 	_title(self,Vector2(45,673),guide,17,PAPER,1188,false,HORIZONTAL_ALIGNMENT_CENTER)
 	_title(self,Vector2(650,63),"NORTH UP     •     %d m"%roundi(atlas.WINDOW.size.x/atlas.scale_m()),15,DIM,215,false,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -131,17 +147,61 @@ func _label_area(entry: Array) -> Rect2:
 	var shift:float = entry[3] if entry.size()>3 else 0.
 	return Rect2(Vector2(x,pin.y-KEY_SIZE.y*.5+shift),KEY_SIZE)
 
+func city_at(world:Vector2) -> int:
+	var pin:Vector2 = atlas.at(world)
+	for key in CITIES:
+		if atlas.at(atlas.places[key]).distance_squared_to(pin)<atlas.SNAP*atlas.SNAP:
+			return atlas.titles.find(key)
+	return -1
+
 func place_at(point: Vector2) -> int:
-	if atlas.zoom==atlas.REGION:
+	if atlas.zoom==atlas.KINGDOM:
+		for key in CITIES:
+			if Rect2(CITIES[key][1]-CITY_SIZE*.5,CITY_SIZE).has_point(point):
+				return atlas.titles.find(key)
+	if atlas.on_route_map():
 		for entry in MILESTONES:
 			if _label_area(entry).has_point(point):
 				return atlas.titles.find(entry[0])
 	return -1
 
+func _kingdom() -> bool:
+	# A second layer of ink keeps the eight roads visible from cover to cover.
+	for i in atlas.K.HIGHWAYS.size():
+		var line := PackedVector2Array()
+		for p in atlas.K.HIGHWAYS[i]:
+			line.append(atlas.at(p))
+		marks.draw_polyline(line,Color("3f5841"),4.1,true)
+		marks.draw_polyline(line,PAPER if i<atlas.K.SEA_START else AQUA,2.3,true)
+	for key in CITIES:
+		var def:Array = CITIES[key]
+		var centre:Vector2 = def[1]
+		var index:int = atlas.titles.find(key)
+		var pin:Vector2 = atlas.at(atlas.places[key])
+		var chosen:bool = index==atlas.selected
+		var lit:bool = chosen or atlas.hover==index or key==atlas.routes.label
+		var area := Rect2(centre-CITY_SIZE*.5,CITY_SIZE)
+		marks.draw_line(centre,pin,VIOLET,2.2,true)
+		marks.draw_circle(pin,9.,VIOLET,true,-1,true)
+		marks.draw_circle(pin,7.,GOLD if lit else PAPER,true,-1,true)
+		marks.draw_circle(pin,4.,PIN,true,-1,true)
+		_box(marks,area,VIOLET if lit else PAPER,COPPER,8,2)
+		_title(marks,area.position+Vector2(0,23),def[0],19,GOLD if lit else SEA,CITY_SIZE.x,true,HORIZONTAL_ALIGNMENT_CENTER)
+		_title(marks,area.position+Vector2(0,41),def[2],14,PAPER if lit else AUBERGINE,CITY_SIZE.x,false,HORIZONTAL_ALIGNMENT_CENTER)
+	var key_at := Vector2(28,229)
+	_title(marks,key_at,"Routes",20,SEA,-1,true)
+	for i in 2:
+		var p := key_at+Vector2(1,24+i*27)
+		marks.draw_line(p,p+Vector2.RIGHT*24,SEA,5)
+		marks.draw_line(p,p+Vector2.RIGHT*24,PAPER if i==0 else AQUA,2.5)
+		_title(marks,p+Vector2(31,5),"High road" if i==0 else "Causeway",15,SEA)
+	return atlas.selected<0 or atlas.titles[atlas.selected] in CITIES
+
 func _milestones() -> bool:
 	var marked := false
-	_title(marks,Vector2(100,52),"From North Bridge",18,SEA,-1,true)
-	_title(marks,Vector2(100,75),"Distance along the cart tracks",15,VIOLET)
+	_box(marks,Rect2(91,17,256,62),Color("fff0cfed"),COPPER,9)
+	_title(marks,Vector2(107,43),"From North Bridge",18,SEA,-1,true)
+	_title(marks,Vector2(107,65),"Stone roads · Dirt means danger",14,VIOLET)
 	for entry in MILESTONES:
 		var title: String = entry[0]
 		var pin: Vector2 = atlas.at(atlas.places[title])
@@ -162,14 +222,19 @@ func _draw_marks() -> void:
 	var room = atlas.room
 	var route = atlas.routes
 	var area := Rect2(Vector2.ZERO,window.size).grow(26)
+	var world:bool = atlas.zoom==atlas.KINGDOM
+	var named:bool = world and _kingdom()
 	if route.goal.is_finite():
 		var points := PackedVector2Array()
 		for p in route.remaining():
-			points.append(atlas.at(p))
+			var step:Vector2 = atlas.at(p)
+			if points.is_empty() or step.distance_squared_to(points[-1])>=2.25:
+				points.append(step)
 		if points.size()>1:
 			marks.draw_polyline(points,SEA,7,true)
 			marks.draw_polyline(points,AQUA,3.5,true)
-	var named: bool = atlas.zoom==atlas.REGION and _milestones()
+	if atlas.on_route_map():
+		named = _milestones()
 	var used := PackedVector2Array()
 	var loc: Vector2 = atlas.at(atlas.location(room))
 	var target: Vector2 = atlas.at(atlas.cursor)
@@ -184,7 +249,7 @@ func _draw_marks() -> void:
 		marks.draw_circle(pin,5,PAPER)
 		marks.draw_circle(pin,3,PIN)
 	for title in DISTRICTS:
-		if atlas.zoom==atlas.REGION:
+		if atlas.on_route_map() or world:
 			continue
 		var p: Vector2 = atlas.at(DISTRICTS[title])
 		if (area.has_point(p) and p.distance_to(target)>45 and p.distance_to(loc)>36
@@ -199,6 +264,10 @@ func _draw_marks() -> void:
 			_box(marks,Rect2(p-Vector2(width*.5,13),Vector2(width,26)),Color("fef0c9e9"),Color("77654b"),8)
 			_title(marks,p+Vector2(-width*.5,6),title,16,SEA,width,true,HORIZONTAL_ALIGNMENT_CENTER)
 	for i in atlas.titles.size():
+		if world:
+			break
+		if atlas.on_route_map() and atlas.places[atlas.titles[i]].y>atlas.Layout.NORTH:
+			continue
 		var spot: Vector2 = atlas.at(atlas.places[atlas.titles[i]])
 		if not area.has_point(spot):
 			continue

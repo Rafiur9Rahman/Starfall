@@ -19,7 +19,7 @@ SHARED = (
     "project.godot", "export_presets.cfg", "autoload/event_bus.gd", "autoload/settings.gd",
     "data/theme/oracle_theme.tres", "data/theme/shop_serif.tres", "default_bus_layout.tres",
 )
-GAME = ("room.tscn", "road_mask.res", "starfall.svg")
+GAME = ("room.tscn", "road_mask.res", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res", "starfall.svg")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 GUIDES = {
     "Windows": ("Double-click Starfall.exe. Keep Starfall.pck beside it.",

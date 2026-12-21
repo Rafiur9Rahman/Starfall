@@ -1,18 +1,21 @@
 extends RefCounted
-## A narrow second surface mask. Leave the baked 300 x 210 m street survey
-## alone. As in town, the ground and collision remain when a cell retires.
+## Stone and earth share the same continuous survey. Stone wins at the
+## junction so the safe route never disappears under a branch.
 const Road := preload("res://room_3d/suncrest_route.gd")
 const Ground := preload("res://room_3d/town_ground.gd")
 const SCALE := Ground.TEXELS_PER_METRE
-const PATCH := Vector2i(22,16)
+const PATCH := Vector2i(21,16)
+const KERB := .84
+const PAVED := .5
 const RAIL_HEIGHT := 1.14
 const BANK_WALL := .34
 const POOL_LIFT := .10
-const REST := Vector2(22.7,-289)
-const LIGHTS := [Vector2(33,-125),Vector2(51.6,-156),Vector2(37.8,-189),Vector2(24,-212),
-	Vector2(31.8,-239),Vector2(54.8,-270),Vector2(18.7,-268),Vector2(22.6,-294),
-	Vector2(55,-300),Vector2(31.4,-329),Vector2(23,-354),Vector2(34.3,-386),
-	Vector2(45.6,-418),Vector2(37,-431),Vector2(49.4,-433),Vector2(39,-450)]
+const REST := Vector2(24.8,-289)
+const LIGHTS := [Vector2(31.8,-125),Vector2(51.6,-156),Vector2(39.4,-189),Vector2(34,-213),
+	Vector2(30.,-239),Vector2(55.6,-266),Vector2(17.5,-268),Vector2(25.3,-294),
+	Vector2(56.7,-300),Vector2(31.4,-329),Vector2(20.7,-894),Vector2(35.1,-923),
+	Vector2(47.5,-958),Vector2(37,-971),Vector2(49.4,-973),Vector2(39,-990)]
+var stations := preload("res://room_3d/waystations.gd").new()
 var trails := preload("res://room_3d/wild_trails.gd").new()
 var yard := preload("res://room_3d/training_yard.gd").new()
 var roadside := preload("res://room_3d/suncrest_roadside.gd").new()
@@ -20,12 +23,14 @@ var village := preload("res://room_3d/suncrest_village.gd").new()
 var windmill := preload("res://room_3d/suncrest_mill.gd").new()
 var perches := PackedVector3Array()
 var mask: Image
+var paving: Image
 var paint := ShaderMaterial.new()
 
 func fixtures(town) -> void:
 	# Prepare the same seats and lanterns once for both maps. None of these
 	# lamps use a slot in the capital river's reflection table.
 	town._bench(REST,-PI*.5)
+	stations.build(town)
 	for at: Vector2 in LIGHTS:
 		town._lamp(Road.ground(at),town.LAMP_DIAMETER,false)
 
@@ -34,12 +39,12 @@ func build(town, ground: Ground) -> void:
 	mask = Image.create(int(Road.LAND.size.x*SCALE),int(Road.LAND.size.y*SCALE),false,Image.FORMAT_R8)
 	for lane in survey.paths.size():
 		var path := survey.paths[lane]
-		var radius := Road.BRIDLE_RADIUS if lane==1 else Road.TRACK_RADIUS
-		# R encodes distance from the centre line. Both wheel grooves
-		# follow it around bends and disappear into the same court.
+		var radius:float = Road.WIDTHS[lane]
 		for j in range(1,path.size()):
-			ground._paint(mask,path[j-1],path[j],radius*.5,Road.LAND.position,radius*.5)
+			ground._paint(mask,path[j-1],path[j],radius,Road.LAND.position,KERB)
 	ground._paint(mask,Road.COURT,Road.COURT,Road.COURT_RADIUS,Road.LAND.position)
+	yard.paint_entry(ground,mask)
+	paving = mask.duplicate()
 	yard.paint(ground,mask)
 	trails.paint(ground,mask)
 	var extent := Vector4(Road.LAND.position.x,Road.LAND.position.y,Road.LAND.size.x,Road.LAND.size.y)
@@ -47,9 +52,10 @@ func build(town, ground: Ground) -> void:
 	paint.shader = preload("res://room_3d/suncrest.gdshader")
 	paint.set_shader_parameter("bounds",extent)
 	paint.set_shader_parameter("roads",trail)
+	paint.set_shader_parameter("highway",ImageTexture.create_from_image(paving))
 	paint.set_shader_parameter("meadow_noise",ground.paving.get_shader_parameter("meadow_noise"))
 	paint.set_shader_parameter("stile",Road.STILE.y)
-	paint.set_shader_parameter("trough",Road.MERGE.y)
+	paint.set_shader_parameter("trough",Road.CROSSROADS.y)
 	# One sample per row, rather than another valley-sized height map.
 	var profile := Image.create(1,int(Road.LAND.size.y)+1,false,Image.FORMAT_RF)
 	for i in profile.get_height():
@@ -58,7 +64,7 @@ func build(town, ground: Ground) -> void:
 	grass.set_shader_parameter("valley",extent)
 	grass.set_shader_parameter("trail",trail)
 	grass.set_shader_parameter("hillside",ImageTexture.create_from_image(profile))
-	grass.set_shader_parameter("grain_band",Vector2(Road.STILE.y,Road.MERGE.y-8.))
+	grass.set_shader_parameter("grain_band",Vector2(Road.STILE.y,Road.CROSSROADS.y-8.))
 	grass.set_shader_parameter("pond",Vector4(Road.POOL.x,Road.POOL.y,Road.POOL_SIZE.x*.5,Road.POOL_SIZE.y*.5))
 	town.meadow.turf.extra_cull_margin = Road.RISE
 	_strip(town)
@@ -70,6 +76,9 @@ func build(town, ground: Ground) -> void:
 	trails.build(town)
 	windmill.build(town)
 	village.build(town)
+
+func stone(at: Vector2) -> bool:
+	return Road.LAND.has_point(at) and paving.get_pixelv(Vector2i((at-Road.LAND.position)*SCALE)).r>=PAVED
 
 func weight(at: Vector2) -> float:
 	if not Road.LAND.has_point(at):
@@ -87,18 +96,20 @@ func _strip(town) -> void:
 			for row in range(z,mini(z+PATCH.y,int(Road.LANDING.y))):
 				var a := Road.ground(Vector2(x,row))
 				var b := Road.ground(Vector2(x,row+1))
-				var width := Vector3.RIGHT*PATCH.x
+				var width := Vector3.RIGHT*minf(PATCH.x,Road.LAND.end.x-x)
 				town.kit._facet(soil,[a,a+width,b+width,b],Vector3.UP)
 			var patch: MeshInstance3D = town.kit._piece(root,Vector3.ZERO,soil.commit(),paint)
 			patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _limits(town) -> void:
-	# One continuous hedge line per side. The collider follows each rise
+	# Fence the pastures and the mill. The collider follows each rise
 	# even when the local viewer has put away every hedge and fence.
 	const RUN := 6
 	for side: int in [-1,1]:
 		var edge := Road.MOUTH.x+Road.HALF_VALLEY*side
 		for z in range(int(Road.LIMIT),int(Road.LANDING.y),RUN):
+			if Road.open_side(z+RUN*.5):
+				continue
 			var a := Road.height(z)
 			var b := Road.height(z+RUN)
 			var wall: StaticBody3D = town._block(town,Vector3(BANK_WALL,RAIL_HEIGHT+absf(b-a),RUN+.1))

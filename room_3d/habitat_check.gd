@@ -146,7 +146,7 @@ func _pressure(site:int) -> void:
 
 func _defence() -> void:
 	var pack := _fresh(Sites.GLADE)
-	_steps(pack,540,{0:Vector2(45,-198)})
+	_steps(pack,540,{0:Vector2(-27,-198)})
 	verify(strikes==0 and pack.members[0].target==Unit.NO_SLOT,"an unprovoked observer can walk beside a grazing herd")
 	_steps(pack,680,{1:Sites.HEART})
 	verify(strikes>=1,"the glade is defended even without a quest or prior attack")

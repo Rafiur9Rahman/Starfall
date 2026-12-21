@@ -109,7 +109,7 @@ func advance(body, dt: float) -> void:
 	var blocked := not space.intersect_shape(query,1).is_empty()
 	query.transform = Transform3D.IDENTITY
 	query.shape = _capsule
-	if blocked:
+	if blocked or not Layout.can_stand(Vector2(point.x,point.z),PASS_RADIUS):
 		cooldown = PAUSE
 		return
 	ride.tied = point

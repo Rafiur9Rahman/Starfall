@@ -8,7 +8,7 @@ const PATCH_SIZE := 12.0
 const TEXELS_PER_METRE := 5
 const EDGE_BAND := 0.8
 const ROAD_FILE := "res://room_3d/road_mask.res"
-const MASK_VERSION := 4
+const MASK_VERSION := 5
 const COURT_CORNERS := 5.
 const VERGE_RADIUS := 1.32 # metres. Fill sharp scraps between paved paths.
 const HALF_COVER := 127
@@ -138,6 +138,9 @@ func _raster_roads(plan: Layout) -> Image:
 	for path in plan.roads:
 		for i in range(1,path.size()):
 			_paint(mask,path[i-1],path[i],Layout.ROAD_WIDTH*0.5)
+	for path in Layout.BOULEVARDS+[[Layout.NORTH_BEND,Layout.Suncrest.MOUTH],[Vector2(121,-6),Layout.Region.EAST]]:
+		for i in range(1,path.size()):
+			_paint(mask,path[i-1],path[i],Layout.Suncrest.TRACK_RADIUS)
 	for point: Vector2 in Layout.PLAZAS:
 		_paint(mask,point,point,Layout.PLAZAS[point])
 	for walk in plan.neighbourhood.paths:
@@ -282,5 +285,9 @@ func _limits(town) -> void:
 	# North Bridge supplies the two side rails through this opening.
 	var mouth := Vector2(Layout.NORTH_END.x,Layout.NORTH)
 	var half := Vector2.RIGHT*Layout.NORTH_BANK_GAP
-	for segment in [[top,mouth-half],[mouth+half,right],[top,a[0]],[right,a[-1]],[bottom,b[0]],[bottom,b[-2]]]:
+	const K := Layout.Region
+	var v := Vector2.DOWN*K.GATE_HALF
+	var h := Vector2.RIGHT*K.GATE_HALF
+	for segment in [[top,mouth-half],[mouth+half,right],[top,a[0]],[right,K.EAST-v],[K.EAST+v,a[-1]],
+			[bottom,K.WEST+v],[K.WEST-v,b[0]],[bottom,K.PORT-h],[K.PORT+h,b[-2]]]:
 		_rail(town,segment[0],segment[1],false)

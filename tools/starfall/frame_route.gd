@@ -113,10 +113,12 @@ func _valley() -> void:
 	# weapons, departure, sleeping groups and a later approach. Match
 	# waypoints, speed and camera path even on a pre-encounter build.
 	const OUT := [Vector2(36,-90),Vector2(37,-123),Vector2(44,-159),Vector2(41,-174),
-		Vector2(31,-195),Vector2(29,-204),Vector2(39.25,-204),Vector2(44,-204)]
-	const FORK := [Vector2(44,-204),Vector2(29,-204),Vector2(30,-225),Vector2(36,-240),
-		Vector2(45,-256),Vector2(40,-267),Vector2(37,-271)]
-	const BACK := [Vector2(37,-271),Vector2(40,-267),Vector2(45,-256),Vector2(51,-271),
+		Vector2(31,-195),Vector2(29,-204),Vector2(12,-207),Vector2(5,-207),Vector2(-6,-201),Vector2(-13,-201),Vector2(-21.25,-204),Vector2(-26,-204)]
+	const FORK := [Vector2(-26,-204),Vector2(-13,-201),Vector2(-6,-201),Vector2(5,-207),Vector2(12,-207),Vector2(29,-204),Vector2(30,-225),Vector2(36,-240),
+		Vector2(45,-256),Vector2(51,-271),Vector2(60,-271),Vector2(72,-266),Vector2(80,-257),
+		Vector2(91,-253),Vector2(101,-254),Vector2(108,-260),Vector2(109,-267),Vector2(106,-271)]
+	const BACK := [Vector2(106,-271),Vector2(109,-267),Vector2(108,-260),Vector2(101,-254),
+		Vector2(91,-253),Vector2(80,-257),Vector2(72,-266),Vector2(60,-271),Vector2(51,-271),
 		Vector2(53,-284),Vector2(51,-299),Vector2(42,-316),Vector2(38,-328),Vector2(26,-360),
 		Vector2(38,-328),Vector2(23,-303),Vector2(19,-290),Vector2(21,-274),
 		Vector2(27,-259),Vector2(36,-240),Vector2(30,-225),Vector2(29,-204)]

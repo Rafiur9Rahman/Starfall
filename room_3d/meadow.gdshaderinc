@@ -17,3 +17,14 @@ vec3 meadow_tint(vec2 p, float patch) {
 	light = mix(light,vec3(.42,.58,.256),north);
 	return mix(dark,light,smoothstep(.19,.86,patch))*(1.-rain*.13);
 }
+
+vec3 wild_tint(vec2 p, float brush, float height) {
+	vec3 tint = meadow_tint(p,brush);
+	float west = 1.-smoothstep(-780.,-345.,p.x);
+	float east = smoothstep(480.,825.,p.x);
+	tint = mix(tint,vec3(.046,.21,.176)+brush*vec3(.222,.297,.054),west);
+	tint = mix(tint,vec3(.18,.29,.152)+brush*vec3(.445,.351,.028),east*.8);
+	tint = mix(tint,vec3(.37,.15,.121)+brush*vec3(.32,.34,.064),west*smoothstep(510.,950.,-p.y));
+	float snow = smoothstep(1120.,1440.,-p.y)*smoothstep(44.,68.,height+brush*20.);
+	return mix(tint,vec3(.295,.369,.51)+brush*.24,snow)*(1.-rain*.12);
+}

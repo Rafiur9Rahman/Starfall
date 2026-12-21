@@ -54,6 +54,7 @@ func _draw() -> void:
 	var plan: Layout = town.layout
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
+	_world()
 	draw_rect(BOUNDS,SAGE)
 	var meadow := Dabs.new(WASH_SIDES)
 	for i in MOTES:
@@ -107,10 +108,8 @@ func _draw() -> void:
 		draw_rect(span.grow_individual(-.55,0,-.55,0),BANK)
 		for z in range(int(Layout.QUAY),int(Layout.SOUTH_QUAY),2):
 			draw_line(Vector2(span.position.x,z),Vector2(span.end.x,z),Color("af7739"),.24)
-	# Trim the old thickets before extending ink through the north edge.
-	for edge in [Rect2(Layout.WEST-45,Layout.NORTH-45,45,300),Rect2(Layout.EAST,Layout.NORTH-45,45,300),
-			Rect2(Layout.WEST,Layout.NORTH-45,300,45),Rect2(Layout.WEST,Layout.SOUTH,300,45)]:
-		draw_rect(edge,Color("eed39c"))
+	for path in Layout.BOULEVARDS:
+		draw_polyline(PackedVector2Array(path),ROAD,Road.TRACK_RADIUS*2.)
 	draw_rect(BOUNDS,INK,false,.6)
 	_valley(plan.suncrest)
 	for block: Rect2 in plan.buildings:
@@ -141,14 +140,29 @@ func _draw() -> void:
 		trees.circle(pos-Vector2(.29,.41)*r,r*.28,Color("bed279b0"))
 	trees.paint(get_canvas_item())
 
+func _world() -> void:
+	const K := Layout.Region
+	draw_texture_rect(K.chart(),K.EXTENT,false)
+	draw_rect(K.EXTENT,INK,false,2.)
+	for route in K.HIGHWAYS:
+		draw_polyline(PackedVector2Array(route),INK,2.*K.ROAD_RADIUS+2.8)
+	for route in K.HIGHWAYS:
+		draw_polyline(PackedVector2Array(route),ROAD,2.*K.ROAD_RADIUS)
+	for p:Vector2 in K.PLACES.values():
+		for lane in K.lanes(p):
+			draw_line(lane[0],lane[1],ROAD,K.COURT_LANE*2.)
+		draw_circle(p,K.COURT+1.,INK)
+		draw_circle(p,K.COURT,PAVING)
+		draw_circle(p,K.COURT-2.,ROAD)
+	draw_rect(K.NORTH_CHANNEL,WATER)
+
 func _valley(survey: Road) -> void:
-	draw_rect(Road.LAND,MOSS)
-	draw_rect(Road.LAND,INK,false,.7)
+	draw_rect(Road.LAND,Color(MOSS,.21))
 	const Pastures := preload("res://room_3d/suncrest_pastures.gd")
 	var river := Rect2(Road.LAND.position.x,Road.LANDING.y,Road.LAND.size.x,Road.SPAN)
 	draw_rect(river,WATER)
 	draw_rect(Rect2(Road.POOL-Road.POOL_SIZE*.5,Road.POOL_SIZE),WATER)
-	for row in range(int(Road.STILE.y)+4,int(Road.MERGE.y)-8,5):
+	for row in range(int(Road.STILE.y)+4,int(Road.CROSSROADS.y)-8,5):
 		var start := Vector2(Road.LAND.position.x+2,row)
 		draw_line(start,start+Vector2.RIGHT*(Road.LAND.size.x-4),Color("e3bc5f"),3.9)
 	const Sites := preload("res://room_3d/wild_sites.gd")
@@ -159,11 +173,11 @@ func _valley(survey: Road) -> void:
 		draw_circle(at,tree.z*1.9,INK)
 		draw_circle(at-Vector2(.3,.5),tree.z*1.46,Color("62964b"))
 	for i in survey.paths.size():
-		var width := (Road.BRIDLE_RADIUS if i==1 else Road.TRACK_RADIUS)*2.
+		var width:float = Road.WIDTHS[i]*2.
 		draw_polyline(survey.paths[i],BORDER,width+.7)
 		draw_polyline(survey.paths[i],ROAD,width)
 	for site in Sites.COUNT:
-		draw_polyline(PackedVector2Array(Sites.PATHS[site]),ROAD,1.6)
+		draw_polyline(PackedVector2Array(Sites.PATHS[site]),Color("a44a28"),2.85)
 		draw_rect(Sites.RANGE[site],Color(Sites.EDGE[site],.21))
 		draw_rect(Sites.RANGE[site],INK,false,.52)
 	draw_arc(Sites.HEART,Sites.NEST,0,TAU,24,ROAD,.85)

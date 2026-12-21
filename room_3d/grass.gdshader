@@ -3,6 +3,7 @@ render_mode world_vertex_coords, cull_disabled, specular_disabled;
 #include "res://room_3d/breeze.gdshaderinc"
 #include "res://room_3d/meadow.gdshaderinc"
 
+uniform sampler2D paving : filter_linear, repeat_disable;
 uniform sampler2D clearings : filter_linear, repeat_disable;
 uniform sampler2D relief : filter_linear, repeat_disable;
 uniform vec2 relief_origin;
@@ -25,6 +26,7 @@ void vertex() {
 	float path = textureLod(roads,uv,0.).r;
 	float soil = textureLod(clearings,uv,0.).r * (1.-smoothstep(.16,.44,path));
 	float height = 0.;
+	bool outside = false;
 	float wheat = 0.;
 	vec2 lane = (p-valley.xy)/valley.zw;
 	if (all(greaterThanEqual(lane,vec2(0.))) && all(lessThanEqual(lane,vec2(1.)))) {
@@ -37,7 +39,13 @@ void vertex() {
 	} else if (any(lessThan(uv,vec2(0.))) || any(greaterThan(uv,vec2(1.)))) {
 		vec2 grid = (p-relief_origin)/relief_step;
 		height = textureLod(relief,(grid+.5)/vec2(textureSize(relief,0)),0.).r;
-		soil = smoothstep(.01,.21,height);
+		outside = true;
+		vec2 stone = (p-relief_origin+.5)/vec2(textureSize(paving,0));
+		float road = textureLod(paving,stone,0.).r;
+		soil = smoothstep(.01,.55,height)*(1.-smoothstep(.34,.48,road))*(1.-smoothstep(56.,67.,height));
+		if(p.x>bounds.x && p.x<bounds.x+bounds.z && p.y>=valley.y+valley.w && p.y<bounds.y){
+			soil = 0.;
+		}
 		if (any(lessThan(grid,vec2(0.))) || any(greaterThan(grid,vec2(textureSize(relief,0))))) {
 			soil = 0.;
 		}
@@ -52,7 +60,7 @@ void vertex() {
 	VERTEX.xz = p+size*(UV+DOWNWIND*bend);
 	VERTEX.y = VERTEX.y*size*(1.+wheat*1.42)+height;
 	NORMAL = vec3(0.,1.,0.);
-	vec3 base = meadow_tint(p,patch);
+	vec3 base = outside ? wild_tint(p,patch,height) : meadow_tint(p,patch);
 	vec3 blade = base*mix(.81,1.24,UV2.y) + vec3(.11,.09,.015)*UV2.y;
 	vec3 straw = mix(vec3(.44,.19,.03),vec3(1.,.73,.095),UV2.y)*(.68+.51*patch);
 	blade = mix(blade,straw,wheat);

@@ -5,9 +5,9 @@ const Sites := preload("res://room_3d/wild_sites.gd")
 const Road := preload("res://room_3d/suncrest_route.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const Models := preload("res://room_3d/wild_models.gd")
-const TENTS := [Vector2(33.25,-289.7),Vector2(40.75,-289.7)]
-const STONES := [Vector2(59.6,-207.3),Vector2(59.6,-201.),Vector2(56.3,-219.6)]
-const BEACON := Vector2(37,-289.5)
+const TENTS := [Vector2(98.5,-300.6),Vector2(113.5,-300.6)]
+const STONES := [Vector2(-51.6,-209),Vector2(-51.6,-199),Vector2(-41,-224.6)]
+const BEACON := Vector2(106,-301)
 const TENT_SIZE := Vector3(3.78,2.4,2.16)
 const ROOF := [Color("a43632"),Color("b9642b")]
 const STONE := Color("615777")
@@ -15,7 +15,7 @@ const DARK := Color("402235")
 const MARIGOLD := Color("ffb441")
 const INK := [Color("145558"),Color("7c2c29")]
 const SPACING := 2.46
-const SCALE := .75
+const SCALE := Sites.TRACK_WIDTH*.5
 var k:Kit
 var town
 
@@ -26,7 +26,7 @@ func paint(ground,mask:Image) -> void:
 	# Small tracks in the grass link the goblins' supplies to their shelters.
 	for lane:Vector2 in TENTS:
 		ground._paint(mask,lane,lane+Vector2.DOWN*4.2,1.5,Road.LAND.position,.54)
-		ground._paint(mask,lane+Vector2.DOWN*3.,Vector2(37,-281),.36,Road.LAND.position,.63)
+		ground._paint(mask,lane+Vector2.DOWN*3.,Vector2(106,-286),.82,Road.LAND.position,.63)
 
 func build(host) -> void:
 	town = host
@@ -50,7 +50,7 @@ func build(host) -> void:
 func _sign(root:Node3D,site:int) -> void:
 	root.position = Road.ground(Sites.SIGNS[site])
 	var glade := site==Sites.GLADE
-	root.rotation.y = -.42 if glade else .45
+	root.rotation.y = .43 if glade else -.43
 	var edge:Color = Sites.EDGE[site]
 	k.box(root,Vector3.UP*1.55,Vector3(.24,3.17,.24),DARK,.035)
 	k.cyl(root,Vector3.UP*3.14,.29,.04,.43,INK[site],6)
@@ -61,11 +61,11 @@ func _sign(root:Node3D,site:int) -> void:
 		var p := Vector3(0,2.41,.15)
 		k.box(face,p,Vector3(3.75,.75,.19),edge,.036)
 		k.box(face,p+Vector3.BACK*.072,Vector3(3.67,.665,.12),INK[site],.028)
-		var direction := Vector3.RIGHT if glade else Vector3.LEFT
+		var direction := Vector3.LEFT if glade else Vector3.RIGHT
 		k.box(face,p+direction*s*1.79,Vector3(.51,.51,.15),edge).rotation.z = PI*.25
 		town._text(face,Sites.TITLES[site],p+Vector3.BACK*.15,.0086,false)
 		k.box(face,Vector3(0,1.73,.19),Vector3(3.22,.52,.14),DARK,.026)
-		town._text(face,"Give the nest space" if glade else "Beware of goblins",Vector3(0,1.73,.275),.0063,false)
+		town._text(face,Sites.WARNINGS[site],Vector3(0,1.73,.275),.0063,false)
 	k.batch_town(root)
 	town.valley.roadside.register_sign(root,4.34,3.84)
 
