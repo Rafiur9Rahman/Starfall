@@ -18,7 +18,15 @@ const BELLS := "fenn/bells"
 const FERN := "fenn/fern"
 const CHIME := Vector2(-481,-48)
 const COACH := "coach"
-const DRAW_ASIDE := Vector2(-1.65,0.)
+const DRAW_ASIDE := Vector2(-1.85,0.)
+# Passengers use the right-hand mounting step. The left-hand step
+# leaves the road free when Paz and Rue alight at the same instant.
+const COACH_BOX := BRIDGE+DRAW_ASIDE
+const DRIVER_STEP := COACH_BOX+Vector2.LEFT*1.53
+const TURN_BEHIND := Vector2.DOWN*4.44
+# Door of the north-facing cottage by the bend in the guild road.
+const DRIVER_HOME := Vector2(52.,-56.12)
+const DRIVER_LUNCH := Vector2(44.,-965.2)
 const WALK := "walk"
 const APPROACH := "approach"
 const VISIT := "visit"
@@ -55,7 +63,11 @@ func build(atlas) -> void:
 	_add(COACH,coach)
 	_add("step",[STILE,STILE+DRAW_ASIDE])
 	_add("alight",[BRIDGE+DRAW_ASIDE,BRIDGE])
-	_local(atlas,"rue/lodging",STILE,Vector2(32,-977))
+	_local(atlas,"rue/lodging",STILE,GUEST_ROOMS[SUN])
+	_add("paz/climb",[DRIVER_STEP,COACH_BOX])
+	_add("paz/walk",_bends(atlas,DRIVER_HOME,BRIDGE+TURN_BEHIND)+[DRIVER_STEP+TURN_BEHIND,DRIVER_STEP])
+	_local(atlas,"paz/visit",STILE,DRIVER_LUNCH)
+	_local(atlas,"paz/lodging",STILE,GUEST_ROOMS[SUN])
 	_network(atlas)
 	_streets(atlas)
 	var trail:Array = K.Sites.PATHS[Plan.HOLLOW]

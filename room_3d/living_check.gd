@@ -67,6 +67,9 @@ func _streets() -> void:
 	for id:String in lines.paths:
 		if id.ends_with(Paths.REVERSE):
 			continue
+		# Boarding and the empty run start inside the parked team's own
+		# footprint. Other pedestrians must be able to walk past it.
+		q.exclude = skip+[room.living.stand.body.get_rid()] if id in ["coach","alight","step","paz/climb"] else skip
 		var points:PackedVector3Array = lines.paths[id]
 		var problem := ""
 		for i in range(1,points.size()):
@@ -184,6 +187,8 @@ func _follow() -> void:
 			verify(false,"no lost actor during "+rue.stage)
 			break
 		var moved := before.distance_to(body.position)
+		if moved>Plan.COACH_PACE*DT+.085:
+			print("Long step ",rue.stage," ",before," to ",body.position," ",rue.offset," after ",game.table.now)
 		max_step = maxf(moved,max_step)
 		if rue.stage==Diary.OUT:
 			walk += moved

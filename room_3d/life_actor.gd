@@ -24,7 +24,7 @@ var who:String
 var walker:Walker
 var npc:CharacterBody3D
 var motion := Motion.new()
-var coach:Coach
+var team:CollisionShape3D
 var tools := preload("res://room_3d/life_tools.gd").new()
 var mail:Node3D
 var loaf:Node3D
@@ -57,8 +57,8 @@ func _init(scene,id:String,point:Vector3,radius:float) -> void:
 	# The collision server must follow the sampled terrain as well as XZ.
 	npc.axis_lock_linear_y = false
 	if who==Plan.DRIVER:
-		npc.get_child(0).shape.radius = WAGON_RADIUS
-		var team := CollisionShape3D.new()
+		team = CollisionShape3D.new()
+		team.disabled = true
 		team.shape = CapsuleShape3D.new()
 		team.shape.radius = TEAM_RADIUS
 		team.shape.height = Walker.HEIGHT
@@ -79,9 +79,6 @@ func _dress() -> void:
 		town.signs[who] = town._text(npc,who.capitalize(),Vector3.UP*town.RESIDENT_LABEL_HEIGHT,SCALE,true)
 		town.light._shade(npc,Vector3.ZERO,Vector2(.98,.72),.74)
 	if who==Plan.DRIVER:
-		coach = Coach.new()
-		npc.add_child(coach)
-		coach.build(town.kit)
 		town.signs[who].text = "Paz  ·  Mail coach"
 	elif who==Plan.POST:
 		_parcels()
@@ -139,13 +136,17 @@ func _fade(value:float) -> void:
 		mesh.transparency = value
 
 func talkable() -> bool:
-	return who!=Plan.DRIVER and not seated and stage not in EMBARK and stage not in [Diary.HURT,Diary.LOST]
+	return not seated and stage not in EMBARK and stage not in [Diary.HURT,Diary.LOST]
 
 func apply_state(next:String, reason:String, amount:float) -> void:
 	stage = next
 	choice = reason
 	blend = amount
-	seated = (who==Plan.DRIVER or (stage==Diary.RETURN and choice=="coach"))
+	seated = (stage in [Diary.WAIT,Diary.OUT,Diary.BOARD,Diary.RETURN]) if team else (
+			stage==Diary.RETURN and choice=="coach")
+	if team and team.disabled==seated:
+		npc.get_child(0).shape.radius = WAGON_RADIUS if seated else Walker.RADIUS
+		team.disabled = not seated
 	var passenger := seated and who!=Plan.DRIVER
 	npc.collision_layer = 0 if stage in EMBARK or passenger else town.STREET
 
@@ -165,8 +166,11 @@ func sync(d:Diary,time:float) -> void:
 	if town.engaged(who):
 		var observer = town._nearest_visitor(npc.position) if town.party_active and town.visitors else town.player
 		face = observer.position-npc.position
-	elif who==Plan.DRIVER and not d.clock:
-		face = Vector3.BACK if d.city==Paths.SUN else Vector3.FORWARD
+	elif who==Plan.DRIVER and (d.stage in EMBARK or d.driving() and not d.clock):
+		var south := d.city==Paths.SUN
+		if d.stage==Diary.ALIGHT:
+			south = d.city==Paths.STAR
+		face = Vector3.BACK if south else Vector3.FORWARD
 	elif d.stage in [Diary.WORK,Diary.FINISH] and who in [Plan.SHEPHERD,Plan.GUARD]:
 		face = town.life.Watch.point()-npc.position
 	elif d.stage in [Diary.WORK,Diary.FINISH] and (who in Plan.STOCK or d.choice=="cover"):
@@ -212,15 +216,14 @@ func show_local(dt:float,first:=false) -> void:
 	var model := walker.model
 	model.animate_pose = true
 	model.distant_pose = not seated and dist>town.ANIMATION_RANGE
-	model.rotation.y = 0. if coach else heading
+	model.rotation.y = 0. if team else heading
 	model.umbrella.set_open(model,town.kit,town.raining and not seated and blend==0. and stage not in [Diary.LOST,Diary.HURT],Plan.JOBS[who].look+2)
 	if mail:
 		mail.visible = stage in [Diary.WORK,Diary.DEPART,Diary.OUT,Diary.WALK_IN,Diary.WAIT,Diary.CHECK_IN,Diary.CHECK_OUT]
 		loaf.visible = not mail.visible and stage not in [Diary.COMMUTE,Diary.BED,Diary.FINISH] and choice!="late"
 	tools.state(stage)
-	if coach:
-		model.position = Coach.DRIVER
-		coach.pose(dt,speed)
+	if team:
+		model.position = Coach.DRIVER*(1. if seated else blend)
 	else:
 		model.position = Coach.SEAT.rotated(Vector3.UP,heading)*blend
 	var talking:bool = town.chatting==who

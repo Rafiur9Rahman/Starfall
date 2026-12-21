@@ -30,7 +30,7 @@ func _radius(body:CharacterBody3D) -> float:
 	return 0.
 
 func _pass(npc:CharacterBody3D, direction:Vector3, d:Diary, other:Object=null, lead:=0.) -> void:
-	var width := Walk.PASS if d.who!=Plan.DRIVER else MAX_SLIP
+	var width := MAX_SLIP if d.driving() else Walk.PASS
 	var side := direction.cross(Vector3.UP)
 	var first := 1. if reverse else -1.
 	if other is CharacterBody3D:
@@ -77,6 +77,11 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> 
 		return
 	var base := d.at(now)
 	if d.stage in [Diary.STEP,Diary.ALIGHT] or d.riding():
+		# A yielding walk can finish to one side of the mounting step.
+		# Pay off that difference while climbing, before coupling the clocks.
+		if not d.riding():
+			var left := maxf(0.,d.due-before)
+			d.offset *= clampf((d.due-now)/left,0.,1.) if left>0. else 0.
 		npc.position = ground(base+d.offset)
 		return
 	hold -= dt

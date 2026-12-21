@@ -75,9 +75,6 @@ func _init(id:String, network:Paths, start:float) -> void:
 	due = Plan.day_start(start)+job.rise*H
 	if id==Plan.BELL:
 		care = {hurt=0.,observed=0.,aid=0.,death=0.,warnings=0}
-	if id==Plan.DRIVER:
-		route = Paths.COACH+Paths.REVERSE
-		stage = WAIT
 
 func at(now:float) -> Vector3:
 	return clock.position(now) if clock else lines.point(route,true)
@@ -176,7 +173,8 @@ func _arrive(_env, time:float) -> void:
 func _return(env,time:float) -> void:
 	returning = true
 	choice = Plan.coach_choice(job,time,money,env.day)
-	if choice=="coach" and env.people[Plan.DRIVER].stage==BOARD:
+	var driver = env.people[Plan.DRIVER]
+	if choice=="coach" and driver.stage==BOARD and absf(driver.due-Plan.day_start(time)-job.coach*H)<.001:
 		_hold(BOARD,Plan.day_start(time)+job.coach*H-Plan.BOARDING)
 	elif choice=="coach":
 		choice = "missed"
@@ -198,22 +196,65 @@ func _meet(env,time:float) -> void:
 		choice = "late"
 	_hold(VISIT,time+job.get("visit",Plan.VISIT_HOURS)*H)
 
-# One working coach, including the unbooked outward run. A wet service
-# waits at the stile overnight. A passenger cannot summon another coach.
+# The same person walks to work, climbs in, drives, eats at the mill
+# and heads home. A wet descent leaves the team and Paz in Suncrest.
+func driving() -> bool:
+	return who==Plan.DRIVER and stage in [OUT,RETURN,WAIT,BOARD]
+
+func _climb(next:String,id:String,time:float) -> void:
+	_go(next,id,time,lines.lengths[id]*Day.SPEED/Plan.BOARDING)
+
 func _drive(env,time:float) -> void:
 	match stage:
-		WAIT:
+		HOME:
+			round_id += 1
+			shift = Plan.day_start(time)
+			choice = ""
+			_meal(time,Plan.PACKED_LUNCH)
+			_go(COMMUTE,"paz/walk",time)
+		COMMUTE:
+			_hold(WORK,maxf(time+Plan.HANDOVER,shift+job.leave*H-Plan.BOARDING))
+		WORK:
+			_climb(STEP,"paz/climb",time)
+		WAIT: # An earlier Phase 5 checkpoint at the bridge.
 			round_id += 1
 			shift = Plan.day_start(time)
 			_go(OUT,Paths.COACH,time,job.pace)
+		STEP:
+			if city==job.from:
+				_go(OUT,Paths.COACH,time,job.pace)
+			else:
+				_hold(BOARD,maxf(time+Plan.BOARDING,Plan.day_start(time)+job.coach*H))
 		OUT:
 			city = job.to
+			_climb(ALIGHT,"step"+Paths.REVERSE,time)
+		ALIGHT:
+			if city==job.from:
+				_go(BED,"paz/walk"+Paths.REVERSE,time)
+			elif choice=="rain":
+				_go(CHECK_IN,"paz/lodging",time)
+			else:
+				_go(WALK_IN,"paz/visit",time)
+		CHECK_IN:
 			_meal(time,Plan.DINNER)
-			_hold(BOARD,Plan.next_hour(time,job.coach))
+			money = maxi(0,money-Plan.RENT)
+			_hold(LODGING,Plan.next_hour(time+Plan.REST_HOURS*H,Plan.DRIVER_RETRY))
+		LODGING:
+			choice = ""
+			_go(CHECK_OUT,"paz/lodging"+Paths.REVERSE,time)
+		CHECK_OUT:
+			_go(WALK_IN,"paz/visit",time)
+		WALK_IN:
+			_meal(time,Plan.DINNER)
+			_hold(VISIT,maxf(time+Plan.HANDOVER,Plan.day_start(time)+Plan.DRIVER_READY*H))
+		VISIT:
+			_go(TO_STOP,"paz/visit"+Paths.REVERSE,time)
+		TO_STOP:
+			_climb(STEP,"step",time)
 		BOARD:
 			if Plan.rainy(env.day,time):
 				choice = "rain"
-				_hold(BOARD,time+D)
+				_climb(ALIGHT,"step"+Paths.REVERSE,time)
 			else:
 				choice = ""
 				_go(RETURN,Paths.COACH+Paths.REVERSE,time,job.pace)
@@ -221,8 +262,9 @@ func _drive(env,time:float) -> void:
 			city = job.from
 			wages += 1
 			money = mini(money+job.wage,Plan.Money.MAXIMUM)
-			_meal(time,Plan.DINNER)
-			_hold(WAIT,Plan.next_hour(time,job.rise))
+			_climb(ALIGHT,"paz/climb"+Paths.REVERSE,time)
+		BED:
+			_sleep(env,time)
 
 func _bell_path(env,time:float) -> bool:
 	match stage:
@@ -319,7 +361,7 @@ func transition(env) -> void:
 		OUT,RETURN:
 			city = Paths.destination(route)
 			if riding():
-				_go(ALIGHT,"alight",time,lines.lengths.alight*Day.SPEED/Plan.BOARDING)
+				_climb(ALIGHT,"alight",time)
 				return
 			if city!=(job.from if returning else job.to):
 				_meal(time,Plan.PACKED_LUNCH)
@@ -339,12 +381,14 @@ func transition(env) -> void:
 			_return(env,time)
 		BOARD:
 			# Delaying the passenger does not delay the scheduled carriage.
-			if absf(time+Plan.BOARDING-env.people[Plan.DRIVER].due)>.001:
+			if env.people[Plan.DRIVER].stage!=BOARD or absf(time+Plan.BOARDING-env.people[Plan.DRIVER].due)>.001:
 				choice = "missed"
 				_road(env,time)
 			else:
-				_go(STEP,"step",time,lines.lengths.step*Day.SPEED/Plan.BOARDING)
+				_climb(STEP,"step",time)
 		STEP:
+			var driver = env.people[Plan.DRIVER]
+			driver.money = mini(driver.money+Plan.FARE,Plan.Money.MAXIMUM)
 			money -= Plan.FARE
 			fares += 1
 			_go(RETURN,Paths.COACH+Paths.REVERSE,time,Plan.COACH_PACE)

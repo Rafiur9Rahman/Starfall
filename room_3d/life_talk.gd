@@ -23,6 +23,9 @@ const LOCAL_MEETING := {
 # Day at work, purpose, private confidence. A relationship never depends
 # on another visitor's choices, and working friends can still say no.
 const VOICES := {
+	"paz":["First call at North Bridge. We set out at half nine if I can get the mail tied down.",
+		"Rue has first call on the seat. I turn home at 17:45 unless the descent’s wet.",
+		"I talk to the horse on the climbs. I think she knows the names of half the town."],
 	"ena":["Una counts helmets. I count sacks. One day the two tallies might agree.",
 		"Grain for the Cinderstep kitchen. The miller let me measure it myself.",
 		"I still count on my fingers. Bess holds up a hand when I run out."],
@@ -122,6 +125,14 @@ static func _rue(d:Diary,r:Dictionary,wet:bool) -> String:
 	return "Edie’s written to Bess. I leave Ink & Quill at 08:15. North Bridge, then straight up to the Suncrest oven."
 
 static func line(d:Diary,r:Dictionary,wet:bool,now:float) -> String:
+	if d.who==Plan.DRIVER:
+		if d.choice=="rain":
+			return "That’s it for today. One night in the village, then we’ll try the hill again tomorrow."
+		if d.stage==Diary.VISIT:
+			return "I promised Rue the seat. We leave the stile at 17:45 if the stones are dry."
+		if d.stage==Diary.BED:
+			return "The team’s bedded down. One last walk up the lane for me."
+		return VOICES[d.who][0]
 	if d.who==Plan.BELL:
 		if d.stage==Diary.MENDING:
 			return "That’s it. Slowly. I’ll keep the bell tied up till I get my breath back."

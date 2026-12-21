@@ -2,6 +2,7 @@ extends Node
 ## A single timetable belongs to the solo game or the host. Clients only
 ## receive nearby physical poses and the public results of handovers.
 const Table := preload("res://room_3d/life_timetable.gd")
+const Stand := preload("res://room_3d/life_stand.gd")
 const Actor := preload("res://room_3d/life_actor.gd")
 const Safety := preload("res://room_3d/life_safety.gd")
 const Watch := preload("res://room_3d/life_watch.gd")
@@ -21,6 +22,7 @@ var town
 var lines := Paths.new()
 var table:Table
 var watch := Watch.new()
+var stand := Stand.new()
 var company := preload("res://room_3d/life_company.gd").new()
 var safety := Safety.new()
 var public_life := Public.new()
@@ -38,6 +40,7 @@ func build(game) -> void:
 	room.add_child(self)
 	lines.build(room.atlas.routes)
 	Records.survey = lines.lengths
+	stand.build(town)
 	public_life.build(town)
 	watch.build(self)
 	safety.build(self)
@@ -55,6 +58,7 @@ func start(records:Dictionary) -> bool:
 	table = schedule
 	table.on_event = watch.exchange
 	public_life.refresh(table)
+	stand.park(Stand.where(table.people[Plan.DRIVER]))
 	_claim()
 	return true
 
@@ -106,6 +110,7 @@ func tick(dt:float) -> void:
 		for a:Actor in actors.values():
 			a.follow(dt)
 			a.show_local(dt)
+		stand.present(actors,dt)
 		return
 	if not table or not (room._solo_running or town.party_active):
 		return
@@ -126,6 +131,7 @@ func tick(dt:float) -> void:
 		_presented = table.events
 		_date = room.world_time.day
 		public_life.refresh(table)
+	stand.park(Stand.where(table.people[Plan.DRIVER]))
 	_retire(table.awake)
 	for id:String in table.awake:
 		var d:Diary = table.awake[id]
@@ -137,6 +143,7 @@ func tick(dt:float) -> void:
 				a.npc.reset_physics_interpolation()
 		a.sync(d,time)
 		a.show_local(dt,first or jump)
+	stand.present(actors,dt)
 	company.tick(self,jump)
 
 func nearest(point:Vector3, distance:float) -> String:
@@ -167,6 +174,7 @@ func pack(body) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	if not body.outside:
 		return out
+	out.append(stand.dock)
 	for id in actors:
 		var a:Actor = actors[id]
 		var pos := a.npc.position
@@ -177,13 +185,21 @@ func pack(body) -> PackedFloat32Array:
 	return out
 
 func receive(data:PackedFloat32Array) -> void:
-	if not town.party_guest or data.size()%Wire.SIZE!=0 or data.size()>ids.size()*Wire.SIZE:
+	if not town.party_guest:
+		return
+	if data.is_empty():
+		_retire({})
+		stand.park(Stand.Dock.AWAY)
+		return
+	if (data.size()-1)%Wire.SIZE!=0 or data.size()>1+ids.size()*Wire.SIZE:
 		return
 	var present := {}
 	for x in data:
 		if not is_finite(x):
 			return
-	for i in range(0,data.size(),Wire.SIZE):
+	if data[0] not in [Stand.Dock.AWAY,Stand.Dock.BRIDGE,Stand.Dock.STILE]:
+		return
+	for i in range(1,data.size(),Wire.SIZE):
 		var id := int(data[i+Wire.INDEX])
 		var stage := int(data[i+Wire.STAGE])
 		var choice := int(data[i+Wire.CHOICE])
@@ -192,6 +208,7 @@ func receive(data:PackedFloat32Array) -> void:
 		present[ids[id]] = i
 	if not _running:
 		_claim()
+	stand.park(int(data[0]) as Stand.Dock)
 	_retire(present)
 	for id in present:
 		var i:int = present[id]

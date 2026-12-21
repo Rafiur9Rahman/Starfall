@@ -9,6 +9,8 @@ const STREET_PACE := 2.1
 const COACH_PACE := 8.
 const COACH_OUT := 9.5
 const COACH_BACK := 17.75
+const DRIVER_READY := 16.75
+const DRIVER_RETRY := 8.5
 const DRIVER := "paz"
 const POST := "rue"
 const FARE := 2*Money.SILVER
@@ -73,7 +75,7 @@ const JOBS := {
 	"rue":{role="Courier",from="Starfall",to="Suncrest",friend="Bess",purpose="Letters for the mill",
 		rise=6.75,leave=8.25,bed=21.28,pace=2.48,coach=COACH_BACK,purse=42,wage=44,look=2},
 	DRIVER:{role="Coach driver",from="Starfall",to="Suncrest",friend="Rue",purpose="North Bridge coach",
-		rise=COACH_OUT,leave=COACH_OUT,bed=21.,pace=COACH_PACE,coach=COACH_BACK,purse=35,wage=17,look=0},
+		rise=8.1,leave=COACH_OUT,bed=21.,pace=COACH_PACE,coach=COACH_BACK,purse=35,wage=25,look=0},
 	# Grain, tools and the nursery circuit.
 	"ena":{role="Grain carrier",from="Suncrest",to="Cinderstep",friend="Una",purpose="Wheat for the shift kitchen",
 		rise=5.8,leave=7.1,bed=20.2,pace=2.34,coach=0.,purse=57,wage=39,look=3,
@@ -154,7 +156,7 @@ static func coach_choice(job:Dictionary, at:float, money:int, day:Day) -> String
 	if money<FARE+RESERVE:
 		return "saving"
 	var service:float = day_start(at)+job.coach*H
-	if at+BOARDING>service:
+	if at+BOARDING>=service:
 		return "missed"
 	if rainy(day,service):
 		return "rain"

@@ -30,7 +30,7 @@ MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
     "living_world.gd", *(f"life_{part}.gd" for part in (
         "actor", "book", "coach", "company", "diary", "memory", "motion", "paths", "plan", "public",
-        "records", "safety", "talk", "timetable", "tools", "watch")),
+        "records", "safety", "stand", "talk", "timetable", "tools", "watch")),
     "kingdom.gd", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res",
     "city_gates.gd", "city_landmarks.gd", "regional_streets.gd", "road_guide.gd", "south_quay.gd",
     "rural_groves.gd", "wayside.gd", "waystations.gd", "world_paths.gd", "foothills.gdshader",

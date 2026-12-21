@@ -75,7 +75,7 @@ static func _person(who:String,d:Variant,time:float) -> bool:
 	if not survey.is_empty() and not survey.has(d.route):
 		return false
 	if not (d.route.begins_with(who+"/") or d.route.begins_with("link/") or d.route in [
-			"coach","coach/back","step","alight"]):
+			"coach","coach/back","step","step/back","alight"]):
 		return false
 	if d.stage not in Diary.MOVING:
 		return d.stage in Diary.STANDING and d.trip.is_empty()
