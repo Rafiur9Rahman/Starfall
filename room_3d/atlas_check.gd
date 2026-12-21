@@ -24,10 +24,15 @@ func _ready() -> void:
 	var atlas = room.atlas
 	var routes = atlas.routes
 	var capture := "--capture" in OS.get_cmdline_user_args()
-	verify(not atlas.visible and routes.grid!=null and routes.path.is_empty(),"residents share the prepared grid without setting a player waypoint")
+	verify(not atlas.visible and routes.grid!=null and routes.road_grid!=null and routes.path.is_empty(),"town and road grids are ready before the first waypoint")
+	verify(not atlas.is_processing() and atlas.sheet.modulate.a==0.,"closed map is transparent and idle")
+	# Changing pins and opening the chart again should reuse the artwork.
+	var ink_draws := [0]
+	atlas.sheet.ink.draw.connect(func(): ink_draws[0]+=1)
 	var time := Time.get_ticks_usec()
 	await press(KEY_M)
 	verify(atlas.visible and atlas.cursor==atlas.places["Sleeping Stag"],"map in lodge locates its own door")
+	verify(atlas.is_processing() and atlas.sheet.modulate.a==1.,"open map is opaque and interactive")
 	print("MEASURE open and draw over 4 ticks (ms) ",(Time.get_ticks_usec()-time)*.001)
 	if capture:
 		await shot("atlas")
@@ -135,6 +140,7 @@ func _ready() -> void:
 	verify(atlas.visible and not routes.goal.is_finite(),"clear without closing")
 	await press(KEY_M)
 	verify(not atlas.visible and not room.hud.minimap._trail.visible,"clear removes minimap trail")
+	verify(ink_draws[0]==0,"reopening and zooming retain the static map artwork")
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("ATLAS failures: ",errors)

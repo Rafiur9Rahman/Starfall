@@ -19,21 +19,57 @@ const BOUNDS := Rect2(Layout.WEST,Layout.NORTH,Layout.EAST-Layout.WEST,Layout.SO
 const BLOCK_EDGE := .34
 const SEED := 57209
 const MOTES := 470
+const WASH_SIDES := 48
+const TREE_SIDES := 24
 var town
+
+# A single coloured triangle list keeps the trees crisp under zoom.
+# Hundreds of separate circles would otherwise be submitted every frame
+# the map is open. Use a finer rim for the larger meadow washes.
+class Dabs:
+	var rim := PackedVector2Array()
+	var points := PackedVector2Array()
+	var shades := PackedColorArray()
+	var faces := PackedInt32Array()
+
+	func _init(sides:int) -> void:
+		for i in sides:
+			rim.append(Vector2.from_angle(TAU*i/sides))
+
+	func circle(at:Vector2,radius:float,tint:Color) -> void:
+		var base := points.size()
+		for v in rim:
+			points.append(at+v*radius)
+			shades.append(tint)
+		for i in range(2,rim.size()):
+			faces.append(base)
+			faces.append(base+i-1)
+			faces.append(base+i)
+
+	func paint(item:RID) -> void:
+		if not faces.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(item,faces,points,shades)
 
 func _draw() -> void:
 	var plan: Layout = town.layout
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	draw_rect(BOUNDS,SAGE)
+	var meadow := Dabs.new(WASH_SIDES)
 	for i in MOTES:
 		var at := Vector2(rng.randf_range(Layout.WEST,Layout.EAST),rng.randf_range(Layout.NORTH,Layout.SOUTH))
-		draw_circle(at,rng.randf_range(3,12),Color(MOSS if i%3==0 else MEADOW,.39))
+		meadow.circle(at,rng.randf_range(3,12),Color(MOSS if i%3==0 else MEADOW,.39))
+	meadow.paint(get_canvas_item())
+	var tufts:Array[PackedVector2Array] = [PackedVector2Array(),PackedVector2Array()]
 	for i in range(0,MOTES*3):
 		var at := Vector2(rng.randf_range(Layout.WEST,Layout.EAST),rng.randf_range(Layout.NORTH,Layout.SOUTH))
-		var tint := Color(INK if i%2==0 else ROAD,.21)
-		draw_line(at,at+Vector2(.56,-.86),tint,.37)
-		draw_line(at,at+Vector2(-.49,-.73),tint,.37)
+		var strokes:PackedVector2Array = tufts[i%2]
+		strokes.append(at)
+		strokes.append(at+Vector2(.56,-.86))
+		strokes.append(at)
+		strokes.append(at+Vector2(-.49,-.73))
+	draw_multiline(tufts[0],Color(INK,.21),.37)
+	draw_multiline(tufts[1],Color(ROAD,.21),.37)
 	var centre := Layout.CENTRE
 	draw_rect(centre.grow(.65),BORDER)
 	draw_rect(centre,PAVING)
@@ -94,14 +130,16 @@ func _draw() -> void:
 	draw_circle(f,3.17,BANK)
 	draw_circle(f,2.55,WATER)
 	draw_circle(f,.83,ROAD)
+	var trees := Dabs.new(TREE_SIDES)
 	for i in town.meadow.crowns.size():
 		var crown: Vector3 = town.meadow.crowns[i]
 		var r := clampf(town.meadow.spreads[i],.93,2.65)
 		var pos := Vector2(crown.x,crown.z)
-		draw_circle(pos+Vector2(.44,.59),r,Color("47634688"))
-		draw_circle(pos,r,Color("486c49"))
-		draw_circle(pos-Vector2(.05,.15),r*.80,Color("739957") if i%3 else Color("91ae5b"))
-		draw_circle(pos-Vector2(.29,.41)*r,r*.28,Color("bed279b0"))
+		trees.circle(pos+Vector2(.44,.59),r,Color("47634688"))
+		trees.circle(pos,r,Color("486c49"))
+		trees.circle(pos-Vector2(.05,.15),r*.80,Color("739957") if i%3 else Color("91ae5b"))
+		trees.circle(pos-Vector2(.29,.41)*r,r*.28,Color("bed279b0"))
+	trees.paint(get_canvas_item())
 
 func _valley(survey: Road) -> void:
 	draw_rect(Road.LAND,MOSS)

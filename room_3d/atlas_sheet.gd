@@ -83,7 +83,8 @@ func _draw() -> void:
 	draw_rect(Rect2(28,24,1224,672),Color("946b4e"),false,1)
 	_star(self,Vector2(59,56),16,GOLD)
 	_title(self,Vector2(87,68),"Starfall",37,PAPER,-1,true)
-	_title(self,Vector2(260,64),"R O A D    M A P" if atlas.centre.y<0 else "T O W N    M A P",15,GOLD)
+	var northern:bool = atlas.zoom==atlas.REGION or atlas.centre.y<=atlas.Layout.NORTH
+	_title(self,Vector2(260,64),"R O A D    M A P" if northern else "T O W N    M A P",15,GOLD)
 	var pad: bool = atlas.room.hints.using_pad
 	var close: Rect2 = atlas.CLOSE
 	_box(self,close,AUBERGINE,COPPER)

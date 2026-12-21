@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends Node
 ## The paper chart and pin are per-player, even when the world is shared.
 ## Inputs stay on the game viewport so the host keeps serving the town.
 const Layout := preload("res://room_3d/town_layout.gd")
@@ -33,6 +33,7 @@ const HOME := Rect2(50,573,140,46)
 var room
 var routes := Routes.new()
 var sheet := Sheet.new()
+var visible := false
 var places := {}
 var titles: Array
 var cursor := MID
@@ -50,11 +51,12 @@ var _carrying := false
 
 func build(owner_room) -> void:
 	room = owner_room
-	layer = 9
-	hide()
-	set_process(false)
+	var paper := CanvasLayer.new()
+	paper.layer = 9
+	add_child(paper)
+	_set_open(false)
 	_catalogue()
-	add_child(sheet)
+	paper.add_child(sheet)
 	sheet.build(self)
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -111,6 +113,14 @@ func location(body) -> Vector2:
 		return places["Guild Hall"]
 	return places["Sleeping Stag"]
 
+func _set_open(open:bool) -> void:
+	# Hiding a CanvasLayer discards the map's thousands of static drawing
+	# commands. Keep their vector detail at every zoom. A transparent root
+	# culls the sheet at render time while its controls ignore mouse hits.
+	visible = open
+	sheet.modulate.a = 1. if open else 0.
+	set_process(open)
+
 func _open() -> void:
 	_catalogue()
 	if room.ride.index>=0 and not room.ride.mounted:
@@ -128,8 +138,7 @@ func _open() -> void:
 	_need_release = true
 	_refresh = RESET_RATE
 	routes.build(room.town)
-	show()
-	set_process(true)
+	_set_open(true)
 	if routes.goal.is_finite():
 		cursor = routes.goal
 		selected = titles.find(routes.label)
@@ -139,8 +148,7 @@ func _open() -> void:
 		_recenter()
 
 func close() -> void:
-	set_process(false)
-	hide()
+	_set_open(false)
 	Input.mouse_mode = _old_mouse
 	room.interact_queued = false
 	room.hud.guide(room)

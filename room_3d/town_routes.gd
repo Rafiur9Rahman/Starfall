@@ -1,5 +1,5 @@
 extends RefCounted
-## Local directions for a walker. Rasterise once on first use, from the
+## Local directions for a walker. Rasterise once at startup from the
 ## real street colliders (including planters and trees) and the same road
 ## survey as the renderer. The map is not an authority on player movement.
 const Layout := preload("res://room_3d/town_layout.gd")
@@ -33,7 +33,6 @@ const SURVEY_RADIUS := 2
 const DOT_RISE := .015
 var grid: AStarGrid2D
 var road_grid: AStarGrid2D
-var _town: Node3D
 var goal := Vector2.INF
 var label := ""
 var path := PackedVector2Array()
@@ -60,7 +59,6 @@ func _grid(area: Rect2i) -> AStarGrid2D:
 func build(town) -> void:
 	if grid:
 		return
-	_town = town
 	grid = _grid(AREA)
 	var mask: Image = town.sound._mask
 	var plan: Layout = town.layout
@@ -90,6 +88,9 @@ func build(town) -> void:
 	_reserve_approach(flat(town.DOOR),Vector2.DOWN)
 	for id in town.Shops.DOORS:
 		_reserve_approach(flat(town.Shops.DOORS[id]),flat(town.Shops.landing(id)).normalized())
+	# Prepare both small walking grids together while the town loads.
+	# A first waypoint outside the gate then needs only a path search.
+	_build_road(town)
 	_place_markers(town)
 
 func _obstacles(town, map: AStarGrid2D) -> void:
@@ -110,28 +111,27 @@ func _obstacles(town, map: AStarGrid2D) -> void:
 				_mark(map,child)
 
 func _map(point: Vector2) -> AStarGrid2D:
-	if point.y>Layout.NORTH:
-		return grid
-	if not road_grid:
-		road_grid = _grid(VALLEY)
-		for x in range(VALLEY.position.x,VALLEY.end.x):
-			for z in range(VALLEY.position.y,VALLEY.end.y):
-				var cell := Vector2i(x,z)
-				if z>=Road.LANDING.y:
-					if absf(x-Road.MOUTH.x)>Road.HALF_DECK-FOOT_ROOM:
-						road_grid.set_point_solid(cell)
-				else:
-					var path_weight: float = _town.valley.weight(Vector2(cell))
-					if path_weight<.15:
-						road_grid.set_point_weight_scale(cell,OFF_ROAD)
-					elif path_weight<.55:
-						road_grid.set_point_weight_scale(cell,1.25)
-		for territory:Rect2 in Sites.RANGE:
-			for x in range(int(territory.position.x)-1,int(territory.end.x)+2):
-				for z in range(int(territory.position.y)-1,int(territory.end.y)+2):
-					road_grid.set_point_weight_scale(Vector2i(x,z),TERRITORY_COST)
-		_obstacles(_town,road_grid)
-	return road_grid
+	return grid if point.y>Layout.NORTH else road_grid
+
+func _build_road(town) -> void:
+	road_grid = _grid(VALLEY)
+	for x in range(VALLEY.position.x,VALLEY.end.x):
+		for z in range(VALLEY.position.y,VALLEY.end.y):
+			var cell := Vector2i(x,z)
+			if z>=Road.LANDING.y:
+				if absf(x-Road.MOUTH.x)>Road.HALF_DECK-FOOT_ROOM:
+					road_grid.set_point_solid(cell)
+			else:
+				var path_weight: float = town.valley.weight(Vector2(cell))
+				if path_weight<.15:
+					road_grid.set_point_weight_scale(cell,OFF_ROAD)
+				elif path_weight<.55:
+					road_grid.set_point_weight_scale(cell,1.25)
+	for territory:Rect2 in Sites.RANGE:
+		for x in range(int(territory.position.x)-1,int(territory.end.x)+2):
+			for z in range(int(territory.position.y)-1,int(territory.end.y)+2):
+				road_grid.set_point_weight_scale(Vector2i(x,z),TERRITORY_COST)
+	_obstacles(town,road_grid)
 
 func _reserve_approach(door: Vector2, toward: Vector2) -> void:
 	for z in range(1,DOOR_RUN+1):
@@ -290,7 +290,7 @@ func take_arrival() -> String:
 func remaining() -> PackedVector2Array:
 	return path.slice(_cursor)
 
-func _place_markers(town) -> void:
+static func make_markers(count:int) -> MultiMeshInstance3D:
 	# Reuse one inlaid lozenge. Depth-tested directions belong on the paving.
 	var piece := SurfaceTool.new()
 	piece.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -308,11 +308,15 @@ func _place_markers(town) -> void:
 	var dots := MultiMesh.new()
 	dots.transform_format = MultiMesh.TRANSFORM_3D
 	dots.mesh = piece.commit()
-	dots.instance_count = DOT_COUNT
-	_markers = MultiMeshInstance3D.new()
-	_markers.name = "Personal directions"
-	_markers.multimesh = dots
-	_markers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dots.instance_count = count
+	var markers := MultiMeshInstance3D.new()
+	markers.name = "Personal directions"
+	markers.multimesh = dots
+	markers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return markers
+
+func _place_markers(town) -> void:
+	_markers = make_markers(DOT_COUNT)
 	town.add_child(_markers)
 	_markers.hide()
 

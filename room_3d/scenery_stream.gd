@@ -157,6 +157,11 @@ func warm_materials(town, sky: Environment, paving: Material, water: Material, g
 	shower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shower.material_override = town.weather._rain_material
 	sample.add_child(shower)
+	# The first map pin reveals an unlit, vertex-coloured MultiMesh.
+	# Draw one lozenge facing the sample camera before the first trip.
+	var marker := preload("res://room_3d/town_routes.gd").make_markers(1)
+	marker.multimesh.set_instance_transform(0,Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3.ZERO))
+	sample.add_child(marker)
 	# Both sign types and the emissive trim need different shader variants.
 	var signs := Node3D.new()
 	sample.add_child(signs)
