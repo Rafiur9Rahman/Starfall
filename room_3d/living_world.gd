@@ -186,7 +186,11 @@ func in_reach(id:String, point:Vector3) -> bool:
 	if not actors.has(id) or not actors[id].talkable():
 		return false
 	var body:CharacterBody3D = actors[id].npc
-	if point.distance_to(body.position)>town.Neighbours.CONTACT_RANGE:
+	# Rue can come to rest one sidestep out after passing the queue.
+	# Both speakers use the oven's counter radius during the handover.
+	var oven:bool = id==Plan.POST and actors[id].stage==Diary.VISIT
+	var radius:float = town.TALK_RADIUS if oven else town.Neighbours.CONTACT_RANGE
+	if point.distance_to(body.position)>radius:
 		return false
 	var eye:Vector3 = Vector3.UP*town.CHAT_HEIGHT
 	var query := PhysicsRayQueryParameters3D.create(point+eye,body.position+eye,town.STREET,[body.get_rid()])

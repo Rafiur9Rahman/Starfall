@@ -158,7 +158,16 @@ func _oven_pair() -> void:
 	await _place(16.1,waiting)
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting=="bess","A reaches Bess before the delivery")
-	await _place(16.77,waiting)
+	# Advance the last few metres normally. A cut directly to the visit
+	# would miss Rue sidestepping around the player and keeping the offset.
+	await _place(16.6,waiting)
+	for i in 60*12:
+		await frames(1)
+		if room.living.actors[Plan.POST].stage==Talk.Diary.VISIT:
+			break
+	var courier:Vector3 = room.living.actors[Plan.POST].npc.position
+	verify(courier.distance_to(room.actor.position)>Town.Neighbours.CONTACT_RANGE and
+			courier.distance_to(room.actor.position)<Town.TALK_RADIUS,"the courier gave the queue room")
 	verify(room.town.chatting=="bess" and room.town.nearest_at(room.actor.position,"bess")=="bess",
 			"an open order survives Rue's arrival")
 	await _pad(JOY_BUTTON_DPAD_DOWN)

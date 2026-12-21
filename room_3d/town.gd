@@ -1104,7 +1104,8 @@ func neighbour_at(point: Vector3) -> String:
 			best = gap
 			result = who
 	if life:
-		var traveller:String = life.nearest(point,best)
+		# Each traveller still has their own validated range in life.in_reach.
+		var traveller:String = life.nearest(point,best if result else TALK_RADIUS)
 		if traveller:
 			return traveller
 	return result
