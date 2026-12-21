@@ -1,6 +1,6 @@
-# Starfall · North Bridge weapon playtest
+# Starfall · From the training yard to the two clearings
 
-**0.15.1 · Godot 4.7.2 · one to four players · protocol 32**
+**0.16.0 · Godot 4.7.2 · one to four players · protocol 33**
 
 Start at the inn or carry on from a previous save. Practice beside the
 Suncrest road is optional. Your wallet, Item Box space, guild
@@ -13,9 +13,10 @@ zoom. A **Blocked** message means your cut or shot reached the shield.
 
 ## Start on Windows
 
-1. Extract **Starfall-Combat-Windows-x64.zip** into a new folder.
+1. Extract **Starfall-0.16.0-Windows-x64.zip** into a new folder.
    Read **START HERE.txt**. Keep **Starfall.exe** beside **Starfall.pck**.
-   Start the EXE. The private build is unsigned.
+   Back up your normal profile before launching. The regular build shares
+   your saves with the project. The old training ZIP still uses its own slots.
 2. Choose **New Game** with **A**. Choose a look, name and outfit. Select
    **Next**. **B** returns to the previous screen without making a save.
    Confirm a background or choose **Decide later** to begin. Use
@@ -81,19 +82,46 @@ arrows and charges are free. Poise recovers automatically. The normal
 clock, meals and rest still matter. No equipment, attack or projectile
 survives a restart. Your position, belongings and journey do.
 
+## First field trip
+
+Take either path back out of the yard and cross Sheep Gate. Open
+**View / M**, zoom out with **LB / −** and pin a trail. Approach on
+foot. You can try both without taking a job. **X / F** picks up a find
+in these clearings. It never resets an encounter.
+
+1. Turn right to **Bellhorn Glade**. Watch from the mint stones. A
+   feeding animal leaves a Moonbell near its muzzle. Walk up to collect
+   it. Keep clear of the gold flowers protecting the nest. If you hear a
+   warning, back out of the ring. Hitting one Bellhorn alerts the herd.
+2. At the parked cart on **Cart Lane**, follow the orange trail to
+   **Ember Camp**. Borrow a staff with **Down**, point towards a
+   moving goblin, hold **RT** and let go. Switch to the sword and shield
+   with **Up**, release the triggers and hold **LT** facing an attacker.
+   Walk sideways out of a red arc to dodge. Strike when you see **Open**.
+3. Take a dropped Ember badge. The first player to collect a find keeps
+   it. A full Item Box leaves it in the world. Sell a Moonbell for
+   **19 Copper** or a badge for **34 Copper** at a market counter.
+4. For a breather step back past the stones. At zero Poise you regain
+   your footing on the approach, keeping your goods and money. Take the
+   road out, save and return. A disturbed pack remembers the fight.
+   Defeated members return at intervals after several game hours away.
+
 ## A second player
 
-Use the same protocol **32** build on each device. On a trusted private
+Use the same protocol **33** build on each device. On a trusted private
 network one player chooses **Host a game**. Use **Start** to find the
 private address. A friend chooses **Join a game** and enters it. Keep
 the port off the public internet.
 
 The host resolves all damage. Players can see one another's gear, shots
 and impacts. Try passing in front of a shot. Friends, horses, residents
-and the rest of the region are safe. Only the two straw targets and
-the sparring partner can take a player's hits. The partner can take
+and travellers on the main roads are safe. In the yard you can hit
+the two straw targets and the sparring partner. The partner can take
 temporary poise from an armed trainee. **X** resets the shared yard for
 everyone. The host keeps each player's private possessions and progress.
+Leave one player indoors while a visitor goes to the camp. Check that a
+late join sees the same survivors and that two people cannot take the
+same drop. Rejoin in a different order and inspect each Item Box.
 
 ## What to judge on hardware
 
@@ -108,5 +136,5 @@ everyone. The host keeps each player's private possessions and progress.
 
 For the build commands, previous save formats and evidence, see
 [HANDOFF](../HANDOFF.md), [portable checks](../tools/astra/README.md#portable-checks)
-and the [development log](STARFALL_DEV_LOG.md#north-bridge-playtest). Further danger, survival
-systems, monsters and story expansion remain future work.
+and the [development log](STARFALL_DEV_LOG.md). Lasting injuries, guild
+butchering and dungeon growth remain future work.

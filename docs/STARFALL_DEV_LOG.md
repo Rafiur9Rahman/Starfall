@@ -223,7 +223,7 @@ separate from editable appearance data and display names.
 
 **First route.** Gather an apple just east of the shop door and sell it
 to Mara. Use Y or I to open the bag or a nearby counter. The
-[controls, locations and prices](../room_3d/README.md#phase-8--backpack-and-trading)
+[controls, locations and prices](../room_3d/README.md#item-box-and-trading)
 include six collection points, three free goods, two shop goods and two
 wearable accessories. Toma’s honey roll has a protected delivery slot.
 All eight outfits remain free. Each player has a separate 20-second
@@ -1591,3 +1591,70 @@ files out of the game.
 | `Starfall-0.15.1-macOS-Universal.zip` | `a690946afe8382ae4b00c0468e6b2e51e43387e04910a6b1a3e31d7b11a22de6` |
 | `Starfall-Combat-Windows-x64.zip` | `1682dc02e381d948c4f6d465e7c914e75af53f8529fbe26fee83a0cd82d08d43` |
 | `Starfall-Combat-source.zip` | `d4d47c663a305d1c8cb67de55a1f70b93a8371fde0181b07806c38a11a50724c` |
+
+## 21 December 2026 · 0.16.0 · The Northern Road
+
+### From the training yard to the first two habitats
+
+The owner asked for a test run before moving to Phase 4 and will play
+later. On 0.15.1 (`8d054a4`) controller events took a new traveller from
+the title to the training yard. I checked the bow, spell, three sword hits,
+the two carries and a restart with Continue. The existing local backup is
+the rollback point. All development checks used separate profiles.
+
+- **`1e44e85`** adds Bellhorn Glade beyond Sheep Gate and Ember Camp
+  off Cart Lane. Each group has three original creatures. Both routes
+  to Suncrest and both marked approaches are safe. The map, minimap and
+  trail signs show how to find the clearings. No mission starts a spawn.
+- Bellhorns graze near berries and defend their nest. Each can shed a
+  Moonbell once per day while active. Goblins patrol the camp and warn
+  intruders. A red arc commits the attack direction so a sidestep works.
+  A frontal shield block protects Poise. Empty Poise returns a traveller
+  to a separate landing for their party slot, keeping their possessions.
+- The first controller test exposed a staff shot aimed at a moving
+  creature's previous position. Assisted shots now lead only the current
+  movement leg before release. The projectile still has to land.
+- A hit increases local alert for 105 game minutes. Defeated members
+  become eligible to return after four hours in the glade or five at
+  camp, staggered by at least 75 game minutes. Returns wait until the
+  site has been left alone. Group losses persist for future use.
+- The host owns perception, damage and each pickup. X / F picks up one
+  find for the first eligible player. A full Item Box leaves it on the
+  ground. Existing markets pay 19 Copper per Moonbell or 34 per badge.
+  Field kits use the yard controls and cost nothing. On-foot visitors
+  can borrow them at each entrance.
+- Older profiles start with undisturbed groups. Story 23, hosted 22 and
+  party protocol 33 store habitat state once per world. In early checks
+  a save far away could reset a sleeping route's departure time. Both
+  groups now agree with uninterrupted travel after a reload.
+- **`221a2a5`** retains vector chart detail, batches foliage, prepares both
+  walking grids at startup and primes the trail marker. The full pad walk
+  recorded four frames above 25 ms, all at startup or menu transitions.
+  [Timings and limitations](performance/2026-12-21-habitats.md)
+
+### Verification and handoff
+
+- Godot 4.7.2, full import, main-scene boot and all 38 checks. The
+  controller route in both extracted data packs walked from the yard
+  to the glade, on to the camp and back. The gameplay clip was recorded
+  in Godot with staged starting positions and normal play between cuts.
+- Four independent ENet peers on this PC. Separate yard, road and
+  habitat runs, including a host indoors, late join, simultaneous claims,
+  disconnected visitors, rescue, host restart and reordered slots.
+  The mixed-pack runs switched from Windows to Mac game data on restart.
+- Verified 0.13.0, 0.14.0, 0.15.0 and 0.15.1 writers with generated
+  solo and four-player saves. The previous Windows ZIP also wrote
+  saves for each desktop pack to upgrade, back up and load again.
+- Local builds for review. The Windows executable was launched here.
+  The Mac structure and both architectures were checked and its game
+  data ran in Windows Godot. Native Mac launch, human controller feel
+  and co-op across two PCs remain untested. The macOS app is ad-hoc
+  signed without notarization. No publishing or invitations.
+- Leave the resident travel phase for the owner's review. Later guild
+  processing, witnesses, long-term injuries and dungeons remain in the
+  [plan](STARFALL_RELEASE_PLAN.md).
+
+| Local package | SHA-256 |
+| --- | --- |
+| `Starfall-0.16.0-Windows-x64.zip` | `e3f7760f8c42a14887622785c940f2da3e742b50b9cb4260f121728155b602c0` |
+| `Starfall-0.16.0-macOS-Universal.zip` | `16762419bca9277af71dab970a328d660b1d25c1d0e4616ce91416857ff44ca3` |

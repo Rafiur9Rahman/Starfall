@@ -1,23 +1,34 @@
-# Starfall · North Bridge training
+# Starfall · The Northern Road
 
-A peaceful 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
+A 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
 follow the white sails to Suncrest or spend the afternoon with friends in Lantern Market.
 
 [World atlas (PDF)](docs/reference/Starfall-World-Atlas.pdf) · [World map (PNG)](docs/reference/Starfall-World-Map.png) · [Town 1 playtest plan (PDF)](docs/reference/Starfall-Town-1-Playtest-Plan.pdf)
 
 ## Play
 
-**Phase 3 weapon playtest · 0.15.0**
+**Phase 4 · Bellhorn Glade and Ember Camp · 0.16.0**
 
-Extract the private Windows ZIP and start **Starfall.exe** with
-**Starfall.pck** beside it. The playtest keeps a separate profile. For the full checkout, open
-`project.godot` in Godot **4.7.2** and press **F5**. Read the
-[save precautions](HANDOFF.md) before trying a previous game.
+Extract the full desktop ZIP and follow **START HERE.txt**. On Windows
+keep **Starfall.exe** and **Starfall.pck** together. From source, open
+`project.godot` in Godot **4.7.2** and press **F5**. The regular game uses
+your existing slots. Read the [save precautions](HANDOFF.md) first.
 
-On foot, use **Start / F2 → Visit North Bridge training yard**. Or follow
-the guild banners, cross the bridge and turn left before Sheep Gate.
-Borrow a sword and shield with D-pad Up, a bow with Right or a staff with
-Down. Practice is optional and costs nothing. [Controller guide and route](docs/STARFALL_COMBAT_PLAYTEST.md)
+Cross North Bridge and follow either road towards Suncrest. You can walk
+the whole route safely. To try the two side trails, open **View / M**,
+zoom out once, pin a clearing and approach on foot.
+
+- **Bellhorn Glade** lies to the right beyond Sheep Gate. Watch a Bellhorn
+  feed and press **X / F** beside the Moonbell it leaves behind. Give the
+  gold flowers a wide berth. The herd guards its nest.
+- **Ember Camp** is beside the parked cart off Cart Lane. Watch the
+  goblins patrol before moving past the orange stones. Step out of a
+  red arc or face the swing with your shield. Collect badges after a fight.
+
+Borrow a sword and shield with **D-pad Up**, a bow with **Right** or a
+staff with **Down**. The markings give you room to equip before fighting.
+For practice use **Start / F2 → Visit North Bridge training yard**.
+[Controller guide and route](docs/STARFALL_COMBAT_PLAYTEST.md)
 
 The desktop shortcut runs the checkout it was built for. If you keep a
 second folder for this branch, start the game from **that folder** with
@@ -126,8 +137,8 @@ for details.
 - [Design notebook](ideas.txt), [roadmap](docs/STARFALL_ROADMAP.md) and [development log](docs/STARFALL_DEV_LOG.md)
 - [Sound and music credits](room_3d/audio/SOURCES.md)
 
-This source uses party protocol **31**. Each friend needs this build.
-Keep a copy of the old profile before trying earlier saves in 0.15.0.
+This source uses party protocol **33**. Each friend needs this build.
+Back up your old profile before opening it in 0.16.0.
 The full checkout’s Windows save directory remains
 `%APPDATA%\Godot\app_userdata\Oracle Inc` so returning players keep their
 characters, saves and guest identities.

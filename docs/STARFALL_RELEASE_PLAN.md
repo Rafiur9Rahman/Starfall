@@ -3,8 +3,9 @@
 Agreed direction, 20 December 2026. Build on the existing Godot 4.7.2
 game, its town and its saves. One region first. Eight places appear on
 the [working atlas](../ideas.txt). The Phase 2 source checkpoint connects
-Starfall to Suncrest. The other six settlements remain planned. The first
-Phase 3 playtest opens a voluntary training yard beside North Bridge.
+Starfall to Suncrest. The other six settlements remain planned. North Bridge now has a
+voluntary training yard. Two [Phase 4 habitats](../room_3d/README.md#wildlife-on-the-northern-road)
+are playable off the road in 0.16.0.
 The previous four-release outline is preserved below as design history.
 
 ## Eight phases
@@ -26,11 +27,15 @@ The previous four-release outline is preserved below as design history.
    attacks, spells, enemies, injury, food, rescue and recovery. The
    [approved v3 weapons](../tools/attack_studio_v3/README.md) are playable
    in the [North Bridge yard](../room_3d/README.md#free-practice-at-north-bridge).
-   Check their feel on a controller before extending danger beyond it.
-   The capital and the route to Suncrest remain safe.
+   The owner requested a controller test run before starting Phase 4.
+   The capital and both routes to Suncrest remain safe.
 4. **Monster habitats.** Creatures forage, travel and defend their
    territory independently of quest acceptance. Some are peaceful until
    disturbed. Let population and local danger respond to the players.
+   In 0.16.0 the Bellhorn herd protects its nest and Ember goblins defend
+   a camp. Both use the world clock when nobody is nearby. Kills thin a
+   group, alert survivors and delay returns. The owner can now try both
+   trails before any move to Phase 5.
 5. **Living world.** Add personal goals, jobs, homes, money, memory,
    travel and mortality. People can take a coach or walk. A real closure
    or threat can change a journey. Guards only know what was witnessed

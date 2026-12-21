@@ -1,6 +1,6 @@
-# Starfall 3D · Phase 3 · North Bridge training
+# Starfall 3D · Phase 4 · The Northern Road
 
-The **0.15.1 update** adds a customisable start and assisted controller combat to the capital and Suncrest road. The two private North Bridge training ZIPs have a separate profile. The Git checkout and regular desktop releases use the original Starfall profile. Back up the profile, including the co-op guest key, before trying a new release.
+In **0.16.0** you can leave the road to watch a herd of Bellhorns or approach a goblin camp. The Git checkout and regular desktop builds use the original Starfall profile. Back up the entire profile, including the co-op guest key, before trying a new release. The older private training builds still have a separate profile.
 
 From a release ZIP, extract the entire archive and follow **START HERE.txt**. Windows players open **Starfall.exe** with **Starfall.pck** beside it. Mac players open **Starfall.app**. The game includes its own runtime.
 
@@ -72,6 +72,15 @@ Aim at the red target straight ahead. For sword practice step up to the short wh
 | X | F | Reset the shared targets and partner. Recall a nearby horse first. |
 
 The left stick and B still move and run. LB and RB zoom, D-pad Left whistles, A interacts, Y opens your Item Box and View opens the map. Release both triggers after switching equipment, opening a menu or reconnecting. Leave the painted edge or mount up to return the loaners. Your worn item reappears and rain gear works again. Practice costs no coins or bag space. Poise recovers and other players and residents are safe. The world clock, hunger and rest still run.
+
+### Wildlife on the Northern Road
+
+Open **View / M** and zoom out once with **LB / −**. Pin either clearing to find a safe approach. Come on foot and try the yard controls above. The field kit appears before the markers and returns when you leave. Fighting is optional. Both roads stay safe.
+
+- **Bellhorn Glade** is the mint trail beyond Sheep Gate. Watch a Bellhorn graze. It can leave a Moonbell for you beside the berries. The gold flowers mark a nest. Back up at the warning or risk a charge. Hitting one alerts the herd.
+- **Ember Camp** lies along the orange trail by the parked cart. Goblins watch, walk, feed and rest even without a job on the board. Cross the stones and a lookout may spot you. Dodge outside the red arc or face the swing with a raised shield. Attack during the opening. Look for a badge after a victory.
+- **X / F** takes one nearby find in the field. A full stack or Item Box leaves the find where it was. At zero Poise you return to the approach with your money and belongings. Standing outside the territory protects you, and keeps the kit ready while you watch.
+- A group remembers trouble. Fewer defenders remain after a fight. Give them a few game hours and leave the area so they can return at intervals. A friend in the clearing keeps the population active. Unclaimed drops, nesting habits, danger and routes belong to the shared world.
 
 ### Walk to Suncrest
 
@@ -153,6 +162,8 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 | Orchard apple | East of the lodge, Windmill Farm or Mara for 10 | 6 |
 | Lavender | West flower stall or Festival Green | 15 |
 | Sea shell | Along the water at Riverside Walk or Starfall Harbour | 12 |
+| Moonbell | Watch Bellhorns feed beyond Sheep Gate | 19 |
+| Ember badge | A goblin at the camp off Cart Lane | 34 |
 | Honey biscuit | Nia for an apple or Mara for 20 | 10 |
 | Pocket journal | Orin for lavender and a shell, or Toma for 40 | 20 |
 | Sunflower pin | Mara for 120 | 60 |
@@ -171,7 +182,7 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 - Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. These shop pieces are cosmetic. North Bridge lends its own working kit.
 
 - In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, money or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 31.
+- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 33.
 
 ## Phase 7 · Choose a character
 
@@ -287,7 +298,7 @@ The wallet starts at 5 Gold. Helping Mara for a fee earns 3 Silver. Help for fre
 
 Mara and Toma have authored conversations and indoor clerks help cover their shops. Twelve neighbours walk the town. They can step aside when you approach or overtake, or wait for you to cross. If both sides are blocked, leave them space to move again.
 
-Solo play autosaves after choices and crossings. The first slot uses `user://starfall_market.json`, later slots use `starfall_market_N.json`. Keep the `.bak` files and co-op guest key private. Outdoors a safe point on the capital streets, in the training meadow or on the Suncrest road is restored on load. Loans, attacks and practice poise end with the session. The Git project preserves the original Windows folder, `%APPDATA%\Godot\app_userdata\Oracle Inc`. The private Windows training build instead uses `Starfall North Bridge playtest` alongside it. **New Game** makes a separate slot.
+Solo play autosaves after choices and crossings. The first slot uses `user://starfall_market.json`, later slots use `starfall_market_N.json`. Keep the `.bak` files and co-op guest key private. Outdoors a safe point on the capital streets, in the training meadow or on the Suncrest road is restored on load. A save in a clearing returns you to a safe verge. Creatures remember patrols and drops. Loans, attacks and poise end with the session. The Git project preserves the original Windows folder, `%APPDATA%\Godot\app_userdata\Oracle Inc`. The private Windows training build instead uses `Starfall North Bridge playtest` alongside it. **New Game** makes a separate slot.
 
 ## Toma’s second lunch (solo and co-op)
 
@@ -344,12 +355,16 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | Northern Road, the two lanes and village | `northern_road.gd`, `suncrest_route.gd`, `suncrest_ground.gd`, `suncrest_pastures.gd`, `suncrest_roadside.gd`, `suncrest_village.gd`, `suncrest_mill.gd` | suncrest, atlas, scenery |
 | Yard, quick visit, input and camera | `training_yard.gd`, `combat_range.gd`, `combat_guide.gd`, `orbit.gd` | combat, atlas |
 | Sword contacts, guards, arrows, bolts and sparring | `combat_fighter.gd`, `combat_field.gd`, `combat_sync.gd` | combat, party_check.mjs --combat |
+| Habitats, routes, perception, population and time away | `wild_sites.gd`, `wild_pack.gd`, `wild_roamer.gd` | habitat |
+| Encounter rules, collisions, rescue and pickups | `wild_habitats.gd`, `combat_field.gd`, `combat_range.gd` | wild, combat |
+| Trails, signs, creatures, motion and warnings | `wild_trails.gd`, `wild_models.gd`, `wild_pose.gd`, `wild_views.gd` | wild, wild_reel_check.tscn |
+| Shared groups and player ownership | `wild_sync.gd`, `party.gd`, `party_save.gd`, `party_progress.gd` | party_check.mjs --wild |
 | Motion, props, FX and SFX | `combat_score.gd`, `combat_performer.gd`, `combat_samples.gd`, `combat_shield.gd`, `combat_archery.gd`, `combat_item_box.gd`, `combat_flourish.gd`, `combat_flare.gdshader`, `combat_sound.gd` | combat, combat_check.tscn -- --mix |
 | Bess, the sack and payment | `suncrest_delivery.gd`, `market_story.gd`, `lodging.gd`, `party_play.gd` | suncrest, saves, party_check.mjs --suncrest |
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **32**. Story **22**. Hosted checkpoint **21**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **33**. Story **23**. Hosted checkpoint **22**.
 
 ### Existing systems
 

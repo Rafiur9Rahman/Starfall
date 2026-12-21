@@ -1,60 +1,65 @@
 # Starfall 3D handoff
 
-_Last updated 21 December 2026 · Godot 4.7.2 · 0.15.1 · protocol 32_
+_Last updated 21 December 2026 · Godot 4.7.2 · 0.16.0 · protocol 33_
 
-## Phase 3 controller review
+## Phase 4 · The Northern Road
 
-Use the current project in Godot or run **Starfall.exe** in the Starfall
-folder on the development PC. This update builds on `d044fb6`. Keep
-Phase 4 on hold for the controller review. Practice stays in the meadow.
-The capital and the regular road to Suncrest remain peaceful.
+**Current game.** Run **Starfall.exe** in the Starfall checkout or press
+F5 in Godot. The regular **Starfall-0.16.0-Windows-x64.zip** and
+**Starfall-0.16.0-macOS-Universal.zip** have their own engine and guide.
+Extract the entire ZIP to a fresh folder. On Windows keep the EXE and
+PCK beside one another. The older private *Starfall-Combat* training
+archives have a separate profile and contain the earlier game.
 
-### Private playtest
+### Try both clearings
 
-1. Extract **Starfall-Combat-Windows-x64.zip** and double-click
-   **Starfall.exe** with **Starfall.pck** beside it. This unsigned private
-   build uses `%APPDATA%\Godot\app_userdata\Starfall North Bridge playtest`.
-   It starts with its own slots and co-op guest key. The old saves remain
-   in their normal folder. Use the same build on every computer.
-2. Select **New Game**, choose a character, change the name or outfit,
-   then select **Next**. **B** backs out without starting. Confirm a
-   background or choose **Decide later**. Pick up the key, order the
-   included roll before 11:00, then check out at reception or at the exit.
-   On foot, press **Start / F2** and choose the training yard. The label
-   warns if it will check you out. An unused paid booking stays yours.
-   To walk, turn left after crossing North Bridge before Sheep Gate.
-3. Stand at the white line facing the red target. **D-pad Up**, tap
-   **RT** once per cut, up to three times. When standing still, nudge the
-   right stick left for a side view. Click it to centre the view again.
-   Approach the blue shield on the left. Hold **LT**
-   facing the attacker and take your turn when **Open** appears.
-   **Right** selects bow, **Down** selects staff. Look toward a target,
-   strafe, hold RT and release. Gold brackets mark the current target.
-   Mint indicates a raised guard. Turn away to release the lock.
-   **X** resets shared practice. Test manual tilt and zoom during a draw.
-   [Controls and five-minute route](docs/STARFALL_COMBAT_PLAYTEST.md)
+1. **New Game** opens character creation. B backs out. Choose an origin
+   after **Next** or pick **Decide later**. You wake at 07:00. Take the
+   key and try breakfast before 11:00. Check out at the desk or exit.
+   **Continue Saved Game** works with your existing slots.
+2. On foot, **Start / F2** offers a visit to North Bridge training yard.
+   It warns if you owe checkout. Walk east out of the yard and follow the
+   road north. The direct route from town passes the guild and bridge.
+3. **View / M** opens the map. Zoom out once with **LB / −**, select a
+   clearing and press **A**. **B** closes the map. The trail ends in a
+   safe place to equip a kit. Both roads to Suncrest stay peaceful.
+4. Watch a herd feed beyond Sheep Gate at **Bellhorn Glade**. Keep away
+   from the gold flowers. Look for a Moonbell and use **X / F**. Take
+   Cart Lane to **Ember Camp**. Cross the orange stones and try a staff
+   shot on the move. Guard a swing or step outside the red arc. Collect a
+   badge. [Pad and keyboard route](docs/STARFALL_COMBAT_PLAYTEST.md)
+5. Leave and revisit. Check that the survivors stay alert for a while.
+   An empty territory starts to refill after several hours on the game
+   clock away from visitors. A depleted Poise bar returns a player to
+   the trail. Equipment, coins and the contents of the Item Box are safe.
 
-**Source alternative.** Extract **Starfall-Combat-source.zip**. Drag the
-standard Godot 4.7.2 Windows executable onto **Play Starfall.cmd**. It
-redirects the test profile to the extracted folder. Or open the extracted
-`game/project.godot` in Godot 4.7.2 and press F5. The private source ZIP
-and Windows export use the same separate profile name. Start with a fresh
-slot. Keep each visitor's key private.
+### Saves and multiplayer
 
-**Full Git checkout.** The project and regular desktop exports use the
-original `Oracle Inc` player directory. Close other instances first.
-Back up the complete directory before loading existing data. Use a copy
-inside a temporary profile for tests. The isolation steps below still
-apply. Story **22** and hosted **21** remember whether each guest owes
-checkout. The upgrade keeps older bookings. Practice equipment, poise,
-projectiles and live inputs are temporary. Bow carry stays on this device.
-Every player needs protocol **32**. Preserve the older release if
-returning to the previous protocol and restore copies of its original saves.
+The project and regular desktop builds use the normal player directory.
+On Windows it is `%APPDATA%\Godot\app_userdata\Oracle Inc`. Close other
+instances first. Back up the full directory and protect every guest key.
+Use the isolation steps below for tests. Story **23** and hosted **22**
+add shared habitats. Older bookings, goods, characters and money carry
+over. Old saves start with two undisturbed groups. The upgrade writes a
+backup. To roll back, pair a copy of an older profile with its matching
+release. Avoid loading a new profile in an older executable.
 
-For native Windows and controller review, check trigger travel, diagonal
-timing, grip, close camera and readable warnings. Listen for the clang,
-arrow impact and held spell at your normal SFX setting. Test two PCs on
-a private network. The owner decides on merging and any release.
+All players use protocol **33**. Only the host advances groups, resolves
+combat and hands out drops. One nearby traveller keeps a group active.
+Far away, the host keeps a timetable. Routes, local alarm, health, losses,
+return times and unclaimed items persist. Active attacks, targets, loans
+and Poise are temporary. A traveller saved inside danger resumes beside
+the trail. Bow carry stays on the local device.
+
+### Review and next step
+
+Gameplay checkpoint `1e44e85` follows `8d054a4`. The map and navigation
+update is `221a2a5`. The owner requested an automated run before Phase 4
+and will play later. Try the approach,
+visibility, aim while strafing, warning sounds and shield timing on a
+physical pad. Native Mac launch and a real two-machine session are still
+open. Review the two sites before starting Phase 5 resident travel.
+See [habitat checks and timings](docs/performance/2026-12-21-habitats.md).
 
 For a fresh-launch comparison, see [frame timings](docs/performance/2026-12-21-first-visit.md).
 The [optional playthrough logger](tools/astra/README.md#recording-an-actual-playthrough)
@@ -247,7 +252,7 @@ For the [Godot MCP tools](tools/astra/README.md), open a fresh Codex chat
 in the trusted Starfall folder. Run `codex mcp get oracle_godot` in that
 folder to verify the configuration. Run `node tools/astra/verify.mjs` to
 check the server, local documentation, a save and a controller playtest.
-Add `--all` to run all 36 suites through the same server. The CLI
+Add `--all` to run all 38 suites through the same server. The CLI
 equivalents also work in an older chat without the named tools.
 
 From the project folder on Linux or Windows, use the [portable checks](tools/astra/README.md#portable-checks) in disposable profiles. The source migration needs 1c3568f and 310f91f locally.
@@ -256,9 +261,12 @@ From the project folder on Linux or Windows, use the [portable checks](tools/ast
 node tools/astra/check.mjs journey
 node tools/astra/check.mjs suncrest
 node tools/astra/check.mjs combat
+node tools/astra/check.mjs wild
+node tools/astra/check.mjs habitat
 node tools/astra/check.mjs all
 node room_3d/party_check.mjs --suncrest
 node room_3d/party_check.mjs --combat
+node room_3d/party_check.mjs --wild
 node room_3d/party_check.mjs
 python -B tools/starfall/test_source_upgrade.py
 ```
@@ -273,18 +281,18 @@ and extracts the required templates in a disposable profile.
 $python = Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
 $templates = Join-Path $HOME "AppData/Local/Temp/StarfallExports-4.7.2/Godot_v4.7.2-stable_export_templates.tpz"
 & $python -B tools/starfall/build_desktop.py --templates $templates
-& $python -B tools/starfall/test_desktop.py build/Starfall-0.15.1-Windows-x64.zip build/Starfall-0.15.1-macOS-Universal.zip --party
+& $python -B tools/starfall/test_desktop.py build/Starfall-0.16.0-Windows-x64.zip build/Starfall-0.16.0-macOS-Universal.zip --party
 ```
 
 The optional `--party` flag requires Node. It connects four Windows Godot
 instances on loopback using both exported data packs, switches the host
 to the other pack on restart and verifies each guest's restored progress.
-Omit the flag for a quick launch and upgrade check.
+Omit the flag to check launch, an on-foot controller route and upgrades.
 
 See [the Starfall file map and tests](room_3d/README.md#development-notes)
 and the [controller routes](tools/astra/README.md) for focused checks.
 
-The desktop checker tests the 0.13.0 and 0.12.0 Windows archives when
+The desktop checker tests 0.15.1, 0.13.0 and 0.12.0 Windows archives when
 available in `build/`. Pass `--previous` explicitly for 0.11.1. It checks
 each digest and uses the matching game to make solo and hosted saves.
 It checks wallets, retained items, four visitors, backups and a second

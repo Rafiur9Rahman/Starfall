@@ -1,4 +1,4 @@
-STARFALL  |  Phase 3, controller and opening update  |  21 December 2026
+STARFALL  |  Phase 4, the Northern Road  |  21 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
@@ -7,15 +7,35 @@ The earlier four-release outline is history. One region, eight settlements,
 one working trip first. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-0.15.1 builds on 0.15.0 (d044fb6). Story 22, hosted 21, protocol 32.
-Update everyone together. The previous playtest used 21/20 and protocol 31.
+0.16.0 builds on 0.15.1 (8d054a4). Story 23, hosted 22, protocol 33.
+Update everyone together. 0.15.1 used 22/21 and protocol 32.
 Backups stay private. Old paid keys stay valid until their next overnight stay.
-Phase 4 waits for the owner's controller review. Keep this work in Godot.
+The owner asked for a test run, then Phase 4. Their pad review is still due.
+The normal desktop builds share the profile with the project. Old private
+North Bridge training builds keep their own profile. Keep this work in Godot.
 The Phase 2 Suncrest checkpoint is 310f91f. The approved weapon designs are
 in 8fd8bb1. Keep the design library and both earlier branches intact.
 0.14.0 used 21/20 and protocol 30. 0.13.0 used 20/19 and protocol 29.
 See HANDOFF.md for save precautions and docs/reference/README.md for
 the art and planning index. Evidence is at the end of the development log.
+
+PHASE 4  |  TWO OPTIONAL HABITATS
+- No job or guild card required. Cross North Bridge. View / M, zoom
+  out with LB / minus, pin Bellhorn Glade or Ember Camp. Both paths to
+  Suncrest stay safe. On foot, collect a free kit at the marked verge.
+- Bellhorns feed and leave Moonbells. Give the ring of gold flowers
+  a wide berth. Hit one and the herd rallies. The goblins off Cart Lane
+  challenge intruders. Step out of the red arc or face it with guard up.
+  At zero Poise you return to the verge with your items and money.
+- X / F beside a drop puts it in the Item Box. Sell for 19 Copper per
+  Moonbell or 34 per badge. A full box leaves it for another traveller.
+- Host simulation wakes for any nearby player. Distant groups progress
+  by elapsed world time. The host saves route progress, damage, danger,
+  losses, return times and uncollected items. No fighting in the capital,
+  PvP or permanent injuries. No activation by job, dungeon or butcher yet.
+- Test the two trails on the owner's controller before planning Phase 5
+  people and travel. Protect the private profiles as usual. Read current
+  timings and limits in docs/performance/2026-12-21-habitats.md.
 
 PHASE 3 WEAPON PLAYTEST
 - Close the register, stand up and select the yard in Start / F2. The
@@ -39,10 +59,9 @@ PHASE 3 WEAPON PLAYTEST
   or C to cancel or stow. X / F resets shared practice. Release both
   triggers after a menu, device change or switch. LB/RB still zoom.
 - Loans are free and temporary. The host owns hits and practice poise.
-  The two straw faces and the partner are the only player targets.
+  In the yard, players can hit two straw faces and the partner.
   Return the loaners by leaving the yard or mounting. Ordinary life,
-  hours, needs, equipment and story continue. No PvP, monsters, injury
-  or survival campaign in this test. The capital and road stay safe.
+  hours, needs, equipment and story continue. The capital and road stay safe.
 - The root game uses its own combat_*.gd scripts, shaders and 15
   baked audio streams in room_3d. tools/attack_studio_v3/Studio is
   the approved reference, isolated by .gdignore. No nested game,
@@ -182,7 +201,7 @@ PLAYABLE TODAY
 - Scenery streams locally by view distance. Collision and shared NPCs stay
   active. Sprint is 7.35 m/s. Profile before expanding the map.
 - The host saves the town, player progress, 24-minute days and weather.
-  Solo saves are separate. One host plus three guests, protocol 32.
+  Solo saves are separate. One host plus three guests, protocol 33.
   First load of a pre-lodge world starts upstairs and keeps progress.
   Later visits restore the indoor floor, key, candle and private luggage.
   The host must be online. Twenty-player worlds are a longer-term goal.
@@ -199,11 +218,11 @@ for the private IPv4 address, then friends use Join a game. No public ports.
 
 VERIFICATION
 Linux and Windows can run the standalone checks below with GODOT_BIN or
-the platform default. Allow several minutes for all 36 suites. The party
+the platform default. Allow several minutes for all 38 suites. The party
 commands use independent Godot processes and real ENet on loopback.
-The upgrade check runs the original 0.13.0, 0.14.0 and 0.15.0 save writers.
-Use tools/starfall/build_playtest.py --party with the official templates
-as in HANDOFF.md to verify private playtest ZIPs.
+The upgrade check runs 0.13.0, 0.14.0, 0.15.0 and 0.15.1 save writers.
+Use tools/starfall/build_desktop.py with the official templates, then
+run tools/starfall/test_desktop.py with --party on the desktop ZIPs.
 The Windows oracle_godot tools remain optional on the development PC.
 Confirm feel with a physical pad and co-op on two computers separately.
 
@@ -221,8 +240,11 @@ From the repository root
 node tools/astra/check.mjs journey
 node tools/astra/check.mjs suncrest
 node tools/astra/check.mjs combat
+node tools/astra/check.mjs wild
+node tools/astra/check.mjs habitat
 node tools/astra/check.mjs all
 node room_3d/party_check.mjs --suncrest
 node room_3d/party_check.mjs --combat
+node room_3d/party_check.mjs --wild
 node room_3d/party_check.mjs
 python -B tools/starfall/test_source_upgrade.py
