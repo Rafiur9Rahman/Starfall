@@ -168,11 +168,14 @@ async function suncrest() {
   for (const [id, original] of entries) {
     const saved = after.players[id].story;
     const paid = id === runner[0][0];
+    if (!paid && (!saved.outside || original.position.some((v,i) => Math.abs(v-after.players[id].position[i]) > 0.1)))
+      throw Error('Changed the outlying town position on resume');
     if (saved.flour.stage !== (paid ? 2 : 0) || saved.coins !== original.story.coins + (paid ? 100 : 0) ||
         saved.horse !== original.story.horse || JSON.stringify(saved.bag) !== JSON.stringify(original.story.bag) ||
         (paid && (saved.outside || saved.flour.slice !== 'middle')))
       throw Error('Wrong courier, payment, location, horse or inventory after restart');
   }
+  console.log('PASS split across Mossbell, Suncrest, Cairnwatch and Driftlight, three distant positions preserved');
   console.log('PASS host restart, P2 returns as P4, full box, one saved payment and duplicate answer refused');
 }
 

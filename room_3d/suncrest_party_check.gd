@@ -7,6 +7,15 @@ const HILL := -944.
 const SHORE := Road.POOL.x+Road.POOL_SIZE.x*.5
 const RALLY := 150.
 const POSITIONS := [BY_MARA,Road.COURT,Road.BANK,AT_BARRIER]
+const Kingdom := BridgePlan.Region
+# Keep the courier above the wheat while the other three visit the west,
+# mountain and island. Keys are identities, independent of their next slot.
+const SQUARES := {"host":"Mossbell","late":"Cairnwatch","fourth":"Driftlight"}
+const APPROACH := 8.
+const MIN_WALK := 3.2
+const BRAKE_WAIT := .45
+const MOUNTAIN_TO_ISLAND := 1900.
+const MIN_BEARING := 500.
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -46,6 +55,8 @@ func _ready() -> void:
 		await until(func(): return room.atlas.routes.label=="Sleeping Stag","guest's return route")
 	else:
 		verify(room.story.evening.beacon and room.story.flour.stage==Flour.Stage.OFFERED,"other traveller's record")
+	if stage=="return" and role in SQUARES:
+		await until(func():return _in_square(role),role+" restored in "+SQUARES[role])
 	print("READY ",role)
 	if role=="host":
 		if stage=="return":
@@ -118,6 +129,14 @@ func _split() -> void:
 	courier.speaker = "desk"
 	party.play.answer(1,Flour.GIVE)
 	verify(courier.story.flour.carrying() and courier.story.coins==0,"reject answers far from either speaker")
+	for number in [0,2,3]:
+		var identifier:String = FIRST_PARTY[number]
+		place(number,_corner_start(identifier))
+	await _square_walk()
+	await until(func():return marker("Cairnwatch") and marker("Driftlight"),"three distant towns",RALLY)
+	verify(members[2].body.actor.position.distance_to(members[3].body.actor.position)>MOUNTAIN_TO_ISLAND
+			and courier.story.flour.carrying() and absf(courier.body.actor.position.z-HILL)<1.6,
+			"simultaneous visitors in Mossbell, Suncrest, Cairnwatch and Driftlight")
 	_signal("drop")
 	await until(func(): return not members.has(1),"courier left")
 	print("FREE slot")
@@ -169,7 +188,35 @@ func _client() -> void:
 		await until(func(): return room.actor.position.z<Road.MOUTH.y-3.,"walk onto bridge")
 		Input.action_release(&"move_up")
 		_signal("fourth")
+	if role in SQUARES:
+		await _square_walk()
 	await until(func(): return not party.active,"shutdown",RALLY)
+
+func _corner_start(identifier:String) -> Vector3:
+	return Kingdom.ground(Kingdom.PLACES[SQUARES[identifier]]+Vector2.LEFT*APPROACH)
+
+func _in_square(identifier:String) -> bool:
+	var p:Vector3 = room.actor.position
+	var start := _corner_start(identifier)
+	return room.outside and room.town.district()==SQUARES[identifier] and p.x>=start.x+MIN_WALK-NEAR and (
+			absf(p.z-start.z)<NEAR and absf(p.y-BridgePlan.street_y(p))<NEAR)
+
+func _square_walk() -> void:
+	var square:String = SQUARES[role]
+	var start := _corner_start(role)
+	await until(func():return room.actor.position.distance_to(start)<NEAR,"arrival at "+square,RALLY)
+	room.orbit.pan_time = room.orbit.PAN_TIME
+	room.orbit.yaw = 0.
+	Input.action_press(&"move_right")
+	await until(func():return room.actor.position.x>start.x+MIN_WALK,"walk across "+square)
+	Input.action_release(&"move_right")
+	await get_tree().create_timer(BRAKE_WAIT).timeout
+	await until(func():return room.town.stream.settled(),"local scenery at "+square)
+	verify(_in_square(role) and room._free(room.actor.position),"walk on level paving at "+square)
+	verify(room.atlas.mark(Kingdom.TIDE,"Tideglass") and room.atlas.routes.meters>MIN_BEARING,
+			"take a distant bearing at "+square)
+	room.atlas.routes.clear()
+	_signal(square)
 
 func _pay() -> void:
 	await until(func(): return marker("return") and members.size()==4,"second full party",RALLY)
