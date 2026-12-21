@@ -55,7 +55,7 @@ try {
         'res://room_3d/life_scale_check.tscn','--quit-after','2600','--',...args]);
       if (!log.includes('LIFE SCALE failures: 0')) throw Error(log.slice(-4000));
       const sample = JSON.parse(log.match(/^SCALE (.+)$/m)[1]);
-      console.log(JSON.stringify({round:i+1,...sample,followUp:log.match(/^DISTANT (.+)$/m)?.[1]}));
+      console.log(JSON.stringify({round:i+1,...sample,followUp:reference ? null : JSON.parse(log.match(/^DISTANT (.+)$/m)[1])}));
     }
   }
 } finally {

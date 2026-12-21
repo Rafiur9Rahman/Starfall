@@ -88,7 +88,17 @@ func _populate(n:int) -> void:
 	print("Load fixture ",n," additional clocks in ",Time.get_ticks_usec()-start," us")
 	verify(env.people.size()==life.ids.size()+n,"one record per journey, separate from the authored cast")
 
+# Whole scene, including players, creatures and interior residents from
+# Highroads. Count collision-enabled CharacterBody3Ds outside the timed loop.
+func _colliders() -> int:
+	var enabled := 0
+	for node:CharacterBody3D in room.find_children("*","CharacterBody3D",true,false):
+		if node.collision_layer!=0 and not node.is_queued_for_deletion():
+			enabled += 1
+	return enabled
+
 func _sample() -> void:
+	var starting_bodies := _colliders()
 	var wall := PackedInt64Array()
 	var active := 0
 	var local := 0
@@ -103,8 +113,8 @@ func _sample() -> void:
 		await get_tree().process_frame
 		var end := Time.get_ticks_usec()
 		wall.append(end-tick)
-		tick = end
 		if reference:
+			tick = Time.get_ticks_usec()
 			continue
 		active += life.actors.size()
 		peak = maxi(peak,life.actors.size())
@@ -115,12 +125,15 @@ func _sample() -> void:
 		var current := _counts()
 		busiest = maxi(busiest,current.pops-old.pops)
 		old = current
+		# Exclude the extra work of reading test counters in each build.
+		tick = Time.get_ticks_usec()
 	var work := _counts()
 	for key in counts:
 		work[key] -= counts[key]
 	verify(absf(room.world_time.elapsed_seconds()-before-FRAMES*Day.SPEED/PHYSICS_HZ)<.1,
 			"observed 30 real seconds of game simulation")
 	var sample := {reference=reference,extra=extra,frames=FRAMES,active_mean=float(active)/FRAMES,
+		scene_bodies_start=starting_bodies,scene_bodies_end=_colliders(),
 		active_peak=peak,drawn_mean=float(local)/FRAMES,awake_ids=nearby.keys(),work=work,
 		peak_due=busiest,wall_us=_stats(wall)}
 	if not reference:
@@ -157,14 +170,18 @@ func _distant() -> void:
 	for viewer in room.town.visitors:
 		views.append(viewer.position)
 	# Half an hour's scheduled time. Count dispatches, not just visible nodes.
-	var detail := func(d,_from,_to): seen[d.who] = true
+	var detail := func(d,_from,_to): seen[d.who] = seen.get(d.who,0)+1
 	var dispatches:int = env.pops
 	var transitions:int = env.events
-	var origin := Time.get_ticks_usec()
+	var scheduler := PackedInt64Array()
+	var searches:int = env.lines.searches
+	var queries:int = env.probes
 	for i in FRAMES:
+		var origin := Time.get_ticks_usec()
 		env.advance(env.now+Day.SPEED/PHYSICS_HZ,views,detail)
-	print("DISTANT records=",n," dispatches=",env.pops-dispatches," events=",env.events-transitions,
-			" detail_ids=",seen.keys()," scheduler_us=",Time.get_ticks_usec()-origin)
+		scheduler.append(Time.get_ticks_usec()-origin)
+	print("DISTANT ",JSON.stringify({records=n,dispatches=env.pops-dispatches,events=env.events-transitions,
+			probes=env.probes-queries,searches=env.lines.searches-searches,detail=seen,scheduler_us=_stats(scheduler)}))
 	for id in CAST:
 		seen.erase(id)
 	verify(seen.is_empty(),"zero physics callbacks for distant traffic")
