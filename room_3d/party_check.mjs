@@ -82,6 +82,7 @@ function launch(role, port, resume = false) {
       if (peer.output.length > historyLines) peer.output.shift();
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
+      if (combat && line.startsWith('YARD ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
       if (combat && process.env.STARFALL_PARTY_TRACE && line.startsWith('KIT ')) console.log(role, line);
       if (role === 'guest' && line.startsWith('PASS lavender remaining on return ')) console.log(line);

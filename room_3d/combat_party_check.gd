@@ -8,6 +8,12 @@ const Road := Field.Road
 const RT := JOY_AXIS_TRIGGER_RIGHT
 const LT := JOY_AXIS_TRIGGER_LEFT
 const SESSION := 180.
+# Allow all four processes and a reconnect to load before the shower
+# ends. The old 20:45 preset clears after about 106 real seconds.
+# Seed 50 rains for two consecutive periods, then clears at 14:00.
+const YARD_SEED := 50
+const RAIN_START := 10.75
+const DRY_CHECK := 14.75
 const RETURN := Vector2(16.8,-129.08)
 const TARGET := Vector2(23,-127)
 const READY_YARD := "yard-ready"
@@ -45,8 +51,8 @@ func _ready() -> void:
 	if role=="host":
 		party.host(HOST)
 		verify(party.hosting,"host created")
-		room.world_time.weather_seed = TEST_SEED
-		room.world_time.seconds = RAIN_HOUR*room.WorldTime.HOUR_SECONDS
+		room.world_time.weather_seed = YARD_SEED
+		room.world_time.seconds = RAIN_START*room.WorldTime.HOUR_SECONDS
 		room.refresh_weather()
 	else:
 		party.join(HOST)
@@ -98,8 +104,21 @@ func _visit() -> void:
 	await until(func():return room.training.mine()!=null and room.outside and not room.training.pending_visit,"visitor reaches the yard")
 	field = room.training.field
 	verify(room.actor.position.distance_to(Yard.spawn_at(party.slot))<NEAR,"personal landing")
-	verify(room.world_time.weather_seed==TEST_SEED and room.town.raining,"shared weather at the yard")
+	_sky_trace("arrival")
+	verify(room.world_time.weather_seed==YARD_SEED and room.town.raining,"shared weather at the yard")
 	verify(room.story.room_key==StartStory.KeyState.RETURNED,"personal checkout on visiting the training yard")
+
+func _sky_trace(phase:String) -> void:
+	var clock = room.world_time
+	print("YARD ",role," ",phase," day ",clock.day," hour ",snappedf(clock.hour(),.001),
+			" seed ",clock.weather_seed," forecast ",clock.description(clock.weather())," rain ",room.town.raining)
+
+func _after_rain() -> void:
+	var clock = room.world_time
+	await until(func(): return clock.hour()>=DRY_CHECK and not room.town.raining,"host forecast after the shower")
+	_sky_trace("clear")
+	verify(clock.day==1 and clock.weather_seed==YARD_SEED and clock.description(clock.weather())=="Clear",
+			"same day, seed and afternoon sky")
 
 func _bag() -> Dictionary:
 	var goods := {}
@@ -149,6 +168,7 @@ func _server() -> void:
 	verify(members[1].story.horse=="Lark" and members[1].story.bag==_bag() and members[1].story.coins==0,"guest record survived practice")
 	verify(field.fighters[1].gear==Fighter.NONE and not field.fighters[1].held,"no inherited inputs on rejoin")
 	verify(room.story.coins==START and members[2].story.coins==START and members[3].story.coins==START,"no shared reward or fee")
+	_sky_trace("regroup")
 	_flag("regroup")
 	await _together()
 	await until(func():return marker("guest-synced") and marker("fourth-synced") and marker("late-synced"),"all four clients see the same poses",GROUP_WAIT)
@@ -176,6 +196,13 @@ func _server() -> void:
 	verify(not bow.held and bow.state==Fighter.State.REST and bow.shot.is_empty(),"sustained input loss cancels without firing")
 	print("PASS packet gap, stale menu, duplicate command and held trigger timeout")
 	print("PASS four simultaneous kits and separate menu cancellation, ",bytes," bytes per full training frame")
+	# Only the host changes time. All three guests must receive that
+	# update and apply it to their local weather before we close.
+	room.world_time.seconds = DRY_CHECK*room.WorldTime.HOUR_SECONDS
+	room.refresh_weather()
+	await _after_rain()
+	await until(func(): return marker("guest-dry") and marker("fourth-dry") and marker("late-dry"),
+			"all four leave the yard in clear weather",GROUP_WAIT)
 	party.leave()
 	await until(func():return not party.active,"host shutdown")
 
@@ -233,6 +260,7 @@ func _archer() -> void:
 func _observer() -> void:
 	print("READY fourth")
 	await until(func():return room.outside and room.actor.position.distance_to(Road.ground(Road.COURT))<NEAR,"distant observer",GROUP_WAIT)
+	_sky_trace("Suncrest")
 	verify(room.training.mine()==null and room.town.raining,"safe in Suncrest")
 	party.training_request(Fighter.InputCode.BLADE)
 	party.training_request(Fighter.InputCode.PRESS)
@@ -309,4 +337,6 @@ func _together() -> void:
 		await pad(JOY_BUTTON_B)
 		await until(func():return not room.bag.is_open() and room.training.mine().state==Fighter.State.REST,"cancelled instead of shooting")
 		_flag("closed")
+	await _after_rain()
+	_flag(role+"-dry")
 	await until(func():return not party.active,"host ended practice",SESSION)

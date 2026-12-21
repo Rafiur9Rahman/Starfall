@@ -1823,3 +1823,10 @@ and [four-observer results](performance/2026-12-21-living-world.md).
   coach. The controller route now walks to the stile, turns with the
   right stick and zooms with RB to keep a tree clear. It checks the
   driver is in the camera view both before and after charging the fare.
+- The first combat party run assumed it would still be raining when
+  the fourth player entered the yard. A clock probe showed the 20:45
+  shower already turns cloudy at about 107 seconds. On this CPU the
+  regroup took about 125 seconds. Kept the rain assertions, used two
+  consecutive shower periods in the fixture, and then advanced the host
+  to a known clear spell. All four processes now have to report the same
+  seed, dry sky and dry street before closing. The game forecast is unchanged.
