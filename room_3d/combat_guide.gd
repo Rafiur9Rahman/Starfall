@@ -11,6 +11,10 @@ const ROSE := Color("ff968c")
 const INK := Color("19132af1")
 const CARD := Vector2(750,84)
 const CONTACT_TIME := .82
+const LOCK_MIN := 23.
+const LOCK_MAX := 56.
+const LOCK_MARGIN := 5.
+const BRACKET := Vector2(8.,10.)
 var host
 var pad := false
 var f:Fighter
@@ -42,7 +46,7 @@ func _gear(who:Fighter) -> String:
 		_: return "Choose a free loaner"
 
 func contact(block:bool,amount:int,where:Vector3,incoming:bool) -> void:
-	note = ("Guarded" if incoming else "Deflected") if block else ("−%d poise"%amount if incoming else "−%d"%amount)
+	note = ("Guarded" if incoming else "Blocked") if block else ("−%d poise"%amount if incoming else "−%d"%amount)
 	tint = MINT if block else (ROSE if incoming else GOLD)
 	point = where
 	remaining = CONTACT_TIME
@@ -97,6 +101,13 @@ func _instructions() -> String:
 		return rt+"  Draw bow     "+stow+"  Return loaner     "+reset+"  Reset"
 	return "%s  Aim     Hold %s, release to %s     %s  Cancel / stow     %s  Reset" % [lt,rt,verb.to_lower(),stow,reset]
 
+func _target_label() -> String:
+	match f.subject:
+		Field.TIDE: return "Tidekeeper"
+		Field.POST: return "Red target"
+		Fighter.FREE_AIM: return ""
+	return "Blue target"
+
 func _phase() -> String:
 	if not f or f.gear<0:
 		return "Two targets   ·   One ring"
@@ -105,9 +116,16 @@ func _phase() -> String:
 	if f.guarded():
 		return "Guard up"
 	if f.state==Fighter.State.REST and f.gear==Fighter.SWORD:
-		return "Point forward"
+		if f.subject==Fighter.FREE_AIM:
+			return "Point forward"
+		var feet := f.target-Vector3.UP*Fighter.FOCUS_HEIGHT
+		if f.actor.global_position.distance_to(feet)>Field.SWING_REACH:
+			return "Step closer"
+		return _target_label()
 	if f.state==Fighter.State.HELD:
-		return "Ready"
+		if f.subject!=Fighter.FREE_AIM:
+			return _target_label()+"   ·   Ready"
+		return "Free aim   ·   Ready" if pad else "Ready"
 	if f.state==Fighter.State.CANCEL:
 		return "Lowering"
 	if f.shot:
@@ -137,6 +155,19 @@ func _draw() -> void:
 	_text(keys,left+Vector2(12,49),width-24,PAPER,17)
 	_text(_instructions(),left+Vector2(12,72),width-24,MINT,16)
 	var lens:Camera3D = host.room.orbit.lens
+	# Keep the brackets outside the straw rings and the sparring partner.
+	# Their separation follows the projected target, independent of zoom.
+	if f and f.subject!=Fighter.FREE_AIM and lens.is_position_in_frustum(f.target):
+		var lock := lens.unproject_position(f.target)
+		var edge := lens.unproject_position(f.target+lens.global_basis.x*Field.Yard.POST_RADIUS)
+		var radius := clampf(edge.distance_to(lock)+LOCK_MARGIN,LOCK_MIN,LOCK_MAX)
+		var guard:bool = f.subject==Field.TIDE and host.field.rival.guarded()
+		for side:float in [-1.,1.]:
+			var tip := lock+Vector2.RIGHT*radius*side
+			var end := tip+Vector2.RIGHT*BRACKET.x*side
+			var line := PackedVector2Array([end+Vector2.UP*BRACKET.y,tip,end+Vector2.DOWN*BRACKET.y])
+			draw_polyline(line,INK,6.,true)
+			draw_polyline(line,MINT if guard else GOLD,3.,true)
 	if f and f.gear in [Fighter.BOW,Fighter.STAFF] and f.focused() and not lens.is_position_behind(f.target):
 		var centre := lens.unproject_position(f.target)
 		var charged := f.state==Fighter.State.HELD

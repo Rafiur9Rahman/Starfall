@@ -31,6 +31,10 @@ const AROUND_BLOCK := [Vector2(Layout.GUILD_X,-2),Vector2(40,-1),Vector2(40,-14)
 const BAY_COUNT := 6
 const BAY_LENGTH := SUN.SPAN/BAY_COUNT
 const COURSES := 6
+# The joint stagger repeats every two rows and the tint every four.
+const STONE_PATTERN := [Color("b58173"),Color("bc887b"),Color("a77974"),Color("c49082")]
+const PAVING_ROWS := 4
+const STONES_ACROSS := 6
 const PARAPET := .5
 const BEACON_COLOUR := Color("62dfff")
 const BEACON_RANGE := 5.4
@@ -163,8 +167,13 @@ func build(town) -> void:
 	_glow.visible = _lit
 	town._fade_light(_glow)
 	town.add_child(_glow)
+	_gate_garden(town)
+	_paving(town)
 	town.stream.detail(Layout.NORTH_GATE,"Northern gate",_arch)
 	town.stream.detail(Layout.NORTH_END,"North Bridge",_crossing.bind(town))
+	# Keep the deck, left and right parapets on separate frames.
+	for side: int in [-1,1]:
+		town.stream.detail(Layout.NORTH_END,"Bridge parapet",_parapet.bind(side))
 	for point: Vector2 in [Vector2(28.35,-22),Vector2(27.8,-42.5),Vector2(44.7,-54),Vector2(32.3,-70.5)]:
 		town.reserve_plot(Rect2(point,Vector2.ONE))
 		town._block(town,Vector3(.45,3,.45)).position = _at(point)
@@ -188,12 +197,21 @@ func _pennant(root: Node3D, point: Vector2) -> void:
 	_banner(root,pole+Vector3(0,3.44,.13),.77)
 	k.batch_town(root)
 
-func _arch(root: Node3D) -> void:
-	var gate := _at(Layout.NORTH_GATE)
+func _gate_garden(town) -> void:
+	# One wind-responsive model, with the same size and angle at each plot.
+	var garden := k.group(town,"Verge prototype")
 	var patch := Foliage.new()
 	patch.undergrowth()
+	patch.plant(k,garden)
+	var poses := []
 	for i in VERGE.size():
-		patch.plant(k,root,gate+_at(VERGE[i]),.86+.23*sin(i*4.8),i*Foliage.GOLDEN_ANGLE)
+		var scale := .86+.23*sin(i*4.8)
+		var basis := Basis(Vector3.UP,i*Foliage.GOLDEN_ANGLE).scaled(Vector3.ONE*scale)
+		poses.append(Transform3D(basis,_at(Layout.NORTH_GATE+VERGE[i])))
+	town.stream.prepare(k,garden,poses)
+
+func _arch(root: Node3D) -> void:
+	var gate := _at(Layout.NORTH_GATE)
 	var glow := k.lantern(Color("ffbc50"),1.75)
 	for side: int in [-1,1]:
 		var foot := gate+Vector3.RIGHT*side*GATE_HALF
@@ -227,40 +245,28 @@ func _planter(root: Node3D, foot: Vector3, foliage: Foliage) -> void:
 		k.rod(root,soil,peak,.019,Color("497344"),5)
 		k.ball(root,peak,Vector3(.097,.081,.097),Color("ff6952") if n%2 else Color("ffdf79"),7)
 
-func _crossing(root: Node3D, town) -> void:
-	var shore := _at(SUN.MOUTH)
-	var middle := shore+Vector3.FORWARD*SUN.SPAN*.5
-	var foliage := Foliage.new()
-	foliage.undergrowth()
-	var stone := [Color("b58173"),Color("bc887b"),Color("a77974"),Color("c49082")]
-	k.box(root,middle+Vector3.DOWN*.33,Vector3(BRIDGE_WIDTH,.55,SUN.SPAN),PIER)
+func _paving(town) -> void:
+	# Bake one complete colour pattern. The nearest cells then only need
+	# instance transforms, even when the player returns from the mill.
+	var strip := k.group(town,"Paving prototype")
 	var course := BAY_LENGTH/COURSES
-	for row in BAY_COUNT*COURSES:
-		var start := shore+Vector3.FORWARD*(row+.5)*course
-		var joints := 6+row%2
+	for row in PAVING_ROWS:
+		var start := Vector3.FORWARD*(row+.5)*course
+		var joints := STONES_ACROSS+row%2
 		var width := BRIDGE_WIDTH/joints
 		for n in joints:
 			var centre := start+Vector3.RIGHT*(width*(n+.5)-BRIDGE_WIDTH*.5)
-			k.box(root,centre+Vector3.DOWN*.065,Vector3(width-.014,.13,course-.013),stone[(row*3+n)%stone.size()],.016)
-	for side: int in [-1,1]:
-		var edge := shore+Vector3.RIGHT*SUN.HALF_DECK*side
-		for i in BAY_COUNT:
-			var foot := edge+Vector3.FORWARD*BAY_LENGTH*(i+.5)
-			k.box(root,foot,Vector3(PARAPET,1.54,BAY_LENGTH),PIER)
-			k.box(root,foot+Vector3.UP*.80,Vector3(.61,.16,BAY_LENGTH-.02),COPING,.032)
-		for i in BAY_COUNT+1:
-			var pier := edge+Vector3.FORWARD*i*BAY_LENGTH
-			k.box(root,pier,Vector3(.72,2.06,.69),PIER,.045)
-			k.box(root,pier+Vector3.UP*1.06,Vector3(.83,.16,.81),COPING,.025)
-			if i==2 or i==BAY_COUNT-2:
-				_planter(root,pier+Vector3.UP*1.14,foliage)
-			if i==BAY_COUNT:
-				k.cyl(root,pier+Vector3.UP*1.42,.12,.081,.6,k.DARK,8)
-				k.box(root,pier+Vector3.UP*1.86,Vector3(.38,.51,.38),k.lantern(Color("ffc155"),2.1),.04)
-				k.cyl(root,pier+Vector3.UP*2.26,.46,.09,.31,TILE,4)
-				for x in [-1,1]:
-					for z in [-1,1]:
-						k.box(root,pier+Vector3(.19*x,1.86,.19*z),Vector3(.045,.55,.045),k.DARK)
+			var tint: Color = STONE_PATTERN[(row*3+n)%STONE_PATTERN.size()]
+			k.box(strip,centre+Vector3.DOWN*.065,Vector3(width-.014,.13,course-.013),tint,.016)
+	var poses := []
+	assert((BAY_COUNT*COURSES)%PAVING_ROWS==0)
+	for row in range(0,BAY_COUNT*COURSES,PAVING_ROWS):
+		poses.append(Transform3D(Basis.IDENTITY,_at(SUN.MOUTH)+Vector3.FORWARD*row*course))
+	town.stream.prepare(k,strip,poses)
+
+func _crossing(root: Node3D, town) -> void:
+	var middle := _at(SUN.MOUTH)+Vector3.FORWARD*SUN.SPAN*.5
+	k.box(root,middle+Vector3.DOWN*.33,Vector3(BRIDGE_WIDTH,.55,SUN.SPAN),PIER)
 	k.cyl(root,BEACON_POINT+Vector3.DOWN*1.46,.23,.16,1.8,FRAME,8)
 	k.batch_town(root)
 	_build_beacon(root)
@@ -274,6 +280,30 @@ func _crossing(root: Node3D, town) -> void:
 		label.rotation.y = 0 if face>0 else PI
 	k.batch_town(post)
 	town.valley.roadside.register_sign(post,3.25,2.26)
+
+func _parapet(root: Node3D, side: int) -> void:
+	var shore := _at(SUN.MOUTH)
+	var foliage := Foliage.new()
+	foliage.undergrowth()
+	var edge := shore+Vector3.RIGHT*SUN.HALF_DECK*side
+	for i in BAY_COUNT:
+		var foot := edge+Vector3.FORWARD*BAY_LENGTH*(i+.5)
+		k.box(root,foot,Vector3(PARAPET,1.54,BAY_LENGTH),PIER)
+		k.box(root,foot+Vector3.UP*.80,Vector3(.61,.16,BAY_LENGTH-.02),COPING,.032)
+	for i in BAY_COUNT+1:
+		var pier := edge+Vector3.FORWARD*i*BAY_LENGTH
+		k.box(root,pier,Vector3(.72,2.06,.69),PIER,.045)
+		k.box(root,pier+Vector3.UP*1.06,Vector3(.83,.16,.81),COPING,.025)
+		if i==2 or i==BAY_COUNT-2:
+			_planter(root,pier+Vector3.UP*1.14,foliage)
+		if i==BAY_COUNT:
+			k.cyl(root,pier+Vector3.UP*1.42,.12,.081,.6,k.DARK,8)
+			k.box(root,pier+Vector3.UP*1.86,Vector3(.38,.51,.38),k.lantern(Color("ffc155"),2.1),.04)
+			k.cyl(root,pier+Vector3.UP*2.26,.46,.09,.31,TILE,4)
+			for x in [-1,1]:
+				for z in [-1,1]:
+					k.box(root,pier+Vector3(.19*x,1.86,.19*z),Vector3(.045,.55,.045),k.DARK)
+	k.batch_town(root)
 
 func set_beacon(lit: bool) -> void:
 	_lit = lit

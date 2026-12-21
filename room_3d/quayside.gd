@@ -36,6 +36,7 @@ const COPPER := Color("b55c44")
 const OAK := Color("a65939")
 const MILK := Color("fff2cb")
 const LEMON := Color("ffce48")
+const LOOKOUT := Vector2(12.4,45.6)
 var k: Kit
 var glass: StandardMaterial3D
 var glow: StandardMaterial3D
@@ -75,8 +76,11 @@ func build(town) -> void:
 	_register_table(town,Vector2(67,94.45),JADE)
 	town._bench(Vector2(58.8,90.1),PI)
 	town._bench(Vector2(65.95,91.95),PI*.5)
-	# Looking northeast between the moorings, away from the terrace roofs.
-	town._bench(Vector2(77,81),PI*.75)
+	# A view back towards the city between the bridges. Keep both the
+	# forward view and a normal over-the-shoulder orbit free of woodland.
+	town.reserve_plot(Rect2(10,42,8,23))
+	town.meadow.clearings.append(Rect2(10.4,44.2,4.,3.2))
+	town._bench(LOOKOUT,PI+atan2(LOOKOUT.x,LOOKOUT.y))
 	town._pool(SITE+Vector3(0,2.18,-3.8),LANTERN,2.35,6.7)
 	town._pool(SITE+Vector3(5.2,2.15,0),LANTERN,1.65,5.5)
 

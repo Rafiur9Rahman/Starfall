@@ -182,11 +182,18 @@ func _rain() -> void:
 	room.actor.reset_physics_interpolation()
 	set_shift(CLEAR_SKY,true)
 	await frames(50)
+	var zella = town.locals.zella
+	verify(homes.owns("zella") and zella.model.umbrella.open and not zella.actor.performing,"Zella stops drumming immediately and takes shelter under her umbrella")
 	verify(not homes.owns("kit"),"drizzle does not send Kit running")
 	for tick in 1150:
 		if homes.in_studio():
 			break
 		await frames(1)
+	for tick in WINDOW:
+		if homes.inside.has("zella"):
+			break
+		await frames(1)
+	verify(homes.inside.has("zella") and not zella.npc.visible and zella.npc.collision_layer==0,"Zella reaches home and leaves no invisible obstacle on the Green at "+str(zella.npc.position))
 	verify(homes.in_studio() and painter.position.distance_to(Homes.ROOMS.kit[0])<.19,"Kit walks to Skyglass in rain at "+str(painter.position))
 	verify(not painter.visible and not painter.collision_layer and homes.artist.visible,"one painter, inside")
 	room.guild.place(room,room.story,true,Vector3.INF,false,"studio")
@@ -205,5 +212,6 @@ func _rain() -> void:
 	verify(homes.in_studio(),"clear skies never interrupt a conversation")
 	await press(KEY_ESCAPE)
 	await frames(12)
+	verify(not zella.actor.umbrella.open,"Zella puts away her umbrella when it clears")
 	verify(not homes.in_studio() and painter.visible and painter.collision_layer==town.STREET,"Kit returns once the rain clears")
 	verify(room.shops.target(room)!="kit","no empty counter conversation")

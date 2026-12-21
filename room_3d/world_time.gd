@@ -5,7 +5,7 @@ const DAY_SECONDS := 86400.0
 const HOUR_SECONDS := 3600.0
 const REAL_MINUTES_PER_DAY := 24.0
 const SPEED := DAY_SECONDS / (REAL_MINUTES_PER_DAY * 60.0)
-const FIRST_HOUR := 17.0
+const FIRST_HOUR := 7.0
 const SKY_INTERVAL := 0.10
 const SYNC_INTERVAL := 2.0
 const SNAP_ERROR := SPEED * 0.5
@@ -20,7 +20,7 @@ const OVERCAST := Vector2(0.78,0.0)
 const SHOWERS := Vector2(1.0,0.85)
 const RAIN_THRESHOLD := 0.08
 const CLOUD_THRESHOLD := 0.53
-const OPENING_EVENING := {14: FAIR, 16: FAIR, 18: Vector2(0.38,0.0), 20: SHOWERS, 22: OVERCAST}
+const FIRST_DAY := {6: FAIR, 8: FAIR, 14: FAIR, 16: FAIR, 18: Vector2(0.38,0.0), 20: SHOWERS, 22: OVERCAST}
 const FORECAST := [FAIR,FAIR,FAIR,OVERCAST,OVERCAST,SHOWERS]
 
 var day := 1
@@ -73,8 +73,8 @@ func hour() -> float:
 	return seconds/HOUR_SECONDS
 
 func _forecast(period: int) -> Vector2:
-	if period >= 0 and period < PERIODS_PER_DAY and OPENING_EVENING.has(period*FORECAST_HOURS):
-		return OPENING_EVENING[period*FORECAST_HOURS]
+	if period >= 0 and period < PERIODS_PER_DAY and FIRST_DAY.has(period*FORECAST_HOURS):
+		return FIRST_DAY[period*FORECAST_HOURS]
 	# No shared RNG state. Visiting a building or streaming a tree can't
 	# alter the weather. This uses only the world's seed and absolute time.
 	return FORECAST[hash(Vector2i(weather_seed,period % MAX_DAY)) % FORECAST.size()]

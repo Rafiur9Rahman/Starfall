@@ -28,15 +28,25 @@ func _play(_resume:bool) -> void:
 			"graphical main scene in extracted game data"):
 		return
 	await _key(KEY_ENTER)
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
 	await _key(KEY_ESCAPE)
+	if not _test(scene.party.menu.creator!=null and not scene._solo_running,"Escape returns to the character"):
+		return
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _key(KEY_ENTER)
+	await _key(KEY_ENTER)
 	await _tick(MENU_TICKS)
-	if not _test(scene._solo_running and not scene.hud.panel.visible,"Enter starts and Escape defers the register"):
+	if not _test(scene._solo_running and not scene.hud.panel.visible,"keyboard confirms origin"):
 		return
 	await _key(KEY_F2)
 	for i in MENU_STEPS:
 		await _key(KEY_DOWN)
 	var focus := root.gui_get_focus_owner()
-	if not _test(focus is Button and "Visit North Bridge" in focus.text,"keyboard reaches shortcut"):
+	if not _test(focus is Button and FIRST_VISIT in focus.text,"keyboard reaches shortcut with a checkout warning"):
 		return
 	await _key(KEY_ENTER)
 	await _tick(ARRIVAL_TICKS)

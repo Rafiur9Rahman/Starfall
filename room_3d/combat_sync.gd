@@ -7,7 +7,7 @@ const Fighter := Field.Fighter
 const CAPACITY := 4
 enum Header { MODE, TIMER, CYCLE, ENEMY, LEFT, RIGHT, AGE_A, AGE_B, COUNT }
 enum Key { SLOT, SERIAL, GEAR, SHIELD, BOX, STATE, FRAME, STEPS, POISE, GUARD, RECOIL, SIDE, LIFT,
-	BOUNCE, FRAME_HIT, NX, NY, NZ, D, AIM, YAW, X, Y, Z, FLYING, PX, PY, PZ, VX, VY, VZ, AGE, COUNT }
+	BOUNCE, FRAME_HIT, NX, NY, NZ, D, AIM, YAW, X, Y, Z, SUBJECT, FLYING, PX, PY, PZ, VX, VY, VZ, AGE, COUNT }
 var elapsed := INF
 const STALE := .5
 
@@ -20,7 +20,7 @@ func pack(field:Field) -> PackedFloat32Array:
 		data.append_array(PackedFloat32Array([f.slot,f.serial,f.gear,float(f.shield),float(f.item_box),
 			f.state,f.frame,f.steps,f.poise,f.raised,f.hit_age,f.defended,f.lift,f.bounced,
 			f.bounce_frame,f.bounce_plane.x,f.bounce_plane.y,f.bounce_plane.z,f.bounce_plane.d,float(f.aiming),
-			f.actor.rotation.y,f.target.x,f.target.y,f.target.z,float(not f.shot.is_empty()),
+			f.actor.rotation.y,f.target.x,f.target.y,f.target.z,f.subject,float(not f.shot.is_empty()),
 			p.x,p.y,p.z,v.x,v.y,v.z,f.shot.get("age",0.)]))
 	return data
 
@@ -65,6 +65,7 @@ func receive(game,field:Field,data:PackedFloat32Array) -> void:
 		f.bounce_plane = Plane(data[offset+Key.NX],data[offset+Key.NY],data[offset+Key.NZ],data[offset+Key.D])
 		f.aiming = bool(data[offset+Key.AIM])
 		f.target = Vector3(data[offset+Key.X],data[offset+Key.Y],data[offset+Key.Z])
+		f.subject = int(data[offset+Key.SUBJECT])
 		if data[offset+Key.FLYING]:
 			f.shot = {head=Vector3(data[offset+Key.PX],data[offset+Key.PY],data[offset+Key.PZ]),
 				velocity=Vector3(data[offset+Key.VX],data[offset+Key.VY],data[offset+Key.VZ]),age=data[offset+Key.AGE]}

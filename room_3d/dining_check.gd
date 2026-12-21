@@ -20,8 +20,9 @@ func _ready() -> void:
 	await _bodies()
 	_waitlist()
 	var server: Waiter = room.dining.staff.inn
-	room.world_time.seconds = 8*room.WorldTime.HOUR_SECONDS
-	room.story.room_key = Story.KeyState.CARRIED
+	verify(int(room.world_time.hour())==7 and not Meals.guest_morning(room.story,room.world_time),"wake at seven before collecting the key")
+	room.lodge.use(room,room.story,"key")
+	verify(Meals.guest_morning(room.story,room.world_time) and room.story.checkout_due,"the starter room covers breakfast before checkout")
 	room.story.coins = 0
 	room._refresh()
 	room.story.satiety = Meals.LOW
@@ -53,6 +54,17 @@ func _ready() -> void:
 	await frames(70)
 	verify(not room.occupied and server.visits.is_empty(),"release chair on leaving")
 	verify(room.hud.guiding and room.hud.distance.visible,"standing restores directions")
+	verify(not Meals.guest_morning(room.story,room.world_time),"a guest gets one breakfast per morning")
+	room.lodge.place(room,room.story,room.passage.landing(0.,false))
+	await frames(4)
+	verify(room.hints.text.text==room.lodge.KEY_DROP,"the door says it will check out the room")
+	await pad(JOY_BUTTON_A)
+	verify(room.passage.opening and not room.outside and not room.story.checkout_due and room.story.room_key==Story.KeyState.RETURNED,"A returns the key and swings the door without taking a step")
+	var receipt := Story.new()
+	verify(receipt.restore(temp_path)=="" and receipt.room_key==Story.KeyState.RETURNED and not receipt.checkout_due,"checkout is saved even before crossing")
+	await frames(DOOR_TICKS)
+	await pad(JOY_BUTTON_A)
+	await frames(DOOR_TICKS)
 	room.guild.place(room,room.story,true,Vector3.INF,false,"loaf")
 	room.story.coins = 500
 	room._refresh()

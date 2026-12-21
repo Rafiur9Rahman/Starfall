@@ -91,6 +91,9 @@ func _attend(who: String, dt: float, hour: float, wait: bool) -> void:
 		if indoors.has(who) and town_walk._street_busy(at_door,.98):
 			return
 		_inside(who,false)
+		if town.homes.shelter_after_supper(who,trip.home):
+			trips.erase(who)
+			return
 		if not trip.returning:
 			trip.returning = true
 			trip.start(trip.home)

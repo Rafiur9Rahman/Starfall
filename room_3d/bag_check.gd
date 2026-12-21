@@ -103,7 +103,10 @@ func _solo() -> void:
 		await get_tree().physics_frame
 		verify(room._free(spot.stand) and room.forage.nearest(room) == spot.item and
 				room.town.nearest() == "" and not room.passage.in_reach(room),"clear gather point "+str(spot.position))
-		verify(not room._free(spot.position),"solid basket "+str(spot.position))
+		if spot.item=="shell":
+			verify(room._free(spot.position),"walk over loose shells on the bank")
+		else:
+			verify(not room._free(spot.position),"solid basket or tree "+str(spot.position))
 		if capture:
 			var facing: Vector3 = spot.stand-spot.position
 			room.orbit.yaw = atan2(facing.x,facing.z)+.62

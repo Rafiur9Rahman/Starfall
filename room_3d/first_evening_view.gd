@@ -35,8 +35,10 @@ var _items := HBoxContainer.new()
 var _selected := 0
 var _story
 var _picking := true
+var _starting := false
 
-func build(look: Dictionary, story, bedroom: String) -> void:
+func build(look: Dictionary, story, bedroom: String, starting := false) -> void:
+	_starting = starting
 	_story = story
 	_picking = not story.evening.signed_in()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -63,7 +65,7 @@ func build(look: Dictionary, story, bedroom: String) -> void:
 	panel.add_theme_stylebox_override("panel",_box(Color("211b31"),Color("846454"),22))
 	var cap := "G U E S T   R E G I S T E R" if _picking else "P E R S O N A L   J O U R N A L"
 	_label(panel,Rect2(INSET,28,CONTENT_WIDTH,26),cap,15,MINT)
-	var title := "How will you begin?" if _picking else "Your first evening"
+	var title := "How will you begin?" if _picking else "Your first day"
 	_label(panel,Rect2(INSET,59,CONTENT_WIDTH,54),title,39,PAPER,true)
 	# Existing solo and hosted saves may have spent or earned Coin before
 	# seeing the register. Show their real wallet without promising a grant.
@@ -82,10 +84,19 @@ func build(look: Dictionary, story, bedroom: String) -> void:
 	_items.size = Vector2(CONTENT_WIDTH,58)
 	_items.add_theme_constant_override("separation",14)
 	panel.add_child(_items)
-	_action(cancel,Rect2(INSET,560,162,55),false)
-	cancel.text = "Decide later" if _picking else "Close"
+	if starting:
+		_action(cancel,Rect2(INSET,560,98,55),false)
+		cancel.text = "Back"
+		var later := Button.new()
+		_action(later,Rect2(INSET+110,560,150,55),false)
+		later.text = "Decide later"
+		later.pressed.connect(decided.emit.bind(Evening.LATER))
+		_action(confirm,Rect2(INSET+272,560,CONTENT_WIDTH-272,55),true)
+	else:
+		_action(cancel,Rect2(INSET,560,162,55),false)
+		cancel.text = "Decide later" if _picking else "Close"
+		_action(confirm,Rect2(INSET+178,560,CONTENT_WIDTH-178,55),true)
 	cancel.pressed.connect(_cancel)
-	_action(confirm,Rect2(INSET+178,560,CONTENT_WIDTH-178,55),true)
 	confirm.pressed.connect(_commit)
 	_selected = Evening.JOBS.find(story.evening.pinned)
 	if _selected<0:
@@ -255,10 +266,10 @@ func _commit() -> void:
 	decided.emit(BACKGROUNDS[_selected] if _picking else (Evening.UNPIN if _story.evening.pinned==job else job))
 
 func _cancel() -> void:
-	decided.emit(Evening.LATER if _story.evening.origin=="" else "")
+	decided.emit(Evening.LATER if not _starting and _story.evening.origin=="" else "")
 
 func back() -> void:
-	if confirm.has_focus():
+	if not _starting and confirm.has_focus():
 		cards[_selected].grab_focus()
 	else:
 		_cancel()

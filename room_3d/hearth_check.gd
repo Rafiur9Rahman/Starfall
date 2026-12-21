@@ -4,6 +4,11 @@ extends "res://room_3d/town_check.gd"
 func _ready() -> void:
 	room.save_path = temp_path
 	add_child(room)
+	# Survey the full shift while the outdoor speakers are on their rounds.
+	room.world_time.seconds = 17*room.world_time.HOUR_SECONDS
+	room.refresh_weather()
+	room.town.schedule.update(0,null,false)
+	room.town.homes.settle()
 	await frames(12)
 	if "--portraits" in OS.get_cmdline_user_args():
 		await _portraits()

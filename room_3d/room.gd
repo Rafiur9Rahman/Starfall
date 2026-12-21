@@ -103,11 +103,12 @@ func _ready() -> void:
 	town.homes.build(self)
 	town.supper.build(self)
 	fx.build(self)
-	town.add_child(forage)
-	forage.build(self)
 	passage.build(self)
 	add_child(atlas)
 	atlas.build(self)
+	# Rain and shift changes can send several residents home on the same tick.
+	# The shared walking grid needs the complete static town, including forage.
+	atlas.routes.build(town)
 	add_child(training)
 	training.build(self)
 	var config := ConfigFile.new()
@@ -411,7 +412,10 @@ func update_prompts() -> void:
 	if portal.opening and actor.position.distance_to(portal.origin)<=portal.HANDLE:
 		prompt = portal.prompt()
 	elif not occupied and passage.in_reach(self):
-		prompt = passage.prompt()
+		if lodge.needs_checkout(self,story):
+			prompt = "Return key to leave" if passage.opening else Lodging.KEY_DROP
+		else:
+			prompt = passage.prompt()
 	elif outside:
 		var who := town.nearest()
 		if who in town.speakers or who in town.workers:
@@ -786,6 +790,11 @@ func interact() -> void:
 			hud.notify(riding_note)
 		return
 	if passage.in_reach(self):
+		if lodge.needs_checkout(self,story):
+			hud.notify(lodge.check_out(story))
+			_save()
+			if passage.opening:
+				return
 		passage.toggle(self)
 		return
 	var entrance := public_entrance(self)

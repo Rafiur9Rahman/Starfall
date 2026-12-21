@@ -74,6 +74,10 @@ func check_crossing(room) -> void:
 	var pos: Vector3 = room.actor.position
 	var gap := pos.z-OUTSIDE.z if room.outside else INSIDE.z-pos.z
 	if is_zero_approx(pos.y) and gap<=SILL and absf(pos.x)<JAMB:
+		if room.lodge.needs_checkout(room,room.story):
+			room.actor.position.z = INSIDE.z-SILL
+			room.actor.velocity.z = minf(0.,room.actor.velocity.z)
+			return
 		crossing = true
 		shutter = 0.0
 		room.hud.fade.show()

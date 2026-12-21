@@ -5,6 +5,7 @@ const Road := preload("res://room_3d/suncrest_route.gd")
 const Groves := preload("res://room_3d/town_scenery.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const SEED := 28091
+const CAMERA_MARGIN := 14. # Full starting orbit around the practice boundary.
 const RAIL := 3
 const HARVEST_FROM := 270
 const HARVEST_TO := 336
@@ -38,9 +39,9 @@ const HURDLES := [
 # x, z and height multiplier. The rest of the trees form a drifting
 # windbreak along the horizon, with clearings around the water.
 const SENTINELS := [
-	Vector3(28.2,-112,1.94),Vector3(44,-114,1.8),Vector3(22,-114,1.29),
-	Vector3(51,-119,1.46),Vector3(10,-127,1.34),Vector3(49,-136,1.42),
-	Vector3(31,-147,1.18),Vector3(56,-153,1.33),Vector3(28,-163,1.19),
+	Vector3(56,-112,1.94),Vector3(48,-113,1.8),Vector3(61,-121,1.29),
+	Vector3(51,-119,1.46),Vector3(55,-132,1.34),Vector3(49,-136,1.42),
+	Vector3(17,-157,1.18),Vector3(56,-153,1.33),Vector3(28,-163,1.19),
 	Vector3(52,-177,1.68),Vector3(24,-183,1.67),Vector3(51,-190,1.52),
 	Vector3(19,-201,1.57),Vector3(20,-211,1.83),Vector3(50,-217,1.56),
 	Vector3(20,-226,1.92),Vector3(51,-231,1.59),Vector3(22,-244,1.67),
@@ -147,6 +148,11 @@ func _groves(town) -> void:
 func _tree(town, poses: Array, p: Vector2, size: float) -> void:
 	var base := Road.ground(p)
 	var frame := Basis(Vector3.UP,_rng.randf()*TAU).scaled(Vector3.ONE*size)
+	# Consume the random angle before excluding a windbreak tree. Other
+	# trees, their collisions and the grass verge stay in their old places.
+	var yard:Rect2 = town.valley.yard.LIMIT
+	if yard.grow(CAMERA_MARGIN).has_point(p):
+		return
 	poses.append(Transform3D(frame,base-Vector3.UP*.07))
 	var width := Groves.TREE_RADIUS*size*2
 	town._block(town,Vector3(width,3.7*size,width),true).position = base

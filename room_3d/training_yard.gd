@@ -75,6 +75,10 @@ func paint(ground,mask:Image) -> void:
 func build(host) -> void:
 	town = host
 	k = town.kit
+	# Prepare the sparring partner with the other residents. Combat logic
+	# and weapon effects are still dormant until a traveller approaches.
+	wake()
+	fighter_root.hide()
 	_block(SIGN,.17,3.)
 	movement_only.append(_block(RING,.4,1.5))
 	for p:Vector2 in POSTS:

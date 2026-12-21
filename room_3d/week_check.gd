@@ -9,7 +9,7 @@ const Routes := preload("res://room_3d/town_routes.gd")
 const SLOT := "user://starfall_seven_days.json"
 const DAYS := 7
 const RESTART := 3
-const FIRST := 17
+const FIRST := int(DayClock.FIRST_HOUR)
 const GATHER := [8,10,13,15]
 const HARVEST := ["apple","lavender","shell","pear","orange"]
 const RESALE := 6+15+12+7+8
@@ -43,7 +43,7 @@ func _ready() -> void:
 		_restore(RESTART)
 	else:
 		player = Story.new()
-		verify(clock.hour()==FIRST and player.coins==500,"evening start with 5 Gold")
+		verify(clock.hour()==FIRST and player.coins==500,"morning start with 5 Gold")
 		verify(player.evening.choose(player,Story.Evening.ADVENTURER)!="" and room.lodge.use(room,player,"key")!="","take first key and supplies")
 		verify(player.bag=={"biscuit":1,"journal":1},"two starter stacks")
 	for day in range(RESTART if resume else 0,DAYS if resume else RESTART):
@@ -101,7 +101,7 @@ func _day(day: int) -> void:
 		var hour := (FIRST+i)%24
 		var used := 0
 		if hour==20:
-			serving = Meals.serve(player,Meals.LODGE,"pie",clock)!=""
+			serving = serving and Meals.serve(player,Meals.LODGE,"pie",clock)!=""
 		elif hour==SLEEP:
 			used = int(room.Lodging.SLEEP_SECONDS)
 			_advance(used,false,true)
@@ -146,5 +146,5 @@ func _restore(days: int) -> void:
 	verify(player.coins==expected and player.horse==("Honey" if days==DAYS else "") and player.box_slots==(20 if days>=2 else 12),
 		"wallet reconciles after %d days, expected %d Copper, found %d"%[days,expected,player.coins])
 	verify(player.bag=={"biscuit":1,"journal":1} and player.room_key==Story.KeyState.CARRIED and
-			player.last_breakfast==clock.day and player.rest>0 and not Meals.can_order(player,Meals.LODGE,"bread",clock),
+			player.last_breakfast==clock.day-1 and player.rest>0 and Meals.can_order(player,Meals.LODGE,"bread",clock),
 			"key, supplies, breakfast ticket and rest survived")

@@ -24,7 +24,7 @@ func _ready() -> void:
 	var atlas = room.atlas
 	var routes = atlas.routes
 	var capture := "--capture" in OS.get_cmdline_user_args()
-	verify(not atlas.visible and routes.grid==null,"no routing work before first pin")
+	verify(not atlas.visible and routes.grid!=null and routes.path.is_empty(),"residents share the prepared grid without setting a player waypoint")
 	var time := Time.get_ticks_usec()
 	await press(KEY_M)
 	verify(atlas.visible and atlas.cursor==atlas.places["Sleeping Stag"],"map in lodge locates its own door")

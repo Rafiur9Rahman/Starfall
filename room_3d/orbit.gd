@@ -24,18 +24,17 @@ const INDOOR_LAG := .18
 const PAN_TIME := .48
 const HEAD := 1.25
 const TARGET_Y := .87
-const KIT_ZOOM := .53
-const AIM_ZOOM := .37
 const CLOSE_KIT := 5.2
-const CLOSE_AIM := 4.65
 const AIM_SHOULDER := 1.17
-const AIM_TILT := 14.
 const BLADE_LIFT := 7.
-const AIM_EYE := .125
 const COMPOSITION := 7.3
 const CLOSE_COMPOSITION := 4.7
 const CUT_DISTANCE := .36
 const FADE_ALPHA := .22
+const BENCH_PITCH := 14.
+const BENCH_HIGH_EYE := 1.72
+const BENCH_NEAR := 1.85
+const BENCH_WIDE := 3.75
 const SEAT_SIDE := 64.0
 const SEAT_TURN_RATE := 5.0
 const TALK_RANGE := 3.95
@@ -61,12 +60,13 @@ var last_pos := Vector2i.ZERO
 var previous_mode := Window.MODE_WINDOWED
 var reveal := false
 var seat_yaw := 0.0
+var bench_arm := INF
+var bench_framing := false
+var bench_weight := 0.0
 var pan_start := Vector2.ZERO
 var pan_goal := Vector2.ZERO
 var pan_time := PAN_TIME
-var practice_focus := 0.
 var practice_blade := 0.
-var practice_zoom := 1.0
 var _opening_market_door := false
 var stick_pad := 0
 var stick_velocity := Vector2.ZERO
@@ -84,6 +84,8 @@ func build(host, camera: Camera3D, guide_lodge := false) -> void:
 	_frame(1.0)
 
 func reset() -> void:
+	bench_framing = false
+	bench_weight = 0.0
 	lodge_camera.take_control()
 	reveal = false
 	pan_time = PAN_TIME
@@ -135,12 +137,14 @@ func turn(motion: Vector2) -> void:
 		if room.outside:
 			room.town.sight.take_control()
 		lodge_camera.take_control()
+		bench_framing = false
 		reveal = false
 		pan_time = PAN_TIME
 	yaw = wrapf(yaw-motion.x,-PI,PI)
 	pitch = clampf(pitch+motion.y,deg_to_rad(MIN_PITCH),deg_to_rad(MAX_PITCH))
 
 func zoom(factor: float) -> void:
+	bench_framing = false
 	desired_distance = clampf(desired_distance*factor, MIN_DISTANCE, MAX_DISTANCE)
 
 func _shoulder_zoom(notches: float) -> void:
@@ -169,6 +173,12 @@ func _read_pad(delta: float) -> Vector2:
 	return stick_velocity
 
 func show_seat(seat: Node3D) -> void:
+	if room.outside:
+		# Look along the seat once. Orbit input can interrupt even mid-pan.
+		_pan_to(seat.global_rotation.y+PI,deg_to_rad(BENCH_PITCH))
+		bench_arm = room.town.sight.bench_reach(seat,pan_goal.x,pan_goal.y,desired_distance)
+		bench_framing = true
+		return
 	# If the chair would hide the seated character, ease to its nearer
 	# side. Any deliberate mouse or stick movement immediately takes over.
 	var separation := angle_difference(seat.global_rotation.y,yaw)
@@ -198,6 +208,7 @@ func show_door(outside: bool) -> void:
 	_opening_market_door = true
 
 func _pan_to(heading: float, tilt: float) -> void:
+	bench_framing = false
 	_opening_market_door = false
 	reveal = false
 	pan_start = Vector2(yaw,pitch)
@@ -266,26 +277,11 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 		target = room.to_local(room.actor.get_global_transform_interpolated().origin)
 	if room.outside:
 		target.y += room.ride.blend*room.ride.CAMERA_LIFT
-	# A temporary closer framing leaves the player's chosen zoom intact.
-	# Shoulder notches still work and leaving the yard restores the scale.
-	var trim := 1.
-	var aiming := false
-	var blade := false
-	if _guide_lodge and room.outside and room.training_gear:
-		aiming = room.training.focused()
-		blade = assist_outdoors and not Settings.reduced_motion and room.training.blade_equipped()
-		trim = AIM_ZOOM if aiming else KIT_ZOOM
-		# A menu visit can start at the lodge's much closer bedroom zoom.
-		# Map the two usual baselines to a full-figure and shoulder view.
-		# Interpolate actual metres so every LB/RB notch stays monotonic.
-		if desired_distance<START_DISTANCE:
-			var close_view := CLOSE_AIM if aiming else CLOSE_KIT
-			var portion := inverse_lerp(START_DISTANCE,lodge_camera.DISTANCE,desired_distance)
-			trim = minf(1.,lerpf(START_DISTANCE*trim,close_view,portion)/desired_distance)
-	practice_focus = lerpf(practice_focus,1. if aiming else 0.,weight) if room.outside else 0.
+	# Equipping, drawing, casting and cancelling all keep the same lens.
+	# In Guided mode the optional sword offset only clears the hood.
+	var blade:bool = _guide_lodge and room.outside and room.training_gear and assist_outdoors and not Settings.reduced_motion and room.training.blade_equipped()
 	practice_blade = lerpf(practice_blade,1. if blade else 0.,weight) if room.outside else 0.
-	practice_zoom = lerpf(practice_zoom,trim,weight)
-	distance = lerpf(distance,maxf(MIN_DISTANCE,desired_distance*practice_zoom),weight)
+	distance = lerpf(distance,desired_distance,weight)
 	focus = focus.lerp(target,weight)
 	# Avoid a large sideways swing as a sprint reverses in a tight room.
 	focus = target+(focus-target).limit_length(STREET_LAG if room.outside else INDOOR_LAG)
@@ -306,14 +302,20 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 		angle += deg_to_rad(BLADE_LIFT)*lift*practice_blade
 		var shoulder := AIM_SHOULDER*minf(1.,distance/CLOSE_KIT)
 		aim += Vector3.RIGHT.rotated(Vector3.UP,yaw)*shoulder*practice_blade
-	if practice_focus>.0001:
-		# Raise the sight line for the distant lane and move the traveller
-		# left of it. Mouse or stick still drive both axes of the normal orbit.
-		var tilt := clampf(pitch-deg_to_rad(AIM_TILT),deg_to_rad(-4.),deg_to_rad(54.))
-		angle = lerpf(angle,tilt,practice_focus)
-		var offset := AIM_SHOULDER*minf(1.,distance/(START_DISTANCE*AIM_ZOOM))
-		aim += (Vector3.RIGHT.rotated(Vector3.UP,yaw)*offset+Vector3.UP*AIM_EYE)*practice_focus
-	lens.position = aim+(heading*cos(angle)+Vector3.UP*sin(angle))*distance
+	# Only the seated shot changes. Never write the zoom preference or
+	# steer the walking camera. Sit at eye height against a shop wall.
+	var boom := distance
+	if bench_framing and room.outside and room.occupied:
+		bench_weight = smoothstep(0.,1.,room.sit_amount)
+	elif bench_framing or bench_weight>.001:
+		bench_framing = false
+		bench_weight = lerpf(bench_weight,0.,weight)
+	if room.outside and bench_weight>.001:
+		boom = lerpf(distance,minf(bench_arm,distance),bench_weight)
+		var near := 1.-smoothstep(BENCH_NEAR,BENCH_WIDE,boom)
+		aim.y += (BENCH_HIGH_EYE-TARGET_Y)*near*bench_weight
+		angle = lerpf(angle,pitch,bench_weight)
+	lens.position = aim+(heading*cos(angle)+Vector3.UP*sin(angle))*boom
 	# Frame room numbers above the door and keep the hero clear of the hints.
 	# Both sides of a threshold use the same curve, even mid-zoom.
 	var close := smoothstep(MIN_DISTANCE,lodge_camera.DISTANCE,distance)

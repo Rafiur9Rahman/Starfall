@@ -62,6 +62,9 @@ var bounce_frame := 0.
 var hit := {}
 var shot := {}
 var fired := false
+const FREE_AIM := 0 # Practice subjects have negative IDs.
+var pad_assist := false
+var subject := FREE_AIM
 var aim := Vector2.ZERO
 var target := Vector3.ZERO
 var cooldown := 0.
@@ -110,6 +113,7 @@ func _rest() -> void:
 
 func clear() -> void:
 	# Losing focus or opening a menu never counts as a trigger release.
+	subject = FREE_AIM
 	held = false
 	aiming = false
 	raised = 0.
@@ -289,8 +293,16 @@ func _stance(delta:float) -> void:
 		rig.rebound(bounce_plane,bounced,frame-bounce_frame)
 
 func pose(delta:float,visible:bool,draw_now:=true) -> void:
-	if rig and (rig.kind!=gear or not is_instance_valid(rig.m) or rig.m!=model):
+	if rig and (gear==NONE or not is_instance_valid(rig.m) or rig.m!=model):
 		dispose()
+	elif rig and rig.kind!=gear:
+		# Swap the hand fittings only. The same actor owns the pool of
+		# sparks, ribbons and voices until leaving the yard or changing look.
+		rig.detach()
+		rig = null
+		if effects:
+			effects.reset_loaner()
+			sound.reset_loaner()
 	if gear==NONE:
 		return
 	if not rig:

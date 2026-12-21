@@ -29,13 +29,14 @@ func _ready() -> void:
 	room.setup_menu()
 	menu = room.party.menu
 	await _title()
-	await pad(JOY_BUTTON_DPAD_UP)
 	await pad(JOY_BUTTON_A)
 	verify(menu.creator != null,"controller opened creator")
 	if not menu.creator:
 		get_tree().quit(1)
 		return
 	var editor = menu.creator
+	var tile:Vector2i = editor.stage.TILE
+	verify(editor.find_children("*","SubViewport",true,false).size()==1 and editor.stage.cards.get_size()==Vector2(tile.x*Looks.PRESETS.size(),tile.y),"one live studio and a portrait for each preset")
 	verify(editor.draft == Looks.fallback(0),"first launch keeps original Nightfall")
 	await shot("nightfall")
 	for i in Looks.PRESETS.size():
@@ -74,8 +75,7 @@ func _ready() -> void:
 	verify(editor._picks.visible,"B returns to starting looks")
 	await pad(JOY_BUTTON_B)
 	verify(not menu.creator and not FileAccess.file_exists(Looks.FILE) and room.look == Looks.fallback(0),"cancel discards edits")
-	await pad(JOY_BUTTON_DPAD_UP)
-	await pad(JOY_BUTTON_A)
+	await _edit_coop()
 	editor = menu.creator
 	await click(editor._cards[4])
 	await click(editor._name)
@@ -86,8 +86,7 @@ func _ready() -> void:
 	await click(editor._save)
 	verify(menu.creator == null and room.look.preset == 4 and room.look.name == "Ro" and
 			room.look == Looks.load_player(),"save directly from a starting card")
-	await pad(JOY_BUTTON_DPAD_UP)
-	await pad(JOY_BUTTON_A)
+	await _edit_coop()
 	editor = menu.creator
 	await pad(JOY_BUTTON_DPAD_UP)
 	await pad(JOY_BUTTON_DPAD_UP)
@@ -134,11 +133,21 @@ func _ready() -> void:
 	print("CHARACTER failures: ",int(failed))
 	get_tree().quit(int(failed))
 
+func _edit_coop() -> void:
+	for step in 3:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	for step in 4:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_DPAD_RIGHT)
+	verify(get_viewport().gui_get_focus_owner()==menu._coop_look,"settings offer a separate co-op look")
+	await pad(JOY_BUTTON_A)
+
 func _title() -> void:
 	var clock: float = room.world_time.seconds
 	await _settle_menu()
 	var solo := get_viewport().gui_get_focus_owner() as Button
-	verify(solo!=null and solo.text=="New Game" and "Wake up" in solo.get_child(0).text,
+	verify(solo!=null and solo.text=="New Game" and "Create a character" in solo.get_child(0).text,
 			"new local player sees the lodge invitation")
 	var lens: Camera3D = room.orbit.lens
 	var face := lens.unproject_position(room.actor.position+Vector3.UP*room.orbit.HEAD)

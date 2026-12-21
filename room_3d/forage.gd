@@ -1,5 +1,5 @@
 extends Node3D
-## The host can validate any traveller against fixed baskets and fruit trees even
+## The host can validate any traveller against fixed gather points even
 ## when the host's own camera is indoors or the destination is unloaded.
 const Kit := preload("res://room_3d/kit.gd")
 const Traveller := preload("res://room_3d/traveller.gd")
@@ -9,7 +9,7 @@ const DIRECTIONS := {
 	"pear": "Yellow-green fruit at Windmill Farm. Pick one near a tree trunk.",
 	"orange": "Orchard Lane, just south of the mill. Look for orange branches.",
 	"lavender": "By the west flower stall or at Festival Green",
-	"shell": "South on Riverside Walk or at Starfall Harbour",
+	"shell": "Look for glints on the sandy banks east of Riverside Walk and beside the harbour piers.",
 }
 const COOLDOWN_SECONDS := 20.0
 const COOLDOWN_MS := int(COOLDOWN_SECONDS*1000)
@@ -24,7 +24,8 @@ const STEM := Color("299268")
 const CORAL := Color("ff433e")
 const VIOLET := Color("9359ff")
 const LILAC := Color("eaaaff")
-const SEA := Color("1b97a1")
+const SAND := Color("e6bb80")
+const BANK_GLOW_HEIGHT := .63
 const PEARL := Color("fff0bb")
 const SHELL := Color("ff9978")
 const PRODUCE_GLOW := .35
@@ -34,16 +35,23 @@ const STAR_GLOW := 1.9
 var spots: Array[Dictionary] = [
 	{item="apple",position=Vector3(2.65,0,-4.7),stand=Vector3(2.65,0,-3.65)},
 	{item="lavender",position=Vector3(-7.45,0,4.65),stand=Vector3(-7.45,0,3.6)},
-	{item="shell",position=Vector3(4.8,0,21.1),stand=Vector3(4.8,0,20.05)},
+	{item="shell",position=Vector3(50.,0,22.24),stand=Vector3(50.25,0,21.22)},
 	{item="apple",position=Vector3(-108.6,0,-7.2),stand=Vector3(-108.6,0,-8.25)},
 	{item="lavender",position=Vector3(-21.45,0,78),stand=Vector3(-20.4,0,78)},
-	{item="shell",position=Vector3(75.1,0,82.1),stand=Vector3(75.1,0,83.15)},
+	{item="shell",position=Vector3(72.5,0,72.95),stand=Vector3(71.94,0,73.85)},
 ]
 var _local: Traveller
 var _stars: Dictionary = {}
 var _kit: Kit
 
-func build(room: Traveller) -> void:
+func reserve_banks(town) -> void:
+	for spot in spots:
+		if spot.item=="shell":
+			var site := Vector2(spot.position.x,spot.position.z)
+			town.reserve_plot(Rect2(site,Vector2.ZERO).grow(1.8))
+			town.meadow.clearings.append(Rect2(site,Vector2.ZERO).grow(1.35))
+
+func build(room: Traveller) -> ArrayMesh:
 	_local = room
 	_kit = room.kit
 	spots.append_array(room.town.gardens.harvest)
@@ -59,7 +67,18 @@ func build(room: Traveller) -> void:
 			# Like other street props, keep the small physical footprint on the
 			# host even when only a distant guest can see the basket.
 			var at: Vector3 = spot.position+Vector3.UP*SPARKLE_HEIGHT
-			if spot.get("tree",false):
+			if item=="shell":
+				# Share the owner's sparkle cooldown. Nothing solid stands
+				# between the path and the water once the shells are taken.
+				at = spot.position+Vector3.UP*BANK_GLOW_HEIGHT
+				var shore := _kit.group(self,"Shingle",spot.position)
+				shore.rotation.y = atan2(facing.x,facing.z)
+				_sand(shore)
+				var fans := _kit.group(points,"Shells",spot.position)
+				fans.rotation.y = shore.rotation.y
+				_shells(fans)
+				_finish_bank(fans)
+			elif spot.get("tree",false):
 				# The orchard survey already placed a solid trunk and fruit.
 				at += facing*.53
 			else:
@@ -74,6 +93,7 @@ func build(room: Traveller) -> void:
 		_basket(prototype,item)
 		# Stream the meshes in the same 32-m cells as trees and stalls.
 		room.town.stream.prepare(_kit,prototype,poses)
+	return glint
 
 func nearest(body: Traveller) -> String:
 	if not body.outside or body.occupied or body.sitting or body.passage.crossing:
@@ -125,18 +145,16 @@ func _sparkles() -> ArrayMesh:
 
 func _basket(root: Node3D, item: String) -> void:
 	const PAIL_SIDES := 12
-	var trim := SEA if item == "shell" else STRAW
 	_kit.cyl(root,Vector3.UP*.255,.338,.458,.51,WICKER,PAIL_SIDES)
 	for i in PAIL_SIDES:
 		var radial := Vector3.BACK.rotated(Vector3.UP,TAU*i/PAIL_SIDES)
 		_kit.rod(root,radial*.338+Vector3.UP*.04,radial*.456+Vector3.UP*.47,.023,_kit.WOOD,6)
-	_kit.cyl(root,Vector3.UP*.071,.37,.382,.065,trim)
-	_kit.cyl(root,Vector3.UP*.462,.467,.48,.091,trim)
-	_kit.cyl(root,Vector3.UP*.515,.44,.44,.02,STEM if item != "shell" else SEA)
+	_kit.cyl(root,Vector3.UP*.071,.37,.382,.065,STRAW)
+	_kit.cyl(root,Vector3.UP*.462,.467,.48,.091,STRAW)
+	_kit.cyl(root,Vector3.UP*.515,.44,.44,.02,STEM)
 	match item:
 		"apple": _apples(root)
 		"lavender": _lavender(root)
-		"shell": _shells(root)
 
 func _apples(root: Node3D) -> void:
 	const RING := 6
@@ -163,13 +181,29 @@ func _lavender(root: Node3D) -> void:
 		for j in 4:
 			_kit.ball(root,tip-sprig.normalized()*.077*j,Vector3.ONE*(.06+j*.013),lilac if j<2 else purple,7)
 
+func _finish_bank(node: Node3D) -> void:
+	var mesh := _kit.town_mesh(node)
+	var island := _kit._piece(node,Vector3.ZERO,mesh,null)
+	island.visibility_range_end = SPARKLE_RANGE
+
+func _sand(root: Node3D) -> void:
+	for n in range(-2,3):
+		var sand := Vector3(n*.43,-.048,-.17+sin(n*8.)*.12)
+		_kit.ball(root,sand,Vector3(.77,.1,.84-absf(n)*.13),SAND,10)
+	for i in 17:
+		var p := Vector3(cos(i*2.37)*1.1,.04,sin(i*2.37)*.42-.13)
+		var tint := Color("946455").lerp(PEARL,.22*(i%4))
+		var scale := .65+.13*(i%6)
+		_kit.ball(root,p,Vector3(.14,.093,.12)*scale,tint,7)
+	_finish_bank(root)
+
 func _shells(root: Node3D) -> void:
 	const RIBS := 7
 	var pearl := _kit.mat(PEARL,0,PRODUCE_GLOW)
 	var peach := _kit.mat(SHELL,0,PRODUCE_GLOW)
 	for side in [0,-1,1]:
-		var fan := _kit.group(root,"Scallop",Vector3(side*.23,.536,.172 if side else -.16))
-		fan.rotation = Vector3(-.14,side*.64,-side*.31)
+		var fan := _kit.group(root,"Scallop",Vector3(side*.44,.087,.09 if side else .36))
+		fan.rotation = Vector3(-1.32,side*.89,0)
 		if side:
 			fan.scale = Vector3.ONE*.74
 		for i in RIBS:

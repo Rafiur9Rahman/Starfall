@@ -35,9 +35,9 @@ func _ready() -> void:
 func _evening() -> void:
 	var host := Clock.new()
 	host.weather_seed = TEST_SEED
-	verify(host.day == 1 and host.hour() == 17.0 and Clock.description(host.weather()) == "Clear",
-			"first arrival before sunset")
-	host.advance(3*REAL_HOUR)
+	verify(host.day == 1 and host.hour() == 7.0 and Clock.description(host.weather()) == "Clear",
+			"first arrival during guest breakfast")
+	host.advance((20-Clock.FIRST_HOUR)*REAL_HOUR)
 	verify(host.hour() == 20.0 and host.weather().y == 0.0,"first shower starts gently at 20:00")
 	var fade := REAL_HOUR*Clock.TRANSITION_HOURS
 	host.advance(fade*.5)

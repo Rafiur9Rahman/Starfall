@@ -270,10 +270,10 @@ func _table(root: Node3D, at: Vector3, size: Vector3) -> Node3D:
 	_shade(table,Vector2(size.x+.25,size.z+.24))
 	return top
 
-func _ledger(top: Node3D) -> Node3D:
+func _ledger(top: Node3D, writing := false) -> Node3D:
 	var brass := kit.mat(GOLD,.38,.08)
 	furniture._book(kit,top,brass)
-	furniture._quill(kit,kit.group(top,"Ink",Vector3(-.56,0,-.12)),brass)
+	furniture._quill(kit,kit.group(top,"Ink",Vector3(.58,0,.14) if writing else Vector3(-.56,0,-.12)),brass)
 	var flame := furniture._candle(kit,top,Vector3(.77,0,-.14),.53,brass)
 	_lamp(flame,Vector3.UP*.72,.67,2.3)
 	return flame
@@ -329,10 +329,29 @@ func _bedroom() -> void:
 	kit.batch(bed)
 	_shade(bed,Vector2(2.32,3.8))
 	var top := _table(room,JOURNAL_AT,Vector3(2.13,1.02,1.03))
-	flames.append(_ledger(top))
-	room_key = _key(top,Vector3(.60,.043,.26))
-	room_key.scale = Vector3.ONE*1.28
-	room_key.rotation = Vector3(-PI*.5,0,PI*.7)
+	flames.append(_ledger(top,true))
+	# Stand the key upright on the bed side of the desk. The chair back
+	# hides small, flat objects from the wake-up view.
+	const HOOK := Vector3(-.66,0,-.086)
+	var holder := kit.group(top,"Key stand",HOOK)
+	holder.rotation.y = -PI*.29
+	kit.box(holder,Vector3.UP*.044,Vector3(.51,.08,.29),WALNUT,.024)
+	kit.box(holder,Vector3.UP*.431,Vector3(.48,.759,.08),GOLD,.026)
+	kit.box(holder,Vector3(0,.431,.040),Vector3(.434,.71,.028),INDIGO,.012)
+	kit.ball(holder,Vector3(0,.658,.095),Vector3(.047,.047,.076),GOLD)
+	room_key = _key(holder,Vector3(0,.576,.106))
+	room_key.scale = Vector3.ONE*1.35
+	var tag := Label3D.new()
+	tag.text = "Room key\n▾"
+	tag.name = "Key marker"
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.modulate = Color("ffdf87")
+	tag.outline_modulate = Color("321d2b")
+	tag.font_size = 42
+	tag.outline_size = 11
+	tag.pixel_size = .003
+	room_key.add_child(tag)
+	tag.global_position = holder.to_global(Vector3.UP*1.066)
 	var seat := kit.group(room,"Writing chair",DESK_CHAIR)
 	stools.append(seat)
 	seat.rotation.y = PI*.79
@@ -565,6 +584,19 @@ func _common(host) -> void:
 	kit.batch(back)
 	var front := _wall(downstairs,Vector3.BACK*HALF_DEPTH,PI,Architecture.WIDTH,PLASTER,true)
 	architecture._door(front)
+	var box := kit.group(front,"Key return",Vector3(DOOR_HALF+.85,1.12,.24))
+	kit.box(box,Vector3.ZERO,Vector3(.69,.66,.24),WALNUT,.045)
+	kit.box(box,Vector3(0,.27,0),Vector3(.76,.09,.29),kit.BRASS,.018)
+	kit.box(box,Vector3(0,.11,.125),Vector3(.50,.083,.02),Color("1b1018"))
+	var label := Label3D.new()
+	label.text = "KEYS"
+	label.font = preload("res://data/theme/shop_serif.tres")
+	label.position = Vector3(0,-.115,.133)
+	label.font_size = 46
+	label.pixel_size = .0037
+	label.modulate = LINEN
+	label.outline_size = 0
+	box.add_child(label)
 	if not live:
 		_block(front,Vector3(2*DOOR_HALF,DOOR_HEIGHT,.24),Vector3.ZERO,true)
 	for x in [-3.8,3.8]:

@@ -13,6 +13,7 @@ const TAP_PAUSE := 14
 const REMAINING_AFTER_COMBO := 26
 const TRIGGER_PRESS := .89
 const MENU_STEPS := 5
+const FIRST_VISIT := "Check out & visit the training yard"
 const BUTTON_TICKS := 2
 const DRAW_TICKS := 112
 const RELEASE_TICKS := 120
@@ -77,7 +78,18 @@ func _play(resume:bool) -> void:
 			"actual main scene focused "+title):
 		return
 	await _button(JOY_BUTTON_A)
-	await _button(JOY_BUTTON_A if resume else JOY_BUTTON_B)
+	if resume:
+		await _button(JOY_BUTTON_A)
+	else:
+		if not _test(scene.party.menu.creator!=null and not scene._solo_running,"New Game opens character"):
+			return
+		await _button(JOY_BUTTON_DPAD_DOWN)
+		await _button(JOY_BUTTON_DPAD_DOWN)
+		await _button(JOY_BUTTON_A)
+		if not _test(scene.party.menu.journal!=null and not scene._solo_running,"origin preview"):
+			return
+		await _button(JOY_BUTTON_A)
+		await _button(JOY_BUTTON_A)
 	await _tick(MENU_TICKS)
 	if not _test(scene._solo_running and not scene.party.menu.is_open(),"controller reaches solo play"):
 		return
@@ -95,12 +107,13 @@ func _play(resume:bool) -> void:
 	for i in MENU_STEPS:
 		await _button(JOY_BUTTON_DPAD_DOWN)
 	var focus := root.gui_get_focus_owner()
-	if not _test(focus is Button and "Visit North Bridge" in focus.text,"five steps to the shortcut"):
+	if not _test(focus is Button and FIRST_VISIT in focus.text,"five steps to the shortcut with a checkout warning"):
 		return
 	await _button(JOY_BUTTON_A)
 	await _tick(ARRIVAL_TICKS)
 	if not _test(scene.outside and game.mine()!=null and game.panel.visible,"arrived from the title and register"):
 		return
+	_test(scene.story.room_key==scene.lodge.KEY.RETURNED and not scene.story.checkout_due,"shortcut returned the first room key")
 	var field = game.field
 	for key in [JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN]:
 		await _button(key)

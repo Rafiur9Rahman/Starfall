@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 31
+const PROTOCOL := 32
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -50,11 +50,13 @@ func build(scene) -> void:
 	room = scene
 	trades.session = self
 	add_child(menu)
-	menu.build()
+	menu.build(room.kit)
 	var has_solo := not Menu.Slots.numbers().is_empty()
 	menu.set_saved_world(progress.exists(),Visitor.last_host(),has_solo)
 	menu.display_requested.connect(room.orbit.fullscreen)
 	menu.solo_requested.connect(_solo)
+	menu.register_requested.connect(_preview_register)
+	menu.start_requested.connect(_start_journey)
 	menu.host_requested.connect(host)
 	menu.join_requested.connect(join)
 	menu.resume_requested.connect(_resume)
@@ -102,13 +104,22 @@ func _training_visit() -> void:
 	_resume()
 	room.training.visit()
 
+func _preview_register(look: Dictionary) -> void:
+	# The register is a preview. No game, timer, save slot or profile is live.
+	var arrival := Menu.Slots.Story.new()
+	menu.show_journal(look,arrival,room.lodge._name(arrival.room_id),true)
+
+func _start_journey(look: Dictionary, origin: String) -> void:
+	room.apply_look(look)
+	room.begin_solo(Menu.Slots.next_free())
+	if not room._solo_running:
+		return
+	menu.character = look.duplicate()
+	_close_journal(origin)
+
 func _solo(number: int = 0) -> void:
-	# A choice from Continue is always an existing slot. A new game gets a
-	# fresh ID on confirmation. The command-line shortcut keeps its old save.
-	var fresh := number == Menu.NEW_GAME
-	if fresh:
-		number = Menu.Slots.next_free()
-	elif number > 0 and not Menu.Slots.occupied(number):
+	# Continue and the command-line shortcut keep their existing slots.
+	if number > 0 and not Menu.Slots.occupied(number):
 		menu.show_home("That save has moved. Choose another journey.")
 		return
 	room.begin_solo(number)
@@ -116,8 +127,6 @@ func _solo(number: int = 0) -> void:
 		return
 	menu.character = room.look.duplicate()
 	_resume()
-	if fresh:
-		room._save()
 	_offer_register()
 
 func _offer_register() -> void:
@@ -179,6 +188,7 @@ func handle_menu(event: InputEvent) -> bool:
 	if not toggle:
 		return false
 	_overlay(true)
+	menu.visit_checks_out = room.lodge.needs_checkout(room,room.story,true)
 	menu.show_pause(hosting,address,play.members.size())
 	return true
 
@@ -463,13 +473,13 @@ func _steer(axis: Vector2, run: bool, aim: Vector2, blocked: bool, serial: int) 
 func training_request(code:int) -> void:
 	if active and not hosting and not _leaving:
 		_training_serial += 1
-		_loaner.rpc_id(SERVER,code,room.training.sight(),_training_serial)
+		_loaner.rpc_id(SERVER,code,room.training.sight(),_training_serial,room.hints.using_pad)
 
 @rpc("any_peer","call_remote","reliable")
-func _loaner(code:int,aim:Vector2,serial:int) -> void:
+func _loaner(code:int,aim:Vector2,serial:int,pad:bool) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if active and hosting and not _leaving and _slots.has(id):
-		play.loaner(_slots[id],code,aim,serial)
+		play.loaner(_slots[id],code,aim,serial,pad)
 
 func send_training(data:PackedFloat32Array) -> void:
 	for id in _slots:

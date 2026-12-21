@@ -115,14 +115,14 @@ func controls(number: int, axis: Vector2, run: bool, aim := Vector2.INF, paused 
 		m.training_paused = paused
 		room.training.set_aim(number,aim)
 
-func loaner(number:int,code:int,aim:Vector2,serial:int) -> void:
+func loaner(number:int,code:int,aim:Vector2,serial:int,pad:=false) -> void:
 	var m:Member = members[number]
 	if serial<=m.training_serial or not aim.is_finite():
 		return
 	m.training_serial = serial
 	m.training_paused = code==room.training.Cmd.CLEAR
 	m.training_ttl = TRAINING_TTL
-	room.training.command(number,code,aim)
+	room.training.command(number,code,aim,pad)
 
 func simulate(delta: float) -> void:
 	room.town.visitors.clear()
@@ -171,6 +171,11 @@ func _interact(number: int, m: Member) -> void:
 			session.cue(number,"notice",ride_note)
 		return
 	if body.passage.in_reach(body):
+		if room.lodge.needs_checkout(body,m.story):
+			session.send_market(number,room.lodge.check_out(m.story))
+			session.progress.request_save()
+			if room.passage.opening:
+				return
 		# Two players pressing Open together must not cancel the same swing.
 		if room.passage.opening and room.passage.amount < 1.0:
 			body.face_door(_wall(body).z)
@@ -489,8 +494,13 @@ func _step(m: Member, delta: float) -> void:
 			return
 		var gap := b.actor.position.z-Passage.OUTSIDE.z if b.outside else Passage.INSIDE.z-b.actor.position.z
 		if not b.in_guild and not b.ride.mounted and is_zero_approx(b.actor.position.y) and door.opening and door.amount >= 1.0 and gap <= Passage.SILL and absf(b.actor.position.x)<Passage.JAMB:
-			door.crossing = true
-			door.shutter = 0.0
+			# Another guest can open the shared door. Only the owner can return a key.
+			if room.lodge.needs_checkout(b,m.story):
+				b.actor.position.z = Passage.INSIDE.z-Passage.SILL
+				b.actor.velocity.z = minf(0.,b.actor.velocity.z)
+			else:
+				door.crossing = true
+				door.shutter = 0.0
 	if b.outside == room.outside or b.ride.index>=0:
 		b.ride.pose(b,delta,m.speed,smoothstep(0,1,b.sit_amount),m.turn)
 

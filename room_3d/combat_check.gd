@@ -44,8 +44,12 @@ func _ready() -> void:
 	room.setup_menu(false)
 	await frames(3)
 	await pad(JOY_BUTTON_A)
-	await pad(JOY_BUTTON_B)
-	verify(room._solo_running and not room.outside,"fresh solo save and deferred journal")
+	await pad(DOWN)
+	await pad(DOWN)
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_A)
+	verify(room._solo_running and not room.outside and room.story.evening.origin==Story.Evening.ADVENTURER,"fresh save after confirming character and origin")
 	await pad(UP)
 	await trigger(RT,true)
 	await trigger(RT,false)
@@ -65,12 +69,14 @@ func _ready() -> void:
 	f = room.training.mine()
 	verify(room.outside and f!=null and room.training.panel.visible,"live traveller and controller guide in the yard")
 	var saved := JSON.parse_string(FileAccess.get_file_as_string(room.save_path)) as Dictionary
-	verify(room.story.room_key==Story.KeyState.CARRIED and saved.room_key==Story.KeyState.CARRIED and saved.outside,"shortcut takes and saves the desk key before leaving the lodge")
+	verify(room.story.room_key==Story.KeyState.RETURNED and saved.room_key==Story.KeyState.RETURNED and saved.outside,"shortcut checks out the first stay without stranding the key")
 	if f and field:
 		field.landed.connect(_record)
 		print("AT ",room.actor.position," pad ",room.hints.using_pad)
 		if capture:
 			await _photos()
+		elif "--assist" in OS.get_cmdline_user_args():
+			await _moving_assist()
 		elif "--mix" in OS.get_cmdline_user_args():
 			await _mix()
 		elif "--key" in OS.get_cmdline_user_args():
@@ -83,6 +89,7 @@ func _ready() -> void:
 			if not "--spar" in OS.get_cmdline_user_args():
 				await _sword()
 				await _ranged()
+				await _moving_assist()
 			await _spar()
 			if not "--spar" in OS.get_cmdline_user_args():
 				await _controls()
@@ -288,14 +295,103 @@ func _ranged() -> void:
 	await trigger(RT,false)
 	verify(history.size()==before and f.state==State.REST and f.shot.is_empty(),"cancel charged spell without a release")
 	await right_stick(JOY_AXIS_RIGHT_X,.85)
-	await frames(12)
+	await frames(68)
 	await right_stick(JOY_AXIS_RIGHT_X,0.)
 	await trigger(RT,true)
 	await frames(56)
-	verify(absf(room.orbit.yaw)>.21 and absf(angle_difference(f.actor.rotation.y,room.orbit.yaw+PI))<.03,"right stick turns aimed caster")
+	verify(f.subject==Fighter.FREE_AIM and absf(room.orbit.yaw)>1.6 and absf(angle_difference(f.actor.rotation.y,room.orbit.yaw+PI))<.03,"turning away releases the target and directs the next cast")
 	await trigger(RT,false)
 	await _until(func():return f.state==State.REST)
 	verify(history.size()==before and f.shot.is_empty(),"off-target bolt exits yard harmlessly")
+
+func _moving_assist() -> void:
+	var previous:bool = room.orbit.assist_outdoors
+	room.set_camera_assist(false,false)
+	var distance := 15.
+	for choice:JoyButton in [DOWN,RIGHT]:
+		await _place(Yard.ENTRY+Vector2.LEFT*2.,PI,29.,distance)
+		await pad(choice)
+		await pad(RESET)
+		await frames(50)
+		var start:Vector3 = room.actor.position
+		var angle:Vector3 = room.orbit.lens.rotation
+		var contacts := history.size()
+		await trigger(RT,true)
+		await _until(func():return f.state==State.HELD)
+		await right_stick(JOY_AXIS_LEFT_X,.92)
+		await frames(24)
+		verify(room.actor.position.x>start.x+.32 and f.subject==Field.POST and f.target.is_equal_approx(field.yard.targets[0]),"strafe keeps the practice target for kit %d"%f.gear)
+		verify(room.training.panel._phase().begins_with("Red target"),"the guide names the assisted target")
+		verify(is_equal_approx(room.orbit.distance,distance) and room.orbit.lens.rotation.is_equal_approx(angle),"holding a shot preserves actual manual lens distance and tilt")
+		await trigger(RT,false)
+		await _until(func():return f.fired)
+		await right_stick(JOY_AXIS_LEFT_X,0.)
+		await _until(func():return f.state==State.REST and f.shot.is_empty())
+		verify(history.size()==contacts+1 and history[-1].subject==Field.POST and not history[-1].blocked,"moving release lands once for kit %d"%f.gear)
+		verify(is_equal_approx(room.orbit.distance,distance),"release never pumps the zoom")
+	# Swing across the moving left stick and into the guarded front.
+	await _place(Yard.RING+Vector2(.55,1.64),PI,29.,distance)
+	await pad(UP)
+	await pad(RESET)
+	await frames(18)
+	var before := history.size()
+	await right_stick(JOY_AXIS_LEFT_X,-.75)
+	await frames(3)
+	await tap()
+	await frames(13)
+	verify(f.subject==Field.TIDE and f.state==State.STRIKE and room.actor.velocity.x<-.1,"sideways sword tracks the partner while the feet keep moving")
+	await right_stick(JOY_AXIS_LEFT_X,0.)
+	await _until(func():return f.state==State.REST)
+	verify(history.size()==before+1 and history[-1].subject==Field.TIDE and history[-1].blocked,"a moving cut still respects the raised shield")
+	verify(is_equal_approx(room.orbit.distance,distance),"swing never changes manual zoom")
+	# The same sideways cut during the open recovery must actually land.
+	await _place(Yard.RING+Vector2(.65,1.69),PI+.25,29.,distance)
+	verify(await _until(func():return field.mode==Field.Mode.OPEN,2*LIMIT),"sparring partner leaves an opening")
+	before = history.size()
+	var hp_before := field.rival.poise
+	await right_stick(JOY_AXIS_LEFT_X,-.8)
+	await frames(4)
+	await tap()
+	await _until(func():return history.size()>before,50)
+	verify(room.actor.velocity.x<-.1 and history.size()==before+1 and history[-1].subject==Field.TIDE and not history[-1].blocked and field.rival.poise==hp_before-Field.STRAW[0],"a moving sword hits a vulnerable partner exactly once")
+	await right_stick(JOY_AXIS_LEFT_X,0.)
+	await _until(func():return f.state==State.REST)
+	# Both ranged releases can follow a partner away from the post lanes.
+	for choice:JoyButton in [DOWN,RIGHT]:
+		await _place(Yard.RING+Vector2(.95,5.6),PI+.1,29.,distance)
+		await pad(choice)
+		await pad(RESET)
+		await frames(50)
+		before = history.size()
+		await trigger(RT,true)
+		await _until(func():return f.state==State.HELD)
+		await right_stick(JOY_AXIS_LEFT_X,-.8)
+		await frames(16)
+		verify(f.subject==Field.TIDE and room.actor.velocity.x<-.1,"ranged assist follows Tidekeeper while strafing")
+		await trigger(RT,false)
+		await _until(func():return f.fired)
+		await right_stick(JOY_AXIS_LEFT_X,0.)
+		await _until(func():return f.state==State.REST and f.shot.is_empty())
+		verify(history.size()==before+1 and history[-1].subject==Field.TIDE and not history[-1].blocked,"ranged shot reaches the partner for kit %d"%f.gear)
+	await pad(UP)
+	await _place(Yard.ENTRY)
+	await frames(6)
+	verify(f.subject==Fighter.FREE_AIM,"sword ignores distant targets")
+	await pad(DOWN)
+	await frames(16)
+	var hp:int = field.yard.hp[0]
+	field.yard.hp[0] = 0
+	field.yard.age[0] = 0.
+	await frames(2)
+	verify(f.subject!=Field.POST,"resetting face cannot attract a projectile")
+	field.yard.hp[0] = hp
+	await _place(Yard.ENTRY,PI-.31)
+	await frames(4)
+	verify(f.subject==Field.POST-1,"deliberately looking at the far lane changes lock")
+	await _place(Yard.ENTRY,0.)
+	await frames(3)
+	verify(f.subject==Fighter.FREE_AIM,"no assist behind the player")
+	room.set_camera_assist(previous,false)
 
 func _intercepted(attacker:Fighter,cut:int) -> bool:
 	if attacker.bounced!=cut or not attacker.rig:
@@ -547,10 +643,13 @@ func _controls() -> void:
 	Input.joy_connection_changed.emit(0,true)
 	await trigger(RT,true)
 	await frames(40)
+	var sparks = f.effects
+	var voices = f.sound
 	await pad(UP)
 	await right_stick(RT,.95)
 	await frames(40)
 	verify(f.gear==Fighter.SWORD and f.state==State.REST and history.size()==first,"switch while held cannot fire either weapon")
+	verify(f.effects==sparks and f.sound==voices and not f.effects.circle.visible and not f.sound.sustain.playing and not f.sound.strike.playing,"switch reuses the effect pool without old lights or voices")
 	await trigger(RT,false)
 	await press(KEY_2)
 	await frames(45)
@@ -623,7 +722,7 @@ func _boundaries() -> void:
 	verify(not room.training.mine() and not room.training_gear,"North Bridge and the capital stay safe")
 
 func _key_return() -> void:
-	# Stage just outside the owned room after coming back to the lodge.
+	# Entering practice checked out only the spent night. A newly booked room is different.
 	# Use the real interaction and door lock rather than comparing an enum.
 	room._travel(false,false)
 	var own:int = room.story.room_id
@@ -633,7 +732,18 @@ func _key_return() -> void:
 	await frames(8)
 	await pad(JOY_BUTTON_A)
 	await frames(24)
-	verify(room.open_room==own and room.room_swing_left<=0.,"A reopens the original bedroom after a direct visit")
+	verify(room.open_room==-1 and "Locked" in room.hud.toast.text,"the spent room is locked after express checkout")
+	room.lodge.answer(room.story,"desk",room.lodge.BOOK+str(own))
+	var paid:int = room.story.coins
+	room.training.visit()
+	await frames(8)
+	verify(room.outside and room.story.room_key==Story.KeyState.CARRIED and room.story.coins==paid,"an outing keeps an unused paid room")
+	room._travel(false,false)
+	room.lodge.place(room,room.story,door+into_hall*.84)
+	await frames(8)
+	await pad(JOY_BUTTON_A)
+	await frames(24)
+	verify(room.open_room==own and room.room_swing_left<=0.,"A reopens an unused paid room after a direct visit")
 	room.lodge.answer(room.story,"desk","return")
 	await frames(48)
 	room.training.visit()
@@ -677,6 +787,11 @@ func _old_slot() -> void:
 	s.saved_time = room.world_time.snapshot()
 	verify(s.save(Slots.path(OLD_SLOT))==OK,"write a complete legacy street checkpoint")
 	var old := JSON.parse_string(FileAccess.get_file_as_string(Slots.path(OLD_SLOT))) as Dictionary
+	old.version = OLD_VERSION
+	old.erase("checkout_due")
+	var legacy := FileAccess.open(Slots.path(OLD_SLOT),FileAccess.WRITE)
+	legacy.store_string(JSON.stringify(old))
+	legacy.close()
 	verify(old.version==OLD_VERSION and old.street_point.size()==3 and old.world.day==1,"unchanged Phase 2 checkpoint schema")
 	room.begin_solo(OLD_SLOT)
 	await frames(8)
@@ -718,7 +833,7 @@ func _old_slot() -> void:
 	verify(not room._accessories._pieces[1].visible and room.worn=="pin","Item Box draw clears a worn back piece without unequipping it")
 	room._save()
 	var data := JSON.parse_string(FileAccess.get_file_as_string(room.save_path)) as Dictionary
-	verify(data.version==OLD_VERSION and data.size()==old.size() and data.keys().all(func(key):return old.has(key)) and not data.has("training"),"no loaner state in a solo save")
+	verify(data.version==Story.VERSION and data.size()==old.size()+1 and not data.checkout_due and data.has_all(old.keys()) and not data.has("training"),"no loaner state in a solo save")
 	verify(other==FileAccess.get_file_as_bytes(Slots.path(1)),"old-slot training never overwrites the first journey")
 	_belongings()
 

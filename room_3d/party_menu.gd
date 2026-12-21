@@ -16,13 +16,15 @@ signal distance_selected(index: int)
 signal ambience_selected(level: int)
 signal effects_selected(level: int)
 signal music_selected(level: int)
+signal register_requested(look: Dictionary)
+signal start_requested(look: Dictionary, origin: String)
 signal character_saved(look: Dictionary)
 signal journal_requested
 signal journal_decided(action: String)
 
 const Money := preload("res://room_3d/money.gd")
 const Slots := preload("res://room_3d/solo_slots.gd")
-const NEW_GAME := -1
+const Kit := preload("res://room_3d/kit.gd")
 const Creator := preload("res://room_3d/character_creator.gd")
 const Journal := preload("res://room_3d/first_evening_view.gd")
 const PORT := 24736
@@ -76,7 +78,12 @@ var _distance := DEFAULT_DISTANCE
 var _distance_buttons: Array[Button] = []
 var _has_world := false
 var _has_solo := false
-var _editing_slot := false
+var visit_checks_out := false
+enum Edit { PROFILE, SLOT, NEW }
+var _edit := Edit.PROFILE
+var _draft: Dictionary = {}
+var _preview_kit: Kit
+var _coop_look: Button
 var _display: Button
 var assist_outdoors := true
 var guide_entries := true
@@ -90,7 +97,9 @@ var _field: LineEdit
 var _error: Label
 var _fresh_address := true
 
-func build() -> void:
+func build(kit: Kit) -> void:
+	# Reuse the game’s immutable meshes and dyes for the live traveller.
+	_preview_kit = kit
 	layer = 6
 	add_child(_chip)
 	_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -251,15 +260,12 @@ func show_home(message: String = "") -> void:
 	_screen(Page.HOME,HOME_BRAND,"Starfall",not message.is_empty())
 	if not message.is_empty():
 		_label(message,16,COLOURS[2])
-	var edit := _button(_column,"Character   ·   "+character.name,_open_character)
-	edit.add_theme_color_override("font_color",MINT)
-	edit.clip_text = true
 	var solo: Button
 	if _has_solo:
 		solo = _button(_column,"Continue Saved Game",_show_saves,"Choose a solo save")
-		_button(_column,"New Game",solo_requested.emit.bind(NEW_GAME))
+		_button(_column,"New Game",_new_game)
 	else:
-		solo = _button(_column,"New Game",solo_requested.emit.bind(NEW_GAME),"Wake up at The Sleeping Stag")
+		solo = _button(_column,"New Game",_new_game,"Create a character and wake up at the lodge")
 	var host_detail := "Resume your town" if _has_world else "Start a shared town"
 	_button(_column,"Continue hosting" if _has_world else "Host a game",host_requested.emit,
 			host_detail+"   ·   Up to %d players"%CAPACITY)
@@ -332,30 +338,46 @@ func _quit() -> void:
 	if _page == Page.HOME and _veil.visible:
 		get_tree().quit()
 
-func _open_character() -> void:
-	_editing_slot = _page == Page.PAUSE
+func _new_game() -> void:
+	_draft = character.duplicate()
+	_open_character(Edit.NEW)
+
+func _open_character(mode: Edit) -> void:
+	_edit = mode
 	_page = Page.CHARACTER
 	_veil.hide()
 	creator = Creator.new()
+	creator.stage.kit = _preview_kit
 	add_child(creator)
 	creator.saved.connect(_save_character)
 	creator.cancelled.connect(_finish_character)
-	creator.profile = not _editing_slot
-	creator.build(character)
+	creator.profile = mode == Edit.PROFILE
+	creator.new_journey = mode == Edit.NEW
+	creator.build(_draft if mode == Edit.NEW else character)
 
 func _save_character(look: Dictionary) -> void:
+	if _edit == Edit.NEW:
+		_draft = look.duplicate()
+		_discard_creator()
+		register_requested.emit(_draft)
+		return
 	character = look.duplicate()
 	character_saved.emit(character)
 	_finish_character()
 
-func _finish_character() -> void:
+func _discard_creator() -> void:
 	creator.hide()
 	creator.queue_free()
 	creator = null
-	if _editing_slot:
-		show_pause(false,"",0)
-	else:
-		show_home()
+
+func _finish_character() -> void:
+	_discard_creator()
+	match _edit:
+		Edit.SLOT: show_pause(false,"",0)
+		Edit.PROFILE: _settings_return.call()
+		Edit.NEW:
+			_draft = {}
+			show_home()
 
 func _join_screen() -> void:
 	_screen(Page.JOIN,"S T A R F A L L","Join a game")
@@ -443,10 +465,12 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 	var reopen := func(): show_pause(is_host,address,_count)
 	_button(_column,"Settings",_show_settings.bind(reopen))
 	if solo:
-		_button(_column,"Character   ·   "+character.name,_open_character).clip_text = true
-	_button(_column,"Visit North Bridge training yard",training_requested.emit)
+		_button(_column,"Character   ·   "+character.name,_open_character.bind(Edit.SLOT)).clip_text = true
+	var visit := "Visit North Bridge training yard"
+	_button(_column,"Check out & visit the training yard" if visit_checks_out else visit,training_requested.emit)
 
 func _show_settings(return_to: Callable) -> void:
+	var from_home := _page == Page.HOME
 	_settings_return = return_to
 	_screen(Page.SETTINGS,"S E T T I N G S","View & sound")
 	var camera_row := HBoxContainer.new()
@@ -472,6 +496,8 @@ func _show_settings(return_to: Callable) -> void:
 	var actions := HBoxContainer.new()
 	_column.add_child(actions)
 	_motion = _button(actions,_motion_label(),_toggle_motion)
+	if from_home:
+		_coop_look = _button(actions,"Co-op look",_open_character.bind(Edit.PROFILE))
 	_button(actions,"Back",back)
 	_effects.focus_neighbor_bottom = _effects.get_path_to(_music)
 	set_distance(_distance)
@@ -552,16 +578,29 @@ func clear_party() -> void:
 	_chip.hide()
 	_chip.text = ""
 
-func show_journal(look: Dictionary, story, bedroom: String) -> void:
+func show_journal(look: Dictionary, story, bedroom: String, starting := false) -> void:
 	if journal:
 		return
 	_veil.hide()
 	_chip.hide()
 	_page = Page.JOURNAL
 	journal = Journal.new()
+	journal.stage.kit = _preview_kit
 	add_child(journal)
-	journal.decided.connect(journal_decided.emit)
-	journal.build(look,story,bedroom)
+	if starting:
+		journal.decided.connect(_start_or_back)
+	else:
+		journal.decided.connect(journal_decided.emit)
+	journal.build(look,story,bedroom,starting)
+
+func _start_or_back(origin: String) -> void:
+	close_menu()
+	if origin.is_empty():
+		_open_character(Edit.NEW)
+		return
+	var traveller := _draft
+	_draft = {}
+	start_requested.emit(traveller,origin)
 
 func close_menu() -> void:
 	if journal:

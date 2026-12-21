@@ -6,7 +6,7 @@ const HOSTED := "user://migration-hosted.json"
 const CLOCK := {day=11,seconds=65101.75,seed=457}
 const GUESTS := 4
 const BASE_COIN := 17
-const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0"]
+const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -56,12 +56,12 @@ func _run() -> void:
 func _prepare(story, index: int) -> void:
 	story.coins = BASE_COIN+index if index!=GUESTS-1 else 0
 	var version:String = ProjectSettings.get_setting("application/config/version")
-	if version=="0.14.0":
+	if version in ["0.14.0","0.15.0"]:
 		story.flour.choose("edge" if index%2==0 else "middle")
 		story.flour.choose(story.Flour.TAKE)
 		if index%2==1:
 			story.flour.stage = story.Flour.Stage.PAID
-	if version in ["0.13.0","0.14.0"]:
+	if version in ["0.13.0","0.14.0","0.15.0"]:
 		story.horse = ["Honey","Ink","Lark","Bramble"][index]
 		story.box_slots = 20
 	story.room_id = index

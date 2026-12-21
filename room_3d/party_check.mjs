@@ -196,12 +196,14 @@ async function practice() {
   const player = players.find(p => p.story.horse === 'Lark');
   if (players.length !== 4 || !player || player.story.coins !== 0 ||
       Object.keys(player.story.bag).length !== 12 || Math.abs(player.position[2] + 129.08) > 0.1 ||
-      players.filter(p => p.story.room_key === 1).length !== 3 ||
-      players.filter(p => p.story.room_key === 2).length !== 1 ||
       players.some(p => 'combat' in p.story || 'training' in p.story || 'poise' in p.story)) {
     throw Error('Training checkpoint corrupted private progress');
   }
-  console.log('PASS disconnect while guarding, clean rejoin, full bag, empty wallet, horse, three keys and one checkout on disk');
+  const returned = 2; // MarketStory.KeyState.RETURNED
+  if (players.some(p => p.story.room_key !== returned || p.story.checkout_due !== false)) {
+    throw Error('A player kept an overnight room or still owes checkout after leaving for practice');
+  }
+  console.log('PASS disconnect while guarding, clean rejoin, full bag, empty wallet, horse and four checkouts on disk');
 }
 
 async function market() {

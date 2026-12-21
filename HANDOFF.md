@@ -1,30 +1,37 @@
 # Starfall 3D handoff
 
-_Last updated 20 December 2026 · Godot 4.7.2 · 0.15.0 private playtest · protocol 31_
+_Last updated 21 December 2026 · Godot 4.7.2 · 0.15.1 · protocol 32_
 
-## North Bridge weapon playtest
+## Phase 3 controller review
 
-[phase3/combat-survival](https://github.com/Rafiur9Rahman/Starfall/tree/phase3/combat-survival)
-builds on the Suncrest checkpoint `310f91f` and the approved Studio v3
-source `8fd8bb1`. This is the first combat slice of Phase 3. There is no
-combat in the capital or along the ordinary route to the village.
+Use the current project in Godot or run **Starfall.exe** in the Starfall
+folder on the development PC. This update builds on `d044fb6`. Keep
+Phase 4 on hold for the controller review. Practice stays in the meadow.
+The capital and the regular road to Suncrest remain peaceful.
+
+### Private playtest
 
 1. Extract **Starfall-Combat-Windows-x64.zip** and double-click
    **Starfall.exe** with **Starfall.pck** beside it. This unsigned private
    build uses `%APPDATA%\Godot\app_userdata\Starfall North Bridge playtest`.
    It starts with its own slots and co-op guest key. The old saves remain
    in their normal folder. Use the same build on every computer.
-2. Choose **New Game**. Pick an origin or press **B** to decide later.
-   On foot, press **Start / F2 → Visit North Bridge training yard**.
-   The shortcut collects your own desk key and saves your new position.
-   For the walk, turn left after crossing North Bridge before Sheep Gate.
+2. Select **New Game**, choose a character, change the name or outfit,
+   then select **Next**. **B** backs out without starting. Confirm a
+   background or choose **Decide later**. Pick up the key, order the
+   included roll before 11:00, then check out at reception or at the exit.
+   On foot, press **Start / F2** and choose the training yard. The label
+   warns if it will check you out. An unused paid booking stays yours.
+   To walk, turn left after crossing North Bridge before Sheep Gate.
 3. Stand at the white line facing the red target. **D-pad Up**, tap
    **RT** once per cut, up to three times. When standing still, nudge the
    right stick left for a side view. Click it to centre the view again.
    Approach the blue shield on the left. Hold **LT**
    facing the attacker and take your turn when **Open** appears.
-   **Right** selects bow, **Down** selects staff. Aim with LT and the
-   right stick, hold RT and release. **X** resets shared practice.
+   **Right** selects bow, **Down** selects staff. Look toward a target,
+   strafe, hold RT and release. Gold brackets mark the current target.
+   Mint indicates a raised guard. Turn away to release the lock.
+   **X** resets shared practice. Test manual tilt and zoom during a draw.
    [Controls and five-minute route](docs/STARFALL_COMBAT_PLAYTEST.md)
 
 **Source alternative.** Extract **Starfall-Combat-source.zip**. Drag the
@@ -34,29 +41,35 @@ redirects the test profile to the extracted folder. Or open the extracted
 and Windows export use the same separate profile name. Start with a fresh
 slot. Keep each visitor's key private.
 
-**Full Git checkout.** Run the following beside the existing checkout to
-keep its branch, working files and editor imports undisturbed.
-
-```powershell
-git fetch --no-tags origin refs/heads/phase3/combat-survival
-git worktree add --detach ..\Starfall-Training FETCH_HEAD
-Set-Location ..\Starfall-Training
-```
-
-The full checkout uses the original `Oracle Inc` player directory.
-Back up the complete original directory before loading existing data.
-Use a copy inside a temporary profile to try a previous save. Close all
-Starfall instances first. The PowerShell isolation steps in the earlier
-checkpoint section also work in the Phase 3 folder. Story **21** and
-hosted **20** stay unchanged. Loaners, poise, projectiles and live inputs
-are temporary. Only the bow carry preference is saved on this device.
+**Full Git checkout.** The project and regular desktop exports use the
+original `Oracle Inc` player directory. Close other instances first.
+Back up the complete directory before loading existing data. Use a copy
+inside a temporary profile for tests. The isolation steps below still
+apply. Story **22** and hosted **21** remember whether each guest owes
+checkout. The upgrade keeps older bookings. Practice equipment, poise,
+projectiles and live inputs are temporary. Bow carry stays on this device.
+Every player needs protocol **32**. Preserve the older release if
+returning to the previous protocol and restore copies of its original saves.
 
 For native Windows and controller review, check trigger travel, diagonal
 timing, grip, close camera and readable warnings. Listen for the clang,
 arrow impact and held spell at your normal SFX setting. Test two PCs on
 a private network. The owner decides on merging and any release.
 
-### What was tested
+For a fresh-launch comparison, see [frame timings](docs/performance/2026-12-21-first-visit.md).
+The [optional playthrough logger](tools/astra/README.md#recording-an-actual-playthrough)
+writes slow frames locally when the game closes. Regular play uses no logger.
+Regenerate the six starter cards after edits to the starter models using
+[the portrait bake](tools/astra/README.md#rebuilding-the-starting-portraits).
+
+### Current checks
+
+See the [development log](docs/STARFALL_DEV_LOG.md) for this update and
+[the frame timing procedure](tools/astra/README.md#first-visit-frame-timings)
+for first-launch comparisons. The earlier videos and screenshots below
+capture the previous controller behaviour.
+
+### Earlier 0.15.0 cloud checks
 
 The game in both ZIPs is [213ea33](https://github.com/Rafiur9Rahman/Starfall/commit/213ea33ac24734f3c151a184d5a196416b86ccd1).
 The handoff adds documentation and a windowed input test. Linux
@@ -260,7 +273,7 @@ and extracts the required templates in a disposable profile.
 $python = Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
 $templates = Join-Path $HOME "AppData/Local/Temp/StarfallExports-4.7.2/Godot_v4.7.2-stable_export_templates.tpz"
 & $python -B tools/starfall/build_desktop.py --templates $templates
-& $python -B tools/starfall/test_desktop.py build/Starfall-0.15.0-Windows-x64.zip build/Starfall-0.15.0-macOS-Universal.zip --party
+& $python -B tools/starfall/test_desktop.py build/Starfall-0.15.1-Windows-x64.zip build/Starfall-0.15.1-macOS-Universal.zip --party
 ```
 
 The optional `--party` flag requires Node. It connects four Windows Godot

@@ -17,6 +17,14 @@ static var _styles := {}
 var shade: MeshInstance3D
 var open := false
 
+# The first shower can open a whole street of umbrellas on the same
+# tick. Fit one shared canopy of each dye while the scenery loads.
+func prepare(parent: Node3D, kit) -> ArrayMesh:
+	for index in CLOTH.size():
+		if not _styles.has(index):
+			_styles[index] = _make(parent,kit,CLOTH[index])
+	return _styles[0]
+
 func set_open(model: Node3D, kit, wet: bool, style: int) -> void:
 	if wet==open:
 		return

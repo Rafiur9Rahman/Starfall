@@ -12,6 +12,7 @@ const After := preload("res://room_3d/after_hours.gd")
 const SUPPER_HOUR := 21.2
 const BridgePlan := preload("res://room_3d/town_layout.gd")
 const FREE_TEA_SEAT := 6
+const MARKET_HOUR := 17.0 # Toma and Mara are both at their outdoor counters.
 const RAIN_HOUR := 20.75
 const RESUME_HOUR := 20.35
 const GROUP_WAIT := 85.0
@@ -344,7 +345,7 @@ func serve() -> void:
 	await until(func(): return guest.speaker=="","guest leaves counter")
 	place(1,room.Shops.ORIGINS.loaf+room.Shops.EXIT+Vector3.FORWARD*1.45)
 	await until(func(): return guest.body.outside,"guest steps back out")
-	room.world_time.seconds = room.WorldTime.FIRST_HOUR*room.WorldTime.HOUR_SECONDS
+	room.world_time.seconds = MARKET_HOUR*room.WorldTime.HOUR_SECONDS
 	room.refresh_weather()
 	await until(func(): return room.town.bakery.position==0,"Mara steps out")
 	place(1,BY_MARA)
@@ -637,7 +638,7 @@ func host_order() -> void:
 	await until(func(): return room.town.homes.in_studio(),"Kit sheltered at the studio")
 	place(2,room.Shops.ORIGINS.studio+room.Shops.POINTS.studio.kit+Vector3.BACK*1.35)
 	await until(func(): return guest.speaker=="kit","guest talks to Kit inside")
-	room.world_time.seconds = room.WorldTime.FIRST_HOUR*room.WorldTime.HOUR_SECONDS
+	room.world_time.seconds = MARKET_HOUR*room.WorldTime.HOUR_SECONDS
 	room.refresh_weather()
 	await get_tree().create_timer(.15).timeout
 	verify(room.town.homes.in_studio() and not room.town.locals.kit.npc.collision_layer,"guest keeps Kit in the studio while the sky clears")
@@ -694,7 +695,7 @@ func host_order() -> void:
 	await until(func(): return not guest.body.occupied,"guest stood up")
 	place(2,hall.ORIGIN+hall.DOOR+Vector3.FORWARD*1.42)
 	await until(func(): return guest.body.outside,"guest left hall")
-	room.world_time.seconds = room.WorldTime.FIRST_HOUR*room.WorldTime.HOUR_SECONDS
+	room.world_time.seconds = MARKET_HOUR*room.WorldTime.HOUR_SECONDS
 	room.refresh_weather()
 	guest.story.bag["apple"] = order.REQUIRED-1
 	party.send_market(2,"")

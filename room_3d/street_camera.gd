@@ -144,6 +144,13 @@ func _reach(space: PhysicsDirectSpaceState3D, start: Vector3, axis: Vector3, len
 func _axis(yaw: float, pitch: float) -> Vector3:
 	return Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
 
+# One sweep on sitting. A number of benches back directly onto a shop
+# or cafe wall, so a long boom would point straight into the next street.
+func bench_reach(seat: Node3D, yaw: float, tilt: float, length: float) -> float:
+	probe.collision_mask = SHELL
+	var origin := seat.global_position+Vector3.UP*Orbit.TARGET_Y
+	return _reach(seat.get_world_3d().direct_space_state,origin,_axis(yaw,tilt),length)
+
 func frame(lens: Camera3D, feet: Vector3, yaw: float, pitch: float, ahead: float, dt: float, cut: bool) -> void:
 	var space := lens.get_world_3d().direct_space_state
 	var start := feet+Vector3.UP*EYE

@@ -40,6 +40,7 @@ var _swatches := {}
 var _hint: Label
 var _pose: Button
 var profile := true
+var new_journey := false
 var _save: Button
 var _back: Button
 var _keyboard: Panel
@@ -66,7 +67,7 @@ func build(look: Dictionary) -> void:
 	surface.position = Vector2(618,26)
 	surface.size = Vector2(636,668)
 	surface.add_theme_stylebox_override("panel",_box(Color("1e192ffb"),Color("8c695b"),1,22))
-	_label(_panel,Rect2(660,52,255,50),"Character",34,PAPER,true,HORIZONTAL_ALIGNMENT_LEFT)
+	_label(_panel,Rect2(660,52,255,50),"New Game" if new_journey else "Character",32,PAPER,true,HORIZONTAL_ALIGNMENT_LEFT)
 	_name = _button(_panel,Rect2(900,56,312,47),"",_edit_name)
 	_name.clip_text = true
 	_tabs.append(_button(_panel,Rect2(660,126,270,54),"Starting looks",_switch.bind(false)))
@@ -77,7 +78,7 @@ func build(look: Dictionary) -> void:
 	_build_rows()
 	_hint = _label(_panel,Rect2(654,548,564,45),"",16,MUTED)
 	_back = _button(_panel,Rect2(660,610,158,55),"Back",back)
-	_save = _button(_panel,Rect2(830,610,382,55),"Save character",_commit,true)
+	_save = _button(_panel,Rect2(830,610,382,55),"Next   ·   Choose your path" if new_journey else "Save character",_commit,true)
 	_error = _label(_panel,Rect2(652,664,570,26),"",15,Color("ffa29e"))
 	_switch(false)
 	_refresh()
@@ -142,7 +143,7 @@ func _build_cards() -> void:
 		var look := Looks.preset(i)
 		var origin := CARD_ORIGIN + Vector2(i%CARDS_PER_ROW,floori(float(i)/CARDS_PER_ROW))*(CARD_SIZE+Vector2.ONE*GAP)
 		var card := _button(_picks,Rect2(origin,CARD_SIZE),"",_pick.bind(i))
-		stage.portrait(card,Rect2(15,2,146,119),look)
+		stage.portrait(card,i)
 		_label(card,Rect2(0,121,176,35),look.name,18,PAPER,true)
 		var tick := _label(card,Rect2(139,10,26,26),"✓",17,INK)
 		tick.add_theme_stylebox_override("normal",_box(GOLD,GOLD,1,13))
@@ -215,7 +216,7 @@ func _refresh() -> void:
 
 func _update_hint() -> void:
 	if _picks.visible:
-		_hint.text = "Save a look or customise it with a hoodie, armour and more."
+		_hint.text = "Pick a look, change your name or customise your outfit." if new_journey else "Save a look or customise it with a hoodie, armour and more."
 	elif draft.hair == Looks.HOOD:
 		_hint.text = "Change Hair & hood to reveal your face and hair."
 	else:

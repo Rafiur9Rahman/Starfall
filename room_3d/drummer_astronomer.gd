@@ -190,7 +190,10 @@ func _perform(amount: float, time: float) -> void:
 	if at_supper:
 		return
 	if identity == "zella":
-		_drum(amount,time)
+		for stick in _mallets:
+			stick.visible = not umbrella.open
+		if not umbrella.open:
+			_drum(amount,time)
 	else:
 		_stargaze(amount,time)
 

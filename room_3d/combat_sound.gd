@@ -41,6 +41,12 @@ func close() -> void:
 			voice.stop()
 			voice.queue_free()
 
+func reset_loaner() -> void:
+	silence()
+	strike.stop()
+	contacts = 0
+	last_serial = -1
+
 func silence() -> void:
 	motion.stop()
 	sustain.stop()

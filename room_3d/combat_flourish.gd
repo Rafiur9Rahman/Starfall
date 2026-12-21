@@ -2,6 +2,7 @@ extends Node3D
 ## V3 particles, filaments and materials. The live actor carries the cast.
 ## A released projectile, a spark and the past sword trail stay in the world.
 const Kit:=preload("res://room_3d/kit.gd")
+const Flare:=preload("res://room_3d/combat_flare.gdshader")
 const Dial:=preload("res://room_3d/combat_astrolabe.gdshader")
 const Score:=preload("res://room_3d/combat_score.gd")
 const Puppet:=preload("res://room_3d/combat_performer.gd")
@@ -66,6 +67,7 @@ func setup(kits:Kit,lens:Camera3D) -> void:
 	light=OmniLight3D.new()
 	light.omni_range=1.61
 	light.shadow_enabled=false
+	preload("res://room_3d/lighting.gd").limit_outdoor_light(light)
 	add_child(light)
 	flash=_sprite(false)
 	lance=_sprite(true)
@@ -112,21 +114,8 @@ func _glow(color:Color) -> StandardMaterial3D:
 	return mat
 
 func _sprite(star:bool) -> MeshInstance3D:
-	var shader:=Shader.new()
-	shader.code="""shader_type spatial;
-render_mode unshaded,blend_add,cull_disabled,depth_draw_never,shadows_disabled;
-uniform vec3 shade:source_color;
-uniform float gain;
-uniform bool glint;
-void fragment(){
-	vec2 p=UV*2.-1.;
-	float glow=pow(max(0.,1.-length(p)),3.);
-	float flare=pow(max(0.,1.-length(p*vec2(14.,1.))),2.)+pow(max(0.,1.-length(p*vec2(1.,14.))),2.);
-	ALBEDO=shade;
-	ALPHA=clamp((glow+(glint?flare:0.))*gain,0.,1.);
-}"""
 	var mat:=ShaderMaterial.new()
-	mat.shader=shader
+	mat.shader=Flare
 	mat.set_shader_parameter("glint",star)
 	var quad:=QuadMesh.new()
 	quad.size=Vector2.ONE
@@ -153,6 +142,24 @@ func _ribbon() -> MeshInstance3D:
 	var node:=kit._piece(self,Vector3.ZERO,ImmediateMesh.new(),mat)
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+# Exercise the actual material permutations once on the tiny loading viewport.
+# The real rigs, lights and particles remain local to the training yard.
+func prime(k:Kit) -> void:
+	kit = k
+	_sprite(true)
+	var line := _ribbon()
+	var strip := line.mesh as ImmediateMesh
+	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	_pair(strip,Vector3.LEFT,Vector3.RIGHT,Color.WHITE,Color.WHITE)
+	_pair(strip,Vector3(-1,1,0),Vector3(1,1,0),Color.WHITE,Color.WHITE)
+	strip.surface_end()
+	for shader in [Dial,preload("res://room_3d/combat_item_box.gd").Weave]:
+		var paint := ShaderMaterial.new()
+		paint.shader = shader
+		k.box(self,Vector3.ZERO,Vector3.ONE,paint)
+		k._piece(self,Vector3.ZERO,QuadMesh.new(),paint)
+	k.star(self,Vector3.ZERO,.16,_glow(Color.WHITE))
 
 func _pair(strip:ImmediateMesh,a:Vector3,b:Vector3,left:Color,right:Color) -> void:
 	strip.surface_set_color(left)
@@ -478,6 +485,16 @@ func _arrow(p:Vector3,dir:Vector3,alpha:float) -> void:
 	arrow.visible=true
 	var attitude:=Puppet.basis_xy(-dir,Vector3.UP)
 	arrow.transform=Transform3D(attitude*Basis.from_scale(Vector3.ONE*alpha),p-dir*Puppet.ARROW_END*alpha)
+
+func reset_loaner() -> void:
+	# draw() clears the geometry. Never carry a slash or impact into
+	# the next animation, even when changing during a charge.
+	hide()
+	hit_type = -1
+	charge_time = 0.
+	samples.clear()
+	blade_outer.clear()
+	blade_inner.clear()
 
 func draw(a:Puppet,f:float,dt:float,shot:Dictionary,charging:bool) -> void:
 	eye=global_basis.inverse()*camera.global_basis

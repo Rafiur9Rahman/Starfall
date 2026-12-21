@@ -14,6 +14,8 @@ func verify(ok: bool, message: String) -> void:
 
 func _ready() -> void:
 	var clock := Clock.new()
+	# Set out in the evening so this route exercises the midnight boundary.
+	clock.seconds = 17*Clock.HOUR_SECONDS
 	var road := PackedVector3Array([Vector3.ZERO,Vector3(0,0,180),Vector3(720,0,180)])
 	var route := Route.new()
 	var start := clock.elapsed_seconds()

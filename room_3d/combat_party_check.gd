@@ -99,8 +99,7 @@ func _visit() -> void:
 	field = room.training.field
 	verify(room.actor.position.distance_to(Yard.spawn_at(party.slot))<NEAR,"personal landing")
 	verify(room.world_time.weather_seed==TEST_SEED and room.town.raining,"shared weather at the yard")
-	var expected := StartStory.KeyState.RETURNED if role=="fourth" else StartStory.KeyState.CARRIED
-	verify(room.story.room_key==expected,"personal desk key and checked-out status")
+	verify(room.story.room_key==StartStory.KeyState.RETURNED,"personal checkout on visiting the training yard")
 
 func _bag() -> Dictionary:
 	var goods := {}
@@ -114,6 +113,7 @@ func _server() -> void:
 	field = room.training.field
 	verify(field!=null and field.fighters.size()==2 and not room.outside,"only two visitors at the range")
 	verify(field.fighters[1].state==Fighter.State.HELD,"host sees held cast")
+	verify(field.fighters[1].pad_assist and field.fighters[1].subject==Field.POST,"host selects the caster's target from pad input")
 	verify(field.fighters[2].item_box and field.fighters[2].gear==Fighter.BOW,"separate visitor carry")
 	verify(not room.town.visible and not field.yard.fighter_root.visible,"host's scenery stays put away")
 	var visiting = members[1].story
@@ -153,8 +153,7 @@ func _server() -> void:
 	await _together()
 	await until(func():return marker("guest-synced") and marker("fourth-synced") and marker("late-synced"),"all four clients see the same poses",GROUP_WAIT)
 	for slot in 4:
-		var expected := StartStory.KeyState.RETURNED if slot==3 else StartStory.KeyState.CARRIED
-		verify(members[slot].story.room_key==expected,"keys after four visits")
+		verify(members[slot].story.room_key==StartStory.KeyState.RETURNED,"keys after four visits")
 	var bytes:int = room.training.sync.pack(field).size()*4
 	verify(bytes<=SNAPSHOT_LIMIT,"all gear and the partner fit in one snapshot")
 	# Inject older UI/aim data from the movement channel after a later
@@ -189,6 +188,7 @@ func _caster() -> void:
 	print("READY guest")
 	await until(func():return marker("fire") and room.actor.position.distance_to(Road.ground(Yard.ENTRY))<NEAR and room.story.coins==0,"range line",SESSION)
 	verify(room.story.horse=="Lark" and room.story.bag==_bag(),"owner has full bag")
+	verify(room.training.mine().subject==Field.POST,"caster receives the host's aim marker")
 	await _pull(RT,0.)
 	await until(func():return field.yard.hp[0]==70,"bolt registered")
 	await until(func():return field.yard.hp[0]==35,"other player's arrow",GROUP_WAIT)
@@ -224,6 +224,7 @@ func _archer() -> void:
 	await until(func():return marker("arrow"),"time to draw",GROUP_WAIT)
 	await _pull(RT,.94)
 	await until(func():return room.training.mine().state==Fighter.State.HELD,"held bow")
+	verify(room.training.mine().subject==Field.POST,"the archer sees their own assisted target")
 	await _pull(RT,0.)
 	await until(func():return field.yard.hp[0]==35,"arrow")
 	_flag("shot")

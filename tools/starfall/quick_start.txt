@@ -5,20 +5,21 @@ YOUR FIRST FIVE MINUTES
 
 1. Extract the whole ZIP into a new writable folder.
 2. {launch}
-3. Choose Character to set your next traveller’s name and look. New Game
-   starts a separate solo save. Continue Saved Game lets you pick a journey.
-   Changing clothes in a running solo game updates only that character.
-4. New travellers get 5 Gold and a free first stay at The Sleeping Stag.
-   Press A or Enter to confirm a background or B to decide later.
-   Returning players keep their previous balance. Each old Coin becomes
-   1 Gold. 10 Copper make 1 Silver and 10 Silver make 1 Gold.
+3. Choose New Game. Pick a starting look, name your traveller and customise
+   their clothes. Choose Next to see the register. B goes back without
+   creating a save. Choose a background and confirm it, or select Decide
+   later to start without one. Continue Saved Game opens your solo slots.
+4. You wake at 07:00 with 5 Gold and a free stay at The Sleeping Stag.
+   Take the gold key from the stand by the open book. Sit downstairs
+   and press X / F for breakfast before 11:00. Your key covers one roll.
+   Adjust a solo look from Pause. Use Settings > Co-op look for friends.
 5. For practice, stand on foot with the register closed. Start or F2 opens
-   the menu. Pick Visit North Bridge training yard, five steps down in
-   solo or four in co-op. Confirm with A or Enter. This takes you outside
-   and saves your new position. If you left your key on the bedroom desk,
-   you take it along. No gear, coins or empty slots are needed.
-   You can also walk there. Take the brass key beside the book, leave the
-   bedroom, follow the stairs past reception and go outside. Walk past
+   the menu. Choose the training yard, five steps down in solo or four
+   in co-op. A or Enter takes you there and saves your position. If the
+   menu says Check out, this also returns your key and ends breakfast
+   access. Practice is free and needs no space in your Item Box.
+   To walk there, go downstairs. Return your key at reception or press
+   A / E at the exit to check out and open the door. Walk through, pass
    the guild, cross North Bridge and turn left before Sheep Gate.
 
 TRY THE LOANERS
@@ -28,6 +29,10 @@ nudge the right stick left for a side view of the cuts. Press it to centre.
 Walk into the ring on the left to spar. The blue shield turns aside a
 frontal cut. Watch for the warning and hold your own guard facing the
 attacker. Wait for Open or get behind the shield to land a hit.
+
+On a controller, aim the camera roughly at a target. Gold brackets mean
+your weapon is tracking it, even while you move. Mint brackets mark a
+raised guard. Turn away to aim freely. You control the zoom throughout.
 
    Xbox-style pad           Keyboard and mouse
 
@@ -54,7 +59,7 @@ Assisted for a closer view behind trees or Manual for full outdoor control.
 Doors & stairs is a separate switch. Try the right stick or mouse at any
 time. F11 switches fullscreen. Your preferences stay on this device.
 
-Two ways to spend your first evening
+Two ways to start your journey
 
    Adventurer    Follow the teal banners to North Bridge. Tend the
                  beacon and report to Nell at the guild in Central Square.
@@ -85,8 +90,9 @@ At the guild entrance X / F reads the note. A / E opens the door.
 
 • At the market board, use LB or RB / Tab to browse Around town. Open a
   notice and press X / M to mark its destination before you accept a job.
-• Keep your key for the whole stay. You can sleep upstairs. Once you
-  check out, book Acorn or Moon for 7 Silver, Oak or Sun for 1 Gold.
+• After sleeping, check out at reception or at the door. You can step
+  outside and keep an unused booking. Acorn and Moon cost 7 Silver.
+  Oak and Sun cost 1 Gold.
   Reception stores your old luggage at the little suitcase on the desk.
 • Sit down and press X / F to order at the lodge, Honey Loaf or Tide & Tea.
   Your server takes payment on delivery. At the lodge, room key holders

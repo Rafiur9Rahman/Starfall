@@ -44,6 +44,14 @@ var _was_active := false
 func build(scene) -> void:
 	room = scene
 	process_physics_priority = scene.process_physics_priority+1
+	# Bake the six shared tracks during scene setup, before the first visit.
+	_prepare_score()
+	field = Field.new()
+	field.setup(room,score)
+	field.landed.connect(_landed)
+	# The opponent's first fitting is the largest one. Finish it behind
+	# the title screen, then keep the yard asleep until someone is nearby.
+	field.rival.pose(0.,true)
 	panel = Guide.new()
 	room.hud.add_child(panel)
 	panel.build(self)
@@ -63,17 +71,12 @@ func load_preferences(config:ConfigFile) -> void:
 func walk() -> Vector2:
 	return Input.get_vector(WALK[0],WALK[1],WALK[2],WALK[3])
 
-func _wake() -> void:
-	if field:
-		return
+func _prepare_score() -> void:
 	score = Score.new()
 	var player := AnimationPlayer.new()
 	player.name = "AnimationPlayer"
 	score.add_child(player)
 	add_child(score)
-	field = Field.new()
-	field.setup(room,score)
-	field.landed.connect(_landed)
 
 func _online() -> bool:
 	return room.party!=null and room.party.active
@@ -100,10 +103,6 @@ func sight() -> Vector2:
 func blade_equipped() -> bool:
 	var f := mine()
 	return f!=null and f.gear==Fighter.SWORD
-
-func focused() -> bool:
-	var f := mine()
-	return f!=null and f.focused() and f.gear!=Fighter.SWORD and not blocked()
 
 func _device_changed(device:int,connected:bool) -> void:
 	if not connected and (device in devices or device==room.orbit.stick_pad):
@@ -156,8 +155,7 @@ func _input(event:InputEvent) -> void:
 		return
 	if locked[index]:
 		return
-	if event is InputEventJoypadMotion:
-		room.hints.using_pad = true
+	room.hints.using_pad = event is InputEventJoypadMotion
 	_submit((Cmd.PRESS if pressed else Cmd.RELEASE) if index==0 else (Cmd.AIM if pressed else Cmd.LOWER))
 	get_viewport().set_input_as_handled()
 
@@ -185,6 +183,7 @@ func handle(event:InputEvent) -> bool:
 		return false
 	for i in triggers.size():
 		locked[i] = triggers[i]
+	room.hints.using_pad = event is InputEventJoypadButton
 	_submit(code)
 	return true
 
@@ -196,7 +195,7 @@ func _submit(code:int) -> void:
 	if _guest():
 		room.party.training_request(code)
 	else:
-		command(local_slot(),code,sight())
+		command(local_slot(),code,sight(),room.hints.using_pad)
 
 func _body(slot:int):
 	if _online():
@@ -205,7 +204,6 @@ func _body(slot:int):
 	return room if slot==LOCAL else null
 
 func _enter(slot:int,body) -> Fighter:
-	_wake()
 	if not field.fighters.has(slot):
 		field.fighters[slot] = Fighter.new(slot,body.actor,body.model,body.kit,score,room.orbit.lens)
 	var f:Fighter = field.fighters[slot]
@@ -241,11 +239,10 @@ func _visit(slot:int,body) -> void:
 			arrive(note)
 		return
 	visiting[slot] = VISIT_DELAY
-	# A normal departure goes past the desk. A shortcut can strand the
-	# key behind the locked bedroom door if a new player skips that step.
+	# A shortcut out of the lodge uses the same checkout as the key drop.
 	var key_notice := ""
-	if story.room_key==story.KeyState.ON_DESK:
-		key_notice = room.lodge.use(body,story,"key")
+	if room.lodge.needs_checkout(body,story,true):
+		key_notice = room.lodge.check_out(story)
 	if body.in_guild or body.in_tavern or body.shop_id:
 		room.guild.place(body,story,false,Vector3.INF,body.in_tavern,body.shop_id)
 	elif not body.outside:
@@ -279,7 +276,7 @@ func arrive(note:String) -> void:
 	if note:
 		room.hud.notify(note)
 
-func command(slot:int,code:int,axis:Vector2) -> void:
+func command(slot:int,code:int,axis:Vector2,pad:=false) -> void:
 	if _guest() or code<0 or code>Cmd.VISIT or not axis.is_finite():
 		return
 	var body = _body(slot)
@@ -300,6 +297,7 @@ func command(slot:int,code:int,axis:Vector2) -> void:
 	if _online() and (room.party.play.members[slot].speaker!="" or room.party.trades.busy(slot)):
 		return
 	f.blocked_ui = false
+	f.pad_assist = pad
 	set_aim(slot,axis)
 	if code==Cmd.RESET:
 		if field.reset_delay<=0.:
@@ -337,8 +335,9 @@ func _refresh_member(slot:int,body,dt:float) -> void:
 			f.blocked_ui = false
 	body.training_gear = f.gear!=Fighter.NONE
 	body.training_lock = f.focused() or f.state==Fighter.State.STRIKE
-	if f.focused():
-		body.actor.rotation.y = rotate_toward(body.actor.rotation.y,f.aim.x,body.TURN_RATE*dt)
+	var facing := field.facing(f)
+	if f.focused() or (body.training_lock and f.subject!=Fighter.FREE_AIM):
+		body.actor.rotation.y = rotate_toward(body.actor.rotation.y,facing,body.TURN_RATE*dt)
 	if body.training_gear and body.model.umbrella.open:
 		body.rain_gear()
 
@@ -359,8 +358,6 @@ func _physics_process(dt:float) -> void:
 		room.orbit.pitch = deg_to_rad(AIM_PITCH)
 		room.orbit.pan_time = room.orbit.PAN_TIME
 		room.orbit._frame(1.)
-	if room.outside and Yard.nearby(room.actor.position):
-		_wake()
 	if not _guest():
 		for slot in visiting.keys():
 			visiting[slot] = maxf(0.,visiting[slot]-dt)
@@ -369,8 +366,6 @@ func _physics_process(dt:float) -> void:
 				_refresh_member(slot,_body(slot),dt)
 		else:
 			_refresh_member(LOCAL,room,dt)
-	if not field:
-		return
 	var seen:bool = room.outside and Yard.nearby(room.actor.position)
 	field.yard.fighter_root.visible = seen
 	if not _online() and pause:
@@ -401,7 +396,6 @@ func _physics_process(dt:float) -> void:
 func receive(data:PackedFloat32Array) -> void:
 	if not _guest():
 		return
-	_wake()
 	sync.receive(self,field,data)
 
 func _landed(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,guard:bool) -> void:

@@ -78,8 +78,6 @@ var moorings: Array[Transform2D] = []
 var ferry := Ferry.new()
 const TAXI_LANTERN := Vector3(2,1.9,0)
 const ANIMATION_RANGE := 54.0
-const LIGHT_FADE_START := 36.0
-const LIGHT_FADE_LENGTH := 14.0
 const MIST_DENSITY := Weather.CLEAR_MIST
 const PERFORMANCE_LIGHTS := [Vector3(-9.1,2.7,71.65),Vector3(64.2,2.55,87.9)]
 const PERFORMANCE_COLOUR := Color("ffdaae")
@@ -191,6 +189,7 @@ func build(room) -> void:
 	garden.build(room)
 	fair.build(self)
 	quayside.build(self)
+	room.forage.reserve_banks(self)
 	_path_lights()
 	valley.fixtures(self)
 	_fixtures()
@@ -205,7 +204,9 @@ func build(room) -> void:
 	sound.build(room,ground.roads)
 	_people(room.FOOT_RADIUS)
 	walker_ids = locals.keys()
-	stream.warm_materials(self,sky,ground.paving,ground.river)
+	add_child(room.forage)
+	var glint: ArrayMesh = room.forage.build(room)
+	stream.warm_materials(self,sky,ground.paving,ground.river,glint)
 
 func apply_weather(hour: float, cloud: float, rain: float) -> void:
 	schedule.hour = hour
@@ -222,8 +223,13 @@ func apply_weather(hour: float, cloud: float, rain: float) -> void:
 			resident.umbrella.set_open(resident,kit,raining,1 if who=="mara" else 3)
 			signs[who].position.y += UMBRELLA_LABEL_LIFT if raining else -UMBRELLA_LABEL_LIFT
 		for i in walkers.size():
-			# District workers have both hands rigged to their equipment.
-			if not walkers[i] is DistrictWalk:
+			# Zella puts her drumsticks away under cover of an umbrella.
+			# Other district workers still use both hands for their props.
+			if walkers[i]==locals.zella:
+				var drummer = walkers[i].actor
+				drummer.umbrella.set_open(drummer,kit,raining,2)
+				signs.zella.position.y += UMBRELLA_LABEL_LIFT if raining else -UMBRELLA_LABEL_LIFT
+			elif not walkers[i] is DistrictWalk:
 				var model := walkers[i].model
 				model.umbrella.set_open(model,kit,raining,i+2)
 
@@ -243,9 +249,7 @@ func _pool(at: Vector3, color: Color, energy: float, radius: float) -> void:
 	weather.track_light(lamp)
 
 func _fade_light(lamp: OmniLight3D) -> void:
-	lamp.distance_fade_enabled = true
-	lamp.distance_fade_begin = LIGHT_FADE_START
-	lamp.distance_fade_length = LIGHT_FADE_LENGTH
+	preload("res://room_3d/lighting.gd").limit_outdoor_light(lamp)
 
 func _block(root: Node3D, size: Vector3, round_base := false) -> StaticBody3D:
 	var body := StaticBody3D.new()

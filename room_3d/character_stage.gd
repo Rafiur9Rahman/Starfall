@@ -1,5 +1,6 @@
 extends Control
-## One animated dressing-room model. The six small portraits only draw once.
+## Only the dressed traveller needs a live 3D viewport. The six cards
+## share one texture baked from the same models by bake_portraits.gd.
 const Model := preload("res://room_3d/oracle_model.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const CANVAS := Vector2(1280,720)
@@ -17,9 +18,14 @@ const START_YAW := -.20
 const POSES := ["Idle","Walk","Run"]
 const SPEEDS := [0.0,Model.WALK,Model.RUN]
 const GLOW_STEPS := 96
+const PORTRAITS := "res://room_3d/view_portraits.res"
+const CARD_RECT := Rect2(15,2,146,119)
+const CARD_SCALE := 2
+const TILE := Vector2i(CARD_RECT.size)*CARD_SCALE
 
 var kit := Kit.new()
 var display: SubViewport
+var cards: Texture2D
 var model: Model
 var yaw := START_YAW
 var pose := 0
@@ -40,18 +46,12 @@ func _studio(parent: Control, rect: Rect2, portrait: bool) -> SubViewport:
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	view.transparent_bg = true
-	view.size = Vector2i(rect.size * (2 if portrait else 1))
+	view.size = TILE if portrait else Vector2i(rect.size)
 	view.msaa_3d = Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE if portrait else SubViewport.UPDATE_WHEN_VISIBLE
 	parent.add_child(view)
-	var image := TextureRect.new()
-	image.position = rect.position
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.size = rect.size
-	image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	image.mouse_filter = MOUSE_FILTER_IGNORE
-	image.texture = view.get_texture()
-	parent.add_child(image)
+	if not portrait:
+		_image(parent,rect,view.get_texture())
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = FACE_HEIGHT if portrait else BODY_HEIGHT
@@ -77,13 +77,24 @@ func _light(view: SubViewport, angle: Vector3, tint: Color, energy: float) -> vo
 	light.light_color = tint
 	light.light_energy = energy
 
-func portrait(parent: Control, rect: Rect2, look: Dictionary) -> void:
-	var view := _studio(parent,rect,true)
-	var bust := Model.new()
-	view.add_child(bust)
-	bust.build(kit,0,look)
-	bust.rotation.y = START_YAW
-	bust.pose(0,0,0)
+func _image(parent: Control, rect: Rect2, texture: Texture2D) -> void:
+	var image := TextureRect.new()
+	image.position = rect.position
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.size = rect.size
+	image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	image.mouse_filter = MOUSE_FILTER_IGNORE
+	image.texture = texture
+	parent.add_child(image)
+
+func portrait(parent: Control, index: int) -> void:
+	if not cards:
+		cards = load(PORTRAITS)
+	var face := AtlasTexture.new()
+	face.atlas = cards
+	face.region = Rect2(TILE.x*index,0,TILE.x,TILE.y)
+	face.filter_clip = true
+	_image(parent,CARD_RECT,face)
 
 func dress(look: Dictionary) -> void:
 	if model:

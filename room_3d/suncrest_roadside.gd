@@ -69,7 +69,9 @@ func build(town) -> void:
 	stream.detail(CART,"Flour wagon",_cart)
 	_block(town,TROUGH,Vector3(1.45,1.1,3.5))
 	stream.detail(TROUGH,"Watering trough",_trough.bind(town))
-	stream.detail(Road.BANK,"Quiet bank",_bank)
+	for side: int in [-1,1]:
+		stream.detail(Road.BANK,"Quiet bank",_bank.bind(side))
+	stream.detail(Road.BANK,"Water lilies",_lilies)
 
 func _block(town, at: Vector2, size: Vector3, yaw := 0.) -> void:
 	var body: StaticBody3D = town._block(town,size)
@@ -221,22 +223,27 @@ func _trough(root: Node3D, town) -> void:
 	_letter(town,root,Vector3(0,.545,1.852),"Water",.0085)
 	k.batch_town(root)
 
-func _bank(root: Node3D) -> void:
+func _bank(root: Node3D, side: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1654
+	rng.seed = 1655+side
 	root.position = Road.ground(Road.POOL)
 	var r := Road.POOL_SIZE*.5
-	for side: int in [-1,1]:
-		for i in range(-int(r.y),int(r.y)+1):
-			var p := Vector3(side*(r.x-.15),.152,i)
-			_stone(root,p,rng)
-			if i%4==1 or i%5==0:
-				_reeds(root,p-Vector3.RIGHT*.48*side,rng)
-		for i in range(-int(r.x),int(r.x)):
-			var p := Vector3(i,.11,side*(r.y-.13))
-			_stone(root,p,rng)
-			if i%3==0:
-				_reeds(root,p-Vector3.BACK*.61*side,rng)
+	for i in range(-int(r.y),int(r.y)+1):
+		var p := Vector3(side*(r.x-.15),.152,i)
+		_stone(root,p,rng)
+		if i%4==1 or i%5==0:
+			_reeds(root,p-Vector3.RIGHT*.48*side,rng)
+	for i in range(-int(r.x),int(r.x)):
+		var p := Vector3(i,.11,side*(r.y-.13))
+		_stone(root,p,rng)
+		if i%3==0:
+			_reeds(root,p-Vector3.BACK*.61*side,rng)
+	k.batch_town(root)
+
+func _lilies(root: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1655
+	root.position = Road.ground(Road.POOL)
 	for i in 31:
 		var p := Vector3(rng.randf_range(-4.,5.5),.133,rng.randf_range(-12.,13.))
 		k.cyl(root,p,.33,.31,.039,Color("5b963e"),8)

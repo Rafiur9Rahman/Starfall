@@ -44,6 +44,35 @@ func _pad(button: JoyButton) -> void:
 		Input.parse_input_event(event)
 		await frames(2)
 
+func _new_traveller() -> Dictionary:
+	var changed := Looks.preset(2)
+	changed.name = "Ab"
+	changed.outfit += 1
+	return changed
+
+func _customise() -> void:
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+	await _pad(JOY_BUTTON_DPAD_UP)
+	await _pad(JOY_BUTTON_DPAD_UP)
+	await _pad(JOY_BUTTON_A)
+	verify(menu.creator._keyboard!=null,"open the on-screen keyboard from New Game")
+	await _pad(JOY_BUTTON_A)
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+	for row in 4:
+		await _pad(JOY_BUTTON_DPAD_DOWN)
+	for col in 4:
+		await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	verify(menu.creator.draft==_new_traveller(),"name, starting look and outfit chosen with the controller")
+	await _pad(JOY_BUTTON_B)
+	verify(menu.creator and not menu.creator._custom.visible,"B from Customise returns to starting looks")
+
 func _new() -> void:
 	var old := Story.new()
 	old.coins = OLD_MONEY
@@ -67,11 +96,44 @@ func _new() -> void:
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	verify(get_viewport().gui_get_focus_owner().text=="New Game","reach New Game independently")
 	await _pad(JOY_BUTTON_A)
-	verify(is_instance_valid(menu.journal) and not room.outside and room.world_time.day==1,"new register in the lodge")
-	verify(room.story.coins==Story.START_COIN and room.save_path==Slots.path(SECOND),"new money and distinct file")
+	verify(menu.creator!=null and not room._solo_running,"New Game opens the creator before the world")
+	if not menu.creator:
+		return
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_A)
+	var draft: Dictionary = menu.creator.draft.duplicate()
+	verify(draft.preset==2,"a different look can be chosen")
+	if capture:
+		await shot("new-character")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_A)
+	verify(menu.journal and not room._solo_running and not Slots.occupied(SECOND),"register is only a preview")
 	if not menu.journal:
 		return
-	room.party._close_journal(Evening.ADVENTURER)
+	if capture:
+		await shot("choose-path")
+	await _pad(JOY_BUTTON_A)
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	verify(get_viewport().gui_get_focus_owner().text=="Decide later" and not room._solo_running,"controller can defer the background explicitly")
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	await _pad(JOY_BUTTON_B)
+	verify(menu.creator and menu.creator.draft==draft,"B from the confirm button keeps the draft")
+	await _pad(JOY_BUTTON_B)
+	verify(menu._page==menu.Page.HOME and not room._solo_running and Slots.numbers()==[1],"back to title without a new slot")
+	verify(Looks.load_player()==Looks.preset(1) and room.look==Looks.preset(1),"cancel does not edit co-op")
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_A)
+	await _customise()
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_DPAD_DOWN)
+	await _pad(JOY_BUTTON_A)
+	await _pad(JOY_BUTTON_A)
+	await _pad(JOY_BUTTON_A)
+	verify(room.look==_new_traveller() and Looks.load_player()==Looks.preset(1),"new solo appearance stays separate from co-op")
+	verify(room._solo_running and not room.outside and room.world_time.day==1 and int(room.world_time.hour())==7,"fresh morning at the lodge")
+	verify(room.story.coins==Story.START_COIN and room.save_path==Slots.path(SECOND),"new money and distinct file")
+	verify(Slots.occupied(SECOND) and room.story.evening.origin==Evening.ADVENTURER,"one save only on begin")
 	room.story.coins = NEW_MONEY
 	room.world_time.day = 3
 	room._next_save = 0
@@ -79,7 +141,7 @@ func _new() -> void:
 	verify(FileAccess.get_file_as_bytes(Story.SAVE)==original and not FileAccess.file_exists(Story.SAVE+".bak"),"opening and saving a new game leaves original bytes untouched")
 	var second := Story.new()
 	verify(second.restore(Slots.path(SECOND)).is_empty() and second.coins==NEW_MONEY and second.saved_time.day==3,"autosave respects active slot")
-	verify(second.traveller==Looks.preset(1) and second.evening.origin==Evening.ADVENTURER,"appearance and origin bound to save")
+	verify(second.traveller==_new_traveller() and second.evening.origin==Evening.ADVENTURER,"appearance and origin bound to save")
 	await _pad(JOY_BUTTON_START)
 	menu._show_settings(menu.back)
 	await frames(4)
@@ -105,7 +167,7 @@ func _resume_old() -> void:
 	verify(Slots.numbers().size()==2,"two real files after restart")
 	var saved := Story.new()
 	saved.restore(Slots.path(SECOND))
-	verify(saved.traveller==Looks.preset(1) and saved.coins==NEW_MONEY and saved.evening.origin==Evening.ADVENTURER,"new slot after process restart")
+	verify(saved.traveller==_new_traveller() and saved.coins==NEW_MONEY and saved.evening.origin==Evening.ADVENTURER,"new slot after process restart")
 	var fresh := FileAccess.get_file_as_bytes(Slots.path(SECOND))
 	await _boot()
 	menu._show_saves(0,1)

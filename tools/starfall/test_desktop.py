@@ -20,7 +20,7 @@ PREVIOUS = {
     "361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc": ("0.12.0", [16, 15]),
     "88debc92bb8254571b2f15d21976e60c9662d2d811734fb81e74fabde5647077": ("0.13.0", [20, 19]),
 }
-SOLO_SCHEMA, HOST_SCHEMA = 21, 20
+SOLO_SCHEMA, HOST_SCHEMA = 22, 21
 NEW_ORDER = {"stage": 0, "slice": ""}
 COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
@@ -28,7 +28,7 @@ MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
     "training_yard.gd", "combat_range.gd", "combat_field.gd", "combat_guide.gd", "combat_fighter.gd",
     "combat_sync.gd", "combat_score.gd", "combat_performer.gd", "combat_archery.gd", "combat_shield.gd",
-    "combat_samples.gd", "combat_flourish.gd", "combat_item_box.gd", "combat_call.gdshader",
+    "combat_samples.gd", "combat_flourish.gd", "combat_flare.gdshader", "combat_item_box.gd", "combat_call.gdshader",
     "combat_astrolabe.gdshader", "combat_sound.gd",
     *(f"audio/combat/{clip}.res" for clip in (
         "hold", "single_cut", "twin_cut", "crosscut", "willow_call", "willow_shot", "starbolt",
@@ -38,7 +38,7 @@ RUNTIME = (
     "solo_slots.gd", "money.gd", "meal_plan.gd", "horse_whistle.gd", "route_clock.gd", "horse_follow.gd",
     "home_time.gd", "artisan_shops.gd", "neighbour_chat.gd", "service_lane.gd", "street_glass.gdshader",
     "audio/snort.res", "view_florist.res", "view_hospital.res", "view_loaf.res", "view_quill.res",
-    "view_smith.res", "view_studio.res", "view_tailor.res",
+    "view_smith.res", "view_studio.res", "view_tailor.res", "view_portraits.res",
     "first_evening.gd", "first_evening_view.gd", "public_door.gd", "street_camera.gd",
     "speech_card.gd", "notice_board.gd", "atlas_sheet.gd", "table_service.gd",
     "hospital.gd", "orchard_stables.gd", "riding.gd", "trail_horse.gd", "observatory.gd",
@@ -225,7 +225,7 @@ def migrate(root, old, packs, godot):
 
 def check_upgrade(root, previous, packs, release, schemas):
     env, profile = isolated(root)
-    # The 0.13.0 and 0.14.0 writers already count Copper. Apply the Coin conversion
+    # Writers since 0.13.0 already count Copper. Apply the Coin conversion
     # only to the verified earlier writers.
     coin_scale = COPPER_PER_GOLD if release in {"0.11.1", "0.12.0"} else 1
     env["STARFALL_MIGRATION_PROFILE"] = str(profile)
@@ -251,9 +251,10 @@ def check_upgrade(root, previous, packs, release, schemas):
         for story in [upgraded[0], upgraded[1]["shared"],
                       *(record["story"] for record in upgraded[1]["players"].values())]:
             require(story["version"] == SOLO_SCHEMA, f"Wrong story version in {label}")
+            require(story["checkout_due"] is False, f"An earlier guest would lose their booking in {label}")
             # Previous Suncrest flour state was compared field by field, including
             # the difference between an unpaid order and its completed delivery.
-            if release == "0.14.0":
+            if release in {"0.14.0", "0.15.0"}:
                 require(story["flour"]["stage"] in (1, 2), f"Lost an existing order in {label}")
                 continue
             require(story["flour"] == NEW_ORDER, f"Wrong initial flour state in {label}")

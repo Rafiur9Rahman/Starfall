@@ -133,6 +133,7 @@ func checkpoint() -> void:
 	verify(guest.story.save(path)==OK,"write temporary checkpoint")
 	var loaded = guest.Story.new()
 	verify(loaded.restore(path)=="" and loaded.room_key==KeyState.CARRIED and not loaded.candle_lit,"restore key and candle")
+	verify(loaded.checkout_due and guest.lodge.needs_checkout(guest,loaded),"spent night still needs checkout after a restart")
 	var point: Array = loaded.indoor_point
 	var saved := Vector3(point[0],point[1],point[2])
 	verify(saved.is_equal_approx(guest.actor.position) and guest.lodge.safe_point(guest,loaded,saved),"restore on stair tread")

@@ -122,6 +122,14 @@ func hand_over(who: String) -> Vector3:
 	origins.erase(who)
 	return resume
 
+# Hand the original circuit point back without walking through the rain
+# to a performance first. The normal update takes over on this same tick.
+func shelter_after_supper(who: String, origin: Vector3) -> bool:
+	if who!="zella" or not town.raining:
+		return false
+	origins[who] = origin
+	return true
+
 func owns(who: String) -> bool:
 	return origins.has(who)
 
@@ -129,6 +137,8 @@ func _due(who: String) -> float:
 	if _resting(who):
 		return HOME
 	# Juno serves at the counter and Wren already takes tea in Honey Loaf.
+	if who=="zella" and town.raining:
+		return HOME
 	if rainfall<DRIZZLE or who=="juno":
 		return WALKING
 	if who=="kit":
@@ -174,6 +184,7 @@ func _move(who: String, dt: float, due: float, outdoors: bool) -> void:
 		origins[who] = npc.position
 		if "on_duty" in w:
 			w.on_duty = false
+			w.actor.performing = false
 	if inside.has(who):
 		if due!=WALKING:
 			state(who,due)

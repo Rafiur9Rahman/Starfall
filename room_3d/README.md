@@ -1,6 +1,6 @@
 # Starfall 3D · Phase 3 · North Bridge training
 
-The **0.15.0 private playtest** adds weapons to the same capital and Suncrest road. The two private training ZIPs use a separate profile. Running the full Git checkout still uses the original Starfall profile. Back up the entire profile, including the guest key, before trying an existing save.
+The **0.15.1 update** adds a customisable start and assisted controller combat to the capital and Suncrest road. The two private North Bridge training ZIPs have a separate profile. The Git checkout and regular desktop releases use the original Starfall profile. Back up the profile, including the co-op guest key, before trying a new release.
 
 From a release ZIP, extract the entire archive and follow **START HERE.txt**. Windows players open **Starfall.exe** with **Starfall.pck** beside it. Mac players open **Starfall.app**. The game includes its own runtime.
 
@@ -10,20 +10,21 @@ The title shows your character by the fire. It leaves the clock and the room you
 
 ## The Sleeping Stag
 
-Use **Continue Saved Game** to pick a solo adventure, or **New Game** to begin a separate one. Your previous game stays in Save 1. The highlighted character, day, location and wallet help identify a save. **Character** on the title sets your next starting look and co-op profile. Pause a solo game to change the character in that save. Hosting and joining keep their own progress.
+**Continue Saved Game** lists existing journeys by character, day, location and wallet. **New Game** opens the character editor. Choose a look, name and outfit. **Next** opens the register. **B** returns to the previous screen without writing a save. A slot is created when you confirm a background or explicitly select **Decide later**. Pause a solo game to edit that traveller. Use **Settings → Co-op look** at the title for your multiplayer appearance.
 
 Under **Settings**, **Assisted** moves the outdoor camera in when scenery blocks the player. **Manual** holds your chosen angle and zoom. Turn **Doors & stairs** on or off separately. Place a waypoint, compare another and replace it without closing the map. **X** clears the pin. **B**, **Esc** or **Map** returns to play. The default is Nightfall. Use a fresh desktop export for the current lodge and shop interiors.
 
 - Use **E / A** near a chair or bed. Press again to stand or wake. Rest ends after ten seconds and the world clock keeps running.
-- Take the key beside the open book. Use the desk again to read the book and toggle the candle. For private storage look for the leather case at reception downstairs. It opens your bag and luggage side by side. All items left in the old bedroom chest are here. Use the D-pad or arrows to choose an item. **A / Enter** moves one, **X / Space** moves as many as fit, **Y / Tab** changes sides, and **B / Esc** closes the case. Take off an accessory before storing the worn copy.
+- Take the gold key from the stand beside the open book. Use the desk again to read the book and toggle the candle. For private storage look for the leather case at reception downstairs. It opens your bag and luggage side by side. All items left in the old bedroom chest are here. Use the D-pad or arrows to choose an item. **A / Enter** moves one, **X / Space** moves as many as fit, **Y / Tab** changes sides, and **B / Esc** closes the case. Take off an accessory before storing the worn copy.
 - Open your numbered door with **A / E** and push forward to cross. The bedroom view starts 5.4 m back. The camera turns along the hall and down the stairs. Use the right stick or mouse to take over at any point. **LB / RB** or the wheel sets your own zoom. **R3** looks along your character's heading. Friends can meet at the table or outside. The other bedrooms stay locked to you.
-- Speak to the innkeeper for directions or to check out. The first stay is free. Keeping your key costs nothing. After checking out, book the same room or another available room for **7 Silver** (Acorn or Moon) or **1 Gold** (Oak or Sun). You can still get to your luggage for free. Other guests may have reserved the remaining rooms.
+- Check out at reception or with **Check out & open door**. The first stay is free. A new booking stays yours during outings until you sleep. Acorn and Moon cost **7 Silver**, Oak and Sun **1 Gold**. Reception keeps your luggage even after checkout.
+- Every traveller wakes at **07:00** on their first day. Collect the gold key from its stand, sit downstairs and order one included breakfast roll with **X / F** before **11:00** and before checking out.
 
-### Your first evening
+### Your first morning
 
 A fresh character begins with 5 Gold at the lodge. Existing characters keep their balance. The upper-right balance stays visible while you choose a reply.
 
-At the guest register use the D-pad or arrows to preview your background and **A / Enter** to select and confirm. You can also use the mouse. Back out before confirming to decide later. **F2 / Start → Journal** reopens the register or lets you switch jobs. Stopping tracking keeps your progress. Confirming a background grants its supplies once in this save. You can always do both jobs.
+At the register, preview a background with the D-pad or arrows and confirm with **A / Enter** or the mouse. **Decide later** begins without a background. **F2 / Start → Journal** reopens the register or lets you switch jobs. You keep your progress and receive each starting grant once. You can do both jobs.
 
 - **Adventurer** receives a pocket journal and honey biscuit. Follow the banners past the guild to North Bridge, light the beacon or check the wick, then report to Nell inside the guild. No membership fee applies.
 - **Citizen** receives an apple and lavender. Take the apple to the orders board by Nia’s oven at Honey Loaf. Carry the honey biscuit back to the end of the lodge dining table by the fire. The basket east of the lodge has spare apples.
@@ -53,7 +54,9 @@ At the guild entrance use **F / X** to read the note or **E / A** to open the do
 
 ### Free practice at North Bridge
 
-On foot, close the journal and choose **Start / F2 → Visit North Bridge training yard**. This saves your position in the yard and brings your existing key along if you left it on the desk. A checked-out guest stays checked out. Finish the flour walk before using the shortcut from beyond the yard. To arrive on foot, cross North Bridge and turn left at the sign before Sheep Gate.
+On foot, close the journal and choose the training yard in **Start / F2**. The shortcut saves your new position and says **Check out** when it will return your room key. An unused paid booking stays yours. Finish the flour walk before using the shortcut from beyond the yard. To arrive on foot, cross North Bridge and turn left before Sheep Gate.
+
+On a controller, look toward a post or the sparring partner. Gold brackets mark the current target, mint corners a raised shield. You can strafe while swinging or firing. Turning away releases the target. Aiming preserves manual camera zoom and tilt. Sword hits require physical contact. **Blocked** indicates that the shield caught your attack.
 
 Aim at the red target straight ahead. For sword practice step up to the short white line. For a duel walk into the ring on the left, face the blue shield and watch the words above the Tidekeeper. Hold guard through the warned cuts. Attack during **Open** or circle to the unprotected side.
 
@@ -86,7 +89,7 @@ Bess remembers which slice you like. Her optional flour sack belongs to your cha
 
 ## Town 1 through the day
 
-Fresh worlds start at 17:00. Take the bridge just south of Central Square, look west along the river and tilt the camera up a little. Sunset comes about a minute after starting. Wait for the lanterns, then head back towards the bakery. The first shower builds from 20:00 and clears after 22:00. Further forecasts vary by world. A whole day lasts 24 real minutes. The clock beside your wallet shows the current day, local town time and weather.
+Fresh worlds start at 07:00. For a sunset view, go to the bridge just south of Central Square around 18:00, look west along the river and tilt the camera up a little. Wait for the lanterns, then head back towards the bakery. The first shower builds from 20:00 and clears after 22:00. Further forecasts vary by world. A whole day lasts 24 real minutes. The clock beside your wallet shows the current day, local town time and weather.
 
 The host sets the time for everyone, even from inside the lodge. The sky, river, lights, wet paving, shop windows and mantel clock follow it. Reduced Motion stops moving rain and water while retaining the lighting changes. Each player still chooses their own view distance.
 
@@ -149,7 +152,7 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 | --- | --- | --- |
 | Orchard apple | East of the lodge, Windmill Farm or Mara for 10 | 6 |
 | Lavender | West flower stall or Festival Green | 15 |
-| Sea shell | Riverside Walk or Starfall Harbour | 12 |
+| Sea shell | Along the water at Riverside Walk or Starfall Harbour | 12 |
 | Honey biscuit | Nia for an apple or Mara for 20 | 10 |
 | Pocket journal | Orin for lavender and a shell, or Toma for 40 | 20 |
 | Sunflower pin | Mara for 120 | 60 |
@@ -172,7 +175,7 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 
 ## Phase 7 · Choose a character
 
-Open **Character** on the title screen. Choose Wayfarer, Tidekeeper, Ember, Briar, Skylark or Nightfall and select **Save character**. Nightfall is the starting look if you have no profile.
+Choose **New Game** and pick Wayfarer, Tidekeeper, Ember, Briar, Skylark or Nightfall. Choose **Next** to see the register. You can edit a solo character from pause. At the title, **Settings → Co-op look** and **Save character** change your multiplayer profile. Nightfall is the default.
 
 - **Customise** lets you mix all eight outfits, including the hoodie and plate armour, with eight hair or hood choices, ten hair colours, eight skin tones and ten fabric dyes. The hood covers your face and hair. Clothing is cosmetic and keeps the same collision shape, speed and seating.
 - Use the D-pad or arrow keys to move. Press **A** or **Enter** to choose and left or right to cycle a row. Click **Name** to type or use the controller letter pad. A chosen name stays in place when you change presets.
@@ -203,7 +206,7 @@ Each guest's local `user://starfall_visitor.key` identifies them across visits a
 
 Open **Settings → View distance** at the main menu or press **F2** or controller **Start** during play. Choose Low (64 m), Medium (104 m, default) or High (220 m). Each player can choose independently. The device remembers the choice in `user://starfall_view.cfg` across solo and multiplayer visits. When you raise the distance outdoors, the previous view stays in place until the outer scenery is ready.
 
-Downstairs, approach the front door opposite the hearth. Press **A** on a controller or **E** on the keyboard to open it. The view turns towards the door. Push the left stick forward or press **W** to walk through. You can also press interact again or step away to close it. A short fade covers the change of scale between the lodge and street. Your chosen zoom and tilt carry across.
+Downstairs, approach the front door opposite the hearth. Press **A** on a controller or **E** on the keyboard to open it. With **Doors & stairs** enabled, the view turns towards the door. Push the left stick forward or press **W** to walk through. You can also press interact again or step away to close it. A short fade covers the change of scale between the lodge and street. Your chosen zoom and tilt carry across.
 
 When you step outside, the view opens down the street. Keep holding forward to walk straight out. Let go and push forward again to follow the new view. If a tree, awning or roof blocks the lens, the camera moves in, lifts or looks around it. The scenery stays solid. Once clear, the view returns to your selected zoom. Use the right stick or mouse to take over, **R3** to face along your heading and **Home** to restore the street view.
 
@@ -276,7 +279,7 @@ Talk to neighbours along the way. Their lines change with the hour and weather. 
 | F2 or controller Start | Game menu and host address |
 | F11 or Alt+Enter | Toggle fullscreen |
 
-The two lounge chairs, both desk chairs and the blue window bench are usable. Approach the street benches from the front. Mouse look and zoom work while seated. Stand up onto the nearest clear floor in front of the seat or beside it.
+The two lounge chairs, both desk chairs and the blue window bench are usable. Approach the street benches from the front. Sitting turns you toward the view. Take over at any time with the mouse or right stick. Try the south bank of the river for a view of the ferry. Stand up onto the nearest clear floor in front of the seat or beside it.
 
 ## The baker’s permit in solo
 
@@ -341,18 +344,18 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | Northern Road, the two lanes and village | `northern_road.gd`, `suncrest_route.gd`, `suncrest_ground.gd`, `suncrest_pastures.gd`, `suncrest_roadside.gd`, `suncrest_village.gd`, `suncrest_mill.gd` | suncrest, atlas, scenery |
 | Yard, quick visit, input and camera | `training_yard.gd`, `combat_range.gd`, `combat_guide.gd`, `orbit.gd` | combat, atlas |
 | Sword contacts, guards, arrows, bolts and sparring | `combat_fighter.gd`, `combat_field.gd`, `combat_sync.gd` | combat, party_check.mjs --combat |
-| Motion, props, FX and SFX | `combat_score.gd`, `combat_performer.gd`, `combat_samples.gd`, `combat_shield.gd`, `combat_archery.gd`, `combat_item_box.gd`, `combat_flourish.gd`, `combat_sound.gd` | combat, combat_check.tscn -- --mix |
+| Motion, props, FX and SFX | `combat_score.gd`, `combat_performer.gd`, `combat_samples.gd`, `combat_shield.gd`, `combat_archery.gd`, `combat_item_box.gd`, `combat_flourish.gd`, `combat_flare.gdshader`, `combat_sound.gd` | combat, combat_check.tscn -- --mix |
 | Bess, the sack and payment | `suncrest_delivery.gd`, `market_story.gd`, `lodging.gd`, `party_play.gd` | suncrest, saves, party_check.mjs --suncrest |
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **31**. Story **21**. Hosted checkpoint **20**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **32**. Story **22**. Hosted checkpoint **21**.
 
 ### Existing systems
 
 - `lodge_set.gd` builds the rooms, common room, doors and stairs. `lodging.gd` handles interactions, sightlines, stair height, access and return positions. `room.gd` and `party_play.gd` use the same rules. Each door has a separate collision layer so opening one never grants access to another guest.
 - `node tools/astra/check.mjs lodge` runs the main scene through all four bedroom exits, private storage, rest, locked doors, stair checkpoints, reception and return visits. The older `lodge_preview.tscn` is only a reference.
-- `character_look.gd` holds the indexed catalogue, defaults, validation and local save. The orders are part of the save format and the network protocol. Append new options or migrate existing indices. `character_creator.gd` owns the draft. `character_stage.gd` renders six static portraits and a rotating model with the same `character_head.gd` and `character_outfit.gd` as gameplay. Only the visual model changes when saving.
+- `character_look.gd` holds the indexed catalogue, defaults, validation and local save. The orders are part of the save format and the network protocol. Append new options or migrate existing indices. `character_creator.gd` owns the draft. `character_stage.gd` draws six preset cards from `view_portraits.res` and keeps one rotating 3D model live. The [portrait bake](../tools/astra/README.md#rebuilding-the-starting-portraits) uses the same head, clothing and lights as the studio. Only the visual model changes when saving.
 - `friendship.gd` sets contact dates and the 1/3/5/8/12-day progression. `toma.gd` holds Toma’s memories, trust conditions and dialogue. Solo story version 7 and hosted save version 6 preserve friendships and earlier locations while adding shop interiors. Run the town and saves checks, then `node room_3d/party_check.mjs` for guest privacy and restart. The town check accepts `-- --toma --capture` for rendered views.
 - `scribe_day.gd` sets the route and exchanges for Toma. `neighbour_day.gd` sets shifts, breaks and greetings for the twelve residents. `starling.gd` builds the tavern and handles its interactions. Run the town scene check with `-- --starling` to exercise the daily schedule, rain, errands, the bar and seats. Add `--capture` for rendered views. Use `-- --routines` for the resident conversations, shifts and routes.
 - `shop_catalog.gd` defines market doorways, stations, role IDs and recipes. `market_shops.gd` builds the interiors, seats and views. New shops share the public-room transition in `guild_hall.gd`. Append to `IDS` to preserve network indices. Run `town_check.tscn -- --shops` for entry, counters, crafts, full stacks, saves, seats and exits. Add `--capture` for rendered views.
@@ -391,7 +394,7 @@ Run the [checks](../tools/astra/README.md) in a disposable profile. Current prot
 - `traveller.gd` holds the shared player body, walking physics and seat logic. `room.gd` owns the local camera and input. `party.gd` sets up ENet, assigns party slots and separates reliable actions from 30 Hz motion frames. `party_menu.gd` owns the local menu, port and player cap.
 - `party_play.gd` runs all party bodies, the shared doorway and seat reservations on the host. Guests send direction and button presses and display interpolated poses from the host. `party_market.gd` separates the common permit from individual balances. It never writes a save.
 
-- `goods.gd` defines item IDs, prices and transaction limits. `market_story.gd` owns personal items and the version 21 checkpoint. `party_market.gd` keeps inventories out of shared permit progress. `forage.gd` holds placement, reach and personal gather times. `accessories.gd` attaches worn models without replacing the moving rig.
+- `goods.gd` defines item IDs, prices and transaction limits. `market_story.gd` owns personal items and the version 22 checkpoint. `party_market.gd` keeps inventories out of shared permit progress. `forage.gd` holds placement, reach and personal gather times. `accessories.gd` attaches worn models without replacing the moving rig.
 - `bag.gd`, `bag_panel.gd`, `storage_view.gd`, `goods_icon.gd` and `trade_view.gd` render local menus. `party_trade.gd` keeps both parties’ offers and confirmations on the host. A trade ID and revision identify exactly which offer each person saw. The host validates distance, membership, amounts and final capacity before applying both transfers together.
 
 For the Phase 8 checks use the temporary profile block below with `bag_check.tscn` in place of `character_check.tscn`. Run the same command again in that profile with `-- --resume` to verify loading in a second process. In a separate fresh profile, use `--windowed --resolution 1280x720` instead of `--headless` and append `-- --capture` for the visual review. The four-player test also checks offer changes, stale approvals, equipment, wallet privacy and a disconnect before settlement.

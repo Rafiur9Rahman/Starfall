@@ -19,6 +19,18 @@ const GRAVITY := 4.8
 const MAX_RANGE := 24.
 const AIM_RANGE := 9.
 const AIM_HELP := .066
+# Half angles in degrees. Keep an acquired opponent a little longer when
+# strafing, but release promptly when the player looks down or away.
+const PAD_FAR := 28.
+const PAD_NEAR := 68.
+const PAD_BLADE := 85.
+const PAD_VERTICAL := 36.
+const STICKINESS := 9.
+const SWITCH_BIAS := 7.
+const DISTANCE_WEIGHT := .62
+const MELEE_FOCUS := 2.7
+const MAX_FOCUS := 20.
+const MIN_FOCUS := .35
 const BODY := Vector3(.41,.69,.41)
 const TARGET := Vector3(Yard.POST_RADIUS,Yard.POST_RADIUS,.278)
 const SHIELD := Vector3(.37,.425,.145)
@@ -161,22 +173,82 @@ func tick(dt:float,visible:bool) -> void:
 	for f:Fighter in fighters.values():
 		f.present(dt,visible)
 
+func _centre(id:int) -> Vector3:
+	if id==TIDE:
+		return rival.actor.position+Vector3.UP*Fighter.FOCUS_HEIGHT
+	return yard.targets[POST-id]
+
+func _clear_lane(f:Fighter,id:int,origin:Vector3,end:Vector3) -> bool:
+	# Consider only physical obstacles and intact faces between the two.
+	# Foot blockers are wider than the target artwork and never eat shots.
+	var ray := PhysicsRayQueryParameters3D.create(origin,end,yard.town.STREET,yard.movement_only)
+	ray.hit_from_inside = true
+	if f.actor.get_world_3d().direct_space_state.intersect_ray(ray):
+		return false
+	for other:int in _contacts(f):
+		if other==id:
+			continue
+		var extent := BODY if other==TIDE else TARGET
+		if _fraction(origin,end,_centre(other),extent)<1.:
+			return false
+	return true
+
+func facing(f:Fighter) -> float:
+	var prior := f.subject
+	f.subject = Fighter.FREE_AIM
+	if not f.pad_assist or not _ready_player(f) or f.state in [Fighter.State.STOW,Fighter.State.STORED,Fighter.State.CANCEL]:
+		return f.aim.x
+	var blade := f.gear==Fighter.SWORD
+	# The left trigger always keeps the shield under the player’s direction.
+	if blade and f.aiming:
+		return f.aim.x
+	var origin := f.actor.position+Vector3.UP*Fighter.FOCUS_HEIGHT
+	var best := INF
+	var heading := f.aim.x
+	for id:int in _contacts(f):
+		var point := _centre(id)
+		var offset := point-origin
+		var gap := offset.length()
+		if gap<MIN_FOCUS or gap>(MELEE_FOCUS if blade else MAX_FOCUS):
+			continue
+		var yaw := atan2(offset.x,offset.z)
+		var angle := absf(rad_to_deg(angle_difference(f.aim.x,yaw)))
+		var vertical := absf(rad_to_deg(f.aim.y-asin(offset.y/gap)))
+		var cone := PAD_BLADE if blade else lerpf(PAD_NEAR,PAD_FAR,smoothstep(MELEE_FOCUS,AIM_RANGE,gap))
+		if id==prior:
+			cone += STICKINESS
+		if angle>cone or (not blade and vertical>PAD_VERTICAL):
+			continue
+		# Score from the camera heading. Running sideways must not throw
+		# the lock to whatever direction the feet faced on the last tick.
+		var score := angle+gap*DISTANCE_WEIGHT-(SWITCH_BIAS if id==prior else 0.)
+		if score<best and _clear_lane(f,id,origin,point):
+			f.subject = id
+			heading = yaw
+			best = score
+	return heading
+
 func aim_at(f:Fighter) -> Vector3:
+	if f.subject!=Fighter.FREE_AIM and f.subject in _contacts(f) and _ready_player(f):
+		f.target = _centre(f.subject)
+		return f.target
+	f.subject = Fighter.FREE_AIM
 	var origin := f.actor.position+Vector3.UP*Fighter.FOCUS_HEIGHT
 	var straight := f.actor.basis.z
 	var ray := straight*cos(f.aim.y)+Vector3.UP*sin(f.aim.y)
 	var aim := origin+ray*AIM_RANGE
 	var best := INF
-	# A small cone helps sticks settle on a distant face. Outside it the
-	# arrow follows the chosen sight line, including clear misses.
-	for p:Vector3 in yard.targets+[rival.actor.position+Vector3.UP*Fighter.FOCUS_HEIGHT]:
-		var along := (p-origin).dot(ray)
-		if along<.4:
-			continue
-		var miss := (p-origin).cross(ray).length()
-		if miss<.24+AIM_HELP*along and miss<best:
-			best = miss
-			aim = p
+	# Preserve fine mouse aiming. A pad with no valid lock fires freely.
+	if not f.pad_assist and f.gear in [Fighter.BOW,Fighter.STAFF]:
+		for id:int in _contacts(f):
+			var point := _centre(id)
+			var along := (point-origin).dot(ray)
+			if along<MIN_FOCUS or along>MAX_RANGE:
+				continue
+			var miss := (point-origin).cross(ray).length()
+			if miss<.24+AIM_HELP*along and miss<best:
+				best = miss
+				aim = point
 	f.target = aim
 	return aim
 

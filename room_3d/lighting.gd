@@ -8,11 +8,18 @@ const AMBIENT := .48
 const KEY_ENERGY := .78
 const SHADOW_HEIGHT := .032
 const HALO_ALPHA := .19
+const LIGHT_FADE_START := 36.0
+const LIGHT_FADE_LENGTH := 14.0
 var soft_circle := GradientTexture2D.new()
 var lamps: Array[OmniLight3D] = []
 var power: Array[float] = []
 var elapsed := 0.0
 var window_lights: Array[OmniLight3D] = []
+
+static func limit_outdoor_light(lamp: OmniLight3D) -> void:
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = LIGHT_FADE_START
+	lamp.distance_fade_length = LIGHT_FADE_LENGTH
 
 func build(room) -> void:
 	var world := WorldEnvironment.new()

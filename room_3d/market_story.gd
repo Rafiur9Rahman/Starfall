@@ -24,7 +24,7 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 21
+const VERSION := 22
 const Flour := preload("res://room_3d/suncrest_delivery.gd")
 var flour := Flour.new()
 const Whistle := preload("res://room_3d/horse_whistle.gd")
@@ -56,6 +56,8 @@ enum KeyState { ON_DESK, CARRIED, RETURNED }
 const ROOMS := 4
 var room_id := 0
 var room_key := KeyState.ON_DESK
+# An unused paid room stays yours during outings. An overnight stay ends at checkout.
+var checkout_due := false
 var chest := {}
 var candle_lit := true
 # Solo keeps optional positions outside the commerce and network snapshot.
@@ -428,7 +430,7 @@ func snapshot() -> Dictionary:
 		"toma":toma.snapshot(),"late_table":late_table,"bee_bags":bee_bags,
 		"guild":order.snapshot(),"in_guild":in_guild,"in_tavern":in_tavern,"shop_id":shop_id,"tea_order":tea_order,"bread_sign":bread_sign,
 		"box_slots":box_slots,"bag":bag.duplicate(),"equipped":equipped,
-		"room_id":room_id,"room_key":room_key,"chest":chest.duplicate(),"candle_lit":candle_lit,
+		"room_id":room_id,"room_key":room_key,"checkout_due":checkout_due,"chest":chest.duplicate(),"candle_lit":candle_lit,
 		"gifted":gifted,"found_notice":found_notice,"met_toma":met_toma,"seeking_witness":seeking_witness,
 		"delayed_once":delayed_once,"carrying_roll":carrying_roll,
 		"deliveries":deliveries,"outside":outside}
@@ -515,6 +517,10 @@ static func upgrade(data: Dictionary) -> void:
 		data.version = 20
 	if data.get("version")==20:
 		data.flour = Flour.new().snapshot()
+		data.version = 21
+	if data.get("version")==21:
+		# A returning player may have paid for a room and never used the bed.
+		data.checkout_due = false
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
@@ -593,6 +599,7 @@ func _restore_bag(data: Dictionary) -> void:
 	order.restore(data.guild)
 	room_id = int(data.room_id)
 	room_key = int(data.room_key)
+	checkout_due = data.checkout_due
 	candle_lit = data.candle_lit
 	chest = {}
 	for item in data.chest:
@@ -634,7 +641,7 @@ func restore(path: String) -> String:
 		saved_time = data.get("world",{})
 		var shape := snapshot()
 		for key in shape:
-			if key not in ["version","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","candle_lit"]:
+			if key not in ["version","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","checkout_due","candle_lit"]:
 				set(key, int(data[key]) if shape[key] is int else data[key])
 		_restore_bag(data)
 		save_locked = false

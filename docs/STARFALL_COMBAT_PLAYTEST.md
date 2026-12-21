@@ -1,25 +1,31 @@
 # Starfall · North Bridge weapon playtest
 
-**0.15.0 · Godot 4.7.2 · one to four players · private playtest**
+**0.15.1 · Godot 4.7.2 · one to four players · protocol 32**
 
 Start at the inn or carry on from a previous save. Practice beside the
 Suncrest road is optional. Your wallet, Item Box space, guild
 status and background do not affect the equipment you can try.
+
+With a controller, face a post or the sparring partner. Gold brackets show
+the target your weapon follows as you move. Mint corners indicate a raised
+shield. Turn away to release the target. Aim and attack keep your camera
+zoom. A **Blocked** message means your cut or shot reached the shield.
 
 ## Start on Windows
 
 1. Extract **Starfall-Combat-Windows-x64.zip** into a new folder.
    Read **START HERE.txt**. Keep **Starfall.exe** beside **Starfall.pck**.
    Start the EXE. The private build is unsigned.
-2. Choose **New Game** with **A**. At the register, confirm a background
-   or press **B** to decide later. To resume use **Continue Saved Game**.
-3. On foot, press **Start**, choose **Visit North Bridge training
-   yard** and press **A**. From the top of the pause menu it takes five
-   presses of Down in solo and four in co-op. You arrive facing the red
-   target. The shortcut moves your character, brings along an uncollected
-   desk key and saves your location. It cannot restore a checked-out room.
-4. For the walk, take the brass key by the book, go down the stairs,
-   cross the market and follow the teal banners past the guild. Cross
+2. Choose **New Game** with **A**. Choose a look, name and outfit. Select
+   **Next**. **B** returns to the previous screen without making a save.
+   Confirm a background or choose **Decide later** to begin. Use
+   **Continue Saved Game** to reopen a journey.
+3. On foot, press **Start**. Select the training yard, five presses of
+   Down in solo and four in co-op. The first shortcut checks you out
+   and saves your position. For the included breakfast, take the gold
+   key first and order downstairs between 07:00 and 11:00.
+4. To walk there, take the key, head downstairs, check out at reception
+   or at the exit with **A**, then follow the teal banners past the guild. Cross
    North Bridge and turn left at the training sign before Sheep Gate.
    When returning with flour from Suncrest, walk back past the yard before
    using the shortcut again.
@@ -51,7 +57,7 @@ It runs without Python, the reference project or any downloaded assets.
 | Defend in the ring to the left | Face the attacker and hold LT | Hold right mouse | Blue shield deflects your sword. Watch the warning. Your own red shield can catch the return cut. Release to drop guard. |
 | Get through | Move behind the shield or wait for **Open** | Same | The partner loses poise. A blow from the side can also get past you. |
 | Try Willowbank | D-pad Right | 2 | Low carry. Repeat to switch between back sling and magical formation in the left hand. The device remembers. |
-| Aim at the red or blue target | Hold LT and turn the right stick | Right mouse and mouse movement | Hold RT or left mouse to draw. Release for a travelling arrow. Aim off the target for a miss. |
+| Aim at a target | Turn the right stick toward it. LT holds aim. | Right mouse and mouse movement | Hold RT or left mouse to draw. Release for a travelling arrow. Turn away to aim freely. |
 | Try Nightfall | D-pad Down | 3 | Hold and release the same way. Watch the free hand create the circle. The bolt leaves the centre. |
 | Cancel or put away | Click left stick | C | Cancel a draw. At rest, stow. With a bow stowed, RT draws it again or a second click returns it. |
 | Reset practice | X | F | Restores targets, the shared partner and your poise. Recall a nearby horse first. |
@@ -77,7 +83,7 @@ survives a restart. Your position, belongings and journey do.
 
 ## A second player
 
-Use the same protocol **31** build on each device. On a trusted private
+Use the same protocol **32** build on each device. On a trusted private
 network one player chooses **Host a game**. Use **Start** to find the
 private address. A friend chooses **Join a game** and enters it. Keep
 the port off the public internet.

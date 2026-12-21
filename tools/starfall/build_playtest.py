@@ -92,7 +92,7 @@ def build(root, args):
     with notices.open("a", encoding="utf-8") as stream:
         stream.write("\n\n" + (ROOT / "room_3d/audio/SOURCES.md").read_text(encoding="utf-8"))
     instructions = (HERE / "quick_start.txt").read_text(encoding="utf-8")
-    header = f"Private playtest    /    Godot {ENGINE}\nphase3/combat-survival    {current}\n\n"
+    header = f"Private playtest    /    Godot {ENGINE}\nNorth Bridge training    {current}\n\n"
     destination = "Separate saves in %APPDATA%\\" + str(USER_DIR).replace("/", "\\") + "."
     sources = root / SOURCE
     with ZipFile(sources, "w", ZIP_DEFLATED) as bundle:

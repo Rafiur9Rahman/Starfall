@@ -114,6 +114,72 @@ Software rendering can be much slower than the 60 Hz simulation.
   --scene res://room_3d/combat_reel_check.tscn -- --capture
 ```
 
+## First-visit frame timings
+
+Use a fresh profile for every launch. This route requires a real graphical
+renderer. Close other games and profiling runs first. From the project root
+in a separate PowerShell terminal, use the following commands.
+
+```powershell
+$profileRoot = Join-Path ([IO.Path]::GetTempPath()) ("StarfallChecks-" + [guid]::NewGuid().ToString("N"))
+$env:APPDATA = $env:LOCALAPPDATA = (New-Item -ItemType Directory -Path $profileRoot).FullName
+$engine = Join-Path $HOME "Desktop/Godot_v4.7.2-stable_win64_console.exe"
+& $engine --path . --windowed --resolution 1920x1080 --disable-vsync --fixed-fps 60 --script res://tools/starfall/frame_route.gd
+Get-ChildItem -LiteralPath $profileRoot -Recurse -Filter frames.csv
+```
+
+Close that terminal after testing. For a paced pass replace `--fixed-fps 60`
+with `--max-fps 60` and append `-- --realtime --morning`. That run uses
+one lap. For the direct lodge shortcut add `--shortcut` after the separator.
+Use `--low` there to check the shorter view. The default route uses High,
+manual outdoor camera, the 17:00 test clock and three laps. `--morning`
+uses 07:00 and doorway guidance. To compare earlier revisions use the same
+script by absolute path on both copies, the same route and a fresh process.
+
+The script runs the main scene, opens the door and holds forward to cross.
+It samples fixed positions along the market and harbour route for repeatable
+sight lines, changes the weather, then visits the yard and tries each kit.
+Compare the first and repeat visits separately. Title and new-game frames
+include setup. Wall time measures consecutive rendered frames, including
+any pacing wait. Pre-draw time includes scene updates. Submit time measures
+the render submission interval. GPU time can lag by a frame. At a fixed
+simulation step the elapsed times measure work, with no 60 Hz pacing.
+The route measures local frame costs. It does not measure network latency,
+physical controller travel or display presentation.
+
+## Recording an actual playthrough
+
+The optional frame logger runs the regular project with its ordinary save
+and settings rules. For development tests set APPDATA and LOCALAPPDATA to
+a new temporary directory as above. A player who wants to investigate
+their own session can opt in by running this from the full project in
+place of the normal launcher. Close other game instances first.
+
+```powershell
+$engine = Join-Path $HOME "Desktop/Godot_v4.7.2-stable_win64_console.exe"
+& $engine --path . --script res://tools/starfall/frame_watch.gd
+Get-ChildItem -LiteralPath "$env:APPDATA/Godot/app_userdata/Oracle Inc/logs" -Filter 'Starfall-frame-times-*.csv'
+```
+
+Quit normally. The first line counts intervals over 25 ms after the first
+draw. The last 1,024 slow frames are stored in chronological order on exit.
+Use the elapsed seconds, broad location, kit and rain state to find the
+relevant rows. The pre-draw interval includes any pacing wait. Focus loss,
+a frame cap below 40 fps or a menu change can explain a long interval.
+The file contains no names, IPs, save contents, audio or screenshots.
+The normal launcher and exports never load the logger.
+
+## Rebuilding the starting portraits
+
+After changing a starting look, pose or studio lighting, run this from the
+full checkout with the real renderer and an empty StarfallChecks- profile
+as above. Inspect all six cards and the rotating traveller. Only commit
+`room_3d/view_portraits.res` when the change is intentional.
+
+```powershell
+& $engine --path . --script res://tools/starfall/bake_portraits.gd -- --bake-portraits
+```
+
 ## Windows development tools
 
 ### Check the connection

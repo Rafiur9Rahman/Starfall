@@ -9,11 +9,12 @@ import zipfile
 from build_desktop import ROOT, SHARED, stage_game
 from test_desktop import RUNTIME, check_upgrade, isolated, require, smoke
 
-# Always exercise the actual earlier writers. Neither previous game is
+# Exercise the actual earlier writers. No previous release is
 # assembled from the current checkout.
 WRITERS = (
     ("1c3568fbfd196e545546ffad121ef448c3aa6651", "0.13.0", [20, 19]),
     ("310f91fc9fe5eff620f227b4d97288d01b8d2507", "0.14.0", [21, 20]),
+    ("d044fb62b12b187c004e3f16a16ec05192a934a8", "0.15.0", [21, 20]),
 )
 IMPORT_LIMIT = 240
 

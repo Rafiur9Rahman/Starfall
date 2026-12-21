@@ -90,7 +90,7 @@ func prepare(kit, prototype: Node3D, poses: Array) -> void:
 
 # Draw a tiny isolated sample once during startup. The Compatibility
 # renderer otherwise compiles the outdoor materials on the first crossing.
-func warm_materials(town, sky: Environment, paving: Material, water: Material) -> void:
+func warm_materials(town, sky: Environment, paving: Material, water: Material, glint: ArrayMesh) -> void:
 	if warmed or DisplayServer.get_name() == "headless":
 		return
 	warmed = true
@@ -100,6 +100,16 @@ func warm_materials(town, sky: Environment, paving: Material, water: Material) -
 	sample.msaa_3d = town.get_viewport().msaa_3d
 	sample.render_target_update_mode = SubViewport.UPDATE_ONCE
 	town.add_child(sample)
+	# The round minimap is the first clipped canvas in play. An opaque
+	# colour inside the same kind of mask primes it without copying the map.
+	var mask := Node2D.new()
+	mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	sample.add_child(mask)
+	var centre := Vector2(SAMPLE_SIZE)*.5
+	mask.draw.connect(func(): mask.draw_circle(centre,centre.x,Color.WHITE))
+	var face := Node2D.new()
+	mask.add_child(face)
+	face.draw.connect(func(): face.draw_rect(Rect2(Vector2.ZERO,SAMPLE_SIZE),Color.WHITE))
 	var lens := Camera3D.new()
 	lens.position = Vector3(0,0,3)
 	lens.environment = sky
@@ -108,12 +118,45 @@ func warm_materials(town, sky: Environment, paving: Material, water: Material) -
 	sun.shadow_enabled = true
 	sample.add_child(sun)
 	sample.add_child(OmniLight3D.new())
-	for material: Material in [paving,water]:
+	# A player can jump straight to the yard from the pause menu. Include
+	# the valley ground and the town square's animated water in this draw.
+	var surfaces: Array[Material] = [paving,water,town.valley.paint]
+	for shader in [preload("res://room_3d/fountain.gdshader"),preload("res://room_3d/foothills.gdshader"),
+			preload("res://room_3d/skyline.gdshader")]:
+		var paint := ShaderMaterial.new()
+		paint.shader = shader
+		surfaces.append(paint)
+	for material: Material in surfaces:
 		var patch := MeshInstance3D.new()
 		patch.mesh = QuadMesh.new()
 		patch.position.x = -1.0 if material == paving else 1.0
 		patch.material_override = material
 		sample.add_child(patch)
+	# The pickup glint uses an unshaded billboard. A plain glowing wall
+	# cannot warm that variant, so reuse the same tiny mesh as the baskets.
+	var star := MeshInstance3D.new()
+	star.mesh = glint
+	star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sample.add_child(star)
+	var effects := preload("res://room_3d/combat_flourish.gd").new()
+	sample.add_child(effects)
+	effects.prime(town.kit)
+	var rack := Node3D.new()
+	sample.add_child(rack)
+	var umbrella := preload("res://room_3d/rain_umbrella.gd").new()
+	var canopy := MeshInstance3D.new()
+	canopy.mesh = umbrella.prepare(rack,town.kit)
+	sample.add_child(canopy)
+	# Match the rain MultiMesh layout but only draw a single drop.
+	var shower := MultiMeshInstance3D.new()
+	shower.multimesh = MultiMesh.new()
+	shower.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	shower.multimesh.mesh = town.weather._shower.multimesh.mesh
+	shower.multimesh.instance_count = 1
+	shower.multimesh.set_instance_transform(0,Transform3D.IDENTITY)
+	shower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shower.material_override = town.weather._rain_material
+	sample.add_child(shower)
 	# Both sign types and the emissive trim need different shader variants.
 	var signs := Node3D.new()
 	sample.add_child(signs)

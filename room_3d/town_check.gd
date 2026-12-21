@@ -45,6 +45,11 @@ func _ready() -> void:
 	elif "--routines" in OS.get_cmdline_user_args():
 		await routines()
 	else:
+		# This route visits Toma at his outdoor post on the late shift.
+		room.world_time.seconds = 17*room.world_time.HOUR_SECONDS
+		room.refresh_weather()
+		room.town.schedule.update(0,null,false)
+		room.town.homes.settle()
 		await traverse()
 		await pedestrian_checks()
 		await square_contact(false)
@@ -409,14 +414,30 @@ func traverse() -> void:
 	room.actor.position=Vector3(6,0,quay-2)
 	await hold(&"move_down",70)
 	verify(absf(room.actor.position.z-(quay-Ground.PARAPET*.5-room.FOOT_RADIUS))<EPS,"quay blocks")
+	var walking_zoom:float = room.orbit.desired_distance
 	for bench: Node3D in room.town.benches:
 		# Outdoor seats face different views, including across the water.
+		var zoom_before:float = room.orbit.MAX_DISTANCE if bench==room.town.benches[0] else walking_zoom
+		room.orbit.desired_distance = zoom_before
 		room.actor.position = bench.to_global(Vector3(.6,0,1.2))
 		await press(KEY_E)
 		await frames(SEAT_TICKS)
 		verify(room.occupied==bench and room.sit_amount==1.0,"rest on "+bench.name)
+		var view:Vector3 = -room.orbit.lens.global_basis.z
+		verify(Vector2(view.x,view.z).normalized().dot(Vector2(bench.basis.z.x,bench.basis.z.z))>.99,"seated camera faces out from "+bench.name)
+		var arm:Vector3 = room.orbit.lens.global_position-bench.global_position
+		var reach:float = room.town.sight.bench_reach(bench,room.orbit.yaw,room.orbit.pitch,zoom_before)
+		verify(Vector2(arm.x,arm.z).length()<=reach+EPS,"seated view stays in front of the backdrop at "+bench.name)
+		if bench==room.town.benches.back():
+			var before:float = room.orbit.yaw
+			await right_stick(JOY_AXIS_RIGHT_X,.87)
+			await frames(12)
+			await right_stick(JOY_AXIS_RIGHT_X,0.)
+			await frames(12)
+			verify(absf(angle_difference(room.orbit.yaw,before))>.18,"right stick keeps the chosen bench view")
 		await press(KEY_E)
 		await frames(SEAT_TICKS)
+		verify(is_equal_approx(room.orbit.desired_distance,zoom_before),"sitting keeps the walking zoom at "+bench.name)
 		var local := bench.to_local(room.actor.position)
 		verify(room.occupied==null and room.actor.position==room.standing_point and room._free(room.actor.position)
 			and absf(local.x)<EPS and local.z>=Town.BENCH.z*.5+room.FOOT_RADIUS,"stand in front of "+bench.name)
@@ -538,8 +559,8 @@ func check_districts(query: PhysicsShapeQueryParameters3D) -> void:
 		"pottery":[Vector2(96.5,-6),Vector2(96.5,-10)],
 		"music circle":[Vector2(87,-6),Vector2(87,2)],
 		"tea counter":[Vector2(69,88),Vector2(63,88),Vector2(63,89.6)],
-		# The bench faces northeast. Pass the end of the backrest first.
-		"harbour view":[Vector2(69,83),Vector2(76.5,78.3),Vector2(77.9,80.1)]
+		"city overlook":[Vector2(14.6,49),Vector2(14.6,44),Vector2(12.1,44.4)],
+		"shore":[Vector2(69,83),Vector2(69,76),Vector2(71.94,73.85)]
 	}
 	for label in approaches:
 		var path: Array = approaches[label]

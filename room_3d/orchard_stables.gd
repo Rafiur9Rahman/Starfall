@@ -49,7 +49,10 @@ func build(room) -> void:
 	var bounds := Rect2(Vector2(YARD.x-7.45,YARD.z-5.19),Vector2(14.9,8.4))
 	town.reserve_plot(bounds)
 	town.meadow.clearings.append(bounds)
-	town.stream.detail(Vector2(YARD.x,YARD.z),"Orchard Stables",_exterior)
+	var pin := Vector2(YARD.x,YARD.z)
+	town.stream.detail(pin,"Orchard Stables",_exterior)
+	town.stream.detail(pin,"Stable doors",_stalls)
+	town.stream.detail(pin,"Stable lamps",_rail)
 	for i in STALLS:
 		reserve(i)
 	# Five partitions leave almost three metres clear for each rider.
@@ -155,6 +158,12 @@ func _exterior(parent: Node3D) -> void:
 			if w>0:
 				k.box(barn,Vector3(s*6.712,3.311+i*.121,.411),Vector3(.094,.126,w),PLANK)
 	k.rod(barn,Vector3(-7.25,4.91,.411),Vector3(7.25,4.91,.411),.127,HONEY)
+	k.batch_town(barn)
+
+func _stalls(parent: Node3D) -> void:
+	var k: Horse.Kit = town.kit
+	var barn: Node3D = k.group(parent,"Stalls",YARD)
+	barn.rotation.y = PI
 	for i in STALLS:
 		var frame := k.group(barn,"Half door",Vector3((i-1.5)*BAY,0,2.14))
 		k.box(frame,Vector3(0,1.48,0),Vector3(2.67,2.8,.085),HOOF)
@@ -175,6 +184,13 @@ func _exterior(parent: Node3D) -> void:
 		for n in 29:
 			var where := Vector3(1.46*cos(n*4.74),.019,1.178+1.107*sin(n*13.76))
 			k.box(frame,where,Vector3(.151,.014,.023),OAT if n%3 else HONEY).rotation.y = n*.863
+	k.batch_town(barn)
+
+func _rail(parent: Node3D) -> void:
+	var k: Horse.Kit = town.kit
+	var barn: Node3D = k.group(parent,"Rails",YARD)
+	barn.rotation.y = PI
+	var window = k.lantern(OAT,1.4,true)
 	for i in 5:
 		var post := k.group(barn,"Bracket",Vector3((i-2)*BAY,0,2.25))
 		k.box(post,Vector3(0,1.62,0),Vector3(.241,3.24,.245),RAIL,.024)

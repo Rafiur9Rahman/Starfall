@@ -35,6 +35,9 @@ func _ready() -> void:
 	room.save_path = ""
 	await _wait(SETTLE)
 	await _press(JOY_BUTTON_A)
+	if room.party.menu.creator:
+		room.party.menu.creator._save.grab_focus()
+		await _press(JOY_BUTTON_A)
 	var register = room.party.menu.journal
 	_check(register!=null and ("start at the lodge with 5 Gold") in register._intro.text,
 			"fresh register states the starting balance and lodge")
