@@ -166,17 +166,20 @@ it before deciding on the next one. A carrier already on a diversion
 keeps following the open route through a meal stop while the repair
 still blocks the shorter path.
 
-For a longer example, watch Ena outside Suncrest on the fourth morning.
+For a longer example, look for Ena in Suncrest on the fourth morning
+of a run with weather seed 713.
 With Foundry Trail closed she takes Kingsway to Crownmere, the High Pass
 to Cairnwatch and Copper Ascent to Cinderstep. This takes until the next
-morning. In the measured run the door-to-counter walk covered 3,313.5 m
-from work, compared with 1,034.8 m on a clear first day.
+morning. In the measured run the full walk from work to the kitchen
+covered 3,313.4 m, compared with 1,034.8 m on a clear first day.
 
 A walk uses that person's pace. The midpoint break is 0.16 game hours
 on shorter links or 0.33 at 1,000 m or more. Changing roads adds half an
 hour to eat and rest. Weather can delay leaving by half an hour or
 send the northbound walker along the bank. A closed counter can mean
 a guest room. A late return can cost the following day's departure.
+Someone who sleeps past their usual rising time can still set out if
+they have rested seven hours and can walk to work and prepare in time.
 
 Rue starts with 42 Copper. A paid delivery earns 26. Packed food, two
 meals and rent use 23 on a normal day. Paz drives north at 09:30 and

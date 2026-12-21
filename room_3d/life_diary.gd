@@ -128,6 +128,14 @@ func _sleep(env,at_time:float) -> void:
 	money = maxi(0,money-Plan.RENT)
 	var rested := at_time+Plan.REST_HOURS*H
 	var wake := Plan.next_hour(rested,job.rise)
+	# Missing the usual wake-up is different from missing the shift. The
+	# walk just completed is the reverse of tomorrow's commute. Keep the
+	# full night's rest and leave only if there is time to get ready.
+	var workday := Plan.day_start(rested)
+	var commute:float = lines.lengths[route]*Day.SPEED/Plan.STREET_PACE
+	var prep := Plan.HANDOVER+(Plan.BOARDING if who==Plan.DRIVER else 0.)
+	if rested+commute+prep<=workday+job.leave*H:
+		wake = maxf(rested,workday+job.rise*H)
 	# A long return can miss the next departure. A local relief shift
 	# can start late once Orla has slept, without waiting another day.
 	if who==Plan.NURSERY and env.needs_cover() and fposmod(rested,D)<Plan.CLOSE_COUNTER*H:

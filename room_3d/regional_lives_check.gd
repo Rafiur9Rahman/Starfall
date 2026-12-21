@@ -87,14 +87,21 @@ func _plans() -> void:
 	verify(replacement.open(_json(rewind.snapshot()),rewind.now),"read the whole overnight ledger")
 	replacement.advance(env.now)
 	verify(_equal(env.snapshot(),replacement.snapshot()),"same wages, meetings, routes and waits across elapsed-time partitions")
-	var blocked := _prepare((FOUNDRY_WORKS_DAY-1)*DAY_HOURS+8.5)
+	var blocked := _prepare(BEFORE_GRAIN)
 	var carter:Diary = blocked.people.ena
+	blocked.advance(Plan.D)
+	var slept := carter.due
+	verify(carter.stage==Diary.HOME and slept>Plan.D+carter.job.rise*H and slept<Plan.D+carter.job.leave*H,
+			"rest past the usual wake-up when there is still time to reach work")
+	blocked.advance(((FOUNDRY_WORKS_DAY-1)*DAY_HOURS+8.5)*H)
+	var prior := carter.wages
+	var old_stock := carter.stock
 	verify(carter.choice=="detour" and carter.route!=Paths.link(FOUNDRY_TRAIL,true),"all-day works divert a real carrier onto another link")
 	blocked.advance(carter.due)
 	var fork := lines.itinerary(carter.job.from,carter.job.to,FOUNDRY_TRAIL)
 	var resuming := Table.new(lines,sky)
 	verify(carter.stage==Diary.BREAK and carter.city=="Crownmere" and carter.choice=="detour" and
-			not carter.wages and not carter.stock,"break at the first stop with cargo still in hand")
+			carter.wages==prior and carter.stock==old_stock,"break at the first stop with cargo still in hand")
 	if resuming.open(_json(blocked.snapshot()),blocked.now):
 		resuming.advance(carter.due)
 		var traveller:Diary = resuming.people[Plan.GRAIN]
@@ -103,7 +110,7 @@ func _plans() -> void:
 		var finish := ((FOUNDRY_WORKS_DAY-1)*DAY_HOURS+GRAIN_VISIT_LIMIT)*H
 		blocked.advance(finish)
 		resuming.advance(finish)
-		verify(traveller.wages==1 and traveller.stock==Plan.PACKS.ena and
+		verify(traveller.wages==prior+1 and traveller.stock==Plan.PACKS.ena and
 				_equal(resuming.snapshot(),blocked.snapshot()),"same overnight delivery with and without the restart")
 	else:
 		verify(false,"restore the rest on the diversion")
@@ -221,8 +228,11 @@ func _survey() -> void:
 func _observe(id:String,start:float,end:float,closed:=-1) -> void:
 	sky.day = floori(start/DAY_HOURS)+1
 	sky.seconds = fposmod(start,DAY_HOURS)*H
-	life.start({})
+	var history := _prepare(BEFORE_GRAIN)
+	history.advance(sky.elapsed_seconds())
+	life.start(history.snapshot())
 	var d:Diary = life.table.people[id]
+	var prior := d.wages
 	room.actor.position = d.at(sky.elapsed_seconds())+Vector3.RIGHT*5.
 	life.tick(DT)
 	var prev := d.at(sky.elapsed_seconds())
@@ -233,7 +243,7 @@ func _observe(id:String,start:float,end:float,closed:=-1) -> void:
 	while sky.elapsed_seconds()<end*H and d.active():
 		if not life.actors.has(id):
 			break
-		if id==Plan.GRAIN and d.wages:
+		if id==Plan.GRAIN and d.wages>prior:
 			break
 		if d.route not in passed:
 			passed.append(d.route)
@@ -261,7 +271,7 @@ func _observe(id:String,start:float,end:float,closed:=-1) -> void:
 		measured += lines.lengths[road]
 	var complete := used.slice(0,expected.size())==expected
 	if id==Plan.GRAIN:
-		verify(used==expected and d.wages==1 and d.stock==Plan.PACKS.ena and d.stage==Diary.VISIT and
+		verify(used==expected and d.wages==prior+1 and d.stock==Plan.PACKS.ena and d.stage==Diary.VISIT and
 				(sky.day==1 if closed<0 else sky.day==FOUNDRY_WORKS_DAY+1),
 				"four loaves once at Una’s counter after %d measured leg(s)"%expected.size())
 	verify(complete and blocked<10. and travel>=measured*.95 and largest<.22,

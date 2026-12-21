@@ -1809,6 +1809,17 @@ and [four-observer results](performance/2026-12-21-living-world.md).
   enough to wait, so Ena walked all the way back to Suncrest. A saved
   diversion now carries through the break while the repair still matters.
   At 20 Hz the physical walk from work to Una measured 1,034.8 m on day
-  one and 3,313.5 m on the diversion. The longest step on the latter was
+  one and 3,313.4 m on the diversion. The longest step on the latter was
   0.152 m. Both the uninterrupted and restored timetables took Kingsway,
   High Pass and Copper Ascent, paid once and supplied four loaves.
+- Replayed from the first morning after a fresh day-four test. Ena used
+  to miss the whole shift whenever she slept past her usual waking hour,
+  even with time to reach the kitchen road. The next shift now accounts
+  for seven hours of sleep, the return walk in reverse and preparation.
+  With seed 713 she reached work on day two, rested on day three and
+  followed the diversion on day four. The physical test now starts with
+  the whole earlier timetable and checks the change in wages.
+- A shot from the bread table showed the recipe but missed the departing
+  coach. The controller route now walks to the stile, turns with the
+  right stick and zooms with RB to keep a tree clear. It checks the
+  driver is in the camera view both before and after charging the fare.
