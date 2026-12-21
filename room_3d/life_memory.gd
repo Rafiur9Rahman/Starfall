@@ -37,12 +37,22 @@ func mark(id:String,day:int) -> Dictionary:
 
 # A promise belongs to an outing, which can run past midnight. Close it
 # only when that particular resident actually leaves the meeting place.
-# This also runs on the stored dictionaries of absent party members.
+# A guest who is away keeps the original number until a later visit.
 static func part(contacts:Dictionary,who:String,trip:int) -> bool:
 	if not contacts.has(who) or trip<=0 or contacts[who].promise!=trip:
 		return false
 	contacts[who].promise = 0
 	contacts[who].missed = true
+	return true
+
+static func retire(contacts:Dictionary,who:String) -> bool:
+	if not contacts.has(who):
+		return false
+	var r:Dictionary = contacts[who]
+	if not r.promise and not r.has("missed"):
+		return false
+	r.promise = 0
+	r.erase("missed")
 	return true
 
 static func closeness(r:Dictionary) -> Friends.Stage:

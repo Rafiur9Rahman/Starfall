@@ -198,6 +198,9 @@ func _second_strike() -> void:
 	if d.stage!=Diary.LOST:
 		return
 	var death:float = d.care.death
+	# A returning friend could still have a personal invitation open.
+	var pending:Dictionary = room.story.memories.mark(FENN,room.world_time.day)
+	pending.promise = d.round_id
 	_place(Paths.K.MOSS)
 	await frames(15)
 	_clock(Plan.D+7.*H)
@@ -207,6 +210,7 @@ func _second_strike() -> void:
 	_clock(Plan.D+10.*H)
 	verify(d.stage==Diary.MEMORIAL and not life.actors.has(FENN) and life.public_life.remembered(),
 			"the single identity retires and leaves a memorial at Bell Landing")
+	verify(not pending.promise and not pending.has("missed"),"retirement clears a promise without blaming the friend")
 	var orla:Diary = life.table.people.orla
 	verify(orla.choice=="cover" and orla.stage==Diary.FINISH and not Public.offer(orla,room.story,life.table).is_empty(),
 			"Orla covers the missing keeper’s trade on her next shift")

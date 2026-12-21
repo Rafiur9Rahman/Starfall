@@ -175,8 +175,8 @@ func _depart() -> void:
 	var absent = party.progress.store.players[key].story
 	verify(absent.memories.incident.source=="kip" and absent.memories.incident.evidence==Watch.Memory.NAME,
 			"Kip met Senn while the guest was offline")
-	verify(absent.memories.contacts.kip.has("missed") and not absent.memories.contacts.kip.promise and
-			absent.memories.contacts.rue.promise==1,"only the appointment that has ended expires while offline")
+	verify(not absent.memories.contacts.kip.has("missed") and absent.memories.contacts.kip.promise==1 and
+			absent.memories.contacts.rue.promise==1,"the lunch and report happened, both personal invitations remain")
 	verify(d.stage==Diary.OUT and d.at(BETWEEN).distance_to(Paths.Layout.base(Paths.INK))>500. and
 			d.wages==0 and not life.actors.has(RUE),"the unseen route progressed on the host clock")
 	for number in members:
@@ -236,7 +236,9 @@ func _verify_owner() -> void:
 		verify(party.slot==(3 if scene_id=="oven" else 1) and room.outside,"slot change preserves identity and location")
 		verify(r.named and room.story.bag.get(Watch.ITEM)==1 and room.story.memories.incident.source=="kip",
 				"incident, name and Item Box rejoined together")
-		verify(room.story.memories.get_contact(Plan.SHEPHERD).has("missed"),"missed lunch stays with the same guest")
+		var lunch := room.story.memories.get_contact(Plan.SHEPHERD) as Dictionary
+		verify(not lunch.has("missed") and (lunch.promise==1 if scene_id=="oven" else lunch.kept and not lunch.promise),
+				"the saved place and later meal follow the guest")
 		if scene_id=="oven":
 			verify(r.promise==1 and not r.kept and room.story.coins==START and
 					room.actor.position.distance_to(Watch.point())<Watch.REACH,"resume by the tray before delivery")
@@ -283,6 +285,8 @@ func _receive() -> void:
 		_point(2,K.CAIRN)
 		_point(3,K.CROWN)
 		await until(func(): return not life.actors.has(RUE),"no observer between visits")
+		if visit==2:
+			await _later_lunch(guest)
 		for n in 42:
 			if d.wages>=visit and d.stage==Diary.VISIT:
 				break
@@ -296,6 +300,22 @@ func _receive() -> void:
 			"a confidence is personal even for two known friends")
 	print("LIFE private confidence after three separate days")
 	await until(func(): return marker("last-save"),"final checkpoint")
+
+func _later_lunch(guest) -> void:
+	var kip:Diary = life.table.people.kip
+	for i in 24:
+		if kip.round_id>1 and kip.stage==Diary.VISIT:
+			break
+		_time(kip.due)
+	verify(kip.round_id==2 and kip.stage==Diary.VISIT and kip.wages==2,"the next public lunch went ahead once")
+	_point(3,Plan.JOBS.kip.call+Vector2.LEFT*1.18)
+	_signal("later")
+	await until(func(): return marker("lunch"),"return for lunch",GROUP_WAIT)
+	var lunch:Dictionary = guest.story.memories.contacts.kip
+	verify(lunch.kept and lunch.days==2 and lunch.outing==kip.round_id and kip.wages==2,
+			"one new exchange and no replay of either public handover")
+	_point(3,K.CROWN)
+	print("LIFE guest returned in P4 to keep the saved lunch on day ",sky.day)
 
 func _afternoon() -> void:
 	await until(func(): return marker("oven"),"four back at the far end",RALLY)
@@ -319,6 +339,13 @@ func _afternoon() -> void:
 	_signal(role+"-oven")
 	if role!="guest":
 		return
+	await until(func(): return marker("later") and _can_talk(Plan.SHEPHERD),"Kip on a later day",GROUP_WAIT)
+	verify("promised" in party.menu.Book.margin(party.menu.Book.TIN_PAGE,room.story.memories),
+			"the book reminds this guest about lunch after settling the tin")
+	await choose(Plan.SHEPHERD,Talk.KEEP)
+	await until(func(): return room.story.memories.get_contact(Plan.SHEPHERD).kept,"keep the invitation")
+	party.respond(Talk.KEEP)
+	_signal("lunch")
 	for visit in [2,3]:
 		await until(func(): return (marker("bite"+str(visit)) and _same_person() and _can_talk(RUE) and
 				life.actors.rue.stage==Diary.VISIT),"later meeting",GROUP_WAIT)

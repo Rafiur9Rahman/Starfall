@@ -54,8 +54,9 @@ const PAGES := [
 # The margin belongs to the reader. Use only their own record, never
 # another player's letter or the host's list of precise locations.
 static func margin(page:int,mem:Memory) -> String:
-	if page==TIN_PAGE and not mem.incident.is_empty():
-		return "I put the two Silver back." if mem.incident.paid else "I owe the red tin two Silver."
+	var receipt := page==TIN_PAGE and not mem.incident.is_empty()
+	if receipt and not mem.incident.paid:
+		return "I owe the red tin two Silver."
 	var name := ""
 	var last := 0
 	for who in PERSONAL[page]:
@@ -65,6 +66,8 @@ static func margin(page:int,mem:Memory) -> String:
 		if entry.last_day>last:
 			name = who
 			last = entry.last_day
+	if receipt:
+		return "I put the two Silver back."
 	if not name:
 		return ""
 	var r := mem.get_contact(name)

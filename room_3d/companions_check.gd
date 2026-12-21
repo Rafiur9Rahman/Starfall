@@ -29,6 +29,7 @@ func _ready() -> void:
 	_walk()
 	_meals()
 	_missed()
+	_saved_place()
 	_bell()
 	_dates()
 	print("COMPANIONS failures: ",errors)
@@ -171,6 +172,33 @@ func _missed() -> void:
 	Talk.answer(d,Talk.KEEP,story,room,life)
 	life.table.advance(d.due)
 	verify(r.days==2 and r.kept and not r.has("missed") and not r.promise,"keep the next meeting in Tideglass once")
+
+func _saved_place() -> void:
+	# The four-peer test covers actual disconnection. Use a second story
+	# here to check the dialogue and day accounting without a network.
+	var d := _begin(Plan.SHEPHERD,8.)
+	var guest := Story.new()
+	Talk.answer(d,Talk.PROMISE,guest,room,life)
+	var memory:Memory = guest.memories
+	var trip := d.round_id
+	var count:int = memory.get_contact(d.who).days
+	var stored := memory.snapshot()
+	life.table.advance(D+8.*H)
+	_set_clock(life.table.now)
+	memory.restore(JSON.parse_string(JSON.stringify(stored)))
+	var r := memory.get_contact(d.who)
+	verify(d.round_id>trip and r.promise==trip and not r.has("missed") and
+			Talk.answer(d,Talk.PROMISE,guest,room,life).is_empty(),"a saved place needs no second invitation")
+	verify(Talk.answer(d,Talk.KEEP,guest,room,life).is_empty() and r.days==count,
+			"an older invitation still needs a real meeting at the right place")
+	life.table.advance(D+13.*H)
+	_set_clock(life.table.now)
+	var wages := d.wages
+	verify("saved you a place" in Talk.page(d,guest,room,life).line and
+			not "saved you a place" in Talk.page(d,Story.new(),room,life).line,"the invitation is personal")
+	verify(not Talk.answer(d,Talk.KEEP,guest,room,life).is_empty() and
+			Talk.answer(d,Talk.KEEP,guest,room,life).is_empty() and r.kept and r.days==count+1 and
+			r.outing==d.round_id and not r.promise and d.wages==wages,"one late meal without a second wage")
 
 func _bell() -> void:
 	var d := _begin(Plan.BELL,7.6)

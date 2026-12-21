@@ -64,12 +64,17 @@ func start(records:Dictionary) -> bool:
 	return true
 
 func _part(who:String,trip:int) -> void:
-	remember(func(mem): return Talk.Memory.part(mem.contacts,who,trip))
+	# A public visit ends on time. Someone who was away can still keep
+	# their own invitation next time, without repeating the public event.
+	if who==Plan.BELL and table.people[who].stage==Diary.LOST:
+		remember(func(mem): return Talk.Memory.retire(mem.contacts,who))
+	else:
+		remember(func(mem): return Talk.Memory.part(mem.contacts,who,trip),false)
 
 # Run a dated event once per stable identity. Active players have a Story
 # object, offline players a saved dictionary. Only tell a client about its
 # own change, and never edit an absent player's record by seat number.
-func remember(change:Callable) -> void:
+func remember(change:Callable, include_absent:=true) -> void:
 	if not town.party_active:
 		change.call(room.story.memories)
 	elif not town.party_guest:
@@ -79,6 +84,8 @@ func remember(change:Callable) -> void:
 			if change.call(story.memories):
 				party.send_market(number,"")
 				party.progress.request_save()
+		if not include_absent:
+			return
 		var progress = party.progress
 		for key in progress.store.players:
 			if not progress.present(key) and change.call(progress.store.players[key].story.memories):

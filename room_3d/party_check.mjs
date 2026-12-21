@@ -248,6 +248,7 @@ async function lives() {
   const owners = entries.filter(([,p]) => p.story.memories.contacts.rue?.promise);
   if (entries.length !== 4 || owners.length !== 1 || road.living.rue.wages !== 0 ||
       road.living.rue.stage !== 'out' || road.living.rue.trip.route !== road.living.rue.route ||
+      owners[0][1].story.memories.contacts.kip.promise !== 1 || owners[0][1].story.memories.contacts.kip.missed ||
       owners[0][1].story.memories.incident.source !== 'kip' || owners[0][1].story.bag.biscuit !== 1 ||
       entries.some(([,p]) => 'living' in p.story)) throw Error('Expected one world ledger and one absent promise maker');
   const key = owners[0][0];
@@ -267,6 +268,8 @@ async function lives() {
         story.memories.contacts.rue.slice !== 'soft' || peers.filter(p => p.memories.contacts.rue?.slice === 'crust').length !== 1)
       throw Error('The pastry choices escaped their owner or changed after a seat swap');
     if (peers.length !== 3 || !story.memories.contacts.rue.confidence || !story.memories.contacts.rue.kept ||
+        !story.memories.contacts.kip.kept || story.memories.contacts.kip.days !== 2 || story.memories.contacts.kip.promise ||
+        peers.some(p => p.memories.contacts.kip) ||
         story.memories.incident.paid <= 0 || story.bag.biscuit !== 1 || story.coins !== road.players[key].story.coins - 20 ||
         peers.some(p => p.memories.contacts.rue?.confidence || p.memories.incident.when || p.bag.biscuit) ||
         peers.filter(p => p.memories.contacts.rue?.shared).length !== 1 ||

@@ -225,7 +225,7 @@ static func page(d:Diary,story,body,world) -> Dictionary:
 				greeting = "You remembered. No pans yet, but I’ve got time to sit with you."
 	if not r.named:
 		options.append([NAME,"Introduce myself"])
-	if _invite(d,world) and r.promise!=d.round_id and not r.kept:
+	if _invite(d,world) and not r.promise and not r.kept:
 		var place:String = LOCAL_MEETING.get(d.who,"in "+d.job.to)
 		if r.has("missed"):
 			greeting = "We missed each other last time. I’m glad you stopped by."
@@ -233,7 +233,9 @@ static func page(d:Diary,story,body,world) -> Dictionary:
 		else:
 			options.append([PROMISE,"I’ll meet you "+place])
 	if _meeting(d) and r.outing!=d.round_id:
-		if r.promise==d.round_id:
+		if r.promise>0 and r.promise<=d.round_id:
+			if r.promise<d.round_id:
+				greeting = "I saved you a place. There’s time now, if you fancy a bite."
 			options.append([KEEP,"I said I’d come."])
 		elif d.who==Plan.POST:
 			options.append([SHARE,"Share the crust"])
