@@ -48,8 +48,8 @@ func park(value:Dock) -> void:
 	body.collision_layer = 0
 	if dock==Dock.AWAY:
 		return
-	var at := Paths.STILE if dock==Dock.STILE else Paths.BRIDGE
-	body.position = Paths.Layout.base(at+Paths.DRAW_ASIDE)
+	var at := Paths.STILE+Paths.DRAW_ASIDE if dock==Dock.STILE else Paths.COACH_BOX
+	body.position = Paths.Layout.base(at)
 	body.rotation.y = _facing()
 	body.collision_layer = town.STREET
 

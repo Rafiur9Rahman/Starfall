@@ -21,8 +21,11 @@ const COACH := "coach"
 const DRAW_ASIDE := Vector2(-1.85,0.)
 # Passengers use the right-hand mounting step. The left-hand step
 # leaves the road free when Paz and Rue alight at the same instant.
-const COACH_BOX := BRIDGE+DRAW_ASIDE
-const DRIVER_STEP := COACH_BOX+Vector2.LEFT*1.53
+# Leave the centre and both passing lanes clear even while parked.
+# Blend the extra offset out over the deck, before the first bend.
+const LAY_BY := Vector2(-2.11,0.)
+const COACH_BOX := BRIDGE+LAY_BY
+const DRIVER_STEP := BRIDGE+Vector2.LEFT*3.38
 const TURN_BEHIND := Vector2.DOWN*4.44
 # Door of the north-facing cottage by the bend in the guild road.
 const DRIVER_HOME := Vector2(52.,-56.12)
@@ -59,10 +62,10 @@ func build(atlas) -> void:
 	_add("rue/visit",[STILE,Road.COURT,LETTERS])
 	var coach := []
 	for p:Vector2 in [BRIDGE]+Road.APPROACH+Road.CART_LANE.slice(1)+Road.CLIMB.slice(1,-1):
-		coach.append(p+DRAW_ASIDE)
+		coach.append(p+(LAY_BY if p==BRIDGE or p==Road.MOUTH else DRAW_ASIDE))
 	_add(COACH,coach)
 	_add("step",[STILE,STILE+DRAW_ASIDE])
-	_add("alight",[BRIDGE+DRAW_ASIDE,BRIDGE])
+	_add("alight",[COACH_BOX,BRIDGE])
 	_local(atlas,"rue/lodging",STILE,GUEST_ROOMS[SUN])
 	_add("paz/climb",[DRIVER_STEP,COACH_BOX])
 	_add("paz/walk",_bends(atlas,DRIVER_HOME,BRIDGE+TURN_BEHIND)+[DRIVER_STEP+TURN_BEHIND,DRIVER_STEP])

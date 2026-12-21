@@ -160,7 +160,7 @@ static func _person(who:String,d:Variant,time:float) -> bool:
 	if not _range(c.from_m,0.,length) or not _range(c.stop_m,0.,length):
 		return false
 	if survey.has(d.route):
-		if absf(c.duration-_duration(who,d,length))>EPS or absf(c.stop_m-length*.5)>EPS:
+		if absf(c.duration-_duration(who,d,length))>EPS or (c.wait>0. and absf(c.stop_m-length*.5)>EPS):
 			return false
 		if absf(d.due-(c.depart+c.duration*(1.-c.from_m/length)+c.wait))>EPS:
 			return false

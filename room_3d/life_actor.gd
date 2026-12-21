@@ -169,7 +169,8 @@ func sync(d:Diary,time:float) -> void:
 	elif who==Plan.DRIVER and (d.stage in EMBARK or d.driving() and not d.clock):
 		var south := d.city==Paths.SUN
 		if d.stage==Diary.ALIGHT:
-			south = d.city==Paths.STAR
+			# If the descent was cancelled the coach already faces home.
+			south = d.city==Paths.STAR or d.choice=="rain"
 		face = Vector3.BACK if south else Vector3.FORWARD
 	elif d.stage in [Diary.WORK,Diary.FINISH] and who in [Plan.SHEPHERD,Plan.GUARD]:
 		face = town.life.Watch.point()-npc.position
