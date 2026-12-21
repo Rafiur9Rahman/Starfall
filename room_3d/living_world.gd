@@ -31,6 +31,7 @@ var _date := -1
 var actors := {}
 var _viewers := PackedVector3Array()
 var _running := false
+var _seek := false
 
 func build(game) -> void:
 	room = game
@@ -56,6 +57,7 @@ func start(records:Dictionary) -> bool:
 	actors.clear()
 	company.clear()
 	table = schedule
+	_seek = false
 	table.on_event = watch.exchange
 	table.on_part = _part
 	public_life.refresh(table)
@@ -107,12 +109,16 @@ func snapshot() -> Dictionary:
 	if not table or town.party_guest:
 		return {}
 	var now:float = room.world_time.elapsed_seconds()
-	# Some actions advance the shared hour (or load a different slot) and
-	# save again before the next street tick.
+	# The room may autosave between the clock and the town physics step.
+	# Settle that same interval once, including any collision or meeting.
+	# Otherwise a reload can advance a wage without its private report.
 	if now<table.now:
 		start({})
 	elif now-table.now>Table.MAX_FRAME:
 		table.advance(now)
+		_seek = true
+	elif now>table.now:
+		_advance(now)
 	return table.snapshot()
 
 func _steer(d:Diary, before:float, now:float) -> void:
@@ -134,6 +140,15 @@ func _retire(current:Dictionary) -> void:
 			actors[id].close()
 			actors.erase(id)
 
+func _advance(time:float) -> void:
+	_viewers.clear()
+	if town.party_active:
+		for member in town.visitors:
+			_viewers.append(member.position)
+	elif town.visible:
+		_viewers.append(town.player.position)
+	table.advance(time,_viewers,_steer)
+
 func tick(dt:float) -> void:
 	if town.party_guest:
 		for a:Actor in actors.values():
@@ -148,14 +163,9 @@ func tick(dt:float) -> void:
 		start({})
 	if not _running:
 		_claim()
-	_viewers.clear()
-	if town.party_active:
-		for member in town.visitors:
-			_viewers.append(member.position)
-	elif town.visible:
-		_viewers.append(town.player.position)
-	var jump:bool = time-table.now>Table.MAX_FRAME
-	table.advance(time,_viewers,_steer)
+	var jump:bool = _seek or time-table.now>Table.MAX_FRAME
+	_seek = false
+	_advance(time)
 	if table.events!=_presented or _date!=room.world_time.day:
 		_presented = table.events
 		_date = room.world_time.day

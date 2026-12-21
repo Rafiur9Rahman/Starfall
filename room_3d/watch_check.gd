@@ -28,6 +28,7 @@ func _ready() -> void:
 	_repayment()
 	_name()
 	_no_witness()
+	_save_at_lunch()
 	print("WATCH failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -89,6 +90,38 @@ func _at_stall() -> void:
 	room.story.coins = Watch.PRICE
 	life.answer(Watch.TRAY,Watch.RETURN,room,room.story)
 	verify(room.story.coins==Watch.PRICE,"cannot pay at a counter from the mill")
+
+func _save_at_lunch() -> void:
+	_stage(MORNING,true)
+	life.answer(Watch.TRAY,Watch.TAKE,room,room.story)
+	var mem:Memory = room.story.memories
+	_stage(12.15)
+	var senn:Watch.Diary = life.table.people[GUARD]
+	for i in 5:
+		if senn.stage==Watch.Diary.WALK_IN:
+			break
+		life.table.advance(senn.due)
+	var meeting := senn.due
+	# The room can autosave after advancing world time but before Town's
+	# physics callback. Put the handover in that exact one-frame gap.
+	var half_tick := .5*DT*Plan.Day.SPEED
+	sky.seconds = meeting-half_tick
+	life.tick(DT)
+	verify(senn.stage==Watch.Diary.WALK_IN and mem.incident.get("seen",{}).has(KIP) and
+			not mem.incident.told,"one tick before the watch meets the witness")
+	sky.advance(DT)
+	room._capture_solo()
+	var restored := Story.new()
+	verify(room.story.save(temp_path)==OK and not restored.restore(temp_path) and not restored.save_locked and
+			absf(restored.memories.incident.told-meeting)<DT and restored.saved_living[GUARD].wages==1,
+			"a checkpoint on the meeting frame includes the report and one public handover")
+	life.tick(DT)
+	verify(mem.incident.told==meeting and senn.wages==1 and life.table.now==sky.elapsed_seconds(),
+			"the normal town tick after the save sees the same incident")
+	room.story.memories = restored.memories
+	verify(life.start(restored.saved_living) and life.table.people[GUARD].wages==1 and
+			room.story.memories.incident.source==KIP and absf(room.story.memories.incident.told-meeting)<DT,
+			"resuming that frame cannot repeat lunch or lose the report")
 
 func _line_of_sight() -> void:
 	_stage(MORNING+.1)

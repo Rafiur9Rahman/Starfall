@@ -134,6 +134,7 @@ func _new() -> void:
 	verify(room._solo_running and not room.outside and room.world_time.day==1 and int(room.world_time.hour())==7,"fresh morning at the lodge")
 	verify(room.story.coins==Story.START_COIN and room.save_path==Slots.path(SECOND),"new money and distinct file")
 	verify(Slots.occupied(SECOND) and room.story.evening.origin==Evening.ADVENTURER,"one save only on begin")
+	room.story.memories.mark("rue",room.world_time.day).named = true
 	room.story.coins = NEW_MONEY
 	room.world_time.day = 3
 	room._next_save = 0
@@ -141,6 +142,8 @@ func _new() -> void:
 	verify(FileAccess.get_file_as_bytes(Story.SAVE)==original and not FileAccess.file_exists(Story.SAVE+".bak"),"opening and saving a new game leaves original bytes untouched")
 	var second := Story.new()
 	verify(second.restore(Slots.path(SECOND)).is_empty() and second.coins==NEW_MONEY and second.saved_time.day==3,"autosave respects active slot")
+	verify(second.memories.get_contact("rue").named and second.saved_living.rue.wages>0,
+			"second character stores an introduction and their own postal history")
 	verify(second.traveller==_new_traveller() and second.evening.origin==Evening.ADVENTURER,"appearance and origin bound to save")
 	await _pad(JOY_BUTTON_START)
 	menu._show_settings(menu.back)
@@ -168,6 +171,8 @@ func _resume_old() -> void:
 	var saved := Story.new()
 	saved.restore(Slots.path(SECOND))
 	verify(saved.traveller==_new_traveller() and saved.coins==NEW_MONEY and saved.evening.origin==Evening.ADVENTURER,"new slot after process restart")
+	verify(saved.memories.get_contact("rue").named and saved.saved_living.rue.wages>0,
+			"introduction and post history survive the second launch")
 	var fresh := FileAccess.get_file_as_bytes(Slots.path(SECOND))
 	await _boot()
 	menu._show_saves(0,1)
@@ -176,6 +181,8 @@ func _resume_old() -> void:
 		await shot("chooser")
 	await _pad(JOY_BUTTON_A)
 	verify(room._solo_running and room.save_path==Story.SAVE and room.story.coins==OLD_MONEY,"controller continues original save")
+	verify(room.story.memories.contacts.is_empty() and room.living.table.people.rue.wages==0,
+			"the original slot starts without the other character's friendship or wages")
 	verify(room.actor.position.distance_to(Vector3(-132,0,-30))<.02 and absf(room.actor.rotation.y-.72)<.01,"street and facing persist across restart")
 	verify(not room.restore_street(Vector3(0,0,32)) and not room.restore_street(Vector3(228,0,124)) and not room.restore_street(room.town.SQUARE),"reject open water, out of bounds and the fountain")
 	var ladder := Vector3(room.Town.Layout.WILLOW_X,0,room.Town.Layout.WILLOW_MIDDLE)
