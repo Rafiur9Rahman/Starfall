@@ -25,6 +25,7 @@ var _serial := 0
 var _scan := -1.
 var now := -1.
 var events := 0
+var pops := 0
 var probes := 0
 var scans := 0
 var on_event:Callable
@@ -117,6 +118,7 @@ func _schedule(id:String,d:Diary,time:float) -> void:
 	_heap[i] = [at,_serial,id]
 
 func _pop() -> Array:
+	pops += 1
 	var first:Array = _heap[0]
 	var tail:Array = _heap.pop_back()
 	if not _heap.is_empty():

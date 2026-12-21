@@ -104,7 +104,7 @@ func _go(next:String, id:String, time:float, pace:=Plan.STREET_PACE, pause:=0.) 
 	route = id
 	clock = Clock.new()
 	var duration:float = lines.lengths[id]*Day.SPEED/pace
-	var started := clock.begin(id,lines.paths[id],time,duration,.5,pause)
+	var started := clock.depart(lines.surveys[id],time,duration,.5,pause)
 	assert(started,id)
 	due = clock.arrival()
 
@@ -375,7 +375,7 @@ func restore(record:Dictionary) -> bool:
 		return false
 	if record.stage in MOVING:
 		clock = Clock.new()
-		if not clock.restore(record.route,lines.paths[record.route],record.trip):
+		if not clock.load_trip(lines.surveys[record.route],record.trip):
 			return false
 		if absf(clock.arrival()-record.due)>.05:
 			return false

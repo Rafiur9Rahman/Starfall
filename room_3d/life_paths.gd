@@ -35,6 +35,7 @@ const MAT := 25.6
 const DOORSTEP := Vector2(30,MAT)
 const GUEST_ROOMS := {SUN:Vector2(32,-977),STAR:Vector2(-8,-5.)}
 var paths := {}
+var surveys := {}
 var lengths := {}
 var _answers := {}
 var _links := {}
@@ -174,7 +175,6 @@ func _local(atlas, id:String, a:Vector2, b:Vector2) -> void:
 
 func _add(id:String, bends:Array) -> void:
 	var points := PackedVector3Array([Layout.base(bends.front())])
-	var length := 0.
 	for i in range(1,bends.size()):
 		var a:Vector2 = bends[i-1]
 		var b:Vector2 = bends[i]
@@ -184,14 +184,16 @@ func _add(id:String, bends:Array) -> void:
 			var step := points[-1].distance_to(at)
 			if step>Clock.MIN_STEP:
 				points.append(at)
-				length += step
-	assert(length>0,id)
-	paths[id] = points
-	lengths[id] = length
-	var back := points.duplicate()
-	back.reverse()
-	paths[id+REVERSE] = back
-	lengths[id+REVERSE] = length
+	_survey(id,points)
+	points.reverse()
+	_survey(id+REVERSE,points)
+
+func _survey(id:String,points:PackedVector3Array) -> void:
+	var road := Clock.Survey.new(id,points)
+	assert(road.length>0.,id)
+	surveys[id] = road
+	paths[id] = road.points
+	lengths[id] = road.length
 
 func route(who:String, leg:String, reverse := false) -> String:
 	return who+"/"+leg+(REVERSE if reverse else "")

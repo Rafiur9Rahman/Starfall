@@ -11,40 +11,56 @@ var _lengths := PackedFloat64Array()
 var _state := {}
 var length := 0.0
 
+# The atlas owns one immutable distance table in each direction. Packed
+# arrays are shared by reference. Each journey owns only its own timer.
+class Survey:
+	var route:String
+	var points:PackedVector3Array
+	var distances := PackedFloat64Array([0.])
+	var length := 0.
+
+	func _init(id:String,waypoints:PackedVector3Array) -> void:
+		if id.is_empty() or id.length()>MAX_ROUTE_ID or waypoints.size()<2:
+			return
+		for i in range(1,waypoints.size()):
+			var step := waypoints[i-1].distance_to(waypoints[i])
+			if not is_finite(step) or step<MIN_STEP:
+				return
+			distances.append(distances[-1]+step)
+		route = id
+		points = waypoints.duplicate()
+		length = distances[-1]
+
 func begin(id: String, points: PackedVector3Array, at: float, duration: float,
 		stop_fraction := .5, wait := 0.0) -> bool:
+	return depart(Survey.new(id,points),at,duration,stop_fraction,wait)
+
+func depart(road:Survey,at:float,duration:float,stop_fraction:=.5,wait:=0.) -> bool:
 	if not is_finite(stop_fraction) or stop_fraction < 0 or stop_fraction > 1:
 		return false
-	var distance := 0.0
-	for i in range(1,points.size()):
-		distance += points[i].distance_to(points[i-1])
-	return restore(id,points,{version=VERSION,route=id,depart=at,duration=duration,
-			from_m=0.0,stop_m=distance*stop_fraction,wait=wait})
+	return load_trip(road,{version=VERSION,route=road.route,depart=at,duration=duration,
+			from_m=0.0,stop_m=road.length*stop_fraction,wait=wait})
 
 func snapshot() -> Dictionary:
 	return _state.duplicate()
 
 func restore(id: String, points: PackedVector3Array, data: Dictionary) -> bool:
-	if id.is_empty() or id.length()>MAX_ROUTE_ID or not data.has_all(FIELDS) or data.size()!=FIELDS.size():
+	return load_trip(Survey.new(id,points),data)
+
+func load_trip(road:Survey,data:Dictionary) -> bool:
+	if road.length<=0. or not data.has_all(FIELDS) or data.size()!=FIELDS.size():
 		return false
-	if data.version!=VERSION or data.route!=id or points.size()<2:
+	if data.version!=VERSION or data.route!=road.route:
 		return false
 	for key in ["depart","duration","from_m","stop_m","wait"]:
 		var value = data[key]
 		if not (value is float or value is int) or not is_finite(value) or value<0:
 			return false
-	var distances := PackedFloat64Array([0.0])
-	for i in range(1,points.size()):
-		var step := points[i-1].distance_to(points[i])
-		if not is_finite(step) or step<MIN_STEP:
-			return false
-		distances.append(distances[-1]+step)
-	var end := distances[-1]
-	if data.duration<=0 or data.from_m>end or data.stop_m>end or not is_finite(data.depart+data.duration+data.wait):
+	if data.duration<=0 or data.from_m>road.length or data.stop_m>road.length or not is_finite(data.depart+data.duration+data.wait):
 		return false
-	_points = points.duplicate()
-	_lengths = distances
-	length = end
+	_points = road.points
+	_lengths = road.distances
+	length = road.length
 	_state = data.duplicate()
 	return true
 

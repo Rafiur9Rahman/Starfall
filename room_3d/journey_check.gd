@@ -55,6 +55,15 @@ func _ready() -> void:
 	verify(copy.resume(midway,180.,rest*.5) and copy.arrival()==detour.arrival(),"honour only remaining delay")
 	verify(copy.resume(midway+rest,240.) and copy.position(midway+rest)==Vector3(60,0,180),"resume from actual visible position")
 	verify(copy.arrival()==midway+rest+duration*660./900.,"one event only")
+	var lane := Route.Survey.new(ROAD,road)
+	var parallel := Route.new()
+	verify(parallel.depart(lane,start,duration) and replay.load_trip(lane,route.snapshot()),
+			"shared atlas accepts two clocks on one road")
+	road[1] = Vector3.UP
+	parallel.resume(start+60.,30.)
+	verify(replay.position(start+120.*Clock.SPEED).is_equal_approx(Vector3(0,0,180)) and parallel.position(start+60.).is_equal_approx(Vector3(0,0,30)),
+			"source edits and delays cannot change a neighbour's distance or timing")
+	road[1] = Vector3(0,0,180)
 	fixture.wait = -1
 	verify(not replay.restore(ROAD,road,fixture) and replay.position(start)==road[0],"reject invalid delay without damaging route")
 	verify(not replay.begin(ROAD,PackedVector3Array([Vector3.ZERO,Vector3.ZERO]),0,1),"reject a zero-length road")
