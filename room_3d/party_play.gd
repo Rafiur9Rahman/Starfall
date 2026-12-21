@@ -165,6 +165,9 @@ func _interact(number: int, m: Member) -> void:
 		if body.sit_amount == 1.0 and body.sitting:
 			body._stand()
 		return
+	if room.living.safety.help(body,m.story):
+		session.send_market(number,"")
+		return
 	var ride_note := body.ride.interact(body,m.story)
 	if ride_note:
 		if ride_note!=body.ride.MOUNTED:

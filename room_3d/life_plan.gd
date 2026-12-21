@@ -27,7 +27,6 @@ const RELIEF := .5*H
 const SHORT_BREAK := .16*H
 const LONG_BREAK := .33*H
 const LONG_TRIP := 1000.
-const LOCAL_SHIFT := 4.5*H
 const WAIT_TOLERANCE := 5.*H
 const REPAIR_HOURS := [
 	[1,7.,11.5], # Forest Pass, first work party
@@ -40,6 +39,12 @@ const GUARD := "senn"
 const WEAVER := "tess"
 const SMITH := "bryn"
 const BELL := "fenn"
+const HOLLOW := 2
+const AID_SECONDS := 35.
+const RESCUE_SECONDS := 78.
+const RECOVER_SECONDS := 5.5
+const REST_SHIFT := 1.5
+const BELL_DWELL := .83*H
 const STAGEHAND := "lark"
 const SAIL := "elsie"
 const GRAIN := "ena"
@@ -53,9 +58,7 @@ const STOCK := {
 const PAIRS := {"lark":"elsie","elsie":"lark"}
 const OPEN_COUNTER := 7.
 const CLOSE_COUNTER := 19.5
-const FOOD_TICK := 6.*H
-const DOUBLE_SHIFT := 14.*H
-const PACKS := {"ena":4,"bryn":3,"tess":2}
+const PACKS := {GRAIN:STOCK.una[2],SMITH:STOCK.fenn[2],WEAVER:STOCK.corin[2]}
 const COATS := {
 	"ena":Color("cb6028"),"bryn":Color("275e96"),"orla":Color("307452"),
 	"una":Color("c05646"),"fenn":Color("318073"),"keir":Color("903848"),
@@ -118,7 +121,7 @@ const JOBS := {
 	# counter and is never required to abandon anyone's flour hand-in.
 	"kip":{role="Shepherd",from="Suncrest",to="Suncrest",friend="Bess",purpose="Bring wool down from the stile",
 		rise=5.5,leave=12.,bed=20.5,pace=1.95,coach=0.,purse=22,wage=35,look=3,visit=1.55,
-		home=Vector2(34.95,-966),work=Vector2(39.6,-965.8),call=Vector2(41.15,-970.4)},
+		home=Vector2(34.95,-966),work=Vector2(40.1,-966.25),call=Vector2(41.15,-970.4)},
 	"senn":{role="Road watch",from="Suncrest",to="Suncrest",friend="Kip",purpose="Walk the oven watch",
 		rise=6.5,leave=12.15,bed=21.5,pace=1.94,coach=0.,purse=50,wage=38,look=0,visit=1.25,
 		home=Vector2(49.,-965),work=Vector2(43.5,-961.5),call=Vector2(40.25,-969.42)}

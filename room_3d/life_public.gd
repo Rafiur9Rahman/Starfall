@@ -16,12 +16,14 @@ const WINE := Color("ae3744")
 const SHELVES := ["una","fenn","corin"]
 const SHELF := Vector2(-11,-10.3)
 const BUY := "lot/"
-const PUBLIC_FIELDS := 2
+const PUBLIC_FIELDS := 3
+const REMEMBER := 2
 const MAIL := 0
 const AWNING := 1
 var town
 var _goods := {}
 var _sail:Node3D
+var _bell:Node3D
 var _news := PackedInt32Array()
 
 func build(scene) -> void:
@@ -30,6 +32,24 @@ func build(scene) -> void:
 		var place:Vector2 = K.PLACES[Plan.JOBS[id].from]+SHELF
 		town.stream.detail(place,"Counter stock",_shelf.bind(place,id))
 	town.stream.detail(K.DRIFT,"Festival awning",_pier)
+	town.stream.detail(K.MOSS,"Hollow bell",_bell_tree)
+
+func _bell_tree(root:Node3D) -> void:
+	_bell = root
+	root.position = Layout.base(K.MOSS+Vector2(-11.,-10.))
+	var k = town.kit
+	var p := Vector3(0,3.53,0.)
+	k.rod(root,p,p+Vector3.UP*1.54,.053,COPPER)
+	k.rod(root,p+Vector3.LEFT*.91+Vector3.UP*1.39,p+Vector3.RIGHT*.91+Vector3.UP*1.39,.056,COPPER)
+	k.cyl(root,p+Vector3.UP*.98,.453,.21,.81,GOLD)
+	k.ball(root,p+Vector3.UP*.53,Vector3.ONE*.131,WINE)
+	k.box(root,p+Vector3.UP*.23,Vector3(2.7,.5,.14),WINE,.03)
+	town._text(root,"For Fenn",p+Vector3(0,.23,.084),.0062,false)
+	k.batch_town(root)
+	_bell.visible = remembered()
+
+func remembered() -> bool:
+	return not _news.is_empty() and _news[REMEMBER]>0
 
 func _shelf(root:Node3D,place:Vector2,id:String) -> void:
 	var k = town.kit
@@ -78,7 +98,7 @@ static func _day(at:float) -> int:
 	return floori(at/Plan.D)+1 if at>0. else 0
 
 func refresh(table) -> void:
-	var news := PackedInt32Array([_day(table.people.rue.last_visit),_day(table.people.lark.met_at)])
+	var news := PackedInt32Array([_day(table.people.rue.last_visit),_day(table.people.lark.met_at),_day(table.people.fenn.care.death)])
 	for id in SHELVES:
 		news.append(table.people[Plan.STOCK[id][0]].stock)
 	receive(news)
@@ -98,6 +118,8 @@ func receive(news:PackedInt32Array) -> void:
 	_news = news.duplicate()
 	for id in SHELVES:
 		_show_stock(id)
+	if is_instance_valid(_bell):
+		_bell.visible = remembered()
 	if is_instance_valid(_sail):
 		_sail.visible = celebration()
 
@@ -116,17 +138,20 @@ func letters() -> bool:
 func celebration() -> bool:
 	return not _news.is_empty() and _news[AWNING]==town.get_parent().world_time.day
 
+static func stall(d:Diary) -> String:
+	return Plan.BELL if d.who==Plan.NURSERY and d.choice=="cover" else d.who
+
 static func at_counter(d:Diary,now:float) -> bool:
 	var hour := fposmod(now,Plan.D)/Plan.H
-	return d.who in SHELVES and d.stage in [Diary.WORK,Diary.FINISH] and hour>=Plan.OPEN_COUNTER and hour<Plan.CLOSE_COUNTER
+	return stall(d) in SHELVES and d.stage in [Diary.WORK,Diary.FINISH] and hour>=Plan.OPEN_COUNTER and hour<Plan.CLOSE_COUNTER
 
 static func offer(d:Diary,story,table) -> Array:
 	if not at_counter(d,table.now):
 		return []
-	var source:Diary = table.people[Plan.STOCK[d.who][0]]
+	var source:Diary = table.people[Plan.STOCK[stall(d)][0]]
 	if source.stock<=0:
 		return []
-	var id:String = Plan.STOCK[d.who][1]
+	var id:String = Plan.STOCK[stall(d)][1]
 	var item:Dictionary = Goods.ITEMS[id]
 	var price:int = item.buy
 	return [BUY+d.who+"/%d/%d"%[source.wages,source.stock],
@@ -139,8 +164,8 @@ func buy(d:Diary,action:String,story,table) -> String:
 		return "That lot has changed. Check the counter."
 	if not quote[2]:
 		return "Check your purse and Item Box."
-	var seller:Diary = table.people[Plan.STOCK[d.who][0]]
-	var id:String = Plan.STOCK[d.who][1]
+	var seller:Diary = table.people[Plan.STOCK[stall(d)][0]]
+	var id:String = Plan.STOCK[stall(d)][1]
 	var item:Dictionary = Goods.ITEMS[id]
 	if d.money>Plan.Money.MAXIMUM-item.buy:
 		return "The till is full."

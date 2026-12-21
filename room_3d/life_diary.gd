@@ -27,9 +27,19 @@ const LODGING := "lodging"
 const CHECK_OUT := "check_out"
 const STEP := "step"
 const ALIGHT := "alight"
-const MOVING := [COMMUTE,DEPART,OUT,WALK_IN,TO_STOP,RETURN,UNLOAD,BED,CHECK_IN,CHECK_OUT,STEP,ALIGHT]
-const STANDING := [HOME,WORK,VISIT,BOARD,FINISH,WAIT,BREAK,LODGING]
-const CHOICES := ["","coach","prefers_foot","rain","saving","missed","repair","detour","shower","night","foot","late"]
+const BELLS := "bells"
+const FERN := "fern"
+const RING := "ring"
+const BACK_TRAIL := "back_trail"
+const BACK_ROAD := "back_road"
+const HURT := "hurt"
+const MENDING := "mending"
+const LOST := "lost"
+const MEMORIAL := "memorial"
+const SHIFTS := [WORK,FINISH]
+const MOVING := [COMMUTE,DEPART,OUT,WALK_IN,TO_STOP,RETURN,UNLOAD,BED,CHECK_IN,CHECK_OUT,STEP,ALIGHT,BELLS,FERN,BACK_TRAIL,BACK_ROAD]
+const STANDING := [HOME,WORK,VISIT,BOARD,FINISH,WAIT,BREAK,LODGING,RING,HURT,MENDING,LOST,MEMORIAL]
+const CHOICES := ["","coach","prefers_foot","rain","saving","missed","repair","detour","shower","night","foot","late","cover","mind_bell","danger","safe","aid","lost"]
 var who:String
 var job:Dictionary
 var lines:Paths
@@ -47,6 +57,8 @@ var wages := 0
 var stock := 0
 var met_at := 0.
 var helping := false
+var care := {}
+
 var fares := 0
 var returning := false
 var fed := false
@@ -61,6 +73,8 @@ func _init(id:String, network:Paths, start:float) -> void:
 	money = job.purse
 	route = lines.route(who,Paths.WALK,true)
 	due = Plan.day_start(start)+job.rise*H
+	if id==Plan.BELL:
+		care = {hurt=0.,observed=0.,aid=0.,death=0.,warnings=0}
 	if id==Plan.DRIVER:
 		route = Paths.COACH+Paths.REVERSE
 		stage = WAIT
@@ -72,7 +86,7 @@ func speed() -> float:
 	return clock.speed()*Day.SPEED if clock else 0.
 
 func indoors() -> bool:
-	return stage in [HOME,LODGING]
+	return stage in [HOME,LODGING,MEMORIAL]
 
 func riding() -> bool:
 	return who!=Plan.DRIVER and stage==RETURN and choice=="coach"
@@ -112,10 +126,16 @@ func _meal(at_time:float, cost:int) -> void:
 		money -= cost
 	last_meal = at_time
 
-func _sleep(at_time:float) -> void:
+func _sleep(env,at_time:float) -> void:
 	_meal(at_time,Plan.DINNER)
 	money = maxi(0,money-Plan.RENT)
-	_hold(HOME,Plan.next_hour(at_time+Plan.REST_HOURS*H,job.rise))
+	var rested := at_time+Plan.REST_HOURS*H
+	var wake := Plan.next_hour(rested,job.rise)
+	# A long return can miss the next departure. A local relief shift
+	# can start late once Orla has slept, without waiting another day.
+	if who==Plan.NURSERY and env.needs_cover() and fposmod(rested,D)<Plan.CLOSE_COUNTER*H:
+		wake = maxf(Plan.day_start(rested)+job.rise*H,rested)
+	_hold(HOME,wake)
 
 func _road(env, time:float) -> void:
 	var goal:String = job.from if returning else job.to
@@ -204,10 +224,72 @@ func _drive(env,time:float) -> void:
 			_meal(time,Plan.DINNER)
 			_hold(WAIT,Plan.next_hour(time,job.rise))
 
+func _bell_path(env,time:float) -> bool:
+	match stage:
+		DEPART:
+			_go(BELLS,Paths.BELLS,time,job.pace)
+		BELLS:
+			if env.unsafe_at(time) or Plan.rainy(env.day,time):
+				choice = "danger" if env.unsafe_at(time) else "shower"
+				care.warnings += 1
+				_hold(BREAK,time+Plan.HANDOVER)
+			else:
+				_go(FERN,Paths.FERN,time,job.pace)
+		FERN:
+			_meal(time,Plan.PACKED_LUNCH)
+			_hold(RING,time+Plan.BELL_DWELL)
+		HURT:
+			# No observed second attack. A search party helps the keeper up.
+			assisted(time,false)
+		MENDING,RING:
+			returning = true
+			_go(BACK_TRAIL,Paths.FERN+Paths.REVERSE,time,Plan.STREET_PACE if choice in ["aid","safe"] else job.pace)
+		BACK_TRAIL,BREAK:
+			returning = true
+			_go(BACK_ROAD,Paths.BELLS+Paths.REVERSE,time,job.pace)
+		BACK_ROAD:
+			_go(UNLOAD,lines.route(who,Paths.APPROACH,true),time)
+		UNLOAD:
+			if not choice:
+				choice = "mind_bell"
+			_pay_local(env,time)
+		LOST,MEMORIAL:
+			_hold(MEMORIAL,time+D)
+		_:
+			return false
+	return true
+
+func _pay_local(env,time:float) -> void:
+	last_visit = time
+	wages += 1
+	money = mini(money+job.wage,Plan.Money.MAXIMUM)
+	_meal(time,Plan.DINNER)
+	env.notice(self,time)
+	_hold(FINISH,maxf(shift+job.bed*H,time+Plan.HANDOVER))
+
+func hurt(time:float) -> void:
+	care.hurt = time
+	care.observed = 0.
+	care.aid = 0.
+	choice = "danger"
+	_hold(HURT,time+Plan.RESCUE_SECONDS*Day.SPEED)
+
+func assisted(time:float,player:bool) -> void:
+	choice = "aid" if player else "safe"
+	care.aid = time
+	_hold(MENDING,time+Plan.RECOVER_SECONDS*Day.SPEED)
+
+func lost(time:float) -> void:
+	care.death = time
+	choice = "lost"
+	_hold(LOST,time+Plan.RELIEF)
+
 func transition(env) -> void:
 	var time := due
 	if who==Plan.DRIVER:
 		_drive(env,time)
+		return
+	if who==Plan.BELL and _bell_path(env,time):
 		return
 	match stage:
 		HOME:
@@ -221,7 +303,13 @@ func transition(env) -> void:
 		COMMUTE:
 			_hold(WORK,maxf(shift+job.leave*H,time+Plan.HANDOVER))
 		WORK:
-			if Plan.rainy(env.day,time) and choice=="":
+			if who==Plan.NURSERY and env.needs_cover():
+				choice = "cover"
+				_pay_local(env,time)
+			elif who==Plan.BELL and care.hurt>0 and time-care.hurt<Plan.REST_SHIFT*D:
+				choice = "safe"
+				_pay_local(env,time)
+			elif Plan.rainy(env.day,time) and choice=="":
 				choice = "shower"
 				_hold(WORK,time+Plan.WAIT_OUT_RAIN*H)
 			else:
@@ -267,16 +355,22 @@ func transition(env) -> void:
 		FINISH:
 			_go(BED,lines.route(who,Paths.WALK,true),time)
 		BED:
-			_sleep(time)
+			_sleep(env,time)
 
 func snapshot() -> Dictionary:
-	return {stage=stage,due=due,route=route,trip=clock.snapshot() if clock else {},
+	var record := {stage=stage,due=due,route=route,trip=clock.snapshot() if clock else {},
 		city=city,choice=choice,money=money,round_id=round_id,last_visit=last_visit,
 		last_meal=last_meal,wages=wages,fares=fares,returning=returning,fed=fed,shift=shift,
 		stock=stock,met_at=met_at,helping=helping,
 		offset=[offset.x,offset.z]}
+	if not care.is_empty():
+		record.care = care.duplicate()
+	return record
 
 func restore(record:Dictionary) -> bool:
+	if record.has("care"):
+		care = record.care.duplicate()
+		care.warnings = int(care.warnings)
 	if not lines.paths.has(record.route):
 		return false
 	if record.stage in MOVING:

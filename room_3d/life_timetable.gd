@@ -28,6 +28,16 @@ var events := 0
 var probes := 0
 var scans := 0
 var on_event:Callable
+var danger:Callable
+
+func unsafe_at(time:float) -> bool:
+	return danger.is_valid() and danger.call(time)
+
+func needs_cover() -> bool:
+	if not people.has(Plan.BELL):
+		return false
+	var keeper:Diary = people[Plan.BELL]
+	return keeper.stage in [Diary.HURT,Diary.LOST,Diary.MEMORIAL]
 
 func _init(network:Paths, world:Day) -> void:
 	lines = network

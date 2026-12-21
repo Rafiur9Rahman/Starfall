@@ -7,6 +7,7 @@ const Goods := preload("res://room_3d/goods.gd")
 const FIELDS := ["stage","due","route","trip","city","choice","money","round_id",
 	"last_visit","last_meal","wages","fares","returning","fed","shift","offset"]
 const EXTRAS := ["stock","met_at","helping"]
+const CARE := ["hurt","observed","aid","death","warnings"]
 const MAX_LEG := 5000.
 const MAX_STEP := 3.
 const EPS := .05
@@ -31,8 +32,24 @@ static func valid(data:Variant,world:Variant={}) -> bool:
 static func _person(who:String,d:Variant,time:float) -> bool:
 	if not d is Dictionary or not d.has_all(FIELDS):
 		return false
-	if d.size()!=FIELDS.size():
-		if d.size()!=FIELDS.size()+EXTRAS.size() or not d.has_all(EXTRAS):
+	var count:int = d.size()
+	if d.has("care"):
+		if who!=Plan.BELL or not d.care is Dictionary or not d.care.has_all(CARE) or d.care.size()!=CARE.size():
+			return false
+		for key in ["hurt","aid","death"]:
+			if not _range(d.care[key],0.,time+EPS):
+				return false
+		if not Goods.valid_count(d.care.warnings,Plan.Day.MAX_DAY) or not _range(d.care.observed,0.,Plan.AID_SECONDS):
+			return false
+		if (d.care.death>0.)!=(d.stage in [Diary.LOST,Diary.MEMORIAL]):
+			return false
+		if d.care.death>0. and (d.care.death<d.care.hurt or d.care.aid>0. or d.care.observed<Plan.AID_SECONDS):
+			return false
+		if d.care.aid>0. and d.care.aid<d.care.hurt:
+			return false
+		count -= 1
+	if count!=FIELDS.size():
+		if count!=FIELDS.size()+EXTRAS.size() or not d.has_all(EXTRAS):
 			return false
 		if not Goods.valid_count(d.stock,Plan.PACKS.get(who,0)) or not _range(d.met_at,0.,time+EPS) or not d.helping is bool:
 			return false

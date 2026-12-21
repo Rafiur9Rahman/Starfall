@@ -28,7 +28,15 @@ const PAGES := [
 	["The chart case","Driftlight   •   Starfall",
 	"Nima carries star charts over Lantern Causeway. Follow her through the harbour gate and across town to the observatory.",
 	"09:36   Leave the island\nEvening   Check the museum steps",
-	[["Driftlight",K.DRIFT+Plan.JOBS.nima.work],["Observatory",Plan.JOBS.nima.call]]]
+	[["Driftlight",K.DRIFT+Plan.JOBS.nima.work],["Observatory",Plan.JOBS.nima.call]]],
+	["The red tin","Suncrest   •   West stall",
+	"Honey biscuits cost two Silver. Kip keeps an eye on the tin. Senn walks over from the stile around lunch. You can always put back a missing payment.",
+	"Daybreak   Kip leaves the cottage\nNoon   The shepherd and the road watch",
+	[["Honesty tray",Vector2(38.73,-966.23)],["Watch post",Plan.JOBS.senn.work]]],
+	["The hollow bell","Mossbell   •   Fern Hollow",
+	"Fenn checks the chime on a dirt trail. Leave the herd in peace. If Fenn falls, stand close and press A or E to help. Danger stays off the stone road.",
+	"08:00   Leave Bell Landing\nAround noon   Check the bell on fair days",
+	[["Bell Landing",K.MOSS+Plan.JOBS.fenn.work],["Fern Hollow trail",K.Sites.PATHS[Plan.HOLLOW][0]]]]
 ]
 
 static func heading(day) -> String:

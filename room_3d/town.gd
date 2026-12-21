@@ -752,7 +752,7 @@ func refresh(story) -> void:
 	target = story.target()
 	for who in signs:
 		var label: Label3D = signs[who]
-		label.text = {"door":"Lodge","board":"Notices","stall":"Stall 7"}.get(who,who.capitalize())
+		label.text = {"door":"Lodge","board":"Notices","stall":"Stall 7","honesty":"Honesty tray","paz":"Paz  ·  Mail coach"}.get(who,who.capitalize())
 		label.modulate = Color("fff1c6")
 		if target == who:
 			label.text = "◆  "+label.text
@@ -1033,6 +1033,8 @@ func _follow_walkers(delta: float) -> void:
 			walker.npc.reset_physics_interpolation()
 
 func marker(who: String) -> Vector3:
+	if life and who==life.Watch.TRAY:
+		return life.Watch.point()
 	if life and life.actors.has(who):
 		return life.actors[who].npc.position
 	if who in workers:

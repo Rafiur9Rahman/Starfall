@@ -14,6 +14,9 @@ const STILE := Road.STILE
 const LETTERS := Vector2(42.05,-973.24)
 const MAIL_ROAD := "link/10"
 const BANK := "link/bank"
+const BELLS := "fenn/bells"
+const FERN := "fenn/fern"
+const CHIME := Vector2(-481,-48)
 const COACH := "coach"
 const DRAW_ASIDE := Vector2(-1.65,0.)
 const WALK := "walk"
@@ -54,6 +57,11 @@ func build(atlas) -> void:
 	_local(atlas,"rue/lodging",STILE,Vector2(32,-977))
 	_network(atlas)
 	_streets(atlas)
+	var trail:Array = K.Sites.PATHS[Plan.HOLLOW]
+	var way:Array = K.HIGHWAYS[0].slice(K.HIGHWAYS[0].find(trail.front()))
+	way.reverse()
+	_add(BELLS,way)
+	_add(FERN,trail+[CHIME])
 
 func _streets(atlas) -> void:
 	for id:String in Plan.JOBS:

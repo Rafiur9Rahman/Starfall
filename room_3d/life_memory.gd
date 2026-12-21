@@ -7,6 +7,7 @@ const Goods := preload("res://room_3d/goods.gd")
 const MAX_DAY := Plan.Day.MAX_DAY
 const FACE := "face"
 const NAME := "name"
+const INCIDENT := ["when","seen","source","evidence","told","paid","receipt"]
 const FIELDS := ["days","last_day","named","parted","promise","kept","confidence","shared"]
 var contacts := {}
 var tray_day := 0
@@ -30,12 +31,42 @@ func mark(id:String,day:int) -> Dictionary:
 func snapshot() -> Dictionary:
 	return {contacts=contacts.duplicate(true),tray_day=tray_day,incident=incident.duplicate(true)}
 
+static func _incident(record:Dictionary,day:int) -> bool:
+	if record.is_empty():
+		return true
+	if not record.has_all(INCIDENT) or record.size()!=INCIDENT.size() or not record.seen is Dictionary:
+		return false
+	for key in ["when","told","paid"]:
+		var t = record[key]
+		if not (t is float or t is int) or not is_finite(t) or t<0 or t>Plan.D*MAX_DAY:
+			return false
+	if floori(record.when/Plan.D)+1!=day or (record.paid>0 and record.paid<record.when):
+		return false
+	for id in record.seen:
+		if not Plan.JOBS.has(id) or record.seen[id] not in [FACE,NAME]:
+			return false
+	if record.source!="":
+		if record.source!=Plan.SHEPHERD or not record.seen.has(record.source) or record.told<record.when:
+			return false
+		if record.evidence not in [FACE,NAME] or (record.evidence==NAME and record.seen[record.source]!=NAME):
+			return false
+		if record.seen.has(Plan.GUARD) or record.paid>0 and record.told>record.paid:
+			return false
+	elif record.evidence!="" or record.told!=0.:
+		return false
+	if not record.receipt is Array or (record.paid==0 and not record.receipt.is_empty()):
+		return false
+	for id in record.receipt:
+		if not (id in record.seen or id==Plan.GUARD and record.source!="") or record.receipt.count(id)!=1:
+			return false
+	return true
+
 static func valid(data:Variant) -> bool:
 	if not data is Dictionary or data.size()!=3 or not data.get("contacts") is Dictionary:
 		return false
 	if not Goods.valid_count(data.get("tray_day"),MAX_DAY) or not data.get("incident") is Dictionary:
 		return false
-	if not data.incident.is_empty():
+	if not _incident(data.incident,int(data.tray_day)):
 		return false
 	for id in data.contacts:
 		var r = data.contacts[id]
@@ -51,6 +82,10 @@ static func valid(data:Variant) -> bool:
 				return false
 		if r.confidence and (not r.kept or r.days<Friends.FAMILIAR):
 			return false
+	if not data.incident.is_empty():
+		for id in data.incident.seen:
+			if data.incident.seen[id]==NAME and (not data.contacts.has(id) or not data.contacts[id].named):
+				return false
 	return true
 
 func restore(data:Dictionary) -> void:

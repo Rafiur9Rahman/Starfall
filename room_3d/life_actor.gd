@@ -28,6 +28,7 @@ var coach:Coach
 var tools := preload("res://room_3d/life_tools.gd").new()
 var mail:Node3D
 var loaf:Node3D
+var signal_flag:Label3D
 var stage := ""
 var choice := ""
 var heading := 0.
@@ -84,6 +85,9 @@ func _dress() -> void:
 		_parcels()
 	else:
 		tools.build(who,walker.model,town.kit)
+		if who==Plan.BELL:
+			signal_flag = town._text(npc,"",Vector3.UP*2.26,.0068,true)
+			signal_flag.modulate = Color("ffbf6c")
 	for item in npc.find_children("*","MeshInstance3D",true,false):
 		meshes.append(item)
 
@@ -132,7 +136,7 @@ func _fade(value:float) -> void:
 		mesh.transparency = value
 
 func talkable() -> bool:
-	return who!=Plan.DRIVER and not seated and stage not in EMBARK
+	return who!=Plan.DRIVER and not seated and stage not in EMBARK and stage not in [Diary.HURT,Diary.LOST]
 
 func apply_state(next:String, reason:String, amount:float) -> void:
 	stage = next
@@ -150,6 +154,8 @@ func sync(d:Diary,time:float) -> void:
 			seated_amount = 1.-seated_amount
 	elif d.riding():
 		seated_amount = 1.
+	elif d.stage==Diary.HURT:
+		seated_amount = d.care.observed/Plan.AID_SECONDS
 	apply_state(d.stage,d.choice,seated_amount)
 	speed = npc.velocity.length() if d.clock else 0.
 	var face := npc.velocity
@@ -158,6 +164,10 @@ func sync(d:Diary,time:float) -> void:
 		face = observer.position-npc.position
 	elif who==Plan.DRIVER and not d.clock:
 		face = Vector3.BACK if d.city==Paths.SUN else Vector3.FORWARD
+	elif d.stage in [Diary.WORK,Diary.FINISH] and who in [Plan.SHEPHERD,Plan.GUARD]:
+		face = town.life.Watch.point()-npc.position
+	elif d.stage==Diary.VISIT and who in [Plan.SHEPHERD,Plan.GUARD]:
+		face = town.life.Watch.point()-npc.position
 	elif d.stage==Diary.VISIT and who==Plan.POST:
 		face = Paths.Road.BESS-npc.position
 	elif d.stage==Diary.VISIT and Plan.PAIRS.has(who):
@@ -196,7 +206,7 @@ func show_local(dt:float,first:=false) -> void:
 	model.animate_pose = true
 	model.distant_pose = not seated and dist>town.ANIMATION_RANGE
 	model.rotation.y = 0. if coach else heading
-	model.umbrella.set_open(model,town.kit,town.raining and not seated and blend==0.,Plan.JOBS[who].look+2)
+	model.umbrella.set_open(model,town.kit,town.raining and not seated and blend==0. and stage not in [Diary.LOST,Diary.HURT],Plan.JOBS[who].look+2)
 	if mail:
 		mail.visible = stage in [Diary.WORK,Diary.DEPART,Diary.OUT,Diary.WALK_IN,Diary.WAIT,Diary.CHECK_IN,Diary.CHECK_OUT]
 		loaf.visible = not mail.visible and stage not in [Diary.COMMUTE,Diary.BED,Diary.FINISH] and choice!="late"
@@ -207,7 +217,21 @@ func show_local(dt:float,first:=false) -> void:
 	else:
 		model.position = Coach.SEAT.rotated(Vector3.UP,heading)*blend
 	var talking:bool = town.chatting==who
-	if seated or blend>.5:
+	if signal_flag:
+		signal_flag.visible = stage in [Diary.HURT,Diary.LOST,Diary.MENDING] and dist<town.life.Safety.WITNESS
+		match stage:
+			Diary.HURT:
+				signal_flag.text = "Help Fenn  ·  %ds"%ceili((1.-blend)*Plan.AID_SECONDS) if blend<1. else "Help Fenn now"
+			Diary.MENDING: signal_flag.text = "Safe"
+			Diary.LOST: signal_flag.text = "Fenn has fallen"
+	if stage==Diary.LOST:
+		model.position = Vector3.UP*.34
+		model.rotation.x = -PI*.5
+		model.pose(0.,0.,false)
+	elif stage in [Diary.HURT,Diary.MENDING]:
+		model.position = Vector3.DOWN*.21
+		model.rest_ankle(dt,false)
+	elif seated or blend>.5:
 		model.cafe_pose(dt,talking)
 	else:
 		model.pose(dt,speed,talking)

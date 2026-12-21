@@ -415,7 +415,9 @@ func update_prompts() -> void:
 			hints.bar.hide()
 		hud.guide(self)
 		return
-	if portal.opening and actor.position.distance_to(portal.origin)<=portal.HANDLE:
+	if living.safety.reachable(self):
+		prompt = "Help Fenn to safety"
+	elif portal.opening and actor.position.distance_to(portal.origin)<=portal.HANDLE:
 		prompt = portal.prompt()
 	elif not occupied and passage.in_reach(self):
 		if lodge.needs_checkout(self,story):
@@ -453,7 +455,7 @@ func update_prompts() -> void:
 				var neighbour := town.neighbour_at(actor.position)
 				if neighbour:
 					town.contact_name = neighbour
-					prompt = "Talk to "+neighbour.capitalize()
+					prompt = "Check the honesty tray" if neighbour==living.Watch.TRAY else "Talk to "+neighbour.capitalize()
 	elif shop_id and not occupied:
 		prompt = "Ask to join Lyra and Zella" if town.supper.ask_first(self) else shops.prompt(self)
 	elif in_tavern and not occupied:
@@ -805,6 +807,8 @@ func interact() -> void:
 	if occupied:
 		if sit_amount == 1.0:
 			_stand()
+		return
+	if living.safety.help(self,story):
 		return
 	var riding_note := ride.interact(self,story)
 	if riding_note:

@@ -96,6 +96,19 @@ static func _rue(d:Diary,r:Dictionary,wet:bool) -> String:
 	return "Edie’s written to Bess. I leave Ink & Quill at 08:15. North Bridge, then straight up to the Suncrest oven."
 
 static func line(d:Diary,r:Dictionary,wet:bool,now:float) -> String:
+	if d.who==Plan.BELL:
+		if d.stage==Diary.MENDING:
+			return "That’s it. Slowly. I’ll keep the bell tied up till I get my breath back."
+		if d.choice=="danger":
+			return "The Bellhorns are roused. I’m turning back. I’ll come another day."
+		if d.stage==Diary.RING:
+			return "Hear that? I’ll tune this one from here. The nest belongs to the herd."
+		if d.choice=="safe":
+			return "A quiet day at the counter for me. I’ve walked quite enough."
+		if d.choice=="aid":
+			return "I remember that hand you gave me by the bell. Thank you." if r.shared else "I was lucky someone heard the bell."
+	if d.choice=="cover":
+		return "I’ve put my saplings away. I’ll keep the landing bell ringing for Fenn."
 	if d.stage==Diary.WAIT:
 		return "Road crew ahead. They’ll let us through at %s. I’d spend longer walking round."%Plan.stamp(d.due)
 	if d.choice=="detour" and d.stage in [Diary.RETURN,Diary.OUT]:
@@ -139,8 +152,8 @@ static func page(d:Diary,story,body,world) -> Dictionary:
 		if sale:
 			options.append(sale)
 		else:
-			var source:String = Plan.STOCK[d.who][0]
-			var item:String = Plan.STOCK[d.who][1]
+			var source:String = Plan.STOCK[Public.stall(d)][0]
+			var item:String = Plan.STOCK[Public.stall(d)][1]
 			greeting = "I’m out of %s. %s brings the next lot from %s."%[
 				Public.Goods.ITEMS[item].name.to_lower(),source.capitalize(),Plan.JOBS[source].from]
 	if not r.named:
@@ -187,6 +200,8 @@ static func answer(d:Diary,action:String,story,body,world) -> String:
 	match action:
 		NAME:
 			r.named = true
+			if not memory.incident.is_empty() and memory.incident.seen.has(d.who):
+				memory.incident.seen[d.who] = Memory.NAME
 			return "I’ll remember that, %s. I’m %s."%[body.look.name,d.who.capitalize()]
 		PROMISE:
 			r.promise = d.round_id

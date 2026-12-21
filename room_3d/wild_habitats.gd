@@ -1,4 +1,5 @@
 extends RefCounted
+const Safety := preload("res://room_3d/life_safety.gd")
 const Terrain := preload("res://room_3d/kingdom.gd")
 ## Host simulation is independent of the local camera, scenery cells and
 ## weather detail. Render only the groups near this machine's traveller.
@@ -99,6 +100,8 @@ func hit(f:Fighter,id:int,amount:int) -> void:
 			room.party.progress.request_save()
 
 func _clear(unit:Roamer,slot:int) -> bool:
+	if slot==Safety.KEEPER:
+		return room.living.safety.clear_to(unit,centre(unit.id))
 	var fighter:Fighter = game.field.fighters.get(slot)
 	if not fighter:
 		return false
@@ -109,6 +112,9 @@ func _clear(unit:Roamer,slot:int) -> bool:
 	return room.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func _strike(unit:Roamer,slot:int) -> void:
+	if slot==Safety.KEEPER:
+		room.living.safety.strike(unit,now)
+		return
 	var f:Fighter = game.field.fighters.get(slot)
 	if not f or f.poise<=0. or not Sites.within(unit.site,f.actor.position):
 		return
@@ -208,6 +214,11 @@ func _advance(group:Pack,dt:float) -> void:
 			feet.append(Vector3(at.x,room.FOOT_RADIUS+FOOT_GAP,at.z))
 			if f.poise>0. and Sites.within(group.site,at):
 				players[f.slot] = Vector2(at.x,at.z)
+	if group.site==Safety.SITE:
+		var visitor:Vector3 = room.living.safety.target(group,now)
+		if visitor.is_finite():
+			players[Safety.KEEPER] = Vector2(visitor.x,visitor.z)
+			feet.append(Vector3(visitor.x,room.FOOT_RADIUS+FOOT_GAP,visitor.z))
 	group.step(dt,now,room.world_time.day,players,feet,_clear,_strike)
 	for unit in group.members:
 		var proxy := proxies[unit.index]

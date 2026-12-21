@@ -3,6 +3,8 @@ extends Node
 ## receive nearby physical poses and the public results of handovers.
 const Table := preload("res://room_3d/life_timetable.gd")
 const Actor := preload("res://room_3d/life_actor.gd")
+const Safety := preload("res://room_3d/life_safety.gd")
+const Watch := preload("res://room_3d/life_watch.gd")
 const Public := preload("res://room_3d/life_public.gd")
 const Talk := preload("res://room_3d/life_talk.gd")
 const Records := preload("res://room_3d/life_records.gd")
@@ -18,6 +20,8 @@ var room
 var town
 var lines := Paths.new()
 var table:Table
+var watch := Watch.new()
+var safety := Safety.new()
 var public_life := Public.new()
 var _presented := -1
 var _date := -1
@@ -34,16 +38,20 @@ func build(game) -> void:
 	lines.build(room.atlas.routes)
 	Records.survey = lines.lengths
 	public_life.build(town)
+	watch.build(self)
+	safety.build(self)
 
 func start(records:Dictionary) -> bool:
 	var now:float = room.world_time.elapsed_seconds()
 	var schedule := Table.new(lines,room.world_time)
+	schedule.danger = safety.known
 	if not schedule.open(records,now):
 		return false
 	for actor:Actor in actors.values():
 		actor.close()
 	actors.clear()
 	table = schedule
+	table.on_event = watch.exchange
 	public_life.refresh(table)
 	_claim()
 	return true
@@ -58,7 +66,7 @@ func _claim() -> void:
 	town.locals[id].npc.visible = false
 
 func owns(id:String) -> bool:
-	return _running and id in Plan.JOBS and (town.party_active or room._solo_running)
+	return _running and (id==Watch.TRAY or id in Plan.JOBS) and (town.party_active or room._solo_running)
 
 func snapshot() -> Dictionary:
 	if not table or town.party_guest:
@@ -76,7 +84,9 @@ func _steer(d:Diary, before:float, now:float) -> void:
 	if not actors.has(d.who):
 		return
 	var a:Actor = actors[d.who]
-	a.motion.move(a.npc,d,before,now,town.engaged(d.who))
+	if d.who==Plan.BELL:
+		safety.observe(d,(now-before)/Plan.Day.SPEED)
+	a.motion.move(a.npc,d,before,now,town.engaged(d.who) and d.stage not in [Diary.HURT,Diary.MENDING,Diary.LOST])
 
 func _body(id:String,at:Vector3) -> Actor:
 	if not actors.has(id):
@@ -134,9 +144,13 @@ func nearest(point:Vector3, distance:float) -> String:
 		if gap<distance and a.talkable() and in_reach(id,point):
 			found = id
 			distance = gap
+	if owns(Watch.TRAY) and Watch.in_reach(point) and point.distance_to(Watch.point())<distance:
+		return Watch.TRAY
 	return found
 
 func in_reach(id:String, point:Vector3) -> bool:
+	if id==Watch.TRAY:
+		return Watch.in_reach(point)
 	if not actors.has(id) or not actors[id].talkable():
 		return false
 	var body:CharacterBody3D = actors[id].npc
@@ -189,11 +203,17 @@ func receive(data:PackedFloat32Array) -> void:
 			a.show_local(0.,true)
 
 func page(id:String,body,story) -> Dictionary:
-	return Talk.page(table.people[id],story,body,self)
+	if id==Watch.TRAY:
+		return Watch.tray_page(story,room.world_time.day)
+	var sheet := Talk.page(table.people[id],story,body,self)
+	Watch.recollection(id,story,body,sheet)
+	return sheet
 
 func answer(id:String,action:String,body,story) -> String:
 	if not body.outside or not table or not in_reach(id,body.actor.position):
 		return ""
+	if id==Watch.TRAY or action==Watch.RETURN:
+		return watch.act(id,action,story,body)
 	if action.begins_with(Public.BUY):
 		return public_life.buy(table.people[id],action,story,table)
 	return Talk.answer(table.people[id],action,story,body,self)
