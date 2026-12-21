@@ -3,7 +3,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { godot as defaultGodot, testEnvironment } from '../tools/astra/test-profile.mjs';
 import { dirname, join, resolve } from 'node:path';
@@ -21,8 +21,9 @@ const road = process.argv[2] === '--suncrest';
 const practicePack = process.argv[2] === '--combat-pack' ? realpathSync(process.argv[3]) : null;
 const combat = process.argv[2] === '--combat' || Boolean(practicePack);
 const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
-const scene = wild ? 'res://room_3d/wild_party_check.tscn' : combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
-const timeoutMs = 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
+const living = process.argv[2] === '--living';
+const scene = living ? 'res://room_3d/living_party_check.tscn' : wild ? 'res://room_3d/wild_party_check.tscn' : combat ? 'res://room_3d/combat_party_check.tscn' : road ? 'res://room_3d/suncrest_party_check.tscn' : 'res://room_3d/party_check.tscn';
+const timeoutMs = living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
 const hostProfile = join(sandbox, 'host');
@@ -77,6 +78,7 @@ function launch(role, port, resume = false) {
       peer.output.push(line);
       if (peer.output.length > historyLines) peer.output.shift();
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
+      if (living && line.startsWith('LIFE ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
       if (combat && process.env.STARFALL_PARTY_TRACE && line.startsWith('KIT ')) console.log(role, line);
       if (role === 'guest' && line.startsWith('PASS lavender remaining on return ')) console.log(line);
@@ -177,6 +179,60 @@ async function suncrest() {
   }
   console.log('PASS split across Mossbell, Suncrest, Cairnwatch and Driftlight, three distant positions preserved');
   console.log('PASS host restart, P2 returns as P4, full box, one saved payment and duplicate answer refused');
+}
+
+async function lives() {
+  const signal = name => writeFileSync(join(hostProfile,name),'');
+  const checkpoint = () => JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata/Oracle Inc/starfall_coop.json'),'utf8'));
+  const stop = async name => {
+    for (const peer of peers) peer.canExit = true;
+    signal(name);
+    await waitFor('closing '+name, () => peers.every(peer => peer.closed));
+    return checkpoint();
+  };
+  const port = await reservePort();
+  const host = await start('host',port);
+  const guest = await start('guest',port);
+  await start('late',port);
+  await start('fourth',port);
+  guest.canExit = true;
+  signal('morning');
+  await waitFor('leaving before lunch', () => guest.closed && host.markers.has('FREE slot'));
+  const road = await stop('save-road');
+  const entries = Object.entries(road.players);
+  const owners = entries.filter(([,p]) => p.story.memories.contacts.rue?.promise);
+  if (entries.length !== 4 || owners.length !== 1 || road.living.rue.wages !== 0 ||
+      road.living.rue.stage !== 'out' || road.living.rue.trip.route !== road.living.rue.route ||
+      owners[0][1].story.memories.incident.source !== 'kip' || owners[0][1].story.bag.biscuit !== 1 ||
+      entries.some(([,p]) => 'living' in p.story)) throw Error('Expected one world ledger and one absent promise maker');
+  const key = owners[0][0];
+  console.log('PASS four views of one departure, last observer leaves, private report received while offline');
+  const joinAgain = async (stage,order) => {
+    const next = await reservePort();
+    for (const name of order) await start(name,next,stage);
+  };
+  await joinAgain('oven',['host','fourth','late','guest']);
+  signal('oven');
+  await waitFor('third day at the oven', () => existsSync(join(hostProfile,'heard3')));
+  const oven = await stop('last-save');
+  function check(world) {
+    const story = world.players[key].story;
+    const peers = Object.entries(world.players).filter(([id]) => id !== key).map(([,p]) => p.story);
+    if (peers.length !== 3 || !story.memories.contacts.rue.confidence || !story.memories.contacts.rue.kept ||
+        story.memories.incident.paid <= 0 || story.bag.biscuit !== 1 || story.coins !== road.players[key].story.coins - 20 ||
+        peers.some(p => p.memories.contacts.rue?.confidence || p.memories.incident.when || p.bag.biscuit) ||
+        peers.filter(p => p.memories.contacts.rue?.shared).length !== 1 ||
+        world.living.rue.wages !== 3 || world.living.rue.round_id !== 3 ||
+        world.living.rue.fares > world.living.rue.wages) throw Error('A personal receipt, confidence or shared handover changed');
+  }
+  check(oven);
+  console.log('PASS paused world, P2 returns as P4, continuous approach, one repayment, separate visits, three working days');
+  await joinAgain('friends',['host','guest','late','fourth']);
+  const final = await stop('friends');
+  check(final);
+  if (final.players[key].story.memories.incident.paid !== oven.players[key].story.memories.incident.paid ||
+      final.living.rue.last_visit !== oven.living.rue.last_visit) throw Error('Repeated settlement on restart');
+  console.log('PASS second restart, P4 returns as P2 with private confidence, unchanged payment and delivery timestamps');
 }
 
 async function practice() {
@@ -321,7 +377,8 @@ async function market() {
 }
 
 try {
-  if (wild) await habitats();
+  if (living) await lives();
+  else if (wild) await habitats();
   else if (combat) await practice();
   else if (road) await suncrest();
   else await market();

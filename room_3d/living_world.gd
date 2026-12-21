@@ -86,7 +86,7 @@ func _steer(d:Diary, before:float, now:float) -> void:
 	var a:Actor = actors[d.who]
 	if d.who==Plan.BELL:
 		safety.observe(d,(now-before)/Plan.Day.SPEED)
-	a.motion.move(a.npc,d,before,now,town.engaged(d.who) and d.stage not in [Diary.HURT,Diary.MENDING,Diary.LOST])
+	a.motion.move(a.npc,d,before,now,town.engaged(d.who) and d.stage not in [Diary.HURT,Diary.MENDING,Diary.LOST],town)
 
 func _body(id:String,at:Vector3) -> Actor:
 	if not actors.has(id):

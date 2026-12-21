@@ -5,7 +5,11 @@ const Diary := preload("res://room_3d/life_diary.gd")
 const Walk := preload("res://room_3d/social_walk.gd")
 const Layout := Diary.Paths.Layout
 const Plan := Diary.Plan
-const MAX_SLIP := 2.1
+const MAX_SLIP := 2.32
+const MARGIN := .21
+const ANTICIPATE := 1.75
+const FAST_APPROACH := 3.6
+const YIELD_UNTIL := .45
 const PASS_LEAD := 2.
 const RETURN_SPEED := 1.24
 const SLIP_SPEED := 1.58
@@ -19,24 +23,50 @@ static func ground(point:Vector3) -> Vector3:
 	point.y = Layout.street_y(point)
 	return point
 
-func _pass(npc:CharacterBody3D, direction:Vector3, d:Diary) -> void:
+func _radius(body:CharacterBody3D) -> float:
+	var shape := body.get_child(0) as CollisionShape3D
+	if shape and shape.shape is CapsuleShape3D:
+		return shape.shape.radius
+	return 0.
+
+func _pass(npc:CharacterBody3D, direction:Vector3, d:Diary, other:Object=null, lead:=0.) -> void:
 	var width := Walk.PASS if d.who!=Plan.DRIVER else MAX_SLIP
-	for n in [-1.,1.]:
-		var off:Vector3 = n*direction.cross(Vector3.UP)*width
-		if reverse:
-			off = -off
+	var side := direction.cross(Vector3.UP)
+	var first := 1. if reverse else -1.
+	if other is CharacterBody3D:
+		# A horse and rider need much more room than a visitor on foot.
+		width = clampf(_radius(npc)+_radius(other)+MARGIN,width,MAX_SLIP)
+		var approach:float = side.dot(other.position-npc.position+d.offset)
+		if absf(approach)>BLOCKED:
+			first = -signf(approach)
+	for n in [first,-first]:
+		var off:Vector3 = n*side*width
 		var move := off-d.offset
 		if move.length()<BLOCKED or npc.test_move(npc.global_transform,move):
 			continue
 		if npc.test_move(npc.global_transform.translated(move),direction*PASS_LEAD):
 			continue
 		sidestep = off
-		hold = PASS_LEAD/d.speed()+width/SLIP_SPEED
+		hold = maxf(lead+YIELD_UNTIL,PASS_LEAD/d.speed()+width/SLIP_SPEED)
 		reverse = not reverse
 		return
 	hold = RECHECK
 
-func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool) -> void:
+func _anticipate(npc:CharacterBody3D,d:Diary,direction:Vector3,viewer:CharacterBody3D) -> void:
+	if viewer.velocity.length_squared()<FAST_APPROACH*FAST_APPROACH:
+		return
+	var ahead := Walk._level(viewer.position-npc.position)
+	var closing := direction*d.speed()-Walk._level(viewer.velocity)
+	if closing.is_zero_approx():
+		return
+	var lead := ahead.dot(closing)/closing.length_squared()
+	if lead<=0. or lead>ANTICIPATE:
+		return
+	var width := _radius(npc)+_radius(viewer)+MARGIN
+	if (ahead-closing*lead).length_squared()<width*width:
+		_pass(npc,direction,d,viewer,lead)
+
+func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> void:
 	var dt := (now-before)/Plan.Day.SPEED
 	var last := npc.position
 	npc.velocity = Vector3.ZERO
@@ -55,6 +85,14 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool) -> void:
 	var forward := Walk._level(base-d.at(before))
 	if forward.is_zero_approx():
 		return
+	if hold<=0. and d.offset.length()<BLOCKED:
+		if town.party_active:
+			for visitor in town.visitors:
+				_anticipate(npc,d,forward.normalized(),visitor)
+				if hold>0:
+					break
+		elif town.visible:
+			_anticipate(npc,d,forward.normalized(),town.player)
 	var offset := d.offset.move_toward(sidestep,dt*(SLIP_SPEED if hold>0 else RETURN_SPEED))
 	var proposed := Walk._level(base+offset-last)
 	var collision := npc.move_and_collide(proposed)
@@ -67,7 +105,7 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool) -> void:
 		d.delay(now,before)
 		base = d.at(now)
 		if hold<=0. or (Walk._level(npc.position-last).length()<BLOCKED and hold>RECHECK):
-			_pass(npc,forward.normalized(),d)
+			_pass(npc,forward.normalized(),d,collision.get_collider())
 	npc.position = ground(npc.position)
 	d.offset = Walk._level(npc.position-base).limit_length(MAX_SLIP)
 	npc.velocity = Walk._level(npc.position-last)/dt

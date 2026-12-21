@@ -63,7 +63,12 @@ var sit_amount := 0.0
 var sitting := false
 var approach := PackedVector3Array()
 var path_index := 0
-var outside := false
+var outside := false:
+	set(value):
+		outside = value
+		# Outdoors the street sampler owns Y. A physics axis lock would
+		# leave the server's capsule on the lodge floor on high ground.
+		actor.axis_lock_linear_y = not outside
 var in_guild := false
 var in_tavern := false
 var shop_id := ""
@@ -81,7 +86,7 @@ func _player(slot := 0, appearance: Dictionary = {}) -> void:
 	actor.position = SPAWN
 	actor.collision_mask = FURNITURE_LAYER | PERIMETER_LAYER
 	actor.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
-	actor.axis_lock_linear_y = true
+	actor.axis_lock_linear_y = not outside
 	body_shape.height = BODY_HEIGHT
 	body_shape.radius = FOOT_RADIUS
 	collider.position.y = BODY_HEIGHT*.5
@@ -162,6 +167,7 @@ func move_body(delta: float, motion: Vector3, run: bool) -> float:
 	if outside:
 		Town.Layout.shore(before,actor)
 		actor.position.y = Town.Layout.street_y(actor.position)
+		actor.velocity.y = 0.
 	var moved := actor.position-before
 	if not motion.is_zero_approx():
 		_door_facing = INF

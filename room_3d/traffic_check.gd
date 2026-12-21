@@ -1,0 +1,141 @@
+extends "res://room_3d/town_check.gd"
+## Test a real stationary player, including the lead horse. The physics
+## bodies must pass rather than advancing the timetable through the player.
+const Actor := preload("res://room_3d/life_actor.gd")
+const Plan := Actor.Plan
+const Diary := Actor.Diary
+const K := Diary.Paths.K
+const DT := 1./60.
+const WALK := 13.5
+const COACH := 18.25
+const SEED := 713
+const STEP_TOLERANCE := .025
+const FAR := Vector2(812,-1060)
+const DELAY := 5.
+var life
+var sky:Plan.Day
+
+func _ready() -> void:
+	room.save_path = temp_path
+	add_child(room)
+	await frames(4)
+	room._travel(true,false)
+	await frames(4)
+	life = room.living
+	sky = room.world_time
+	await _pass(Plan.POST,WALK)
+	await _pass(Plan.DRIVER,COACH)
+	await _unload()
+	await _distance()
+	print("TRAFFIC failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func _begin(id:String,hour:float) -> Diary:
+	sky.day = 1
+	sky.seconds = hour*Plan.H
+	sky.weather_seed = SEED
+	life.start({})
+	var d:Diary = life.table.people[id]
+	room.actor.position = Actor.Motion.ground(d.at(life.table.now+DELAY*Plan.Day.SPEED))
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	life.tick(DT)
+	await frames(8)
+	return d
+
+func _step() -> void:
+	sky.advance(DT)
+	life.tick(DT)
+
+func _pass(id:String,hour:float) -> void:
+	var d := await _begin(id,hour)
+	var a:Actor = life.actors[id]
+	var body:CharacterBody3D = a.npc
+	var start := body.position
+	var endpoint := d.due
+	for moving in [body,room.actor]:
+		var shape_at:Transform3D = PhysicsServer3D.body_get_state(moving.get_rid(),PhysicsServer3D.BODY_STATE_TRANSFORM)
+		verify(absf(shape_at.origin.y-moving.global_position.y)<EPS,
+				"physics and the picture agree about the hill for "+moving.name)
+	var margin := INF
+	var separation := 0.
+	var step := 0.
+	var slip := 0.
+	var distance := 0.
+	for i in 720:
+		var before := body.position
+		await frames(1)
+		distance += body.position.distance_to(before)
+		step = maxf(step,body.position.distance_to(before))
+		slip = maxf(slip,d.offset.length())
+		var width := Actor.WAGON_RADIUS if id==Plan.DRIVER else Actor.Walker.RADIUS
+		margin = minf(margin,_xz(room.actor.position,body.position)-room.FOOT_RADIUS-width)
+		if id==Plan.DRIVER:
+			margin = minf(margin,_xz(room.actor.position,body.to_global(Actor.Coach.SHAFT))-room.FOOT_RADIUS-Actor.TEAM_RADIUS)
+			separation = maxf(separation,body.position.distance_to(life.actors.rue.npc.position))
+		# At eight metres per second the cart needs more road to ease
+		# back into its lane than a pedestrian. Give both the same time.
+		if body.position.distance_to(start)>DELAY*d.speed()+6. and d.offset.length()<.01:
+			break
+	print(id," pass ",body.position," dist=",distance," step=",step," clearance=",margin,
+			" slip=",slip," lost_s=",(d.due-endpoint)/Plan.Day.SPEED," offset=",d.offset)
+	verify(margin>-.035,"no walker, horse or wagon passes through the player on "+id)
+	verify(step<(d.speed()+Actor.Motion.SLIP_SPEED)*DT+STEP_TOLERANCE,"no catch-up jump on "+id)
+	verify(slip>.55 and d.due>endpoint,"physical delay belongs to "+id)
+	verify(body.position.distance_to(start)>DELAY*d.speed()+5. and d.offset.length()<.2,
+			id+" can pass a stationary player and return to the lane")
+	if id==Plan.DRIVER:
+		verify(separation<EPS and life.table.people.rue.fares==1 and d.due==life.table.people.rue.due,
+				"passenger and coach stay together through a delay")
+
+func _xz(a:Vector3,b:Vector3) -> float:
+	return Vector2(a.x-b.x,a.z-b.z).length()
+
+func _unload() -> void:
+	var d := await _begin(Plan.POST,WALK)
+	for i in 440:
+		await frames(1)
+		if d.offset.length()>.69:
+			break
+	verify(d.offset.length()>.69,"walker is mid-sidestep")
+	room.actor.position = Town.Layout.base(FAR)
+	for i in 18:
+		_step()
+	verify(life.actors.is_empty() or not life.actors.has(Plan.POST),"last observer releases the moving courier")
+	var origin := d.at(life.table.now)+d.offset
+	var pay := d.wages
+	var due := d.due
+	var save:Dictionary = JSON.parse_string(JSON.stringify(life.snapshot(),"",false,true))
+	verify(life.start(save),"reload the detour from the recorded distance")
+	d = life.table.people.rue
+	room.actor.position = origin+Vector3.RIGHT*8.
+	life.tick(DT)
+	var first:Vector3 = life.actors.rue.npc.position
+	verify(_xz(first,origin)<.01 and absf(d.due-due)<.01,"rehydrate the exact offset, arrival and remaining delay")
+	var step := 0.
+	for i in 170:
+		var before:Vector3 = life.actors.rue.npc.position
+		_step()
+		step = maxf(step,before.distance_to(life.actors.rue.npc.position))
+	verify(step<.081 and d.offset.length()<.01 and d.wages==pay,"smooth recovery after the observer changes")
+
+func _distance() -> void:
+	var d := await _begin(Plan.POST,WALK)
+	var here := d.at(life.table.now)
+	room.actor.position = here+Vector3.RIGHT*42.
+	var before := d.due
+	for level in [0,1,2]:
+		room.set_view_distance(level,false)
+		life.tick(0.)
+		var actor:Actor = life.actors.rue
+		verify(actor.npc.visible==(level>0) and actor.npc.collision_layer!=0 and before==d.due,
+				"draw distance %d changes this view only"%level)
+	room.actor.position = here+Vector3.RIGHT*62.
+	for i in 12:
+		_step()
+	verify(life.actors.has(Plan.POST) and not life.actors.rue.npc.visible,"beyond draw range the body remains awake")
+	room.actor.position = here+Vector3.RIGHT*82.
+	for i in 12:
+		_step()
+	verify(not life.actors.has(Plan.POST) and not room.town.locals.rue.npc.visible and not room.town.locals.rue.npc.collision_layer,
+			"no ghost of the original capital walker remains outside 72 m")

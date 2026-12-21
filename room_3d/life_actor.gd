@@ -54,6 +54,8 @@ func _init(scene,id:String,point:Vector3,radius:float) -> void:
 		town.add_child(walker.npc)
 		walker.npc.name = "Traveller "+id
 	npc = walker.npc
+	# The collision server must follow the sampled terrain as well as XZ.
+	npc.axis_lock_linear_y = false
 	if who==Plan.DRIVER:
 		npc.get_child(0).shape.radius = WAGON_RADIUS
 		var team := CollisionShape3D.new()
@@ -114,6 +116,7 @@ func _parcels() -> void:
 
 func close() -> void:
 	if shared:
+		npc.axis_lock_linear_y = true
 		npc.collision_layer = 0
 		npc.visible = false
 		npc.velocity = Vector3.ZERO
