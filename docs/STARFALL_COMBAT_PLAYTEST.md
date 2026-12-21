@@ -1,6 +1,6 @@
 # Starfall · From the training yard to the two clearings
 
-**0.16.0 · Godot 4.7.2 · one to four players · protocol 33**
+**0.16.1 · Godot 4.7.2 · one to four players · protocol 34**
 
 Start at the inn or carry on from a previous save. Practice beside the
 Suncrest road is optional. Your wallet, Item Box space, guild
@@ -13,7 +13,7 @@ zoom. A **Blocked** message means your cut or shot reached the shield.
 
 ## Start on Windows
 
-1. Extract **Starfall-0.16.0-Windows-x64.zip** into a new folder.
+1. Extract **Starfall-0.16.1-Windows-x64.zip** into a new folder.
    Read **START HERE.txt**. Keep **Starfall.exe** beside **Starfall.pck**.
    Back up your normal profile before launching. The regular build shares
    your saves with the project. The old training ZIP still uses its own slots.
@@ -89,11 +89,11 @@ Take either path back out of the yard and cross Sheep Gate. Open
 foot. You can try both without taking a job. **X / F** picks up a find
 in these clearings. It never resets an encounter.
 
-1. Turn right to **Bellhorn Glade**. Watch from the mint stones. A
+1. Turn left onto the marked dirt trail to **Bellhorn Glade**. Watch from the mint stones. A
    feeding animal leaves a Moonbell near its muzzle. Walk up to collect
    it. Keep clear of the gold flowers protecting the nest. If you hear a
    warning, back out of the ring. Hitting one Bellhorn alerts the herd.
-2. At the parked cart on **Cart Lane**, follow the orange trail to
+2. Just past the cart on **Cart Lane**, follow the eastbound dirt trail to
    **Ember Camp**. Borrow a staff with **Down**, point towards a
    moving goblin, hold **RT** and let go. Switch to the sword and shield
    with **Up**, release the triggers and hold **LT** facing an attacker.
@@ -108,7 +108,7 @@ in these clearings. It never resets an encounter.
 
 ## A second player
 
-Use the same protocol **33** build on each device. On a trusted private
+Use the same protocol **34** build on each device. On a trusted private
 network one player chooses **Host a game**. Use **Start** to find the
 private address. A friend chooses **Join a game** and enters it. Keep
 the port off the public internet.

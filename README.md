@@ -1,4 +1,4 @@
-# Starfall · The Northern Road
+# Starfall · Highroads
 
 A 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
 follow the white sails to Suncrest or spend the afternoon with friends in Lantern Market.
@@ -7,22 +7,33 @@ follow the white sails to Suncrest or spend the afternoon with friends in Lanter
 
 ## Play
 
-**Phase 4 · Bellhorn Glade and Ember Camp · 0.16.0**
+**Phase 4 · Highroads · 0.16.1**
 
 Extract the full desktop ZIP and follow **START HERE.txt**. On Windows
 keep **Starfall.exe** and **Starfall.pck** together. From source, open
 `project.godot` in Godot **4.7.2** and press **F5**. The regular game uses
 your existing slots. Read the [save precautions](HANDOFF.md) first.
 
-Cross North Bridge and follow either road towards Suncrest. You can walk
-the whole route safely. To try the two side trails, open **View / M**,
-zoom out once, pin a clearing and approach on foot.
+Open **View / M** and zoom out twice with **LB / −** for the kingdom.
+Page right on the D-pad to go from the eight towns to the eight wild
+clearings, then the eight rest stops. Use Up / Down to select a row.
+Press **A / Enter** to set or replace a pin and **B / Esc** to leave the map.
+[Roads, landmarks and distances](docs/STARFALL_HIGHROADS.md)
 
-- **Bellhorn Glade** lies to the right beyond Sheep Gate. Watch a Bellhorn
+For a safe run, stay on stone. Leave Starfall west for Mossbell, east for
+Tideglass, south for Driftlight or north for Suncrest. The northern trip
+is 1.08 km from North Bridge to the village oven. The other six towns have
+exterior streets, landmarks and market squares. Their shops and residents
+are future work.
+
+For a fight, look for a danger sign and turn onto a dirt trail on foot.
+
+- **Bellhorn Glade** lies to the left beyond Sheep Gate. Watch a Bellhorn
   feed and press **X / F** beside the Moonbell it leaves behind. Give the
   gold flowers a wide berth. The herd guards its nest.
-- **Ember Camp** is beside the parked cart off Cart Lane. Watch the
-  goblins patrol before moving past the orange stones. Step out of a
+- **Ember Camp** is east of Cart Lane. Turn onto the signed dirt trail past
+  the cart. Watch the goblins patrol before moving past the orange stones.
+  Step out of a
   red arc or face the swing with your shield. Collect badges after a fight.
 
 Borrow a sword and shield with **D-pad Up**, a bow with **Right** or a
@@ -55,9 +66,9 @@ through the arch. Cross **North Bridge** for free. The lamp job is optional.
 Press **A / E** at the bridge notice to mark **Suncrest Oven**, or open
 **View / M** and zoom out once with **LB / −** to see the whole trip.
 
-Follow the wheel tracks past Sheep Gate. Turn right at the fork for the
+Follow the paving past Sheep Gate. Turn right at the fork for the
 parked cart or left for the pond and bench. Both lanes meet at the trough.
-Climb through the wheat to the striped stalls. Bess, the miller by the oven,
+Pass Pine Rest, Bluebell Hollow and Beacon Rise. Go straight at Three Ways. Bess, the miller by the oven,
 can send you home with flour. Take it to **reception at The Sleeping Stag**
 for **1 Gold** once per character. A full Item Box is fine.
 
@@ -137,8 +148,8 @@ for details.
 - [Design notebook](ideas.txt), [roadmap](docs/STARFALL_ROADMAP.md) and [development log](docs/STARFALL_DEV_LOG.md)
 - [Sound and music credits](room_3d/audio/SOURCES.md)
 
-This source uses party protocol **33**. Each friend needs this build.
-Back up your old profile before opening it in 0.16.0.
+This source uses party protocol **34**. Each friend needs this build.
+Back up your old profile before opening it in 0.16.1.
 The full checkout’s Windows save directory remains
 `%APPDATA%\Godot\app_userdata\Oracle Inc` so returning players keep their
 characters, saves and guest identities.

@@ -1,14 +1,15 @@
-STARFALL  |  Phase 4, the Northern Road  |  21 December 2026
+STARFALL  |  Phase 4, Highroads  |  21 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
 HANDOFF.md and the eight phases at the top of docs/STARFALL_RELEASE_PLAN.md.
 The earlier four-release outline is history. One region, eight settlements,
-one working trip first. Keep the capital peaceful and use the existing game.
+one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-0.16.0 builds on 0.15.1 (8d054a4). Story 23, hosted 22, protocol 33.
-Update everyone together. 0.15.1 used 22/21 and protocol 32.
+0.16.1 builds on the first Phase 4 push (604e2af). Story 24, hosted 23,
+protocol 34. Update everyone together. 0.16.0 used 23/22 and protocol 33.
+0.15.1 (8d054a4) used 22/21 and protocol 32.
 Backups stay private. Old paid keys stay valid until their next overnight stay.
 The owner asked for a test run, then Phase 4. Their pad review is still due.
 The normal desktop builds share the profile with the project. Old private
@@ -19,12 +20,31 @@ in 8fd8bb1. Keep the design library and both earlier branches intact.
 See HANDOFF.md for save precautions and docs/reference/README.md for
 the art and planning index. Evidence is at the end of the development log.
 
-PHASE 4  |  TWO OPTIONAL HABITATS
+PHASE 4  |  HIGHROADS
+- See docs/STARFALL_HIGHROADS.md for distances, controls and checks.
+  Starfall now runs south through Larkspur Gardens to South Quay.
+  From town the west road leads to Mossbell, east to Tideglass, north
+  to Suncrest, south to Driftlight. The north passes reach Cinderstep,
+  Cairnwatch and Crownmere. All eight connect. New town exteriors have
+  market squares, landmarks and seats. Services and residents are later.
+- View / M, twice LB / minus for the kingdom. D-pad right for Wilds,
+  right again for Stops. Up / Down selects, A pins. Y recentres.
+  The three pages show eight towns, eight wild areas and eight stops.
+- kingdom.gd and suncrest_route.gd own the shared survey. Run the
+  tools/starfall/bake_kingdom.tscn scene after changing the outer terrain,
+  roads or woodland layout. Keep the three baked resources with the code.
+  world_paths.gd joins the local grids to the roads. Stream near each
+  camera and keep collisions and route data available to the host.
+- Old saves move the village, visitors and active wildlife together.
+  Four herds and four camps use independent records. Each holds three.
+  A change to one site must leave every other site's history alone.
+
+PHASE 4  |  OPTIONAL ENCOUNTERS
 - No job or guild card required. Cross North Bridge. View / M, zoom
   out with LB / minus, pin Bellhorn Glade or Ember Camp. Both paths to
   Suncrest stay safe. On foot, collect a free kit at the marked verge.
 - Bellhorns feed and leave Moonbells. Give the ring of gold flowers
-  a wide berth. Hit one and the herd rallies. The goblins off Cart Lane
+  a wide berth. Hit one and the herd rallies. The goblins east of Cart Lane
   challenge intruders. Step out of the red arc or face it with guard up.
   At zero Poise you return to the verge with your items and money.
 - X / F beside a drop puts it in the Item Box. Sell for 19 Copper per
@@ -33,9 +53,9 @@ PHASE 4  |  TWO OPTIONAL HABITATS
   by elapsed world time. The host saves route progress, damage, danger,
   losses, return times and uncollected items. No fighting in the capital,
   PvP or permanent injuries. No activation by job, dungeon or butcher yet.
-- Test the two trails on the owner's controller before planning Phase 5
-  people and travel. Protect the private profiles as usual. Read current
-  timings and limits in docs/performance/2026-12-21-habitats.md.
+- Test the longer road, both paved lanes and the optional dirt trails on
+  the owner's controller before Phase 5 people and travel. Protect the
+  private profiles. See docs/performance/2026-12-21-highroads.md.
 
 PHASE 3 WEAPON PLAYTEST
 - Close the register, stand up and select the yard in Start / F2. The
@@ -72,15 +92,16 @@ FIRST TRIP
   blue lamp. The Northern Road crossing is open in both directions.
   A / E at the notice offers a pin. M / View then minus / LB shows both
   settlements. No guild fee, lamp job or story choice is needed to cross.
-- Sheep Gate at 70 m, fork at 155 m, east cart and west pond lanes,
-  trough at 250 m, then wheat and an 18 m climb overall. From North
-  Bridge to the oven square via the cart is 360.08 m. The turn to the
-  mill continues beyond the oven. The village and mill are exteriors.
+- Sheep Gate 70 m, fork 155 m, Cart Lane east and Quiet Bank west.
+  Both stone roads are safe. Rejoin at 250 m. Stay on stone past
+  Pine Rest, Bluebell Hollow and Beacon Rise. Continue north at Three
+  Ways. The bridge to the oven via the cart is 1,079.92 m. The village
+  includes an orchard and Millers’ Market. Its houses are exteriors.
 - Bess is the miller. Keep Kip as the future shepherd. Choose bread
   or carry the optional sack back to Sleeping Stag reception. Each
   character can receive 1 Gold once. A sack takes no Item Box space.
 - The same survey drives both lanes, hill, road paint and landmarks.
-  See room_3d/suncrest_route.gd for coordinates. The narrow extension
+  See room_3d/suncrest_route.gd for coordinates. The wider valley
   uses its own route grid, solid ground and streamable art. The host
   can serve distant guests with only nearby scenery loaded.
 
@@ -201,7 +222,7 @@ PLAYABLE TODAY
 - Scenery streams locally by view distance. Collision and shared NPCs stay
   active. Sprint is 7.35 m/s. Profile before expanding the map.
 - The host saves the town, player progress, 24-minute days and weather.
-  Solo saves are separate. One host plus three guests, protocol 33.
+  Solo saves are separate. One host plus three guests, protocol 34.
   First load of a pre-lodge world starts upstairs and keeps progress.
   Later visits restore the indoor floor, key, candle and private luggage.
   The host must be online. Twenty-player worlds are a longer-term goal.
@@ -218,9 +239,9 @@ for the private IPv4 address, then friends use Join a game. No public ports.
 
 VERIFICATION
 Linux and Windows can run the standalone checks below with GODOT_BIN or
-the platform default. Allow several minutes for all 38 suites. The party
+the platform default. Allow several minutes for all 39 suites. The party
 commands use independent Godot processes and real ENet on loopback.
-The upgrade check runs 0.13.0, 0.14.0, 0.15.0 and 0.15.1 save writers.
+The upgrade check runs 0.13.0, 0.14.0, 0.15.0, 0.15.1 and 0.16.0 save writers.
 Use tools/starfall/build_desktop.py with the official templates, then
 run tools/starfall/test_desktop.py with --party on the desktop ZIPs.
 The Windows oracle_godot tools remain optional on the development PC.
@@ -239,6 +260,7 @@ docs/STARFALL_DEV_LOG.md         Latest results are at the end
 From the repository root
 node tools/astra/check.mjs journey
 node tools/astra/check.mjs suncrest
+node tools/astra/check.mjs highroads
 node tools/astra/check.mjs combat
 node tools/astra/check.mjs wild
 node tools/astra/check.mjs habitat

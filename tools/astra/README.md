@@ -15,6 +15,7 @@ new checkout needs a Godot import first.
 ```sh
 node tools/astra/check.mjs journey
 node tools/astra/check.mjs suncrest
+node tools/astra/check.mjs highroads
 node tools/astra/check.mjs combat
 node tools/astra/check.mjs wild
 node tools/astra/check.mjs habitat
@@ -27,8 +28,18 @@ python3 -B tools/starfall/test_source_upgrade.py
 ```
 
 Use Python 3.11+ (`python` on Windows) with Git history including `1c3568f`,
-`310f91f`, `d044fb6` and `8d054a4` for the last command. It stages the
-current runtime and reads saves made by 0.13.0, 0.14.0, 0.15.0 and 0.15.1.
+`310f91f`, `d044fb6`, `8d054a4` and `604e2af` for the last command. It
+stages the current runtime and reads saves made by 0.13.0, 0.14.0,
+0.15.0, 0.15.1 and 0.16.0.
+
+The `highroads` check verifies the baked survey, sweeps both shoulders
+and the centre of each main road, and checks the signs, trailheads, stops,
+map pins and the edge of the sea. For the extended controller tour,
+free-pin stress run and video capture see the [Highroads guide](../../docs/STARFALL_HIGHROADS.md#repeat-the-checks).
+
+`party_check.mjs --suncrest` also separates the party across Mossbell,
+Suncrest, Cairnwatch and Driftlight. It checks remote movement and route
+selection, preserves positions at host restart and pays the courier once.
 
 The `wild` check exercises the real room, marker stones, map, controller,
 hostile and peaceful encounters, sale, retreat and restart. The `habitat`
@@ -235,6 +246,7 @@ the tool list of a running chat.
 | Wallet and room quotes | `godot_checks {"scope":"economy"}` | `node tools/astra/check.mjs economy` |
 | Timed journeys and handoffs | `godot_checks {"scope":"journey"}` | `node tools/astra/check.mjs journey` |
 | North Bridge to Bess, save and walk home | `godot_checks {"scope":"suncrest"}` | `node tools/astra/check.mjs suncrest` |
+| Kingdom roads, terrain, pull-offs and signs | `godot_checks {"scope":"highroads"}` | `node tools/astra/check.mjs highroads` |
 | Habitats, clocks and population | `godot_checks {"scope":"habitat"}` | `node tools/astra/check.mjs habitat` |
 | Live approaches, contact, loot and resume | `godot_checks {"scope":"wild"}` | `node tools/astra/check.mjs wild` |
 | Four loaners, sparring and controller input | `godot_checks {"scope":"combat"}` | `node tools/astra/check.mjs combat` |
@@ -251,7 +263,7 @@ the tool list of a running chat.
 | Open the lodge door and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
 | Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
 
-`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 38 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the system temporary directory. The bag, slots, week, Suncrest, combat, wild and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 39 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the system temporary directory. The bag, slots, week, Suncrest, combat, wild and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
 
 Additional Part 1 scopes work in both `godot_checks` and the CLI.
 

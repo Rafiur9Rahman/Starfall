@@ -1,6 +1,6 @@
 # Starfall
 
-Follow the [four-phase release plan](STARFALL_RELEASE_PLAN.md) for the
+Follow the [eight-phase release plan](STARFALL_RELEASE_PLAN.md) for the
 current order of work. This roadmap keeps the original feature numbers
 so older notes and test results remain easy to find.
 

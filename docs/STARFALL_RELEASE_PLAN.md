@@ -2,10 +2,13 @@
 
 Agreed direction, 20 December 2026. Build on the existing Godot 4.7.2
 game, its town and its saves. One region first. Eight places appear on
-the [working atlas](../ideas.txt). The Phase 2 source checkpoint connects
-Starfall to Suncrest. The other six settlements remain planned. North Bridge now has a
-voluntary training yard. Two [Phase 4 habitats](../room_3d/README.md#wildlife-on-the-northern-road)
-are playable off the road in 0.16.0.
+the [working atlas](../ideas.txt). [Highroads](STARFALL_HIGHROADS.md) connects all eight places on foot in
+0.16.1. Starfall has the active town services. Suncrest has its miller,
+orchard and flour delivery. The six newer settlements have walkable
+exteriors. Local services, guild offices and scheduled journeys are
+future work. North Bridge has a voluntary training yard. Eight optional
+[Phase 4 habitats](../room_3d/README.md#wildlife-on-the-northern-road)
+sit beyond the stone roads.
 The previous four-release outline is preserved below as design history.
 
 ## Eight phases
@@ -34,8 +37,10 @@ The previous four-release outline is preserved below as design history.
    disturbed. Let population and local danger respond to the players.
    In 0.16.0 the Bellhorn herd protects its nest and Ember goblins defend
    a camp. Both use the world clock when nobody is nearby. Kills thin a
-   group, alert survivors and delay returns. The owner can now try both
-   trails before any move to Phase 5.
+   group, alert survivors and delay returns. Highroads (0.16.1) extends
+   this to four herds and four camps off the paved network. All eight
+   settlements are reachable. See the [road guide](STARFALL_HIGHROADS.md).
+   Review the routes and encounters with the owner before Phase 5.
 5. **Living world.** Add personal goals, jobs, homes, money, memory,
    travel and mortality. People can take a coach or walk. A real closure
    or threat can change a journey. Guards only know what was witnessed

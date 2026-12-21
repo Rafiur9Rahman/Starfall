@@ -1,6 +1,6 @@
 # Starfall 3D · Phase 4 · The Northern Road
 
-In **0.16.0** you can leave the road to watch a herd of Bellhorns or approach a goblin camp. The Git checkout and regular desktop builds use the original Starfall profile. Back up the entire profile, including the co-op guest key, before trying a new release. The older private training builds still have a separate profile.
+In **0.16.1** you can reach all eight towns on stone roads. Branch off on a signed dirt trail to watch Bellhorns or approach a goblin camp. The Git checkout and regular desktop builds use the original Starfall profile. Back up the entire profile, including the co-op guest key, before trying a new release. The older private training builds still have a separate profile.
 
 From a release ZIP, extract the entire archive and follow **START HERE.txt**. Windows players open **Starfall.exe** with **Starfall.pck** beside it. Mac players open **Starfall.app**. The game includes its own runtime.
 
@@ -73,12 +73,18 @@ Aim at the red target straight ahead. For sword practice step up to the short wh
 
 The left stick and B still move and run. LB and RB zoom, D-pad Left whistles, A interacts, Y opens your Item Box and View opens the map. Release both triggers after switching equipment, opening a menu or reconnecting. Leave the painted edge or mount up to return the loaners. Your worn item reappears and rain gear works again. Practice costs no coins or bag space. Poise recovers and other players and residents are safe. The world clock, hunger and rest still run.
 
+### Highroads and wilderness
+
+Press **View / M** then **LB / −** twice for the whole kingdom. The first page shows all eight towns. Use **D-pad Right** for Wilds and again for Stops, **Left** to page back and **Up / Down** to choose. **A / Enter** pins a destination. **Y** finds you and shows the towns again. **B / Esc** returns to play. The side list shows straight-line distances. The route length follows the selected course.
+
+[The road guide](../docs/STARFALL_HIGHROADS.md) covers ten highroads, the capital's south extension, Suncrest, eight bench pull-offs and all eight dirt trails. Town services remain in Starfall. Bess has her own delivery. The other six destinations have walkable neighbourhoods and markets, with shop services and residents still to come.
+
 ### Wildlife on the Northern Road
 
-Open **View / M** and zoom out once with **LB / −**. Pin either clearing to find a safe approach. Come on foot and try the yard controls above. The field kit appears before the markers and returns when you leave. Fighting is optional. Both roads stay safe.
+Open **View / M** and zoom out once with **LB / −**. Pin either clearing to find a safe approach. Come on foot and try the yard controls above. The field kit appears before the markers and returns when you leave. Fighting is optional. Both paved lanes stay safe. All eight wild areas have their own patrols, losses, finds and return times.
 
 - **Bellhorn Glade** is the mint trail beyond Sheep Gate. Watch a Bellhorn graze. It can leave a Moonbell for you beside the berries. The gold flowers mark a nest. Back up at the warning or risk a charge. Hitting one alerts the herd.
-- **Ember Camp** lies along the orange trail by the parked cart. Goblins watch, walk, feed and rest even without a job on the board. Cross the stones and a lookout may spot you. Dodge outside the red arc or face the swing with a raised shield. Attack during the opening. Look for a badge after a victory.
+- **Ember Camp** lies east of Cart Lane. Take the orange dirt trail beyond the parked cart. Goblins watch, walk, feed and rest even without a job on the board. Cross the stones and a lookout may spot you. Dodge outside the red arc or face the swing with a raised shield. Attack during the opening. Look for a badge after a victory.
 - **X / F** takes one nearby find in the field. A full stack or Item Box leaves the find where it was. At zero Poise you return to the approach with your money and belongings. Standing outside the territory protects you, and keeps the kit ready while you watch.
 - A group remembers trouble. Fewer defenders remain after a fight. Give them a few game hours and leave the area so they can return at intervals. A friend in the clearing keeps the population active. Unclaimed drops, nesting habits, danger and routes belong to the shared world.
 
@@ -88,11 +94,15 @@ Follow the teal banners around the east side of the guild hall and under the lan
 
 | From the bridge | Look for |
 | --- | --- |
-| 0 m | The blue watch lamp on the left and a green sign on the right. Look up slightly for the white sails. |
+| 0 m | The blue watch lamp on the left and a green sign on the right. Head across the stone deck. |
 | 70 m | Sheep graze on both sides of the open gate. |
 | 155 m | Quiet Bank on the left has a bench by the pond. Cart Lane on the right passes the flour wagon. |
-| 250 m | The lanes rejoin at the water trough. Follow the ruts up through the wheat. |
-| 360 m | Take the brick lane between the stalls to Bess at the communal oven. Continue to the mill door for a closer look. |
+| 250 m | The lanes rejoin at the water trough. Stay on the stone road. |
+| 427 m | Pine Rest overlooks the meadows. |
+| 593 m | Bluebell Hollow. Follow the bend in the valley. |
+| 800 m | Beacon Rise. Continue over the hill. |
+| 972 m | Three Ways. West for Cinderstep, east for Crownmere, north for Suncrest. |
+| 1,080 m | Meet Bess at the communal oven. Visit Millers’ Market and the orchard, or continue to the mill. |
 
 Bess remembers which slice you like. Her optional flour sack belongs to your character and takes no Item Box space. You can still use reception for rooms or directions. Ask the innkeeper at The Sleeping Stag to take the flour for **1 Gold** once. If the reward would exceed the wallet limit, keep the sack until there is space. Clear the suggested waypoint at any time without losing the delivery.
 
@@ -182,7 +192,7 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 - Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. These shop pieces are cosmetic. North Bridge lends its own working kit.
 
 - In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, money or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 33.
+- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 34.
 
 ## Phase 7 · Choose a character
 
@@ -352,6 +362,8 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | Riding | `orchard_stables.gd`, `trail_horse.gd`, `riding.gd`, `horse_whistle.gd`, `horse_follow.gd` | stable |
 | The ward and star wheel | `hospital.gd`, `window_story.gd`, `observatory.gd`, `star_wheel.gd`, `bent_oar.gd` | ward, museum |
 | Going home, timed walks, rain and local conversations | `home_time.gd`, `neighbour_chat.gd`, `social_walk.gd`, `route_clock.gd` | homes, shifts, journey |
+| South Quay and kingdom road survey | `south_quay.gd`, `kingdom.gd`, `world_paths.gd`, `road_guide.gd`, `wayside.gd` | highroads, atlas, routes |
+| Settlements, viewpoints and scenery | `regional_streets.gd`, `city_gates.gd`, `city_landmarks.gd`, `waystations.gd`, `rural_groves.gd`, `foothills.gd` | highroads, scenery, highroad_reel_check.tscn |
 | Northern Road, the two lanes and village | `northern_road.gd`, `suncrest_route.gd`, `suncrest_ground.gd`, `suncrest_pastures.gd`, `suncrest_roadside.gd`, `suncrest_village.gd`, `suncrest_mill.gd` | suncrest, atlas, scenery |
 | Yard, quick visit, input and camera | `training_yard.gd`, `combat_range.gd`, `combat_guide.gd`, `orbit.gd` | combat, atlas |
 | Sword contacts, guards, arrows, bolts and sparring | `combat_fighter.gd`, `combat_field.gd`, `combat_sync.gd` | combat, party_check.mjs --combat |
@@ -364,7 +376,7 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **33**. Story **23**. Hosted checkpoint **22**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **34**. Story **24**. Hosted checkpoint **23**.
 
 ### Existing systems
 
@@ -390,7 +402,8 @@ Run the [checks](../tools/astra/README.md) in a disposable profile. Current prot
 - `architecture.gd`, `fixtures.gd` and `kit.gd` build the room from meshes. `lighting.gd` controls ambient fill, shadows and lamp intensities. The rainy skyline beyond the windows is a shader.
 - `town.gd` places the streets, collision and residents. `frontage.gd`, `plaza_props.gd` and `resident.gd` build the models. Indoor and outdoor bodies use different collision layers so the camera and character survive each crossing.
 - `northern_road.gd` builds the pennants, arch, watch lamp and repaired North Bridge. It tracks each local walk from reception or the guild door. The road follows `town_layout.gd`. The compass and star use `market_hud.gd` and `minimap.gd`.
-- `suncrest_route.gd` measures the 360 m centre line with `route_clock.gd`. Its three polylines and height function drive the two lanes, signs, minimap, grass, collision, horse and save restore. `town_routes.gd` adds the narrow north grid only when a route needs it. Both grids meet at the near end of the bridge.
+- `suncrest_route.gd` measures the 1,080 m centre line with `route_clock.gd`. Its paths and height function drive both lanes, signs, minimap, grass, collision, horses and save restore. `town_routes.gd` prepares the town and valley grids. `world_paths.gd` joins these to a sparse road network and uses short local searches for off-road pins.
+- `kingdom.gd` defines the region, gates, roads and town footprints. Rebuild the three kingdom resources when the survey changes using the [bake and route checks](../docs/STARFALL_HIGHROADS.md#repeat-the-checks). The elevation map, road masks and tree positions also serve headless hosts. The art around the local camera can stream independently.
 - `suncrest_ground.gd` keeps the soil and solid boundaries available to the host. Only graphics use `scenery_stream.gd` cells. `suncrest_mill.gd` and `skyline.gdshader` project the white sails and cottage roofs along their true bearings until detailed scenery loads. Test the transition in every distance mode.
 - On the northbound approach, `street_camera.gd` gives Assisted a little more sky at walking zoom. Manual and Reduce motion keep the chosen pitch. The effect leaves the player’s saved angles and movement axes alone.
 - `town_layout.gd` holds the road centre lines, riverbanks, district boundaries, bridge widths, plazas and destination points in metres. X is east and Z is south. The two town river crossings use `street_y()` for a 2.60 m rise. `bank()` gives horses and route markers the slope of the deck. `town_ground.gd` builds both banks, calls `willow_bridge.gd` for both spans, adds solid railings and loads the road mask. Moving a bridge moves the opening in both banks.

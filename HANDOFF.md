@@ -1,17 +1,37 @@
 # Starfall 3D handoff
 
-_Last updated 21 December 2026 · Godot 4.7.2 · 0.16.0 · protocol 33_
+_Last updated 21 December 2026 · Godot 4.7.2 · 0.16.1 · protocol 34_
 
-## Phase 4 · The Northern Road
+## Phase 4 · Highroads
 
 **Current game.** Run **Starfall.exe** in the Starfall checkout or press
-F5 in Godot. The regular **Starfall-0.16.0-Windows-x64.zip** and
-**Starfall-0.16.0-macOS-Universal.zip** have their own engine and guide.
+F5 in Godot. The regular **Starfall-0.16.1-Windows-x64.zip** and
+**Starfall-0.16.1-macOS-Universal.zip** have their own engine and guide.
 Extract the entire ZIP to a fresh folder. On Windows keep the EXE and
 PCK beside one another. The older private *Starfall-Combat* training
 archives have a separate profile and contain the earlier game.
 
-### Try both clearings
+### Eight towns and the wilds
+
+[Routes and distances](docs/STARFALL_HIGHROADS.md) · [Performance record](docs/performance/2026-12-21-highroads.md)
+
+Starfall extends south through Larkspur Gardens to South Quay. Walk
+over North Bridge to Suncrest, west from Willowbank to Mossbell, east
+to Tideglass or south to Driftlight. All eight settlements share one
+continuous map. The six new destinations have streets, markets, gates,
+landmarks and seats. Shop services and residents there come later.
+
+From town, **View / M** then **LB / −** once opens the northern route.
+Twice opens the World Atlas. **Right** pages from Towns to Wilds to Stops.
+**Up / Down** changes the highlighted place. Press **A / Enter** to set
+or change a waypoint. **Y** returns to your location. **B / Esc** closes.
+
+Both lanes to Suncrest are paved. Follow the stones past the trough,
+Pine Rest, Bluebell Hollow and Beacon Rise. Keep going north at Three
+Ways. Bess serves bread by the oven **1,080 m** from the bridge. The
+side roads at Three Ways reach Cinderstep and Crownmere. Pack food.
+
+### Try the two closest clearings
 
 1. **New Game** opens character creation. B backs out. Choose an origin
    after **Next** or pick **Decide later**. You wake at 07:00. Take the
@@ -25,9 +45,9 @@ archives have a separate profile and contain the earlier game.
    safe place to equip a kit. Both roads to Suncrest stay peaceful.
 4. Watch a herd feed beyond Sheep Gate at **Bellhorn Glade**. Keep away
    from the gold flowers. Look for a Moonbell and use **X / F**. Take
-   Cart Lane to **Ember Camp**. Cross the orange stones and try a staff
-   shot on the move. Guard a swing or step outside the red arc. Collect a
-   badge. [Pad and keyboard route](docs/STARFALL_COMBAT_PLAYTEST.md)
+   the signed dirt turn east of Cart Lane for **Ember Camp**. Cross the
+   orange stones and try a staff shot on the move. Guard a swing or step
+   outside the red arc. Collect a badge. [Pad and keyboard route](docs/STARFALL_COMBAT_PLAYTEST.md)
 5. Leave and revisit. Check that the survivors stay alert for a while.
    An empty territory starts to refill after several hours on the game
    clock away from visitors. A depleted Poise bar returns a player to
@@ -38,13 +58,13 @@ archives have a separate profile and contain the earlier game.
 The project and regular desktop builds use the normal player directory.
 On Windows it is `%APPDATA%\Godot\app_userdata\Oracle Inc`. Close other
 instances first. Back up the full directory and protect every guest key.
-Use the isolation steps below for tests. Story **23** and hosted **22**
-add shared habitats. Older bookings, goods, characters and money carry
-over. Old saves start with two undisturbed groups. The upgrade writes a
-backup. To roll back, pair a copy of an older profile with its matching
-release. Avoid loading a new profile in an older executable.
+Use the isolation steps below for tests. Story **24** and hosted **23**
+move saved visitors and finds with Suncrest and the two original groups.
+The other six groups start independently. Preserve the entire pre-upgrade
+profile and its backups. To roll back, pair an older copy with its
+matching release. Avoid loading a new save in an older executable.
 
-All players use protocol **33**. Only the host advances groups, resolves
+All players use protocol **34**. Only the host advances groups, resolves
 combat and hands out drops. One nearby traveller keeps a group active.
 Far away, the host keeps a timetable. Routes, local alarm, health, losses,
 return times and unclaimed items persist. Active attacks, targets, loans
@@ -53,13 +73,14 @@ the trail. Bow carry stays on the local device.
 
 ### Review and next step
 
-Gameplay checkpoint `1e44e85` follows `8d054a4`. The map and navigation
-update is `221a2a5`. The owner requested an automated run before Phase 4
-and will play later. Try the approach,
-visibility, aim while strafing, warning sounds and shield timing on a
-physical pad. Native Mac launch and a real two-machine session are still
-open. Review the two sites before starting Phase 5 resident travel.
-See [habitat checks and timings](docs/performance/2026-12-21-habitats.md).
+The original Phase 4 checkpoint is [604e2af](https://github.com/Rafiur9Rahman/Starfall/commit/604e2afc60c0af9cd49a63687765a91f21be58b5).
+The expanded layout follows it on master. Keep the owner's profile
+private. They plan to play later. Check the length of the run with a
+physical pad, visibility of trail warnings on both forks, pace on
+horseback and the feel of the coastal loop. Native macOS launch and a
+real two-machine session remain untested. Review these roads before
+starting Phase 5 resident travel. The [earlier habitat timings](docs/performance/2026-12-21-habitats.md)
+belong to the shorter map.
 
 For a fresh-launch comparison, see [frame timings](docs/performance/2026-12-21-first-visit.md).
 The [optional playthrough logger](tools/astra/README.md#recording-an-actual-playthrough)
@@ -143,7 +164,9 @@ $testHome.FullName
 & $godot --path .
 ```
 
-## First walk to Suncrest
+<a id="first-walk-to-suncrest"></a>
+
+### Earlier 0.14.0 walk to Suncrest
 
 1. Pick either background or decide later. Take the key, go downstairs
    and leave The Sleeping Stag. Follow the teal banners past the guild.
@@ -252,14 +275,15 @@ For the [Godot MCP tools](tools/astra/README.md), open a fresh Codex chat
 in the trusted Starfall folder. Run `codex mcp get oracle_godot` in that
 folder to verify the configuration. Run `node tools/astra/verify.mjs` to
 check the server, local documentation, a save and a controller playtest.
-Add `--all` to run all 38 suites through the same server. The CLI
+Add `--all` to run all 39 suites through the same server. The CLI
 equivalents also work in an older chat without the named tools.
 
-From the project folder on Linux or Windows, use the [portable checks](tools/astra/README.md#portable-checks) in disposable profiles. The source migration needs 1c3568f and 310f91f locally.
+From the project folder on Linux or Windows, use the [portable checks](tools/astra/README.md#portable-checks) in disposable profiles. The source migration needs 1c3568f, 310f91f, d044fb6, 8d054a4 and 604e2af locally.
 
 ```powershell
 node tools/astra/check.mjs journey
 node tools/astra/check.mjs suncrest
+node tools/astra/check.mjs highroads
 node tools/astra/check.mjs combat
 node tools/astra/check.mjs wild
 node tools/astra/check.mjs habitat
@@ -281,7 +305,7 @@ and extracts the required templates in a disposable profile.
 $python = Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
 $templates = Join-Path $HOME "AppData/Local/Temp/StarfallExports-4.7.2/Godot_v4.7.2-stable_export_templates.tpz"
 & $python -B tools/starfall/build_desktop.py --templates $templates
-& $python -B tools/starfall/test_desktop.py build/Starfall-0.16.0-Windows-x64.zip build/Starfall-0.16.0-macOS-Universal.zip --party
+& $python -B tools/starfall/test_desktop.py build/Starfall-0.16.1-Windows-x64.zip build/Starfall-0.16.1-macOS-Universal.zip --party
 ```
 
 The optional `--party` flag requires Node. It connects four Windows Godot
