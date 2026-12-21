@@ -25,6 +25,7 @@ var walker:Walker
 var npc:CharacterBody3D
 var motion := Motion.new()
 var coach:Coach
+var tools := preload("res://room_3d/life_tools.gd").new()
 var mail:Node3D
 var loaf:Node3D
 var stage := ""
@@ -70,6 +71,7 @@ func _init(scene,id:String,point:Vector3,radius:float) -> void:
 func _dress() -> void:
 	prepared = true
 	if not shared:
+		walker.model.uniform = Plan.COATS.get(who,Color.TRANSPARENT)
 		walker.model.build(town.kit,who,Plan.JOBS[who].look)
 		town.signs[who] = town._text(npc,who.capitalize(),Vector3.UP*town.RESIDENT_LABEL_HEIGHT,SCALE,true)
 		town.light._shade(npc,Vector3.ZERO,Vector2(.98,.72),.74)
@@ -80,6 +82,8 @@ func _dress() -> void:
 		town.signs[who].text = "Paz  ·  Mail coach"
 	elif who==Plan.POST:
 		_parcels()
+	else:
+		tools.build(who,walker.model,town.kit)
 	for item in npc.find_children("*","MeshInstance3D",true,false):
 		meshes.append(item)
 
@@ -156,6 +160,10 @@ func sync(d:Diary,time:float) -> void:
 		face = Vector3.BACK if d.city==Paths.SUN else Vector3.FORWARD
 	elif d.stage==Diary.VISIT and who==Plan.POST:
 		face = Paths.Road.BESS-npc.position
+	elif d.stage==Diary.VISIT and Plan.PAIRS.has(who):
+		var partner:String = Plan.PAIRS[who]
+		if town.life.actors.has(partner):
+			face = town.life.actors[partner].npc.position-npc.position
 	elif d.riding():
 		face = d.clock.position(time+Plan.Day.SPEED*.2)-npc.position
 	elif d.clock and face.is_zero_approx() and not d.clock.stopped(time):
@@ -192,6 +200,7 @@ func show_local(dt:float,first:=false) -> void:
 	if mail:
 		mail.visible = stage in [Diary.WORK,Diary.DEPART,Diary.OUT,Diary.WALK_IN,Diary.WAIT,Diary.CHECK_IN,Diary.CHECK_OUT]
 		loaf.visible = not mail.visible and stage not in [Diary.COMMUTE,Diary.BED,Diary.FINISH] and choice!="late"
+	tools.state(stage)
 	if coach:
 		model.position = Coach.DRIVER
 		coach.pose(dt,speed)

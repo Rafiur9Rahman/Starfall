@@ -112,6 +112,8 @@ var _curator := false
 var _registrar := false
 
 
+var uniform := Color.TRANSPARENT
+
 func build(k, who: String, variant := 0) -> void:
 	var baker := who == "mara"
 	var scribe := who == "toma"
@@ -125,6 +127,8 @@ func build(k, who: String, variant := 0) -> void:
 		coat = look.coat
 		skin = look.skin
 		hair = look.hair
+	if uniform.a>0.:
+		coat = uniform
 	# Nell shares the curled hair and rolled sleeves, with a guild uniform.
 	_curator = who=="safi"
 	_registrar = who=="nell"

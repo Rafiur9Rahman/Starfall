@@ -44,6 +44,9 @@ var round_id := 0
 var last_visit := 0.
 var last_meal := 0.
 var wages := 0
+var stock := 0
+var met_at := 0.
+var helping := false
 var fares := 0
 var returning := false
 var fed := false
@@ -168,11 +171,12 @@ func _meet(env,time:float) -> void:
 		last_visit = time
 		money = mini(money+job.wage,Plan.Money.MAXIMUM)
 		wages += 1
+		stock = Plan.PACKS.get(who,0)
 		_meal(time,Plan.DINNER)
 		env.notice(self,time)
 	else:
 		choice = "late"
-	_hold(VISIT,time+Plan.VISIT_HOURS*H)
+	_hold(VISIT,time+job.get("visit",Plan.VISIT_HOURS)*H)
 
 # One working coach, including the unbooked outward run. A wet service
 # waits at the stile overnight. A passenger cannot summon another coach.
@@ -210,6 +214,7 @@ func transition(env) -> void:
 			shift = Plan.day_start(time)
 			round_id += 1
 			returning = false
+			helping = false
 			choice = ""
 			_meal(time,Plan.PACKED_LUNCH)
 			_go(COMMUTE,lines.route(who,Paths.WALK),time)
@@ -268,6 +273,7 @@ func snapshot() -> Dictionary:
 	return {stage=stage,due=due,route=route,trip=clock.snapshot() if clock else {},
 		city=city,choice=choice,money=money,round_id=round_id,last_visit=last_visit,
 		last_meal=last_meal,wages=wages,fares=fares,returning=returning,fed=fed,shift=shift,
+		stock=stock,met_at=met_at,helping=helping,
 		offset=[offset.x,offset.z]}
 
 func restore(record:Dictionary) -> bool:
@@ -280,7 +286,8 @@ func restore(record:Dictionary) -> bool:
 		if absf(clock.arrival()-record.due)>.05:
 			return false
 	for key in ["stage","due","route","city","choice","money","round_id","last_visit",
-			"last_meal","wages","fares","returning","fed","shift"]:
-		set(key,record[key])
+			"last_meal","wages","fares","returning","fed","shift","stock","met_at","helping"]:
+		if record.has(key):
+			set(key,record[key])
 	offset = Vector3(record.offset[0],0.,record.offset[1])
 	return true

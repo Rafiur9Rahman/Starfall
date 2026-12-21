@@ -35,11 +35,93 @@ const REPAIR_HOURS := [
 	[9,14.,19.], # Steps surfaced at low tide
 	[6,5.,18.]   # Foundry Trail, full working day
 ]
+const SHEPHERD := "kip"
+const GUARD := "senn"
+const WEAVER := "tess"
+const SMITH := "bryn"
+const BELL := "fenn"
+const STAGEHAND := "lark"
+const SAIL := "elsie"
+const GRAIN := "ena"
+const NURSERY := "orla"
+const MEETING := [STAGEHAND,SAIL]
+const STOCK := {
+	"una":[GRAIN,"loaf",4],
+	"fenn":[SMITH,"iron_pan",3],
+	"corin":[WEAVER,"satchel",2]
+}
+const PAIRS := {"lark":"elsie","elsie":"lark"}
+const OPEN_COUNTER := 7.
+const CLOSE_COUNTER := 19.5
+const FOOD_TICK := 6.*H
+const DOUBLE_SHIFT := 14.*H
+const PACKS := {"ena":4,"bryn":3,"tess":2}
+const COATS := {
+	"ena":Color("cb6028"),"bryn":Color("275e96"),"orla":Color("307452"),
+	"una":Color("c05646"),"fenn":Color("318073"),"keir":Color("903848"),
+	"tess":Color("8a406e"),"ansel":Color("6650a0"),"miri":Color("df983c"),
+	"corin":Color("1d6999"),"lark":Color("3b51ab"),"elsie":Color("a2452a"),
+	"nima":Color("154369"),"kip":Color("4b6837"),"senn":Color("234777")
+}
+# 'home' is the X coordinate along a town's row. 'work' and 'call' are
+# offsets in its public square. In Starfall and Suncrest the coordinates
+# are absolute, so we can keep the original crooked lanes and doorsteps.
 const JOBS := {
 	"rue":{role="Courier",from="Starfall",to="Suncrest",friend="Bess",purpose="Letters for the mill",
 		rise=6.75,leave=8.25,bed=21.28,pace=2.48,coach=COACH_BACK,purse=42,wage=44,look=2},
 	DRIVER:{role="Coach driver",from="Starfall",to="Suncrest",friend="Rue",purpose="North Bridge coach",
-		rise=COACH_OUT,leave=COACH_OUT,bed=21.,pace=COACH_PACE,coach=COACH_BACK,purse=35,wage=17,look=0}
+		rise=COACH_OUT,leave=COACH_OUT,bed=21.,pace=COACH_PACE,coach=COACH_BACK,purse=35,wage=17,look=0},
+	# Grain, tools and the nursery circuit.
+	"ena":{role="Grain carrier",from="Suncrest",to="Cinderstep",friend="Una",purpose="Wheat for the shift kitchen",
+		rise=5.8,leave=7.1,bed=20.2,pace=2.34,coach=0.,purse=57,wage=39,look=3,
+		home=Vector2(52,-980),work=Vector2(44.4,-967.9),call=Vector2(-9.,-7.)},
+	"bryn":{role="Smith",from="Cinderstep",to="Mossbell",friend="Orla",purpose="Skillets and nursery shears",
+		rise=5.5,leave=7.2,bed=20.,pace=2.37,coach=0.,purse=61,wage=53,look=4,
+		home=-20.,work=Vector2(6.,-6.),call=Vector2(-9.,-7.2)},
+	"orla":{role="Nursery keeper",from="Mossbell",to="Starfall",friend="Pella",purpose="Saplings for the flower shop",
+		rise=6.2,leave=8.4,bed=20.6,pace=2.45,coach=0.,purse=23,wage=41,look=1,
+		home=10.,work=Vector2(-12.,-8.2),call=Vector2(78.,2.)},
+	"una":{role="Shift cook",from="Cinderstep",to="Cinderstep",friend="Bryn",purpose="Count meal tins by the forge",
+		rise=5.,leave=11.4,bed=20.75,pace=1.8,coach=0.,purse=29,wage=34,look=5,
+		home=10.,work=Vector2(-11.,-8.2),call=Vector2(5.,-5.)},
+	"fenn":{role="Bell keeper",from="Mossbell",to="Mossbell",friend="Orla",purpose="Check the hollow bell",
+		rise=6.15,leave=8.,bed=21.1,pace=2.28,coach=0.,purse=18,wage=33,look=0,
+		home=-10.,work=Vector2(-10.,-8.1),call=Vector2(6.,6.)},
+	# The high pass and the descent to the coast.
+	"keir":{role="Watch keeper",from="Cairnwatch",to="Cairnwatch",friend="Tess",purpose="Set the signal flags",
+		rise=4.8,leave=10.5,bed=20.35,pace=1.86,coach=0.,purse=39,wage=32,look=0,
+		home=-10.,work=Vector2(7.,-6.),call=Vector2(-10.,-8.)},
+	"tess":{role="Weaver",from="Cairnwatch",to="Tideglass",friend="Corin",purpose="Wool for the quayside seats",
+		rise=7.,leave=10.,bed=21.95,pace=2.28,coach=0.,purse=54,wage=56,look=5,
+		home=20.,work=Vector2(-11.,-8.),call=Vector2(-9.,-7.)},
+	"ansel":{role="Archivist",from="Crownmere",to="Suncrest",friend="Bess",purpose="Paper for the oven recipes",
+		rise=6.4,leave=8.8,bed=21.2,pace=2.14,coach=0.,purse=48,wage=43,look=3,
+		home=20.,work=Vector2(-10.,-8.),call=Vector2(44.,-970.6)},
+	"miri":{role="Mason",from="Crownmere",to="Crownmere",friend="Ansel",purpose="Measure the old arch",
+		rise=6.,leave=11.8,bed=19.9,pace=1.79,coach=0.,purse=66,wage=37,look=4,
+		home=-20.,work=Vector2(7.,-6.),call=Vector2(-10.,-8.)},
+	# Island Steps and Lantern Causeway. Lark and Elsie have a fitting
+	# at the pier without requiring a player's invitation.
+	"corin":{role="Auctioneer",from="Tideglass",to="Tideglass",friend="Lark",purpose="Loan crates to the stage",
+		rise=4.9,leave=12.,bed=19.75,pace=1.93,coach=0.,purse=71,wage=34,look=3,
+		home=10.,work=Vector2(-11.,-8.),call=Vector2(6.,5.)},
+	"lark":{role="Stagehand",from="Tideglass",to="Driftlight",friend="Elsie",purpose="Fit the lantern awning",
+		rise=7.1,leave=10.,bed=22.7,pace=2.38,coach=0.,purse=12,wage=36,look=2,visit=2.55,
+		home=-20.,work=Vector2(6.,5.),call=Vector2(-8.35,7.85)},
+	"elsie":{role="Sailmaker",from="Driftlight",to="Driftlight",friend="Lark",purpose="Bring sailcloth to the pier",
+		rise=6.7,leave=14.7,bed=21.55,pace=1.81,coach=0.,purse=37,wage=32,look=5,visit=3.35,
+		home=20.,work=Vector2(-11.,-8.),call=Vector2(-9.9,7.85)},
+	"nima":{role="Navigator",from="Driftlight",to="Starfall",friend="Lyra",purpose="Charts for the observatory",
+		rise=7.65,leave=9.6,bed=22.6,pace=2.51,coach=0.,purse=44,wage=41,look=1,
+		home=-20.,work=Vector2(6.,-6.),call=Vector2(5.,-47.)},
+	# A real shift around the communal oven. Bess retains her public
+	# counter and is never required to abandon anyone's flour hand-in.
+	"kip":{role="Shepherd",from="Suncrest",to="Suncrest",friend="Bess",purpose="Bring wool down from the stile",
+		rise=5.5,leave=12.,bed=20.5,pace=1.95,coach=0.,purse=22,wage=35,look=3,visit=1.55,
+		home=Vector2(34.95,-966),work=Vector2(39.6,-965.8),call=Vector2(41.15,-970.4)},
+	"senn":{role="Road watch",from="Suncrest",to="Suncrest",friend="Kip",purpose="Walk the oven watch",
+		rise=6.5,leave=12.15,bed=21.5,pace=1.94,coach=0.,purse=50,wage=38,look=0,visit=1.25,
+		home=Vector2(49.,-965),work=Vector2(43.5,-961.5),call=Vector2(40.25,-969.42)}
 }
 
 # Short daily works are posted to carriers. Walkers already on the stones

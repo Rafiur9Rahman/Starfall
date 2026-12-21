@@ -1,0 +1,234 @@
+extends "res://room_3d/town_check.gd"
+## The same sparse schedule, atlas, physical actors and sales as in the room.
+const Table := preload("res://room_3d/life_timetable.gd")
+const Book := preload("res://room_3d/life_book.gd")
+const Public := preload("res://room_3d/life_public.gd")
+const Talk := preload("res://room_3d/life_talk.gd")
+const Diary := Table.Diary
+const Paths := Table.Paths
+const Plan := Table.Plan
+const H := Plan.H
+const DT := 1./20.
+const SEED := 713
+var life
+var lines:Paths
+var sky:Plan.Day
+
+func _ready() -> void:
+	room.save_path = temp_path
+	add_child(room)
+	await frames(5)
+	room._travel(true,false)
+	await frames(5)
+	life = room.living
+	lines = life.lines
+	sky = room.world_time
+	sky.weather_seed = SEED
+	_plans()
+	_sales()
+	_friends()
+	_survey()
+	_observe("bryn",11.35,22.25)
+	_observe("orla",8.32,16.5)
+	_observe("tess",9.95,30.5)
+	_observe("nima",9.55,18.5)
+	_observe("lark",9.93,17.2)
+	print("REGIONAL LIVES failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func _prepare(start_hour:float) -> Table:
+	var table := Table.new(lines,sky)
+	table.open({},start_hour*H)
+	return table
+
+func _plans() -> void:
+	var env := _prepare(7.)
+	var seen := {}
+	for i in range(7,57):
+		env.advance(i*H)
+		for who in ["ena","bryn","orla","tess","nima","lark","elsie","fenn"]:
+			var d:Diary = env.people[who]
+			if seen.get(who)!=d.stage and i<36:
+				seen[who] = d.stage
+				print(who,"  t+",i,"h  ",d.stage,"  ",d.route,"  until ",Plan.stamp(d.due),"  ",d.choice)
+		if i==9:
+			verify(env.people.bryn.stage==Diary.WAIT and env.people.bryn.choice=="repair" and not env.people.bryn.stock,
+					"Bryn waits for Forest Pass, no early stock")
+		if i==12:
+			verify(env.people.bryn.route==Paths.link(1,true),"Bryn walks out after the announced reopening")
+			verify(env.people.tess.route==Paths.link(3),"wool over the High Pass")
+		if i==16:
+			var pair:Diary = env.people.lark
+			verify(pair.met_at>0. and pair.met_at==env.people.elsie.met_at and pair.helping and
+					pair.at(env.now).distance_to(env.people.elsie.at(env.now))<2., "Lark and Elsie fit the sail without a player")
+			verify(env.people.ena.stock>0,"delivered wheat supplies the shift kitchen")
+		if i==23:
+			verify(env.people.bryn.stage==Diary.LODGING and not env.people.bryn.stock,
+					"late arrival goes through the guest door, no sale at a closed counter")
+		if i==24:
+			verify(env.people.tess.route==Paths.link(4) and env.people.tess.wages==0,
+					"second leg crosses midnight without settling early")
+		if i==32:
+			verify(env.people.bryn.stock==Plan.PACKS.bryn and env.people.bryn.wages==1,
+					"the next morning’s opening unlocks three skillets once")
+	var rewind := _prepare(7.)
+	rewind.advance(24.*H)
+	var replacement := Table.new(lines,sky)
+	verify(replacement.open(_json(rewind.snapshot()),rewind.now),"read the whole overnight ledger")
+	replacement.advance(env.now)
+	verify(_equal(env.snapshot(),replacement.snapshot()),"same wages, meetings, routes and waits across elapsed-time partitions")
+	var blocked := _prepare(3.*24.+8.5)
+	var carter:Diary = blocked.people.ena
+	verify(carter.choice=="detour" and carter.route!=Paths.link(6,true),"all-day works divert a real carrier onto another link")
+	var no_show := _prepare(10.1)
+	var performer:Diary = no_show.people.lark
+	performer.delay(no_show.now+6.*H,no_show.now)
+	no_show.advance(19.*H)
+	verify(performer.met_at==0. and no_show.people.elsie.met_at==0.,"a missed appointment keeps the lanterns down")
+
+func _json(value:Dictionary) -> Dictionary:
+	return JSON.parse_string(JSON.stringify(value,"",false,true))
+
+func _equal(a:Dictionary,b:Dictionary) -> bool:
+	for id in a:
+		for k in a[id]:
+			if a[id][k] is float and absf(a[id][k]-b[id][k])<.001:
+				continue
+			if a[id][k]!=b[id][k]:
+				if k=="trip" and JSON.stringify(a[id][k])==JSON.stringify(b[id][k]):
+					continue
+				print("Mismatch ",id," ",k," ",a[id][k]," vs ",b[id][k])
+				return false
+	return true
+
+func _sales() -> void:
+	var env := _prepare(7.)
+	env.advance(32.*H)
+	var d:Diary = env.people.fenn
+	var buyer := Story.new()
+	var other := Story.new()
+	var sale := Public.offer(d,buyer,env)
+	verify(not sale.is_empty(),"the bell keeper covers Orla’s hardware counter")
+	if sale.is_empty():
+		return
+	var balance:int = buyer.coins
+	var lot:int = env.people.bryn.stock
+	var request:String = sale[0]
+	buyer.coins = 0
+	life.public_life.buy(d,request,buyer,env)
+	verify(not buyer.bag.has("iron_pan") and env.people.bryn.stock==lot,"empty purse leaves the lot untouched")
+	buyer.coins = balance
+	buyer.bag = {"iron_pan":Story.Goods.STACK_LIMIT}
+	life.public_life.buy(d,request,buyer,env)
+	verify(buyer.coins==balance and env.people.bryn.stock==lot,"full stack refuses before charging")
+	buyer.bag.clear()
+	life.public_life.buy(d,request,buyer,env)
+	life.public_life.buy(d,request,buyer,env)
+	life.public_life.buy(d,request,other,env)
+	verify(buyer.coins==balance-Story.Goods.ITEMS.iron_pan.buy and buyer.bag.iron_pan==1 and
+			not other.bag.has("iron_pan") and env.people.bryn.stock==lot-1,"race and duplicate quote settle once")
+	var copy := Table.new(lines,sky)
+	copy.open(_json(env.snapshot()),env.now)
+	verify(copy.people.bryn.stock==lot-1 and copy.people.fenn.money==d.money,"saved stock and till survive the interrupted shift")
+
+func _friends() -> void:
+	var a := Story.new()
+	var b := Story.new()
+	var other := Story.new()
+	var env := _prepare(7.5)
+	life.table = env
+	var rue:Diary = env.people.rue
+	Talk.answer(rue,Talk.NAME,a,room,life)
+	Talk.answer(rue,Talk.PROMISE,a,room,life)
+	for i in 20:
+		Talk.answer(rue,Talk.NAME,a,room,life)
+		Talk.answer(rue,Talk.PROMISE,a,room,life)
+		Talk.answer(rue,Talk.Old.LIFE,a,room,life)
+	verify(a.memories.contacts.rue.days==1 and not a.memories.contacts.rue.kept,"a repeated line cannot manufacture friendship")
+	env.advance(17.*H)
+	Talk.answer(rue,Talk.SHARE,b,room,life)
+	verify(not b.memories.contacts.rue.kept and a.memories.contacts.rue.promise>0,"B’s lunch cannot fulfil A’s promise")
+	Talk.answer(rue,Talk.KEEP,a,room,life)
+	verify(a.memories.contacts.rue.kept and other.memories.contacts.is_empty() and rue.wages==1,
+			"one public delivery, two different memories and a stranger")
+	verify(Talk.answer(rue,Talk.CONFIDE,a,room,life).is_empty(),"a meeting alone does not unlock a confidence")
+	for day in [2,3]:
+		sky.day = day
+		env.advance((day-1)*Plan.D+7.*H)
+		for limit in 32:
+			if rue.stage==Diary.VISIT and rue.choice!="late":
+				break
+			env.advance(rue.due)
+		Talk.answer(rue,Talk.SHARE,a,room,life)
+	var reply := Talk.answer(rue,Talk.CONFIDE,a,room,life)
+	verify("envelopes" in reply and a.memories.contacts.rue.confidence and not b.memories.contacts.rue.confidence,
+			"shared time on distinct days earns a private confidence")
+	sky.day = 1
+
+func _survey() -> void:
+	var starts := {}
+	var env := _prepare(7.)
+	for id in Plan.JOBS:
+		if id==Plan.DRIVER:
+			continue
+		var mat := lines.point(id+"/walk")
+		verify(not starts.has(mat) and mat.is_finite(),"distinct doorstep for "+id)
+		starts[mat] = true
+		var job:Dictionary = Plan.JOBS[id]
+		if job.from!=job.to:
+			var legs := lines.itinerary(job.from,job.to)
+			verify(lines.point(id+"/approach",true)==lines.point(legs.front()) and
+					lines.point(legs.back(),true)==lines.point(id+"/visit"),"gate connectors for "+id)
+	var time := Time.get_ticks_usec()
+	for i in 100:
+		env.advance((i+1)*Plan.D)
+	var elapsed := Time.get_ticks_usec()-time
+	print("100 days  events=",env.events," total_us=",elapsed," record_bytes=",JSON.stringify(env.snapshot()).length())
+	for id in env.people:
+		var d:Diary = env.people[id]
+		verify(d.money>=0 and d.wages>10 and d.wages<=d.round_id and d.fares<=d.round_id,
+				id+" settles each shift at most once over 100 days")
+
+# Observe the cast at a fixed 20 Hz. Put the observer 5 m to the side
+# while the resident's own velocity, collisions and clocks control the trip.
+func _observe(id:String,start:float,end:float) -> void:
+	sky.day = 1
+	sky.seconds = start*H
+	life.start({})
+	var d:Diary = life.table.people[id]
+	room.actor.position = d.at(sky.elapsed_seconds())+Vector3.RIGHT*5.
+	life.tick(DT)
+	var prev := d.at(sky.elapsed_seconds())
+	var travel := 0.
+	var largest := 0.
+	var passed := []
+	var blocked := 0.
+	while sky.elapsed_seconds()<end*H and d.active():
+		if not life.actors.has(id):
+			break
+		if d.route not in passed:
+			passed.append(d.route)
+		room.actor.position = prev+Vector3.RIGHT*5.
+		sky.advance(DT)
+		life.tick(DT)
+		if not life.actors.has(id):
+			break
+		var pos:Vector3 = life.actors[id].npc.position
+		var step := prev.distance_to(pos)
+		if step>.21:
+			print("Excess step ",id," ",step," ",prev," ",pos," ",d.route)
+		blocked = blocked+DT if step<.00005 and d.clock and not d.clock.stopped(life.table.now) else 0.
+		if blocked>10.:
+			print("Stuck ",id," ",pos," ",d.route," offset ",d.offset)
+			break
+		travel += step
+		largest = maxf(largest,step)
+		prev = pos
+	print("Physical ",id," t=",sky.elapsed_seconds()/H," m=",travel," max=",largest," via ",passed)
+	var expected := lines.itinerary(d.job.from,d.job.to)
+	var complete := true
+	for road in expected:
+		if road not in passed:
+			complete = false
+	verify(complete and blocked<10. and travel>=lines.lengths[expected[0]]*.95 and largest<.22,
+			"bounded observed movement on "+id+"’s surveyed route")

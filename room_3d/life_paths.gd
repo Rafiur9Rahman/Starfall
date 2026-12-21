@@ -1,6 +1,7 @@
 extends RefCounted
 ## Journeys share the player's survey. Build each short door walk once and
 ## keep only a route name and a distance clock in a checkpoint.
+const Plan := preload("res://room_3d/life_plan.gd")
 const Layout := preload("res://room_3d/town_layout.gd")
 const Road := Layout.Suncrest
 const K := Layout.Region
@@ -27,6 +28,9 @@ const CAPITAL_GATES := [K.WEST,K.EAST,K.PORT]
 const HILL_GATES := [Road.WEST_EXIT,Road.EAST_EXIT]
 const TOWN_INSET := 2.
 const REVERSE := "/back"
+const MAT := 25.6
+const DOORSTEP := Vector2(30,MAT)
+const GUEST_ROOMS := {SUN:Vector2(32,-977),STAR:Vector2(-8,-5.)}
 var paths := {}
 var lengths := {}
 var _answers := {}
@@ -49,6 +53,31 @@ func build(atlas) -> void:
 	_add("alight",[BRIDGE+DRAW_ASIDE,BRIDGE])
 	_local(atlas,"rue/lodging",STILE,Vector2(32,-977))
 	_network(atlas)
+	_streets(atlas)
+
+func _streets(atlas) -> void:
+	for id:String in Plan.JOBS:
+		var spec:Dictionary = Plan.JOBS[id]
+		if not spec.has("home"):
+			continue
+		var key := id+"/"
+		var centre := hub(spec.from)
+		var end := hub(spec.to)
+		if spec.from in [SUN,STAR]:
+			_local(atlas,key+WALK,spec.home,spec.work)
+			_local(atlas,key+APPROACH,spec.work,centre)
+		else:
+			var x:float = spec.home
+			var work:Vector2 = centre+spec.work
+			_add(key+WALK,[centre+Vector2(x,-MAT),centre+Vector2(x,-K.INNER),centre-Vector2.DOWN*K.INNER,
+					centre+Vector2(0,spec.work.y),work])
+			_add(key+APPROACH,[work,centre+Vector2(0,spec.work.y),centre])
+		if spec.to in [SUN,STAR]:
+			_local(atlas,key+VISIT,end,spec.call)
+			_local(atlas,key+"lodging",end,GUEST_ROOMS[spec.to])
+		else:
+			_add(key+VISIT,[end,end+Vector2(0,spec.call.y),end+spec.call])
+			_add(key+"lodging",[end,end+Vector2.DOWN*K.INNER,end+Vector2(DOORSTEP.x,K.INNER),end+DOORSTEP])
 
 # A traveller steps off at the same place the next leg begins. Include the
 # gate walks in distance and time, including the crossing of the capital.

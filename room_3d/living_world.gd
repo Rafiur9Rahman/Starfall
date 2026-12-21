@@ -3,6 +3,7 @@ extends Node
 ## receive nearby physical poses and the public results of handovers.
 const Table := preload("res://room_3d/life_timetable.gd")
 const Actor := preload("res://room_3d/life_actor.gd")
+const Public := preload("res://room_3d/life_public.gd")
 const Talk := preload("res://room_3d/life_talk.gd")
 const Records := preload("res://room_3d/life_records.gd")
 const Diary := Table.Diary
@@ -17,6 +18,9 @@ var room
 var town
 var lines := Paths.new()
 var table:Table
+var public_life := Public.new()
+var _presented := -1
+var _date := -1
 var actors := {}
 var _viewers := PackedVector3Array()
 var _running := false
@@ -29,6 +33,7 @@ func build(game) -> void:
 	room.add_child(self)
 	lines.build(room.atlas.routes)
 	Records.survey = lines.lengths
+	public_life.build(town)
 
 func start(records:Dictionary) -> bool:
 	var now:float = room.world_time.elapsed_seconds()
@@ -39,6 +44,7 @@ func start(records:Dictionary) -> bool:
 		actor.close()
 	actors.clear()
 	table = schedule
+	public_life.refresh(table)
 	_claim()
 	return true
 
@@ -104,6 +110,10 @@ func tick(dt:float) -> void:
 		_viewers.append(town.player.position)
 	var jump:bool = time-table.now>Table.MAX_FRAME
 	table.advance(time,_viewers,_steer)
+	if table.events!=_presented or _date!=room.world_time.day:
+		_presented = table.events
+		_date = room.world_time.day
+		public_life.refresh(table)
 	_retire(table.awake)
 	for id:String in table.awake:
 		var d:Diary = table.awake[id]
@@ -184,11 +194,13 @@ func page(id:String,body,story) -> Dictionary:
 func answer(id:String,action:String,body,story) -> String:
 	if not body.outside or not table or not in_reach(id,body.actor.position):
 		return ""
+	if action.begins_with(Public.BUY):
+		return public_life.buy(table.people[id],action,story,table)
 	return Talk.answer(table.people[id],action,story,body,self)
 
 func mill_note() -> String:
 	if actors.has(Plan.POST) and actors[Plan.POST].stage==Diary.VISIT:
 		return "Rue’s brought Edie’s recipe. "
-	if table and not town.party_guest and table.ledger.has(Plan.POST):
+	if public_life.letters():
 		return "Edie’s loaf is cooling. "
 	return ""

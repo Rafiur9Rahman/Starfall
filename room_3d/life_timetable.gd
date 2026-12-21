@@ -61,6 +61,13 @@ func snapshot() -> Dictionary:
 func notice(d:Diary,time:float) -> void:
 	# A completed handover, shared even if the observers never met.
 	ledger[d.who] = time
+	if Plan.PAIRS.has(d.who) and people.has(Plan.PAIRS[d.who]):
+		var partner:Diary = people[Plan.PAIRS[d.who]]
+		if partner.stage==Diary.VISIT and partner.due>time and partner.choice!="late":
+			partner.met_at = time
+			d.met_at = time
+			partner.helping = true
+			d.helping = true
 	if on_event.is_valid():
 		on_event.call(d,time)
 
@@ -115,10 +122,14 @@ func _pop() -> Array:
 		_heap[i] = tail
 	return first
 
-func _finish(d:Diary,time:float) -> void:
+func _finish(d:Diary,time:float,detail:=Callable()) -> void:
 	while d.due<=time:
 		var before := d.due
 		d.transition(self)
+		# A departure between two physics frames owns only the unused
+		# fraction of this frame. Never make up two steps on the next one.
+		if detail.is_valid() and d.clock and time>before and time-before<=MAX_FRAME:
+			detail.call(d,before,time)
 		events += 1
 		assert(d.due>before,"Timetable did not advance: "+d.who+" "+d.stage)
 
@@ -149,6 +160,12 @@ func advance(time:float, viewers:=PackedVector3Array(), detail:=Callable()) -> v
 	var step := time-now
 	if step<0:
 		return
+	# Replay a long gap in event order across the entire cast. Finishing
+	# one person's whole day first could erase an appointment with a friend.
+	if step>MAX_FRAME:
+		for id in awake:
+			_schedule(id,awake[id],time)
+		awake.clear()
 	var scan := time>=_scan or viewers.is_empty()
 	if detail.is_valid() and step>0 and step<=MAX_FRAME:
 		for d:Diary in awake.values():
@@ -164,7 +181,7 @@ func advance(time:float, viewers:=PackedVector3Array(), detail:=Callable()) -> v
 				rider.offset = driver.offset
 	for id in awake.keys():
 		var d:Diary = awake[id]
-		_finish(d,time)
+		_finish(d,time,detail)
 		if d.indoors() or (scan and not d.Clock.near_any(d.at(time),viewers,true,Walk.WAKE,Walk.SLEEP)):
 			awake.erase(id)
 			_schedule(id,d,time)

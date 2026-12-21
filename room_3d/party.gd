@@ -381,9 +381,10 @@ func _welcome(number: int, others: Dictionary, market: Dictionary, world: Dictio
 	_offer_register()
 
 @rpc("authority","call_remote","reliable")
-func _sync_world(world: Dictionary) -> void:
+func _sync_world(world: Dictionary, news: PackedInt32Array) -> void:
 	if active and not hosting:
 		room.world_time.restore(world,true)
+		room.living.public_life.receive(news)
 
 @rpc("authority","call_remote","reliable")
 func _rejected(message: String) -> void:
@@ -458,7 +459,7 @@ func tick(delta: float) -> void:
 			_sync_in = WorldTime.SYNC_INTERVAL
 			for id in _slots:
 				if id != SERVER:
-					_sync_world.rpc_id(id,room.world_time.snapshot())
+					_sync_world.rpc_id(id,room.world_time.snapshot(),room.living.public_life.pack())
 		if send and _slots.size() > 1:
 			var data := play.pack_players()
 			var walkers: PackedFloat32Array = room.town.pack_walkers()

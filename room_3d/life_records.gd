@@ -6,7 +6,7 @@ const Plan := Diary.Plan
 const Goods := preload("res://room_3d/goods.gd")
 const FIELDS := ["stage","due","route","trip","city","choice","money","round_id",
 	"last_visit","last_meal","wages","fares","returning","fed","shift","offset"]
-const LIMIT := (Plan.Day.MAX_DAY+2)*Plan.D
+const EXTRAS := ["stock","met_at","helping"]
 const MAX_LEG := 5000.
 const MAX_STEP := 3.
 const EPS := .05
@@ -20,17 +20,22 @@ static func valid(data:Variant,world:Variant={}) -> bool:
 		return false
 	if data.is_empty():
 		return true
-	if not Plan.Day.valid(world) or not data.has_all(Plan.JOBS.keys()) or data.size()!=Plan.JOBS.size():
+	if not Plan.Day.valid(world) or not (data.has_all(Plan.JOBS.keys()) or data.has_all([Plan.POST,Plan.DRIVER]) and data.size()==2):
 		return false
 	var time:float = (world.day-1)*Plan.D+world.seconds
 	for who in data:
-		if not _person(who,data[who],time):
+		if not Plan.JOBS.has(who) or not _person(who,data[who],time):
 			return false
 	return true
 
 static func _person(who:String,d:Variant,time:float) -> bool:
-	if not d is Dictionary or d.size()!=FIELDS.size() or not d.has_all(FIELDS):
+	if not d is Dictionary or not d.has_all(FIELDS):
 		return false
+	if d.size()!=FIELDS.size():
+		if d.size()!=FIELDS.size()+EXTRAS.size() or not d.has_all(EXTRAS):
+			return false
+		if not Goods.valid_count(d.stock,Plan.PACKS.get(who,0)) or not _range(d.met_at,0.,time+EPS) or not d.helping is bool:
+			return false
 	if not _range(d.due,maxf(0.,time-Plan.Day.SPEED),time+Plan.D*2.):
 		return false
 	for key in ["shift","last_visit","last_meal"]:
