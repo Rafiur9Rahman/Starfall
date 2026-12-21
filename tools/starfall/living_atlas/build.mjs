@@ -92,9 +92,24 @@ function verifyDays({ span, samples, people, step, paths }) {
   assert.equal(at(2, 0, 5).tess[3], 'link/4');
   assert(at(1, 16).lark[11] && at(1, 16).elsie[11]);
   assert.equal(at(1, 14, 20).nima[3], 'link/8/back');
+  assert.equal(at(5, 11).nima[3], 'link/9');
+  assert.equal(at(5, 16).nima[3], 'link/5');
+  assert.equal(at(5, 23).nima[2], 'lodging');
+  assert.equal(at(5, 23).nima[7], at(5, 9).nima[7]);
+  const traffic = new Set();
+  for (const [,,, cast] of samples) {
+    for (const row of Object.values(cast)) {
+      if (row[2] === 'out' || row[2] === 'return') {
+        const leg = /^link\/(\d+)(?:\/back)?$/.exec(row[3]);
+        if (leg) traffic.add(Number(leg[1]));
+      }
+    }
+  }
+  assert.deepEqual([...traffic].sort((a,b) => a-b), Array.from({length:11}, (_,i) => i));
+  console.log('PASS all eleven links carry an authored walker in the five-day recording');
   assert.equal(at(1, 18, 5).rue[5], 'coach');
   assert.equal(at(5, 18, 20).rue[5], 'saving');
-  console.log('PASS', samples.length, 'samples of', residents.length, 'residents, five days and eight event shortcuts');
+  console.log('PASS', samples.length, 'samples of', residents.length, 'residents, five days and ten event shortcuts');
 }
 
 try {

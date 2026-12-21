@@ -74,7 +74,7 @@ node tools/starfall/living_atlas/build.mjs ../Starfall-Road-Atlas.html
 
 Open the resulting file in a browser. It contains the in-game chart
 and five days of five-minute samples from a fresh host timetable.
-Use **Resident days** to check the eight highlights, then **Road
+Use **Resident days** to check the ten highlights, then **Road
 closures** to compare any two towns. The builder recalculates shortest
 distances, walks the reported links and checks the highlighted events.
 If a map or timetable change affects a highlight, update the recording
@@ -99,6 +99,12 @@ through the return coach. Each writes `user://post_*.png`.
 godot --path . --fixed-fps 60 --disable-render-loop --script res://tools/starfall/capture_post.gd --quit-after 48000
 godot --path . --fixed-fps 60 --disable-render-loop --script res://tools/starfall/capture_post.gd --quit-after 48000 -- --resume
 ```
+
+For short motion samples, finish the first command with `-- --clips`
+and the second with `-- --resume --clips`. This records bridge, oven and
+coach sequences as `user://clip_<name>_0000.png` onwards. Play each at
+30 fps. The input script gives the oven conversation a little more time
+to read. It uses the same camera, controls and running simulation.
 
 ### Highroads checks
 

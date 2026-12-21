@@ -19,8 +19,9 @@ const SHOTS := [
 	["high",Plan.WEAVER,13.46,2.,7.,1.7],
 	["night",Plan.WEAVER,24.06,2.,7.,1.7],
 	["steps",Plan.STAGEHAND,13.,1.9,7.,1.7],
-	["charts","nima",14.13,2.,7.,1.7],
-	["harbour","nima",14.36,2.,7.4,1.9]
+	["charts",Plan.NAVIGATOR,14.13,2.,7.,1.7],
+	["harbour",Plan.NAVIGATOR,14.36,2.,7.4,1.9],
+	["coast",Plan.NAVIGATOR,LAMP_MORNING+16.,2.,7.,2.2]
 ]
 var film := false
 var frame := 0
@@ -175,6 +176,8 @@ func _passing(label:String,id:String,hour:float,offset:float,zoom:float,seconds:
 	verify(d.clock!=null and not forward.is_zero_approx(),label+" on "+d.route)
 	if label=="harbour":
 		verify(here.z<Book.K.PORT.y and d.route==Paths.link(8,true),"walk through South Quay on the gate connector")
+	if label=="coast":
+		verify(d.route==Paths.link(Plan.PIER_WALK) and d.city=="Tideglass","Nima walks Pier Walk on lamp day")
 	var aside := forward.orthogonal()
 	var observer := Vector2(base.x,base.z)+aside*offset
 	var lens := (aside+forward*.6).normalized()
