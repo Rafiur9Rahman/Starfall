@@ -1,11 +1,49 @@
 extends RefCounted
 ## GeometryInstance3D.transparency is ignored by Compatibility. Give each
 ## visible traveller their own temporary set of translucent materials through
-## the outer six metres. Never change the shared Kit paints or ArrayMeshes.
+## the outer six metres or when blocking the lens. Never change the
+## shared Kit paints or ArrayMeshes.
 const OVERRIDE := -1
+const INNER := .83
+const OUTER := 1.43
+const EYE_CLEARANCE := .62
+const NEAR_LENS := 2.2
+const HEAD := Vector3(0,1.17,0)
+const HEAD_RADII := Vector3(.46,.61,.46)
 var _pieces := []
 var _paints := {}
 var _fraction := 0.
+
+# Closest distance to the camera line in ellipsoid units. A soft
+# edge follows the stick in either direction without steering the lens.
+static func cover(eye:Vector3,head:Vector3,centre:Vector3,radii:Vector3) -> float:
+	if head.distance_squared_to(eye)<=EYE_CLEARANCE*EYE_CLEARANCE:
+		return 0.
+	var a := (eye-centre)/radii
+	var b := (head.move_toward(eye,EYE_CLEARANCE)-centre)/radii
+	var nearest := Geometry3D.get_closest_point_to_segment(Vector3.ZERO,a,b)
+	return 1.-smoothstep(INNER,OUTER,nearest.length())
+
+static func aim(town) -> Vector3:
+	var ride = town.life.room.ride
+	var height:float = town.sight.EYE+ride.blend*ride.CAMERA_LIFT
+	return town.player.global_position+Vector3.UP*height
+
+# Somebody at your shoulder stays visible. Only a passer directly in
+# front of the lens can obscure the player from the other side of a cart.
+static func foreground(town,point:Vector3,dist:float) -> float:
+	if dist<=town.TALK_RADIUS or dist>town.life.room.orbit.MAX_DISTANCE+town.LABEL_MIN_DEPTH:
+		return 0.
+	var lens:Camera3D = town.get_viewport().get_camera_3d()
+	if not lens:
+		return 0.
+	var centre := point+HEAD
+	var gap := centre.distance_to(lens.global_position)
+	if gap>=town.LABEL_MIN_DEPTH:
+		return 0.
+	var near:float = 1.-smoothstep(NEAR_LENS,town.LABEL_MIN_DEPTH,gap)
+	var far:float = smoothstep(town.TALK_RADIUS,town.TALK_RADIUS+EYE_CLEARANCE,dist)
+	return near*far*cover(lens.global_position,aim(town),centre,HEAD_RADII)
 
 func _paint(original:StandardMaterial3D) -> StandardMaterial3D:
 	if not _paints.has(original):

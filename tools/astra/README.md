@@ -86,8 +86,11 @@ To capture cuts in a temporary graphics session, use an isolated
 --capture`. Add `--film` for 30 frames per second of game time to
 `user://life_*.png` or `--only=letter,north,mill,coach` to select scenes.
 For two joined roads and a gate, try
-`--only=high,court,night,charts,harbour`. These are staged camera and clock cuts. The separate `post` check never
-places a player or changes the clock.
+`--only=high,court,night,charts,harbour`. For two low camera angles near
+the parked coach, use `--capture --only=layby`. Check `through.png` and
+`reverse.png` for the wagon, Paz and Rue. These are staged camera and
+clock cuts. The separate `post` check never places a player or changes
+the clock.
 
 For screenshots of that controller run, start a fresh disposable
 `StarfallChecks-` profile on a display. Run the following from the full

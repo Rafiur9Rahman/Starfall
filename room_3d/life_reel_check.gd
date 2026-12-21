@@ -71,6 +71,8 @@ func _ready() -> void:
 		await _sale()
 	if _using("bell"):
 		await _bell()
+	if capture and "layby" in use:
+		await _layby()
 	if capture and "edge" in use:
 		await _edge()
 	if draws:
@@ -230,6 +232,23 @@ func _bell() -> void:
 	await _settle(Paths.CHIME+Vector2(3.,-1.3),1.48,8.,17.)
 	verify(life.table.people.fenn.stage==Diary.RING and life.actors.has("fenn"),"bell check")
 	await _take("bell",1.8,.24)
+
+# Recreate a low side view on the morning walk. Check the view through
+# the busier lay-by and the reverse angle without moving the cart.
+func _layby() -> void:
+	const MORNING := 9.02
+	const SIDE_VIEW := 5.35
+	const LOW := 12.
+	_at(MORNING)
+	var place := Paths.BRIDGE+Vector2.RIGHT*.45
+	for side:float in [-1.,1.]:
+		await _settle(place,side*PI*.5,SIDE_VIEW,LOW)
+		var fade:float = life.stand._fade._fraction
+		var cover:float = life.actors.paz.fade._fraction
+		verify(life.actors.rue.fade._fraction==0. and (cover>.5 if side<0. else cover==0.),
+				"clear the lens and keep Rue in sight "+str(cover))
+		verify(life.stand.cart.visible and (fade>.65 if side<0. else fade==0.),"local coach cover "+str(fade))
+		_save_frame("through" if side<0. else "reverse")
 
 # Compare against the same frozen frame with the courier hidden. Some
 # Godot renderers accept a transparency property without drawing a fade.

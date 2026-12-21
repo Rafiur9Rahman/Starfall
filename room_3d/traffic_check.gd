@@ -29,6 +29,7 @@ func _ready() -> void:
 	await _unload()
 	await _distance()
 	_late_packet()
+	await _bridge_view()
 	print("TRAFFIC failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -209,5 +210,59 @@ func _late_packet() -> void:
 		var seat:Vector3 = life.stand.cart.to_global(Actor.Coach.SEAT)
 		separation = maxf(separation,occupant.walker.model.global_position.distance_to(seat))
 	verify(separation<EPS,"one seat and pivot for both network poses on a bend")
+	_check_view(true)
 	life.receive(PackedFloat32Array())
 	room.town.party_guest = false
+
+func _bridge_view() -> void:
+	const BEFORE_COACH := 9.04
+	await _begin(Plan.DRIVER,BEFORE_COACH)
+	verify(life.actors.has(Plan.POST) and not life.actors.rue.seated and not life.actors.paz.seated
+			and life.stand.body.collision_layer!=0,"Rue passes Paz on foot at the parked coach")
+	_check_view(false)
+	var lens:Camera3D = room.orbit.lens
+	var view := lens.global_transform
+	var paz:Actor = life.actors.paz
+	var rue:Actor = life.actors.rue
+	room.actor.global_position = paz.npc.global_position+Vector3.RIGHT*4.
+	lens.global_position = paz.npc.global_position+Actor.Fade.HEAD+Vector3.LEFT*1.5
+	life.tick(0.)
+	verify(paz.fade._fraction>.9 and rue.fade._fraction==0.,"clear the close foreground, keep the companion in sight")
+	lens.global_position += Vector3.FORWARD*2.
+	life.tick(0.)
+	verify(paz.fade._pieces.is_empty(),"looking past the driver restores the original clothes")
+	lens.global_transform = view
+
+# In an actual playthrough the low side view crosses the luggage, Paz and
+# the team. Keep the camera controls and the timetable out of the cutaway.
+func _check_view(passenger:bool) -> void:
+	const LENS := Vector3(-4.,1.92,0.)
+	const PLAYER := Vector3(2.12,0.,0.)
+	var stand = life.stand
+	var cart:Node3D = stand.cart
+	var lens:Camera3D = room.orbit.lens
+	var camera_before := lens.global_transform
+	var before:Dictionary = life.snapshot()
+	var driver:Actor = life.actors.paz
+	var post:Actor = life.actors.rue
+	var layers := [stand.body.collision_layer,driver.npc.collision_layer,post.npc.collision_layer]
+	var offset := Vector3.ZERO
+	for i in 2:
+		room.actor.global_position = cart.to_global(PLAYER+offset)
+		lens.global_position = cart.to_global(LENS+offset)
+		var here := lens.global_transform
+		stand.present(life.actors,0.)
+		var amount:float = stand._fade._fraction
+		verify(amount>.65 and lens.global_transform==here and not stand._fade._pieces.is_empty(),
+				"the foreground clears the player without moving the lens")
+		var expected := amount if passenger else 0.
+		verify(is_equal_approx(expected,driver.fade._fraction) and is_equal_approx(expected,post.fade._fraction),
+				"seated occupants fade while passing walkers stay solid")
+		offset = Actor.Coach.SHAFT
+	lens.global_position = cart.to_global(Vector3(-LENS.x,LENS.y,offset.z))
+	stand.present(life.actors,0.)
+	verify(stand._fade._pieces.is_empty() and driver.fade._pieces.is_empty() and post.fade._pieces.is_empty(),
+			"reversing the view restores the wagon and occupants")
+	verify(layers==[stand.body.collision_layer,driver.npc.collision_layer,post.npc.collision_layer]
+			and life.snapshot()==before,"camera changes leave collision, distance and fares alone")
+	lens.global_transform = camera_before

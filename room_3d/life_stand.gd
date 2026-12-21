@@ -8,6 +8,12 @@ const Paths := Actor.Paths
 const Diary := Actor.Diary
 const DRIVER := Actor.Plan.DRIVER
 const TURN_SPEED := 1.41
+# Soft silhouettes around the roof and the team. Work in the turning
+# vehicle's coordinates. The solid dock and motion sweeps never change.
+const CABIN := Vector3(0,1.32,0)
+const CABIN_RADII := Vector3(.81,1.25,1.15)
+const HORSE := Coach.SHAFT+Vector3.UP*.96
+const HORSE_RADII := Vector3(.51,.96,1.12)
 enum Dock { AWAY, BRIDGE, STILE }
 var town
 var cart:Coach
@@ -55,6 +61,15 @@ func park(value:Dock) -> void:
 func _facing() -> float:
 	return PI if dock==Dock.BRIDGE else 0.
 
+func _foreground() -> float:
+	var lens:Camera3D = town.get_viewport().get_camera_3d()
+	if not lens:
+		return 0.
+	var eye := cart.to_local(lens.global_position)
+	var aim := cart.to_local(Actor.Fade.aim(town))
+	var obstruction := maxf(Actor.Fade.cover(eye,aim,CABIN,CABIN_RADII),Actor.Fade.cover(eye,aim,HORSE,HORSE_RADII))
+	return obstruction*(1.-town.life.room.orbit.FADE_ALPHA)
+
 func present(actors:Dictionary,dt:float) -> void:
 	var driver:Actor = actors.get(DRIVER)
 	var moving := dock==Dock.AWAY
@@ -77,7 +92,6 @@ func present(actors:Dictionary,dt:float) -> void:
 		cart.name = "North Bridge coach"
 		town.add_child(cart)
 		cart.build(town.kit)
-	_fade.apply(cart,smoothstep(radius-Actor.FADE,radius,dist))
 	if moving:
 		heading = driver.heading
 	elif not _shown:
@@ -91,3 +105,11 @@ func present(actors:Dictionary,dt:float) -> void:
 		cart.reset_physics_interpolation()
 	_shown = true
 	cart.pose(dt,speed)
+	# Only this viewer's seated models belong to the cutaway. Rue can
+	# also be walking *behind* Paz and must stay fully visible then.
+	var amount := maxf(_foreground(),smoothstep(radius-Actor.FADE,radius,dist))
+	_fade.apply(cart,amount)
+	for id in [DRIVER,Actor.Plan.POST]:
+		var rider:Actor = actors.get(id)
+		if rider and rider.seated and rider.npc.visible:
+			rider.fade.apply(rider.npc,amount)

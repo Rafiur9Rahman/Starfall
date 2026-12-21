@@ -1,7 +1,7 @@
 extends "res://room_3d/town_check.gd"
 ## Four physical observers on two surveyed roads. Check the host and each
 ## outgoing pose stream against an independent, entirely unobserved clock.
-## The ENet test separately exercises four real clients and two restarts.
+## The ENet relay uses a host and three guests across one host restart.
 const Table := preload("res://room_3d/life_timetable.gd")
 const Paths := Table.Paths
 const Plan := Table.Plan

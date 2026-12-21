@@ -229,7 +229,11 @@ func show_local(dt:float,first:=false) -> void:
 	model.umbrella.set_open(model,town.kit,town.raining and not seated and blend==0. and stage not in [Diary.LOST,Diary.HURT],Plan.JOBS[who].look+2)
 	if canopy!=model.umbrella.shade:
 		fade.restore()
-	fade.apply(npc,smoothstep(radius-FADE,radius,dist))
+	# The stand applies the local fade to the whole coach after aligning seats.
+	if not seated:
+		var edge := smoothstep(radius-FADE,radius,dist)
+		var cover := 0. if town.chatting==who else Fade.foreground(town,npc.global_position,dist)
+		fade.apply(npc,maxf(edge,cover))
 	if mail:
 		mail.visible = stage in [Diary.WORK,Diary.DEPART,Diary.OUT,Diary.WALK_IN,Diary.WAIT,Diary.CHECK_IN,Diary.CHECK_OUT]
 		loaf.visible = not mail.visible and stage not in [Diary.COMMUTE,Diary.BED,Diary.FINISH] and choice!="late"
