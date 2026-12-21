@@ -1,7 +1,7 @@
 # Starfall 3D playtests
 
 The project registers three tools under `oracle_godot` in [Codex settings](../../.codex/config.toml).
-Open the trusted **Starfall** project in Codex and start a fresh thread there. A thread attached to the older Oracle inc folder has a different project configuration. From the Starfall root, `codex mcp get oracle_godot` shows the enabled tools and paths. If MCP tools are missing in an existing thread, use the CLI equivalents below. Keep these tools scoped to this project. A full check uses separate profiles and takes several minutes, so the project sets an eight-minute tool timeout. The commands below also work in PowerShell from the repository root. Use the game window for manual play and the tools for disposable runs.
+Open the trusted **Starfall** project in Codex and start a fresh thread there. A thread attached to the older Oracle inc folder has a different project configuration. From the Starfall root, `codex mcp get oracle_godot` shows the enabled tools and paths. If MCP tools are missing in an existing thread, use the CLI equivalents below. Keep these tools scoped to this project. The server has an eight-minute timeout. Use the standalone CLI for a full run on slower machines. The commands below also work in PowerShell from the repository root. Use the game window for manual play and the tools for disposable runs.
 
 ## Portable checks
 
@@ -19,7 +19,11 @@ node tools/astra/check.mjs highroads
 node tools/astra/check.mjs combat
 node tools/astra/check.mjs wild
 node tools/astra/check.mjs habitat
+node tools/astra/check.mjs post
 node tools/astra/check.mjs all
+node room_3d/party_check.mjs --living
+node room_3d/party_check.mjs --relay
+node room_3d/party_check.mjs --keeper
 node room_3d/party_check.mjs --suncrest
 node room_3d/party_check.mjs --combat
 node room_3d/party_check.mjs --wild
@@ -28,9 +32,48 @@ python3 -B tools/starfall/test_source_upgrade.py
 ```
 
 Use Python 3.11+ (`python` on Windows) with Git history including `1c3568f`,
-`310f91f`, `d044fb6`, `8d054a4` and `604e2af` for the last command. It
+`310f91f`, `d044fb6`, `8d054a4`, `604e2af` and `e5b1da9` for the last command. It
 stages the current runtime and reads saves made by 0.13.0, 0.14.0,
-0.15.0, 0.15.1 and 0.16.0.
+0.15.0, 0.15.1, 0.16.0 and 0.16.1.
+
+### Living World checks
+
+Allow at least half an hour for `all` on a Cloud CPU. Each individual
+scope below also runs via `node tools/astra/check.mjs <scope>`.
+Set `STARFALL_CHECK_TRACE=1` to keep individual assertions and measurements on stdout.
+
+| Scope | Exercise |
+| --- | --- |
+| `post` | Actual title, key, checkout, route pins, promise, walk and two launches using injected pad events only |
+| `book` | Eight Road book pages, both pins each, oven conversations and visible changes at the shelf, pass and pier |
+| `living`, `residents` | Measured roads, all single closures, offscreen decisions, local services, island meeting and overnight work |
+| `traffic`, `coach` | Body sweeps, yielding, dock and boarding, return service and budgets across days |
+| `companions`, `watch`, `keeper` | Personal time, promises, evidence, repayment, habitat contact and relief |
+| `ledger`, `relay` | Checkpoint boundaries, damage rejection and multiple viewers across a journey |
+| `scale` | Four host observers plus 512 synthetic travellers |
+
+Use the three new party switches separately. Each starts a host and
+three guests with disposable identities. `--living` covers the letter
+run, a later lunch after disconnect, the honesty tray and two restarts. `--relay` follows
+Tess, replaces the last observer, restarts across the night road and
+races two buyers. `--keeper` takes two guests to the same fallen keeper
+and checks the helper's identity after seats change.
+
+For a repeatable CPU comparison on Linux run
+`node tools/starfall/measure_living.mjs` on an otherwise idle machine.
+It exports the committed HEAD and Highroads from Git into disposable
+trees and writes twelve samples as JSON lines. See the [methods and
+measurements](../../docs/performance/2026-12-21-living-world.md).
+
+To capture cuts in a temporary graphics session, use an isolated
+`StarfallChecks-` profile and run Godot with `--fixed-fps 60
+--disable-render-loop --scene res://room_3d/life_reel_check.tscn --
+--capture`. Add `--film` for 30 frames per second of game time to
+`user://life_*.png` or `--only=letter,north,mill,coach` to select scenes.
+These are staged camera and clock cuts. The separate `post` check never
+places a player or changes the clock.
+
+### Highroads checks
 
 The `highroads` check verifies the baked survey, sweeps both shoulders
 and the centre of each main road, and checks the signs, trailheads, stops,
@@ -263,7 +306,7 @@ the tool list of a running chat.
 | Open the lodge door and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
 | Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
 
-`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 39 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the system temporary directory. The bag, slots, week, Suncrest, combat, wild and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 51 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the system temporary directory. The post, bag, slots, week, Suncrest, combat, wild and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
 
 Additional Part 1 scopes work in both `godot_checks` and the CLI.
 

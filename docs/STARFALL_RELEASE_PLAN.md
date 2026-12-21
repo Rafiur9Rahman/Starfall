@@ -3,10 +3,11 @@
 Agreed direction, 20 December 2026. Build on the existing Godot 4.7.2
 game, its town and its saves. One region first. Eight places appear on
 the [working atlas](../ideas.txt). [Highroads](STARFALL_HIGHROADS.md) connects all eight places on foot in
-0.16.1. Starfall has the active town services. Suncrest has its miller,
-orchard and flour delivery. The six newer settlements have walkable
-exteriors. Local services, guild offices and scheduled journeys are
-future work. North Bridge has a voluntary training yard. Eight optional
+0.16.1. [Living World](STARFALL_LIVING_WORLD.md) is the private 0.17.0
+review on `phase5/living-world`. Residents travel between all eight towns.
+The capital keeps its services, Bess her mill and flour delivery. Three
+regional counters now depend on carriers. Most outlying buildings remain
+exteriors. North Bridge has a voluntary training yard. Eight optional
 [Phase 4 habitats](../room_3d/README.md#wildlife-on-the-northern-road)
 sit beyond the stone roads.
 The previous four-release outline is preserved below as design history.
@@ -40,11 +41,16 @@ The previous four-release outline is preserved below as design history.
    group, alert survivors and delay returns. Highroads (0.16.1) extends
    this to four herds and four camps off the paved network. All eight
    settlements are reachable. See the [road guide](STARFALL_HIGHROADS.md).
-   Review the routes and encounters with the owner before Phase 5.
+   The owner authorised Phase 5 after the automated run. Personal
+   controller review of the longer roads and encounters is still due.
 5. **Living world.** Add personal goals, jobs, homes, money, memory,
    travel and mortality. People can take a coach or walk. A real closure
    or threat can change a journey. Guards only know what was witnessed
    or reported. Test face, name and restitution rules before penalties.
+   The review build includes a resident coach, the western supply chain,
+   overnight weaving trip, island fitting, kitchen and market counters,
+   bell keeper and red tin. There are no fines. Keep passenger services,
+   full outlying interiors and wider justice rules for a later decision.
 6. **Adventurers’ Guild.** Offer optional direction through a guild card,
    conversations, local requests and escorts. A job points at a need that
    already exists. The guild can buy whole monsters or quote a fee to
@@ -60,7 +66,7 @@ The previous four-release outline is preserved below as design history.
 
 These phases describe dependencies. A small feature such as a shopkeeper
 clearing a table belongs in the capital now. Simulating a merchant's
-income, stock, memories and trips across the region comes later. No
+income, stock, memories and trips across the region starts in Phase 5. No
 mandatory story campaign or next region is required to enjoy the town.
 
 ## How a distant traveller gets home
@@ -90,9 +96,14 @@ the following day. This uses the current 24-minute day. It is a timing
 fixture. The same clock now carries residents on distant walks to supper,
 the community garden and their front doors. Physical movement takes over
 when any player comes within 55 metres and hands back to the timer at 72.
-On reopening, shifts are reconstructed from the hour and weather.
-Saving an exact long-distance journey, crossing towns, route streaming and
-danger are future work.
+Local capital shifts still use the hour and weather. Phase 5 saves the
+regional routes themselves. Turn a bend, rejoin in another seat or reopen
+the host to find the same load, rest, appointment or injury. The host
+uses a queue of timed events and a spatial index. Only nearby walkers
+need motion sweeps. See [how the clock works](STARFALL_LIVING_WORLD.md#one-host-clock)
+and [the four-observer measurements](performance/2026-12-21-living-world.md).
+The first dangerous visit is tied to Fern Hollow. Armed escorts, guild
+commissions and dungeon incidents belong to later phases.
 
 See [the development log](STARFALL_DEV_LOG.md) for built and tested work.
 

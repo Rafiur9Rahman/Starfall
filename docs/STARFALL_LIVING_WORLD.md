@@ -1,0 +1,217 @@
+# Living World · Phase 5 controller review
+
+**0.17.0 · 1–4 players · one continuous Highroads region**
+
+The post runs whether you go or stay. On the first morning you can make
+Rue a promise, watch the letters leave the square, get to Suncrest first
+and see what comes back. Elsewhere a smith can miss closing time, two
+friends have an appointment at a pier, and a keeper can need help on a
+dirt trail. Everyone uses the same day. Each player has their own version
+of the friendship.
+
+## Ten minutes with the post
+
+Use the private Living World copy for a fresh start. On Windows extract
+the whole ZIP, keep the EXE and PCK together and follow **START HERE.txt**.
+The private profile is separate from both regular Starfall and North
+Bridge training. Leave your existing saves in place.
+
+1. **07:00** Choose New Game. Take the key, go downstairs, leave the
+   Sleeping Stag and confirm checkout. Move with the left stick. **A**
+   talks or uses a door. **B** backs out. Hold **B** outside to run.
+2. **By 08:15** Press **Start, Down, Right, A** for the Road book. Mark
+   **Ink & Quill**, check **View** and follow the dots. Stand beside
+   the red courier and choose **I’ll meet you in Suncrest**. Open the book
+   again to see your promise. Pin **Suncrest oven** on the same page.
+3. **09:00** Follow Rue past the guild and over North Bridge. Walk to
+   one side so he can pass. He'll take a break partway up. Get ahead,
+   or walk beside him after asking for company. Try the main menu
+   halfway up. **Continue Saved Game** restores the unfinished trip.
+4. **About 16:40** Approach Rue by the bread table and choose **I said
+   I’d come.** A wax seal appears with Edie’s recipe. Step nearer Bess
+   to talk to her about the bread or her original flour delivery.
+5. **17:45** Watch the stile. Paz can take Rue down to the bridge in
+   the mail coach. On a clear run the team arrives around 20:00, then
+   Rue walks back to the shop and home. Waiting too long to release a
+   conversation can cost him his seat. There is always a walk home.
+
+These are guide times for an uninterrupted first day. One real minute
+is an hour here. Rain, rest, getting around a visitor and conversation
+can move the times. The book gives a timetable and two pins per page.
+Look for a parcel, tools or a familiar coat along the way. **LB / RB**
+turn pages. On keyboard use **F2**, arrows, **Enter**, **Page Up / Down**,
+**M**, **E** and **Esc**. In solo the pause menu holds time. Friends
+keep going while you read in co-op.
+
+## What happens away from the post
+
+| Where to look | What happens without a player | What can change |
+| --- | --- | --- |
+| Suncrest to Cinderstep | Ena takes grain to Una's shift kitchen on Foundry Trail. | Four loaves reach the counter after the handover. |
+| Cinderstep to Mossbell | Bryn leaves the forge at 07:12. On day one the Forest Pass freight notice says 11:30. | That wait pushes arrival past 19:30. After lodging and breakfast, three skillets appear the next morning. Try Bell Landing before 08:00. |
+| Mossbell to Starfall | Orla carries saplings to the flower shop along Bellwood Way. | After a lost bell keeper, Orla returns, rests and covers the stall. Existing town services remain available. |
+| Cairnwatch to Tideglass | Tess leaves the hearth at 10:00, crosses the High Pass, takes a meal break in Crownmere and walks the Old Road past midnight. | The closed counter means a bed and seven hours of rest before handing wool to Corin. Two bags become available. |
+| Tideglass to Driftlight | Lark leaves the stage at 10:00. Elsie walks down from the sail loft to meet him at Star Pier. | Look above the bench around 16:00. The lantern awning goes up only when their visits overlap. No invitation is required. |
+| Driftlight to Starfall | Nima carries charts over Lantern Causeway, through the harbour gate and up to the observatory. | Watch for her case near the museum before she sets off back across the water. |
+| Crownmere to Suncrest | Ansel brings paper for the oven recipes along Kingsway. | Miri minds the old arch while he is away. |
+
+Each counter trades when its keeper is present between 07:00 and 19:30.
+These are small delivered lots. Once the last item goes, the supplier's
+name replaces the price. The host checks the distance, seller, lot,
+remaining count, wallet and Item Box before making the sale. Two players
+can see the same price. Only one can accept the same last quote. Reopen
+for a fresh quote if another customer got there first.
+
+## Four people at one table
+
+*Save Me a Seat* 04B suggests a useful test. A group can agree about
+what happened in public and still have four different memories.
+
+- One guest can arrange to meet Rue. A second can share a crust at the
+  same visit. Neither can keep the other's word. A third can see the
+  recipe arrive on the board without talking. A fourth can learn that
+  it arrived from a different town without seeing a second courier.
+- Introductions, a bread preference, a kept promise, company on the road,
+  help at Fern Hollow and a confidence follow the stable player. Changing
+  guest order must leave these with their owner. A first introduction
+  gives the resident a name to put to a face.
+- Ask to walk together on a leg with enough road left. Keep within 6 m
+  on foot for 36 m of their progress. A rest adds no distance. A walk that
+  crosses midnight counts once on its starting date. Abandoning a walk
+  or closing halfway through it gives no credit. Completed walks persist.
+- Repeating a question, buying or standing beside someone who is talking
+  earns no friendship. Contact counts at most once per date. Rue's
+  morning greetings use the existing 1, 3, 5, 8 and 12 day stages and
+  the shared experience, follow-through and personal story rules.
+  A small private confidence is possible after keeping a promise and
+  making three real contact days. There is no visible friendship score.
+- If you stay online but miss a meeting, it closes when that person
+  leaves. Try arranging another without losing progress. If you were
+  offline, your place stays open for a later visit. The public visit
+  and any reports still happen on schedule. There is no second delivery
+  for the returning guest.
+
+## The tin and the bell
+
+**Suncrest.** Look west of the oven in the morning. The tray has a
+honey biscuit for two Silver. Try taking one without paying in a
+disposable slot. Sight, distance, facing, obstructions and introductions
+affect who knows what. Kip can report what he saw to Senn when they
+actually meet for lunch. A face stays a face unless a name was learned.
+Pay once at the tin or with an informed Senn. A distant witness does
+not instantly learn who paid. There are no fines, arrests or public
+reputation penalties. The tray keeps one current incident per player.
+
+**Mossbell.** Fenn walks to the hollow bell on a fair shift. An existing
+alarm can turn the keeper back. A peaceful herd ignores the keeper.
+The dirt trail enters a real habitat. A committed hostile hit beside the
+bell can leave Fenn injured. On foot, approach within 2.85 m with a clear
+line and press **A / E**. Only the first successful helper receives the
+memory. If everyone leaves, search-party aid can resolve the injury at
+78 seconds of running simulation. The clock cannot kill Fenn. A second
+real strike after 35 observed, still-hostile seconds can. A death persists,
+leaves a memorial and changes Orla's work. The optional counter can be
+unattended until she has returned and rested. There is no random unseen
+death. The rest of the roads and all compulsory services stay safe.
+
+## One host clock
+
+There are 17 named schedules, including the original Rue. Paz drives
+the carriage. Keir minds the signal flags and Senn walks the oven watch.
+The other residents in this guide walk from doorsteps to work, to visits
+or between towns. The existing capital shifts remain in use. The world
+runs only while open. Each new shift has a numbered round. The save
+keeps the current leg, metres, start, remaining break, lateral offset,
+choice, next event, purse, shift, last handover, stock, meeting and care
+state. The route geometry belongs to the atlas and can be shared by many
+clocks. Guest seats carry no ownership.
+
+| Surveyed leg | Stops | Metres |
+| --- | --- | ---: |
+| Bellwood Way | Starfall – Mossbell | 970.3 |
+| Forest Pass | Mossbell – Cinderstep | 1,387.1 |
+| Copper Ascent | Cinderstep – Cairnwatch | 1,271.2 |
+| High Pass | Cairnwatch – Crownmere | 1,053.7 |
+| Old Road | Crownmere – Tideglass | 1,198.1 |
+| Pier Walk | Tideglass – Starfall | 926.3 |
+| Foundry Trail | Cinderstep – Suncrest | 1,011.6 |
+| Kingsway | Suncrest – Crownmere | 963.0 |
+| Lantern Causeway | Starfall – Driftlight | 999.0 |
+| Island Steps | Driftlight – Tideglass | 636.8 |
+| Northern Road | North Bridge – Suncrest stile | 1,070.1 |
+| Bank alternative | Same two stops | 1,071.4 |
+
+These lengths include the gate connectors and grade used by the
+traveller. They differ from the bare highway lengths in the Highroads
+survey. Rue also walks 98.0 m from work to the stop and 14.2 m from
+the stile to the letters. The bank is a second lane on the same link.
+The coach has a parallel alignment and a lay-by. Neither is a twelfth
+connection. The region still spans 2,256 × 2,472 m including water.
+
+The host picks a shortest route by measured distance. It caches one
+tree per origin and single closure. At a decision point the carrier can
+wait up to five game hours for a short repair or take the open route.
+Work on Forest Pass, the High Pass, Island Steps and Foundry Trail
+rotates over four days. Public gate signs show when freight can resume.
+Walking players are free to pass. Once someone is on a link they finish
+it before deciding on the next one.
+
+A walk uses that person's pace. The midpoint break is 0.16 game hours
+on shorter links or 0.33 at 1,000 m or more. Changing roads adds half an
+hour to eat and rest. Weather can delay leaving by half an hour or
+send the northbound walker along the bank. A closed counter can mean
+a guest room. A late return can cost the following day's departure.
+
+Rue starts with 42 Copper. A paid delivery earns 26. Packed food, two
+meals and rent use 23 on a normal day. Paz drives north at 09:30 and
+back at 17:45 in fair weather. Rue needs time to board and at least 34
+Copper for the 20 Copper fare and 14 Copper reserve. The charge happens
+at departure. A wet descent keeps the team at the stile and sends Paz
+to a bed. The driver's road position, including time lost yielding, also
+carries the passenger. This is a resident service.
+
+### How the world stays small
+
+- The timetable queues the next decision or at most 25 m of travel
+  between spatial updates. It checks 64 m cells around the observers
+  about every 0.18 seconds. The search includes the maximum movement
+  since the last position update.
+- Within 55 m of **any** visitor the host makes one physical body.
+  Swept movement and yielding can delay that clock. At 72 m from the
+  **last** visitor the remaining journey goes back to the queue. A
+  lateral step around another traveller survives the handover.
+- Each guest gets the dock state and eight floats per nearby resident
+  inside 56 m on the existing 30 Hz stream. The viewer's draw distance
+  is 37, 43 or 49 m with a 6 m fade. Offscreen appearances and props
+  can wait. Public news is six integers on the periodic world update.
+  The host answers conversations against that player's story.
+- Story 25, hosted 24, protocol 36. New worlds and pre-Phase-5 saves
+  initialise schedules from the current day. Hosted saves keep a single
+  regional ledger and a separate story per stable player. The public
+  copy of the market contains no personal letters, receipts or confidences.
+  Restore checks include the road, travel duration and the linkage
+  between a paid seat and the actual vehicle.
+
+## Limits of this review
+
+The cast has specific homes, workplaces, friendships and reasons to
+travel. Only the authored routines and counters are active. A resident
+can go indoors at a door without a furnished interior behind it. The
+three regional counters use delivered lots and individual purses.
+This does not model every farm, merchant and household
+in a regional economy. Only the hollow bell has an injury and succession
+story. The honesty tray is the first witness case. More kinds of crime,
+penalties and a general justice system would need separate review.
+
+Keep ferry service, player coach rides, new full interiors and a wider
+travel economy for later. Guild requests and escort jobs belong to
+Phase 6. Dungeons belong to Phase 7. The larger populations in the
+[performance run](performance/2026-12-21-living-world.md) are synthetic
+offscreen traffic. The authored game has no population requirement drawn
+from those numbers.
+
+Use the [portable checks](../tools/astra/README.md#living-world-checks)
+and the [development log](STARFALL_DEV_LOG.md) to reproduce the tests.
+For the personal review, try walking beside someone, letting them pass
+at both gates and talking in a busy market. Please note the day, time,
+weather, town, camera and whether you were solo, host or guest.

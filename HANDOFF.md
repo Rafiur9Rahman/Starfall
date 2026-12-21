@@ -1,15 +1,54 @@
 # Starfall 3D handoff
 
-_Last updated 21 December 2026 · Godot 4.7.2 · 0.16.1 · protocol 34_
+_21 December 2026 · Godot 4.7.2 · 0.17.0 · Story 25 · hosted 24 · protocol 36_
+
+## Phase 5 · Living World
+
+[Private branch](https://github.com/Rafiur9Rahman/Starfall/tree/phase5/living-world)
+from [Highroads](https://github.com/Rafiur9Rahman/Starfall/commit/e5b1da907306b801770ab171b4714d9c6bc033d6).
+[What to look for](docs/STARFALL_LIVING_WORLD.md) ·
+[Four-observer measurements](docs/performance/2026-12-21-living-world.md) ·
+[Checks](tools/astra/README.md#living-world-checks)
+
+**Controller review.** Extract **Starfall-Living-World-Windows-x64.zip**
+to a fresh folder and open **Starfall.exe** beside **Starfall.pck**.
+Read **START HERE.txt**. This private playtest uses
+`%APPDATA%\Godot\app_userdata\Starfall Living World playtest`.
+Leave the original profile and guest keys alone. The separate source
+ZIP also uses the playtest name. A Git checkout still uses the normal
+profile. Use matching builds for all players.
+
+1. New Game, take your key, leave the Sleeping Stag and confirm checkout.
+   Press **Start, Down, Right, A** for the Road book. Mark **Ink & Quill**,
+   check **View** and speak to Rue before 08:15. Promise to meet him.
+2. Mark **Suncrest oven**. Follow the red coat north past the guild or
+   get ahead on the stones. Try returning to the title halfway up the
+   hill, then **Continue Saved Game**. Re-pin the oven if needed.
+3. Near 16:40 on a clear first day, step closer to Rue than Bess,
+   press **A** and keep the promise. Check the recipe by the bread.
+   Watch the stile at 17:45. A seat depends on timing, weather and money.
+4. Turn pages with **LB / RB**. At Mossbell check the pans the morning
+   after the Forest Pass repair. At Driftlight watch the 16:00 fitting.
+   Friends in different towns can see the result of the same trip.
+
+The 17 schedules in this review include the existing courier. Bess stays
+at the public oven. Kip is the shepherd. Three counters now have limited
+shared deliveries. Individual memories follow the saved player even
+when guests rejoin in a different order. Only a real attack on the
+optional Fern Hollow trail can end Fenn's route permanently. Stand
+close and help with **A / E**. Roads remain safe. There are no fines.
+
+**Still to try in person.** Check reading time at the oven, how easily
+the coach can be followed, crowded gates, the pier reveal and the length
+of the new roads on the owner's controller. Try a two-machine session
+and a normal graphics card. This is a private review build. Keep the
+guild overhaul and escorts for Phase 6, dungeons for Phase 7. Passenger
+transport and new full interiors are outside this review.
 
 ## Phase 4 · Highroads
 
-**Current game.** Run **Starfall.exe** in the Starfall checkout or press
-F5 in Godot. The regular **Starfall-0.16.1-Windows-x64.zip** and
-**Starfall-0.16.1-macOS-Universal.zip** have their own engine and guide.
-Extract the entire ZIP to a fresh folder. On Windows keep the EXE and
-PCK beside one another. The older private *Starfall-Combat* training
-archives have a separate profile and contain the earlier game.
+The earlier regular 0.16.1 desktop packages and private North Bridge
+training packages predate Living World. Keep them with their own saves.
 
 ### Eight towns and the wilds
 
@@ -58,13 +97,14 @@ side roads at Three Ways reach Cinderstep and Crownmere. Pack food.
 The project and regular desktop builds use the normal player directory.
 On Windows it is `%APPDATA%\Godot\app_userdata\Oracle Inc`. Close other
 instances first. Back up the full directory and protect every guest key.
-Use the isolation steps below for tests. Story **24** and hosted **23**
+Use the isolation steps below for tests. Story **25** and hosted **24**
+add regional timelines and personal memories. Story **24** and hosted **23**
 move saved visitors and finds with Suncrest and the two original groups.
 The other six groups start independently. Preserve the entire pre-upgrade
 profile and its backups. To roll back, pair an older copy with its
 matching release. Avoid loading a new save in an older executable.
 
-All players use protocol **34**. Only the host advances groups, resolves
+All Living World players use protocol **36**. Only the host advances groups, resolves
 combat and hands out drops. One nearby traveller keeps a group active.
 Far away, the host keeps a timetable. Routes, local alarm, health, losses,
 return times and unclaimed items persist. Active attacks, targets, loans
@@ -78,8 +118,8 @@ The expanded layout follows it on master. Keep the owner's profile
 private. They plan to play later. Check the length of the run with a
 physical pad, visibility of trail warnings on both forks, pace on
 horseback and the feel of the coastal loop. Native macOS launch and a
-real two-machine session remain untested. Review these roads before
-starting Phase 5 resident travel. The [earlier habitat timings](docs/performance/2026-12-21-habitats.md)
+real two-machine session remain untested. The owner authorised Phase 5
+after automation and still plans to try these roads on a controller. The [earlier habitat timings](docs/performance/2026-12-21-habitats.md)
 belong to the shorter map.
 
 For a fresh-launch comparison, see [frame timings](docs/performance/2026-12-21-first-visit.md).
@@ -252,13 +292,13 @@ Passenger service, new interiors, combat and dungeons stay outside this trip.
 
 ## Commands
 
-To build the two isolated North Bridge ZIPs, use Python 3.11+, Node,
+To build both isolated Living World ZIPs, use Python 3.11+, Node,
 Git, Godot 4.7.2 and the official standard export templates. Put `godot`
 on PATH or set `GODOT_BIN`. With `--party`, four players also test the
 extracted Windows data pack. Use a new output folder.
 
 ```sh
-python -B tools/starfall/build_playtest.py --templates path/to/templates.tpz --output path/to/playtest --party
+python -B tools/starfall/build_playtest.py --living --templates path/to/templates.tpz --output path/to/playtest --party
 ```
 
 ### Existing Windows development launcher
@@ -275,10 +315,10 @@ For the [Godot MCP tools](tools/astra/README.md), open a fresh Codex chat
 in the trusted Starfall folder. Run `codex mcp get oracle_godot` in that
 folder to verify the configuration. Run `node tools/astra/verify.mjs` to
 check the server, local documentation, a save and a controller playtest.
-Add `--all` to run all 39 suites through the same server. The CLI
+Add `--all` to run all 51 suites through the same server. The CLI
 equivalents also work in an older chat without the named tools.
 
-From the project folder on Linux or Windows, use the [portable checks](tools/astra/README.md#portable-checks) in disposable profiles. The source migration needs 1c3568f, 310f91f, d044fb6, 8d054a4 and 604e2af locally.
+From the project folder on Linux or Windows, use the [portable checks](tools/astra/README.md#portable-checks) in disposable profiles. The source migration needs 1c3568f, 310f91f, d044fb6, 8d054a4, 604e2af and e5b1da9 locally.
 
 ```powershell
 node tools/astra/check.mjs journey
@@ -287,7 +327,12 @@ node tools/astra/check.mjs highroads
 node tools/astra/check.mjs combat
 node tools/astra/check.mjs wild
 node tools/astra/check.mjs habitat
+node tools/astra/check.mjs post
 node tools/astra/check.mjs all
+node tools/starfall/measure_living.mjs
+node room_3d/party_check.mjs --living
+node room_3d/party_check.mjs --relay
+node room_3d/party_check.mjs --keeper
 node room_3d/party_check.mjs --suncrest
 node room_3d/party_check.mjs --combat
 node room_3d/party_check.mjs --wild
@@ -305,7 +350,7 @@ and extracts the required templates in a disposable profile.
 $python = Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
 $templates = Join-Path $HOME "AppData/Local/Temp/StarfallExports-4.7.2/Godot_v4.7.2-stable_export_templates.tpz"
 & $python -B tools/starfall/build_desktop.py --templates $templates
-& $python -B tools/starfall/test_desktop.py build/Starfall-0.16.1-Windows-x64.zip build/Starfall-0.16.1-macOS-Universal.zip --party
+& $python -B tools/starfall/test_desktop.py build/Starfall-0.17.0-Windows-x64.zip build/Starfall-0.17.0-macOS-Universal.zip --party
 ```
 
 The optional `--party` flag requires Node. It connects four Windows Godot

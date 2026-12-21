@@ -1,12 +1,28 @@
-# Starfall 3D · Phase 4 · The Northern Road
+# Starfall 3D · Phase 5 · Living World
 
-In **0.16.1** you can reach all eight towns on stone roads. Branch off on a signed dirt trail to watch Bellhorns or approach a goblin camp. The Git checkout and regular desktop builds use the original Starfall profile. Back up the entire profile, including the co-op guest key, before trying a new release. The older private training builds still have a separate profile.
+In **0.17.0** you can reach all eight towns on stone roads. Branch off on a signed dirt trail to watch Bellhorns or approach a goblin camp. The Git checkout and regular desktop builds use the original Starfall profile. Back up the entire profile, including the co-op guest key, before trying a new release. The private Living World playtest has a separate profile, distinct from North Bridge training.
 
 From a release ZIP, extract the entire archive and follow **START HERE.txt**. Windows players open **Starfall.exe** with **Starfall.pck** beside it. Mac players open **Starfall.app**. The game includes its own runtime.
 
 From source, use Project Manager **Run** or **F5** in Godot 4.7.2. Starfall opens at `room_3d/room.tscn`. You can also press **F6** with that scene open or use the **Starfall** desktop shortcut on the development PC. Use the separate game window for unrestricted mouse movement and fullscreen.
 
 The title shows your character by the fire. It leaves the clock and the room you last visited alone. Choose **Settings** on the title or pause menu for **Fullscreen**, **Reduce motion**, view distance and sound. Those choices stay on this device. **Quit** is available from the title after leaving a session.
+
+## The Road book
+
+Outside the lodge press **Start, Down, Right, A**. **LB / RB** turns
+the page. Choose a place with the D-pad, press **A**, then **View** to
+see the route. **F2**, arrows, **Page Up / Page Down**, **Enter** and
+**M** work on keyboard. The timetable is public. The note about a
+missed meeting or a favourite piece of bread is yours.
+
+Mark Ink & Quill before 08:15. Ask Rue to meet you at the oven. Mark
+Suncrest oven, walk past the guild and keep right to let him pass.
+Look for a red coat beside Bess around 16:40. Move closer to whoever
+you want to speak to. Then watch the stile for the 17:45 return.
+There are seven more pages, including the western kitchen and pans,
+Tess's night walk, the lantern fitting and the hollow bell.
+[Guide, timings and limits](../docs/STARFALL_LIVING_WORLD.md).
 
 ## The Sleeping Stag
 
@@ -192,7 +208,7 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 - Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. These shop pieces are cosmetic. North Bridge lends its own working kit.
 
 - In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, money or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 34.
+- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 36.
 
 ## Phase 7 · Choose a character
 
@@ -376,7 +392,28 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **34**. Story **24**. Hosted checkpoint **23**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **36**. Story **25**. Hosted checkpoint **24**.
+
+### Living World file map
+
+- `living_world.gd` coordinates the host clock, nearby actors, client poses
+  and private conversations. Keep a single Rue from the capital cast.
+- `life_plan.gd` owns jobs, pay, breaks, weather and works. `life_paths.gd`
+  joins doorsteps, town gates and measured roads. `life_diary.gd` runs
+  one schedule. `life_timetable.gd` queues the next event and indexes
+  locations. `life_records.gd` validates and restores the world ledger.
+- `life_motion.gd`, `life_actor.gd`, `life_fade.gd` and `life_stand.gd`
+  work with `life_tools.gd` and `life_coach.gd` to handle yielding,
+  local poses, parcels, opacity, carriage and seats. The
+  detailed simulation can run for a distant guest without showing
+  that character on the host's screen.
+- `life_public.gd` owns public notices, props and counter transactions.
+  `life_safety.gd` connects Fern Hollow to Fenn's actual route.
+  `life_watch.gd` handles sight, evidence, reports and repayment.
+- `life_book.gd`, `life_memory.gd`, `life_talk.gd` and `life_company.gd`
+  cover map pins, personal notes, conversation and shared walks.
+  Keep these memories with the character. Host records use the saved
+  guest key even while the guest is away.
 
 ### Existing systems
 
