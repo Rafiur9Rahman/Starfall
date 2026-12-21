@@ -44,7 +44,7 @@ Set `STARFALL_CHECK_TRACE=1` to keep individual assertions and measurements on s
 
 | Scope | Exercise |
 | --- | --- |
-| `post` | Actual title, key, checkout, route pins, promise, walk and two launches using injected pad events only |
+| `post` | Actual title, key, checkout, route pins, promise, walk, right-stick turn, shoulder zoom, boarding and two launches using injected pad events only |
 | `book` | Eight Road book pages, both pins each, oven conversations and visible changes at the shelf, pass and pier |
 | `living`, `residents` | Measured roads, all single closures, offscreen decisions, local services, island meeting and overnight work |
 | `traffic`, `coach` | Body sweeps, yielding, dock and boarding, return service and budgets across days |
@@ -70,8 +70,20 @@ To capture cuts in a temporary graphics session, use an isolated
 --disable-render-loop --scene res://room_3d/life_reel_check.tscn --
 --capture`. Add `--film` for 30 frames per second of game time to
 `user://life_*.png` or `--only=letter,north,mill,coach` to select scenes.
-These are staged camera and clock cuts. The separate `post` check never
+For two joined roads and a gate, try
+`--only=high,court,night,charts,harbour`. These are staged camera and clock cuts. The separate `post` check never
 places a player or changes the clock.
+
+For screenshots of that controller run, start a fresh disposable
+`StarfallChecks-` profile on a display. Run the following from the full
+checkout, keeping the same temporary profile for both launches. The
+first run saves on the hill. The second chooses Continue and plays
+through the return coach. Each writes `user://post_*.png`.
+
+```sh
+godot --path . --fixed-fps 60 --disable-render-loop --script res://tools/starfall/capture_post.gd --quit-after 48000
+godot --path . --fixed-fps 60 --disable-render-loop --script res://tools/starfall/capture_post.gd --quit-after 48000 -- --resume
+```
 
 ### Highroads checks
 

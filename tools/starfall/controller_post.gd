@@ -10,7 +10,14 @@ const LANE_START := -96.
 const LANE_END := -944.
 const VISIT_RANGE := 1.55
 const STOP := .14
-const INN_TIMEOUT := 480
+const WALK_TO_POINT := 480
+const PLATFORM := Vector2(1.8,4.5)
+const FACE_COACH := Vector2.RIGHT*.72
+const PLATFORM_ZOOM := 4
+const LOOK_LEFT := deg_to_rad(79.)
+const TURN_RESPONSE := 4.
+const TURN_LIMIT := 150
+const LOOK_EPS := .04
 const WAIT_FOR_POST := 60*145
 const WAIT_FOR_OVEN := 60*240
 const WALK_LIMIT := 60*600
@@ -65,14 +72,14 @@ func _stop() -> void:
 	await _tick(MENU_TICKS)
 
 func _to(point:Vector2) -> bool:
-	for i in INN_TIMEOUT:
+	for i in WALK_TO_POINT:
 		var next := point-_feet()
 		if next.length()<STOP:
 			break
 		_steer(next.normalized().rotated(scene.orbit.yaw))
 		await _tick(1)
 	await _stop()
-	return _test(_feet().distance_to(point)<STOP*2.,"reach "+str(point)+" from the lodge at "+str(_feet()))
+	return _test(_feet().distance_to(point)<STOP*2.,"reach "+str(point)+" on foot at "+str(_feet()))
 
 func _inn() -> bool:
 	var inn = scene.lodge.Inn
@@ -96,7 +103,7 @@ func _inn() -> bool:
 	if not _test(scene.passage.opening,"check out at the door "+_focus()):
 		return false
 	_steer(Vector2.UP)
-	for i in INN_TIMEOUT:
+	for i in WALK_TO_POINT:
 		if scene.outside:
 			break
 		await _tick(1)
@@ -212,6 +219,17 @@ func _oven() -> void:
 		return
 	await _button(ACT)
 	_test(_memory().kept and not _memory().promise,"keep the promise through both launches")
+	# The stile is behind the oven camera. Walk over and turn with the
+	# right stick so the departure must actually pass through the lens.
+	if not await _platform():
+		return
+	for i in WAIT_FOR_POST:
+		if rue.stage==life.Diary.STEP:
+			break
+		await _tick(1)
+	await _tick(EQUIP_TICKS)
+	_report("boarding")
+	_test(rue.stage==life.Diary.STEP and not rue.fares and _in_view(),"see Rue step aboard before paying")
 	for i in WAIT_FOR_POST:
 		if rue.stage==life.Diary.RETURN:
 			break
@@ -219,4 +237,33 @@ func _oven() -> void:
 	await _tick(EQUIP_TICKS)
 	_report("homeward")
 	_test(rue.riding() and rue.fares==1 and life.stand.cart and life.stand.cart.visible and
-			life.actors.has(RUE) and life.actors.rue.seated,"watch the scheduled coach leave Suncrest")
+			life.actors.has(RUE) and life.actors.rue.seated and _in_view(),"watch the scheduled coach leave Suncrest")
+
+func _platform() -> bool:
+	await _tick(MENU_TICKS)
+	var stile:Vector2 = life.Paths.STILE
+	if not await _to(stile+Vector2.DOWN*PLATFORM.y):
+		return false
+	if not await _to(stile+PLATFORM+FACE_COACH) or not await _to(stile+PLATFORM):
+		return false
+	var orbit = scene.orbit
+	var wide:float = orbit.desired_distance
+	for notch in PLATFORM_ZOOM:
+		await _button(JOY_BUTTON_RIGHT_SHOULDER)
+	_test(orbit.desired_distance<wide,"zoom past the tree with the right shoulder")
+	for step in TURN_LIMIT/BUTTON_TICKS:
+		var delta := angle_difference(orbit.yaw,LOOK_LEFT)
+		if absf(delta)<LOOK_EPS:
+			break
+		var fraction := clampf(absf(delta)*TURN_RESPONSE/orbit.STICK_RADIANS_PER_SECOND.x,0.,1.)
+		var turn := lerpf(orbit.STICK_DEADZONE,1.,pow(fraction,1./orbit.STICK_CURVE))
+		await _axis(JOY_AXIS_RIGHT_X,-signf(delta)*turn)
+	await _axis(JOY_AXIS_RIGHT_X,0.)
+	await _tick(MENU_TICKS)
+	return _test(absf(angle_difference(orbit.yaw,LOOK_LEFT))<LOOK_EPS,"turn to the coach with the right stick")
+
+func _in_view() -> bool:
+	if not life.actors.has(life.Plan.DRIVER):
+		return false
+	var driver = life.actors[life.Plan.DRIVER].npc
+	return driver.is_visible_in_tree() and scene.orbit.lens.is_position_in_frustum(driver.global_position+Vector3.UP)
