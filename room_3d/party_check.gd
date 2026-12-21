@@ -12,10 +12,13 @@ const After := preload("res://room_3d/after_hours.gd")
 const SUPPER_HOUR := 21.2
 const BridgePlan := preload("res://room_3d/town_layout.gd")
 const FREE_TEA_SEAT := 6
-const MARKET_HOUR := 17.0 # Toma and Mara are both at their outdoor counters.
-const RAIN_HOUR := 20.75
+# Loading two more full regions can take longer than one game hour.
+# Start after lunch so that Toma is still on the street before supper at 18.
+const MARKET_HOUR := 14.75
+const RAIN_HOUR := 20.35
 const RESUME_HOUR := 20.35
-const GROUP_WAIT := 85.0
+# A group barrier can include three sequential cold starts of the full region.
+const GROUP_WAIT := 210.0
 const BY_BENCH := Vector3(-1.36,0,.86)
 const COUNTER := preload("res://room_3d/lodge_set.gd").DESK+Vector3.BACK*1.42
 const RUG := Vector3(-1.26,0,2.83)
@@ -46,6 +49,9 @@ const APPLE_PLUS_COIN := {"item":"apple","qty":1,"coins":1}
 const ONE_COIN := {"item":"","qty":0,"coins":1}
 const TWO_COIN := {"item":"","qty":0,"coins":2}
 const NEAR := .08
+# With a full frame of remote input in flight, a full stride can miss the
+# jamb. Use the analogue part of the stick to line up with the narrow door.
+const LINE_UP := .24
 const SAVE := "user://starfall_market.json"
 const FIRST_PARTY := ["host","guest","late","fourth"]
 const PROFILES := {
@@ -60,6 +66,7 @@ var members: Dictionary
 var role: String
 var signals_dir: String
 var failed := false
+var guest_doors := 0
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -180,9 +187,19 @@ func _process(_delta: float) -> void:
 		get_tree().quit(1)
 
 func until(condition: Callable, label: String, seconds := WAIT) -> void:
+	if OS.has_environment("STARFALL_PARTY_TRACE") and is_instance_valid(room):
+		print("MARKET ",Time.get_ticks_msec()," ",label," at ",room.actor.position,
+				" day ",room.world_time.day," hour ",snappedf(room.world_time.hour(),.001))
 	var deadline := Time.get_ticks_msec()+roundi(seconds*1000)
 	while not condition.call():
 		if Time.get_ticks_msec() > deadline:
+			if not is_instance_valid(room):
+				verify(false,"timed out on "+label+" after changing scene")
+				return
+			for slot in members:
+				var peer = members[slot]
+				print("MARKET P",slot+1," at ",peer.body.actor.position," outside ",peer.body.outside,
+						" speaker ",peer.speaker," shop ",peer.body.shop_id)
 			verify(false,"timed out on %s, actor %s, door %.2f, members %s, notice %s"%[
 				label,room.actor.position,room.passage.amount,members.keys(),room.hud.toast.text])
 			return
@@ -332,19 +349,22 @@ func serve() -> void:
 	await until(func(): return room.town.walkers[0].npc.position.distance_to(start) > .7,"walkers while host indoors")
 	verify(room.town.stream.active.is_empty() and not room.town.walkers[0].model.animate_pose,
 			"host simulates the street without building or posing it")
+	# The server crosses first. Do not relocate a guest while the client's
+	# last forward input is still walking them out of the inn.
+	await until(func(): return guest.direction.is_zero_approx(),"guest released movement outside")
 	for notice in ["guild","bridge"]:
 		place(1,AT_GUILD if notice=="guild" else AT_BARRIER)
 		await until(func(): return guest.speaker==notice,"guest reading "+notice)
 		await until(func(): return guest.speaker.is_empty(),"guest closed "+notice)
 		verify(room.town.north.route.is_empty(),"guest directions leave host compass alone")
 	place(1,room.town.marker("loaf"))
-	await until(func(): return guest.body.shop_id=="loaf","shelter in the bakery")
+	await guest_crossed(guest,func(): return guest.body.shop_id=="loaf","shelter in the bakery")
 	verify(room.town.bakery.inside and room.town.nearest_at(BY_MARA)!="mara","no baker left outside")
 	place(1,room.Shops.ORIGINS.loaf+room.Shops.POINTS.loaf.mara+Vector3.BACK*1.6)
 	await until(func(): return guest.speaker=="mara","Mara at the second station")
 	await until(func(): return guest.speaker=="","guest leaves counter")
 	place(1,room.Shops.ORIGINS.loaf+room.Shops.EXIT+Vector3.FORWARD*1.45)
-	await until(func(): return guest.body.outside,"guest steps back out")
+	await guest_crossed(guest,func(): return guest.body.outside,"guest steps back out")
 	room.world_time.seconds = MARKET_HOUR*room.WorldTime.HOUR_SECONDS
 	room.refresh_weather()
 	await until(func(): return room.town.bakery.position==0,"Mara steps out")
@@ -552,7 +572,7 @@ func host_order() -> void:
 	var theirs: int = guest.story.coins
 	party.play._change_zone(guest.body,true)
 	place(2,room.town.PUB_DOOR+Vector3.FORWARD*1.44)
-	await until(func(): return guest.body.in_tavern,"guest entered The Starling")
+	await guest_crossed(guest,func(): return guest.body.in_tavern,"guest entered The Starling")
 	verify(not room.lodge.same_space(room,guest.body) and not room.tavern.root.visible,"tavern independent from host")
 	place(2,room.tavern.ORIGIN+room.tavern.BAR+Vector3.BACK*1.45)
 	await until(func(): return guest.speaker=="bar","guest at the bar")
@@ -563,7 +583,7 @@ func host_order() -> void:
 			"save a guest in The Starling")
 	await until(func(): return guest.speaker=="","guest finished water")
 	place(2,room.tavern.ORIGIN+room.tavern.DOOR+Vector3.FORWARD*1.3)
-	await until(func(): return guest.body.outside,"guest returns to street from The Starling")
+	await guest_crossed(guest,func(): return guest.body.outside,"guest returns to street from The Starling")
 	verify(guest.story.coins==theirs,"water is free")
 	for id in ["loaf","quill"]:
 		var other := "loaf" if id=="quill" else "quill"
@@ -575,7 +595,7 @@ func host_order() -> void:
 			guest.story.inventory_action("gather",item)
 		party.send_market(2,"")
 		place(2,point)
-		await until(func(): return guest.body.shop_id==id,"guest entered "+id)
+		await guest_crossed(guest,func(): return guest.body.shop_id==id,"guest entered "+id)
 		room.guild.place(room,room.story,true,Vector3.INF,false,other)
 		verify(not room.lodge.same_space(room,guest.body) and not room.shops.roots[id].visible,"separate shops")
 		place(2,room.Shops.ORIGINS[id]+room.Shops.WORK+Vector3.BACK*1.84)
@@ -587,9 +607,9 @@ func host_order() -> void:
 				shop_save.players.values().any(func(record): return record.story.shop_id==id),"save both shops")
 		room.guild.place(room,room.story,false,Vector3.INF,false,other)
 		place(2,room.Shops.ORIGINS[id]+room.Shops.EXIT+Vector3.FORWARD*1.4)
-		await until(func(): return guest.body.outside,"guest leaves "+id)
+		await guest_crossed(guest,func(): return guest.body.outside,"guest leaves "+id)
 	place(2,room.Shops.TEA_DOOR+room.Shops.TEA_LANDING)
-	await until(func(): return guest.body.shop_id=="tea","guest entered Tide & Tea")
+	await guest_crossed(guest,func(): return guest.body.shop_id=="tea","guest entered Tide & Tea")
 	var tea_origin: Vector3 = room.Shops.ORIGINS.tea
 	place(2,tea_origin+room.Shops.POINTS.tea.service+Vector3.BACK*1.53)
 	await until(func(): return guest.story.tea_order=="spice","guest orders chai")
@@ -615,19 +635,19 @@ func host_order() -> void:
 	verify(room.story.after.supper.is_empty() and guest.body.occupied==open_chair,"only the guest heard the exchange")
 	await until(func(): return not guest.body.occupied and guest.body.sit_amount==0.0,"guest stands after supper")
 	place(2,tea_origin+room.Shops.EXIT+Vector3.FORWARD*1.45)
-	await until(func(): return guest.body.outside,"guest leaves Tide & Tea")
+	await guest_crossed(guest,func(): return guest.body.outside,"guest leaves Tide & Tea")
 	guest.story.inventory_action("gather","apple")
 	guest.story.inventory_action("gather","lavender")
 	party.send_market(2,"")
 	place(2,room.Shops.DOORS.florist+room.Shops.landing("florist"))
-	await until(func(): return guest.body.shop_id=="florist","guest entered florist")
+	await guest_crossed(guest,func(): return guest.body.shop_id=="florist","guest entered florist")
 	place(2,room.Shops.ORIGINS.florist+room.Shops.BENCH+Vector3.BACK*1.78)
 	await until(func(): return guest.story.bag.get("posy")==1,"guest ties a posy")
 	verify(not room.story.bag.has("posy") and guest.story.coins==theirs,"private workshop result")
 	place(2,room.Shops.ORIGINS.florist+room.Shops.EXIT+Vector3.FORWARD*1.44)
-	await until(func(): return guest.body.outside,"guest leaves florist")
+	await guest_crossed(guest,func(): return guest.body.outside,"guest leaves florist")
 	place(2,room.Shops.DOORS.studio+room.Shops.landing("studio"))
-	await until(func(): return guest.body.shop_id=="studio","guest entered studio")
+	await guest_crossed(guest,func(): return guest.body.shop_id=="studio","guest entered studio")
 	place(2,room.Shops.ORIGINS.studio+room.Shops.SAMPLE+Vector3.BACK*1.78)
 	await until(func(): return guest.story.bread_sign=="warm","guest paints sign")
 	verify(room.story.bread_sign.is_empty(),"sign belongs to guest")
@@ -644,7 +664,7 @@ func host_order() -> void:
 	verify(room.town.homes.in_studio() and not room.town.locals.kit.npc.collision_layer,"guest keeps Kit in the studio while the sky clears")
 	await until(func(): return guest.speaker.is_empty() and not room.town.homes.owns("kit"),"Kit returns after indoor conversation")
 	place(2,room.Shops.ORIGINS.studio+room.Shops.EXIT+Vector3.FORWARD*1.44)
-	await until(func(): return guest.body.outside,"guest leaves studio")
+	await guest_crossed(guest,func(): return guest.body.outside,"guest leaves studio")
 	print("PASS independent market shops, crafting, tea and Artisan Row")
 	var painter = room.town.locals.kit
 	painter.npc.position = painter.path[0]
@@ -664,7 +684,7 @@ func host_order() -> void:
 	verify(garden_save.load_game()==OK and garden_save.shared.ties.site==room.Story.Ties.STUDIO and not garden_save.shared.ties.offered and garden_save.players.values().any(func(r): return r.story.ties.offered),"garden and private history on disk")
 	print("PASS garden introduction")
 	place(2,AT_GUILD)
-	await until(func(): return guest.body.in_guild,"guest entered guild")
+	await guest_crossed(guest,func(): return guest.body.in_guild,"guest entered guild")
 	verify(not room.in_guild and not room.lodge.same_space(room,guest.body),"hall separate from street")
 	place(2,hall.ORIGIN+hall.DESK+Vector3.BACK*1.42)
 	await until(func(): return guest.story.order.member,"guest registered")
@@ -694,7 +714,7 @@ func host_order() -> void:
 	place(0,hall.ORIGIN+hall.DOOR+Vector3.FORWARD*1.42)
 	await until(func(): return not guest.body.occupied,"guest stood up")
 	place(2,hall.ORIGIN+hall.DOOR+Vector3.FORWARD*1.42)
-	await until(func(): return guest.body.outside,"guest left hall")
+	await guest_crossed(guest,func(): return guest.body.outside,"guest left hall")
 	room.world_time.seconds = MARKET_HOUR*room.WorldTime.HOUR_SECONDS
 	room.refresh_weather()
 	guest.story.bag["apple"] = order.REQUIRED-1
@@ -816,11 +836,11 @@ func host_evening() -> void:
 	await until(func(): return guest.story.evening.origin==Evening.CITIZEN,"host accepted a different guest background")
 	verify(room.story.bag=={"journal":1,"biscuit":1} and guest.story.bag.get("apple")==1,"separate starter packs")
 	place(2,room.town.marker("loaf"))
-	await until(func(): return guest.body.shop_id=="loaf","guest starts shift")
+	await guest_crossed(guest,func(): return guest.body.shop_id=="loaf","guest starts shift")
 	place(2,room.Shops.ORIGINS.loaf+room.Shops.WORK+Vector3.BACK*1.84)
 	await until(func(): return guest.story.evening.tray==Evening.Stage.RETURN,"guest baked")
 	place(2,room.Shops.ORIGINS.loaf+room.Shops.EXIT+Vector3.FORWARD*1.45)
-	await until(func(): return guest.body.outside,"guest leaves the bakery")
+	await guest_crossed(guest,func(): return guest.body.outside,"guest leaves the bakery")
 	party.play._change_zone(guest.body,false)
 	place(2,room.lodge.SERVING_POINT)
 	await until(func(): return room.story.evening.supper,"guest served the shared supper")
@@ -918,7 +938,7 @@ func explore() -> void:
 	room.world_time.seconds = 0.0
 	room.orbit.desired_distance = 16.0
 	room.orbit.yaw = -PI*.5
-	Input.action_press(&"move_up")
+	Input.action_press(&"move_up",lerpf(InputMap.action_get_deadzone(&"move_up"),1.,LINE_UP))
 	await until(func(): return room.actor.position.x > -.52,"guest horizontal movement")
 	Input.action_release(&"move_up")
 	await get_tree().create_timer(.3).timeout
@@ -1163,6 +1183,21 @@ func shot(label: String) -> void:
 	var image := get_viewport().get_texture().get_image()
 	verify(image.save_png("user://"+label+".png") == OK,"saved "+label)
 
+# Do not place the next fixture while the client is still walking through
+# the door. The portal clears the server direction on arrival, but the next
+# packet can still carry a forward step. The guest first has to see the cut
+# and release the stick. Each launch uses its own sequence of acknowledgements.
+func _door_marker() -> String:
+	guest_doors += 1
+	var leg := "resume" if OS.get_cmdline_user_args().has("resume") else "market"
+	return "door-%s-%d"%[leg,guest_doors]
+
+func guest_crossed(guest,condition:Callable,label:String) -> void:
+	var key := _door_marker()
+	await until(condition,label)
+	await until(func(): return marker(key) and guest.direction.is_zero_approx() and (
+			guest.body.actor.velocity.is_zero_approx()),"client released input at "+key)
+
 func public_cross() -> void:
 	var street: bool = room.outside
 	await press()
@@ -1172,6 +1207,13 @@ func public_cross() -> void:
 	await until(func(): return not room.portal.opening or room.outside!=street,"through public door")
 	Input.action_release(&"move_up")
 	await get_tree().process_frame
+	if not party.hosting:
+		# Give the regular 30 Hz stream a chance to carry neutral input.
+		await get_tree().create_timer(2./party.UPDATE_HZ).timeout
+		var signal_file := FileAccess.open(signals_dir.path_join(_door_marker()),FileAccess.WRITE)
+		verify(signal_file!=null,"acknowledge the guest crossing")
+		if signal_file:
+			signal_file.close()
 
 func _bridge_mark(slot: int) -> Vector3:
 	var x := BridgePlan.WILLOW_X+(-1.53 if slot%2==0 else 1.53)
@@ -1263,6 +1305,9 @@ func ride_together() -> void:
 		place(2,Vector3(-132,0,-30))
 	var guest = members[2].body
 	await until(func(): return guest.actor.position.distance_to(Vector3(-132,0,-30))<.05,"owner in open pasture")
+	# The whistle brings Lark alongside and can move the owner out of the
+	# placement tolerance before a slower observer receives that position.
+	await _bridge_barrier("pasture")
 	if party.slot==2:
 		await pad(JOY_BUTTON_DPAD_LEFT)
 	await until(func(): return guest.ride.index==2,"guest's own whistle works after a slot swap")
@@ -1292,14 +1337,14 @@ func visit_ward() -> void:
 			visitor.inventory_action("gather","lavender")
 		party.send_market(2,"")
 		place(2,plan.DOORS.museum+plan.LANDING)
-		await until(func(): return guest.body.shop_id=="museum","visitor inside museum")
+		await guest_crossed(guest,func(): return guest.body.shop_id=="museum","visitor inside museum")
 		place(2,plan.ORIGINS.museum+plan.POINTS.museum.wheel+Vector3.BACK*1.69)
 		await until(func(): return visitor.ward.charted,"visitor turned wheel")
 		verify(not room.story.ward.charted and is_equal_approx(guest.body.actor.position.y,plan.DECK),"private chart on gallery deck")
 		place(2,plan.ORIGINS.museum+plan.EXIT+Vector3.FORWARD*1.41)
-		await until(func(): return guest.body.outside,"visitor leaves the museum")
+		await guest_crossed(guest,func(): return guest.body.outside,"visitor leaves the museum")
 		place(2,plan.DOORS.hospital+plan.LANDING)
-		await until(func(): return guest.body.shop_id=="hospital","visitor inside ward")
+		await guest_crossed(guest,func(): return guest.body.shop_id=="hospital","visitor inside ward")
 		place(2,area+plan.DESK+Vector3.BACK*1.53)
 		await until(func(): return visitor.ward.helped,"visitor brings linen")
 		verify(visitor.coins==coins+room.Story.Ward.THANKS and room.story.ward.stocked and not room.story.ward.helped,"only visitor collects Coin")
@@ -1312,7 +1357,7 @@ func visit_ward() -> void:
 		file.path = party.progress.store.path
 		verify(file.load_game()==OK and file.shared.ward.stocked and file.shared.ward.projection=="ferry" and not file.shared.ward.introduced and file.players.values().any(func(r): return r.story.ward.memory=="ferry" and r.story.ward.helped and r.story.shop_id=="hospital"),"ward in saved town and personal record")
 		place(2,area+plan.EXIT+Vector3.FORWARD*1.46)
-		await until(func(): return guest.body.outside,"visitor leaves the ward")
+		await guest_crossed(guest,func(): return guest.body.outside,"visitor leaves the ward")
 		await get_tree().create_timer(.25).timeout
 	elif role=="guest":
 		await until(func(): return room.outside and room.town.nearest()=="museum","visitor at the portico")

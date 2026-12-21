@@ -26,7 +26,8 @@ const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
 const test = keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
-const timeoutMs = relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
+// The original campaign uses 18 full processes across three launches.
+const timeoutMs = !test ? 1_320_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
 const hostProfile = join(sandbox, 'host');
@@ -84,7 +85,7 @@ function launch(role, port, resume = false) {
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
-      if (combat && process.env.STARFALL_PARTY_TRACE && line.startsWith('KIT ')) console.log(role, line);
+      if (process.env.STARFALL_PARTY_TRACE && (line.startsWith('KIT ') || line.startsWith('MARKET '))) console.log(role, line);
       if (role === 'guest' && line.startsWith('PASS lavender remaining on return ')) console.log(line);
       if (input === child.stdout && ['LOADED ' + role, 'READY ' + role, 'PASS ' + role, 'FREE slot'].includes(line)) {
         peer.markers.add(line);
