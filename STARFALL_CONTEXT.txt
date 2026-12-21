@@ -33,6 +33,12 @@ PHASE 5  |  LIVING WORLD
   Nima and the observatory, the honesty tray and the hollow bell.
   Bess mills flour. Kip tends sheep. Senn learns through sight or a
   report. There are no fines. Help an injured Fenn with A or E.
+- Private review build 24134e8. At North Bridge the foreground coach
+  fades for the blocked viewer only. The recorder change at 36fa5af
+  and the Suncrest party test at d9bdfac affect test tools only.
+- On day five, lamp work diverts Nima via Tideglass and Pier Walk.
+  The five-day atlas with seed 713 shows all eleven links in use.
+  See tools/starfall/living_atlas and docs/STARFALL_LIVING_WORLD.md.
 - LifePlan has 17 schedules including Rue. Keep one host ledger and
   one personal memory per saved character. Use life_paths for surveys,
   life_timetable for events and the observer index, living_world for

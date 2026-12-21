@@ -1851,3 +1851,302 @@ and [four-observer results](performance/2026-12-21-living-world.md).
   This deliberately leaves movement sweeps to the separate traffic,
   regional and four-process tests. It runs alongside the scan of 16
   days of individual schedule boundaries and both damaged-save checks.
+
+### 21 December · A fifth day on the coast
+
+- The first survey passed the routing checks but the recorded residents
+  used ten of the eleven links. Pier Walk had no traveller to follow.
+  In `b6b0302` the causeway lamp crew joins the rotation on day five.
+  It closes the freight lane from 08:00 to 18:00. The gate notices at
+  South Quay and Driftlight appear and clear at the same time as the
+  Road book notice. Nima explains the change and can still carry the
+  charts to Starfall without a player.
+- With seed 713 the detour takes the Island Steps to Tideglass, stops
+  for a meal around 14:40 and continues along Pier Walk after 15:00.
+  The two surveyed roads measure 1,563.1 m. In the physical test Nima
+  walked 1,697.7 m from work to the inn including both ends. The largest
+  step at 20 Hz measured 0.1674 m. Compared a continuous timetable with
+  one reloaded on Pier Walk and again at the inn. Both spent 3 Copper
+  on the meal, 6 on supper and 8 on lodging. Both kept the same pay
+  count overnight and credited one visit next morning.
+- The new five-day atlas records 835 events. The builder now checks
+  that a resident walks every link and visits the two extra highlights.
+  The offline browser check exercised all ten highlights, 17 people,
+  1,356 samples, 672 route settings and both layouts. The guide shows
+  how many trips each closure affects. Blocking North Bridge lengthens
+  20 of 56 trips. Blocking Pier Walk lengthens eight. Five freight holds
+  are authored. The other single closures are planner tests.
+- Repeated the six-seed ledger comparison with the five-day rotation.
+  The two histories each settled 31,014 transitions with zero measured
+  drift across 29,376 position samples and 1,125 full-precision reloads.
+  A separate 100-day run checked that all 17 residents settled each
+  shift at most once. These checks use running world time only.
+
+### 21 December · Guest controls and the private checkpoint
+
+- The original co-op campaign starts 18 Godot processes over three
+  sessions. Loading additional players in the large region could take
+  the host past supper or let a gathering timer expire during setup.
+  Start the market fixture after lunch, prepare the two returning
+  menus before reopening, and allow longer for the full group to assemble.
+  Keep the short individual interaction timeouts.
+- The old fixture could move a guest to the next shop while the last
+  forward input was still arriving. The guest now acknowledges each
+  crossing and the host checks for neutral movement. At the pasture
+  Lark's approach could move the owner 19 cm before the last guest saw
+  the original position. All four peers now confirm the original 5 cm
+  tolerance before the owner whistles. No change to horse controls,
+  game deadlines or the weather forecast.
+- The three-session campaign passed in 11 min 54 s during development.
+  It covered rejection of a full party and a duplicate identity, a
+  mid-trade disconnect, stable bags, keys and personal horses, the shared
+  kitchen and hospital, and a guest changing seats again on day two.
+  The two-launch controller check also waits for the visible oven
+  prompt before choosing Rue. The optional clip recorder uses the
+  normal in-game camera and samples every second simulation frame.
+
+### Private game data · `0bc8b3a`
+
+- Exported 0.17.0 with Godot 4.7.2 on Linux. The Windows x64 playtest
+  and source copy use the **Starfall Living World playtest** folder.
+  After reversing that one profile substitution, all 303 staged game
+  files matched the commit. The source copy omits development fixtures.
+  The Windows game data passed a separate structural check for the
+  x64 executable, pack, guide and notices.
+- Loaded both extracted copies on Linux. Each passed the title, solo
+  and resume smoke tests plus 129 Living World, 46 Road book, 30 traffic,
+  38 companionship and 29 coach assertions. In each copy two launches
+  with injected joypad events passed 44 post checks. A separate pair
+  passed 20 training checks. No player placement, forced camera pose
+  or clock changes in the post run. A keyboard or pad in a real
+  Windows session remains a manual check.
+- Ran `python3 -B tools/starfall/test_source_upgrade.py` with writers
+  archived from 0.13.0, 0.14.0, 0.15.0, 0.15.1, 0.16.0 and 0.16.1.
+  All six passed solo and hosted upgrades for four saved characters,
+  including byte-preserving backups and a second load. This exercise
+  uses only synthetic player data. Keep matching 0.17.0 builds for
+  everyone who joins a world.
+- The extracted PCK also ran `node room_3d/party_check.mjs --living-pack`
+  with its pack argument in the playtest builder. Four Linux Godot
+  processes watched one departure. A guest went from P2 to P4 after
+  a host restart and returned to P2 at the next restart. Their
+  confidence, bag and receipt stayed with them. The public delivery
+  times and three days of wages stayed fixed. All package checks
+  including the export took 25 minutes.
+
+### Seeing the region on Linux
+
+- Captured all 24 scenes in `life_reel_check.gd`. The first 15 post
+  and shop shots came from `ab993cd`. The remaining nine include
+  Nima at 16:00 on Pier Walk after the day-five change. Checked
+  the post, counters and detour together again headless at the
+  playtest revision. The film uses directed camera and time cuts.
+  Godot drew every second frame of a fixed 60 Hz simulation via
+  OpenGL Compatibility on Mesa llvmpipe. This is software rendering.
+- The private tour has 1,391 frames at 1152 × 648 and 30 fps, or
+  46.37 seconds. The six chapters start with the mail, a bare shelf,
+  the High Pass, Island Steps, a chart case and the hollow bell.
+  Added the game's *Harvest Season* by RandomMind (CC0) in the edit.
+  Verified video and audio with a full decode, then read the 24 English
+  subtitles back from the MP4 and checked them against the sidecar.
+  Playback speed gives no measurement of real-time GPU performance.
+
+### 21 December · A low camera at the bridge
+
+- The first controller recording exposed a gap in the view at 09:02.
+  On the way over the bridge the camera could put the wagon, canopy
+  and driver between the player and Rue. A first check with the wagon
+  translucent still hid the player behind Paz at a low angle.
+- In `24134e8`, the camera line to the player controls a soft cutaway
+  on the cabin, horse and seated occupants. A nearby person's head
+  can also obstruct the lens. Preserve the companion at the player's
+  shoulder and the person being addressed. Account for the height
+  of a rider. Use the same per-instance material copies as the
+  distance fade. Nothing goes in a packet or save.
+- The traffic suite now has 45 assertions. It checks both sides of
+  a parked coach and both occupants while the cart is turning on a
+  guest. Reversing the view restored the original materials. The lens
+  transform, collision layers and ledger were unchanged. At 09:02 Paz
+  is still standing by the step. The test needs two walkers at that
+  hour and two seated occupants on the evening ride.
+- Rendered `--capture --only=layby` on the new commit. The low side
+  angle reduced opacity by 78% on the coach, about 81% on Paz and
+  zero on Rue. The reverse angle had all three at full opacity. The
+  player still walks around the solid coach. Regenerated the five-day
+  atlas. It matched the earlier HTML byte for byte.
+- The first recording captured the bridge and oven sequences and
+  stills at boarding and departure. The game correctly charged one
+  fare, but the recorder failed its own continuous coach check.
+  It compared a 0.6 second lead to the accelerated clock. At 60 Hz
+  the clock already advances one game second per tick. In `36fa5af`
+  the recorder converts the lead using the world speed and requires
+  a sequence longer than the whole boarding step. This change is in
+  the capture tool alone. It leaves the game and ZIPs at `24134e8`.
+
+### Playtest with the new camera · `24134e8`
+
+- Ran `tools/starfall/build_playtest.py --living` with the official
+  4.7.2 templates. Export and package checks took 21 min 24 s. Both
+  extracted copies passed menu, solo, resume and the 129 living,
+  46 book, 45 traffic, 38 companion and 29 coach assertions. Both
+  also passed all 44 post checks and 20 training checks with simulated
+  pad input across separate launches. The Linux release template
+  loaded the Windows PCK and passed the three smoke tests.
+- Compared the 303 game files in the source ZIP with their Git blobs
+  after undoing the private profile rename in memory. Checked the
+  x64 executable, guide and licences. The PCK is 80,630,536 bytes.
+  Its SHA-256 is `33774cd02b9824dd14189c5c7f9dfe40cfd348b82ce74c0d43dd666f23c242bf`.
+- Repeated all six historical save writers against this runtime.
+  Solo and hosted upgrades, backups and second loads passed again
+  in 6 min 28 s using disposable Linux profiles on the Cloud computer.
+- Checked the four purse examples in the controller guide directly
+  against the five-day recording. At 17:40 on day one Rue and Paz
+  have 59 and 26 Copper. At 17:45 they have 39 and 46. By day five
+  Rue has 28 of the 34 Copper needed for a ticket and
+  reserve. He walks even on a clear evening.
+
+### Four views of one traveller
+
+- The first complete pass on `0bc8b3a` ran all 51 suites in 50 min
+  6 s and all seven co-op modes. The subsequent pass uses the final
+  runtime with the recorder change. Captures, direct host steps and
+  network samples measure different things.
+- In `node room_3d/party_check.mjs --relay` four processes stood on
+  two roads. A station's first distance is measured when that viewer
+  received a body. The model was still outside their chosen draw
+  range. Each station saw one continuous approach. The table gives
+  metres, with the largest change between sampled process frames.
+
+| Station | Watch ended | First distance | Draw | Nearest | Tracked | Largest change |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| High Pass 17% | Day 1, 11:31 | 54.69 | 37 | 3.32 | 66.27 | 0.304 |
+| High Pass 76% | Day 1, 16:24 | 54.79 | 49 | 3.33 | 65.90 | 0.566 |
+| Old Road 24% | Day 1, 20:51 | 54.86 | 43 | 3.32 | 64.21 | 0.505 |
+| Old Road 86% | Day 2, 02:36 | 54.72 | 49 | 3.32 | 64.17 | 0.571 |
+
+- The test stepped ahead between posts only after the last observer
+  left. All four peers shut down on the High Pass. The next host
+  loaded the same 16:24 clock, road position, money and unpaid trip.
+  The guest who had been P2 returned in P4 and saw Tess enter the
+  Tideglass gate at 03:46. Corin received two bags at 11:45. Two
+  players submitted the same quote. Only one spent 180 Copper and
+  gained a bag. One stayed on the counter.
+- The four-process check requires a change below 0.68 m per sampled
+  process frame. A busy Cloud VM can present several ticks together.
+  There is no claim about smoothness on a graphics card or under
+  network latency. A separate 20 Hz test checks every movement step
+  through both links, the gate walks and midnight.
+- The continuous test took 22,438 steps. Tess spent 17,946 of them
+  outside physics. The largest change in any of the four outgoing
+  streams was 0.1141 m. Both the observed and unobserved clocks
+  settled at 35.7584 elapsed world hours with 84 Copper, one wage
+  and two bags. Replaying 32 days under six weather seeds again
+  produced 31,014 transitions. All 29,376 sampled positions matched
+  across 1,125 JSON reloads.
+- On the next Suncrest network run, the lamp reached the arriving
+  guest before the local stream had built the mill. The test read
+  `visible` on a missing node. In `d9bdfac` it waits separately for
+  the local queue to settle and the mill to exist. It then checks
+  that the actual building is in view, the distant model is hidden
+  and Bess has her umbrella up. The host still checks that it has
+  no village geometry loaded. Only the fixture changed.
+- The rerun passed in 4 min 12 s, including the model swap, the
+  shared lamp in rain and a mid-road reconnect. Mossbell, Suncrest,
+  Cairnwatch and Driftlight were occupied at the same time. The host
+  reopened the save. P2 rejoined in P4 with the full Item Box and
+  one flour payment. Answering again produced no second reward.
+- The same archive passed `--wild` in 4 min 10 s and `--combat` in
+  2 min 44 s. These covered guest-only terrain, competing claims,
+  rescue, four kits, changing weather, a missing packet, a held
+  trigger and leaving while guarding. All peers saw a clear forecast
+  after rain. The full bag, empty wallet and owned horse survived.
+- The four separate processes in `--living` took 6 min 8 s. The second
+  player made the promise, returned in the fourth seat, kept the
+  promise, paid their own receipt and returned again as P2. Rue
+  remembered the soft middle and a confidence after three days.
+  Another friend with an introduction and a different visit did
+  not receive that confidence. Kip still had a place for the
+  returning guest at a later lunch. `--keeper` took 4 min 2 s.
+  After actual contact with the herd, two helpers responded and
+  only the first successful rescue was remembered after reconnect.
+  The High Pass relay took 7 min 54 s.
+- The default four-player run took 8 min 10 s. All four purchases
+  of horses, the shared supper cloth, separate guest letters and
+  chart, trade interrupted by disconnect, new visitor, rename and
+  duplicate key refusal survived the three sessions. This completes
+  all seven runs of `node room_3d/party_check.mjs`. Each used a host
+  and three guests in separate Godot processes on ENet loopback.
+  Positions and time between scenes are controlled by the tests.
+
+### Full run and controller capture
+
+- `STARFALL_CHECK_TRACE=1 node tools/astra/check.mjs all` passed all
+  51 suites in 42 min 5 s on a clean archive of `36fa5af`. There were
+  4,752 individual PASS lines. Lodge reported zero failures without a
+  separate count. No engine errors or script warnings appeared in that
+  run. It used Godot 4.7.2 on Linux and disposable profiles. The
+  controller recorder is the only file changed from the private build.
+  The later Suncrest co-op fixture is outside the 51 suites.
+- This includes post 44, coach 29, companions 38, book 46, ledger 23,
+  relay 11, traffic 45, scale 9, keeper 32, watch 30, residents 83 and
+  living 129. The original timing fixture passed 23, Highroads 132,
+  Suncrest 119, combat 223, wild 119, habitat 193, camera 45 and sight
+  157. See [the commands](../tools/astra/README.md#living-world-checks).
+- Repeated the rendered start from the **Windows ZIP's PCK** with
+  `tools/starfall/capture_post.gd`, first `--clips`, then
+  `--resume --clips`. Linux OpenGL Compatibility on Mesa llvmpipe
+  drew selected frames from a fixed 60 Hz simulation. The two launches
+  took 33 min 14 s with 88 individual passes. There was a warning that
+  software rendering could not change VSync. This was an injected
+  joypad run with the normal camera, menus and clock.
+- The player met Rue at 07:27, followed his 08:15 departure, passed
+  the coach, paused and used the main menu. Continue returned to
+  (26.76, −535.08) at 12:13. The player reached the oven at 15:51.
+  Rue arrived at 16:40. The player kept the promise, walked back to
+  the stile, zoomed with RB and turned with the right stick. Rue
+  boarded at 17:42 and paid at 17:45. At this angle a name briefly
+  overlaps the Suncrest sign behind the wagon. Check readability on
+  the owner's monitor as well as the near view through the wagon.
+- The silent controller clip preserves 105 bridge frames, 208 at the
+  oven and 134 at the coach, sampled every second tick. It decoded
+  in full as 447 H.264 frames at 1,152 × 648 and 30 fps (14.9 s).
+  The cuts between those excerpts omit the intervening walk.
+  The separate regional tour uses directed scenes. Neither recording
+  measures live frame rate, real pad latency or native Windows behaviour.
+- Repeated `node room_3d/party_check.mjs --living-pack Starfall.pck`
+  using the extracted private data in Linux Godot. The three sessions
+  passed in 2 min 40 s. A guest rejoined first in P4 and later in P2.
+  Both the private confidence and the contents of the bag survived.
+  Payment and delivery times remained unchanged. The PCK was the only
+  game data loaded by the four processes. The fixture was external.
+
+### Four-observer scale and open questions
+
+- After ending the rendering and multiplayer runs, ran
+  `node tools/starfall/measure_living.mjs` against `e5b1da9` and
+  `d9bdfac` on the same Cloud CPU. See the [tables and raw trials](performance/2026-12-21-living-world.md).
+  Each condition ran three times in rotating order with fresh profiles.
+  The observers stood in separate districts, over 600 m apart.
+  Highroads had 19 collision-enabled characters. Each Living World
+  sample had 22, with four active regional travellers and one marked
+  visible on the host. The 512 and 1,024 extras are distant test clocks.
+- Over 1,800 ticks the 17, 529 and 1,041 records required 23, 1,234
+  and 2,439 queue pops. The busiest ticks used 2, 7 and 11. There
+  were 5, 27 and 37 timetable transitions. No new route search ran.
+  In the subsequent 1,800 timetable-only steps, none of the extra
+  traffic received a movement callback. Median timer costs were
+  6, 7 and 9 microseconds. Body and event counts matched the first
+  benchmark across all twelve trials.
+- Headless frame medians were 2.645 ms in Highroads and 2.892,
+  3.220 and 2.830 ms across the three populations. The largest
+  population's trial range overlaps both others. The 17 schedules
+  reached 79.804 ms for one frame. Check real hardware for hitches,
+  especially while streaming into a busy gate, turning past the coach
+  or autosaving during a live session. No GPU, remote latency or
+  twenty-player capacity claims follow from these trials.
+- The review covers eight settlements and eleven links, five freight
+  holds, three supplied counters, one resident coach, one trail
+  succession and one honesty tray. There are no justice penalties.
+  Full interiors for the other towns, new ferries and player tickets
+  are still open. Guild work and escorts belong to Phase 6 and
+  dungeons to Phase 7. No merge or release is part of this handoff.

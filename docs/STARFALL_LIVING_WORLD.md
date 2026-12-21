@@ -25,8 +25,11 @@ Bridge training. Leave your existing saves in place.
    again to see your promise. Pin **Suncrest oven** on the same page.
 3. **09:00** Follow Rue past the guild and over North Bridge. Walk to
    one side so he can pass. He'll take a break partway up. Get ahead,
-   or walk beside him after asking for company. Try the main menu
-   halfway up. **Continue Saved Game** restores the unfinished trip.
+   or walk beside him after asking for company. Try a low view past
+   the parked coach. When the wagon blocks the camera it should fade
+   just for you. The wagon is still solid. Turn the view to see the
+   colours return. Try the main menu halfway up the hill. **Continue
+   Saved Game** restores the unfinished trip.
 4. **About 16:40** Approach Rue by the bread table and choose **I said
    I’d come.** A wax seal appears with Edie’s recipe. Step nearer Bess
    to talk to her about the bread or her original flour delivery.
@@ -91,6 +94,32 @@ what happened in public and still have four different memories.
   offline, your place stays open for a later visit. The public visit
   and any reports still happen on schedule. There is no second delivery
   for the returning guest.
+
+### Try a seat change with friends
+
+Use the same private build on each machine on a trusted network.
+Start **Host a game** and use **Start** to find the private address.
+Friends choose **Join a game**. Keep each person's own playtest profile
+and guest key. Changing who connects first changes the seat.
+
+1. Have the first guest make the promise at Ink & Quill. Let another
+   friend introduce themselves. Leave the book closed on a third copy.
+2. Save and stop hosting on the hill. Reopen with **Continue hosting**
+   and have the first guest connect last. Compare the clock and the
+   margin of the post page. Only the last guest should have that promise.
+3. At the oven the last guest chooses **I said I’d come.** Another can
+   choose **Share the crust**. Compare the margins. Anyone at the
+   oven can see Edie's recipe, even someone who never opened the book.
+4. On two later working days, try **I like the soft middle.** Once the guest
+   has kept their word and spent time on three days, talk again and
+   try **We can talk here.** Change seats again. The confidence and
+   bread preference should follow that friend. Someone who only said
+   hello should still be getting to know Rue.
+
+The automated [party check](../room_3d/living_party_check.gd) uses
+a host and three guests. It moves the test party between observation
+points and advances unattended time. The [relay](../room_3d/relay_check.gd)
+also checks Tess's walk without skipping any part of either road.
 
 ## The tin and the bell
 
@@ -174,8 +203,9 @@ For a longer example, look for Ena in Suncrest on the fourth morning
 of a run with weather seed 713.
 With Foundry Trail closed she takes Kingsway to Crownmere, the High Pass
 to Cairnwatch and Copper Ascent to Cinderstep. This takes until the next
-morning. In the measured run the full walk from work to the kitchen
-covered 3,313.4 m, compared with 1,034.8 m on a clear first day.
+morning. In the physical check the trip from work to the kitchen
+covered about 3.31 km, compared with 1.03 km on a clear first day.
+The distance can change a little when Ena steps around a visitor.
 
 On day five the crew relights Lantern Causeway from 08:00 to 18:00.
 Nima carries her charts down the Island Steps, stops to eat in Tideglass
@@ -199,6 +229,26 @@ Copper for the 20 Copper fare and 14 Copper reserve. The charge happens
 at departure. A wet descent keeps the team at the stile and sends Paz
 to a bed. The driver's road position, including time lost yielding, also
 carries the passenger. This is a resident service.
+
+### Follow the money
+
+Open **Starfall-Road-Atlas.html**, choose **Resident days** and scrub
+to the two times on a row. For two names, switch between
+them to see both sides of the same event. The amounts are individual purses in Copper.
+These are five-minute samples from a world with no players, seed 713.
+A live visit can change the times.
+
+| Person | Earlier sample | Later sample | What to look for |
+| --- | --- | --- | --- |
+| Rue and Paz | Day 1, 17:40 · 59 and 26 | Day 1, 17:45 · 39 and 46 | One 20 Copper fare changes hands as the team leaves. |
+| Bryn | Day 1, 10:00 · 58 at Cinderstep | Day 2, 07:45 · 91 at Mossbell | A 14 Copper overnight stop, 53 for the handover and 6 for a meal. Three skillets arrive. |
+| Tess | Day 2, 04:15 · 34 in lodging | Day 2, 11:50 · 84 at Corin's | The weaver gets 56 and spends 6. Two bags arrive after the night walk. |
+| Lark and Elsie | Day 1, 07:00 · 12 and 34 | Day 1, 16:00 · 39 and 60 | A stagehand and a sailmaker come from different homes. Both are at the fitting, with separate pay and meals. |
+
+Now jump to **Saving for a fare**. On day five the weather is clear at
+18:20, but Rue is walking. He has 28 Copper. A ticket would leave him
+six short of supper and rent. The count stays at two paid rides, from
+days one and four.
 
 ### How the world stays small
 

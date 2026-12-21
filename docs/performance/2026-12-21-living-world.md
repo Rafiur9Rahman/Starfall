@@ -1,15 +1,20 @@
 # Four views of the Living World
 
+**Four people watched four different districts.** Increasing the
+timetable from 17 to 1,041 records kept four travellers in physics
+and one visible to the host. The extra 1,024 journeys required 2,416
+additional queue entries and zero new route searches during the
+sample. They are test traffic. The game has 17 authored schedules.
+
 ## Method
 
-The [raw measurements](2026-12-21-living-world.jsonl) record the CPU,
-Godot version, source revisions and all twelve trials. Highroads
-`e5b1da9` and Living World `9ee74ea` ran in separate Git archives on
-the same Linux Cloud computer using Godot 4.7.2 headless. This first run
-predates two changes. A disconnected visitor keeps an invitation until
-another visit. An autosave between clock and street updates now settles
-the same frame before writing. This fixture has no invitations or disk
-autosaves.
+The [review measurements](2026-12-21-living-world-review.jsonl)
+record the CPU, Godot version, revisions and all twelve trials.
+Highroads `e5b1da9` and Living World `d9bdfac` use separate Git archives
+on the same Linux Cloud computer with Godot 4.7.2 headless. The latter
+contains the game from private build `24134e8` plus two changes to test
+tools. The [earlier series](2026-12-21-living-world.jsonl) on `9ee74ea`
+is kept separately for comparison.
 
 The fixture runs the complete host scene, including previous town
 residents, creatures, four PartyPlay visitors and normal game systems.
@@ -28,34 +33,46 @@ in Highroads. Extra traffic uses varied phases and walking speeds
 (1.68–2.62 m/s) on six links away from all four observers. The extra
 records exercise the same queue, route clocks, breaks and arrivals.
 They have no rendered cast, network identity or persistent save slots.
+This experiment isolates the cost of distant journeys. A guest
+standing in a crowd of 1,024 would be a different experiment.
 
-The runner rotates the four conditions across three rounds. Medians
-below use the three separately computed per-run metrics unless marked
-as the worst single frame. They are CPU timings, independent of graphics
-frame rate. No other Starfall tests or rendering jobs ran concurrently.
+The runner rotates the four conditions across three rounds. The mean,
+median and percentile columns give the median of that statistic from
+the three trials. Worst is the longest single frame across all trials.
+These are elapsed wall times on a shared Cloud CPU. The headless runs
+do not measure graphics frame rate. Other Starfall tests and rendering
+jobs finished before this series.
 
 ## Host scene
 
 All times in milliseconds. The range in parentheses gives the lowest
 and highest trial median. Bodies count every collision-enabled
 CharacterBody3D at both ends of each sample, including players and
-existing systems. Active and drawn columns count only regional
-travellers. They exclude static scenery, parked vehicles and town
-residents who already had schedules in Highroads.
+existing systems. The active column counts only regional travellers
+with a physical body. Host visible counts those with a model marked
+visible in the host's scene tree. This excludes static scenery,
+parked vehicles and the other existing residents.
 
-| Conditions | Bodies at start / end | Active peak | Host drawn mean | Mean | Median (range) | p95 | p99 | Worst frame |
+| Conditions | Bodies at start / end | Active peak | Host visible mean | Mean | Median (range) | p95 | p99 | Worst frame |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Highroads | 19 / 19 | — | — | 4.331 | 3.896 (3.286–4.141) | 7.931 | 10.853 | 167.657 |
-| Living World, 17 | 22 / 22 | 4 | 1 | 3.974 | 3.693 (2.448–4.189) | 6.786 | 9.542 | 146.688 |
-| 17 + 512 | 22 / 22 | 4 | 1 | 5.139 | 4.722 (2.843–4.852) | 8.713 | 13.554 | 183.146 |
-| 17 + 1,024 | 22 / 22 | 4 | 1 | 4.534 | 3.962 (2.580–4.812) | 9.072 | 14.042 | 134.875 |
+| Highroads | 19 / 19 | — | — | 2.878 | 2.645 (2.262–2.813) | 4.930 | 6.347 | 103.836 |
+| Living World, 17 | 22 / 22 | 4 | 1 | 3.161 | 2.892 (2.823–3.369) | 5.247 | 7.043 | 79.804 |
+| 17 + 512 | 22 / 22 | 4 | 1 | 3.531 | 3.220 (2.947–3.271) | 5.895 | 7.357 | 90.577 |
+| 17 + 1,024 | 22 / 22 | 4 | 1 | 3.152 | 2.830 (2.358–3.152) | 5.303 | 6.337 | 11.375 |
 
-Trial ranges overlap. The 512-extra run had a slower median than the
-1,024-extra run. There is no evidence here of a speedup over Highroads.
-Long frames occurred in every condition. A physical PC run with a
-renderer, streaming in motion, autosaving and real guests is still needed
-to judge stutter. The more useful result is that adding distant clocks
-did not increase the active body count.
+The 17-person game added 0.247 ms to the median and 0.317 ms to p95
+in this series. Its longest frame reached 79.804 ms. A run on a
+physical PC with a renderer, streaming in motion, autosaves and remote
+guests is still needed to judge stutter.
+
+The three Living World ranges overlap. The largest population had
+a lower median than 529 and no frame over 16.67 ms in this sample.
+In the earlier series its longest frame was 134.875 ms. Even the
+unchanged Highroads baseline moved from a 3.896 ms median in the
+earlier series to 2.645 ms here. Cloud timing varies too much to
+infer a speedup from the extra traffic. All twelve trials matched
+their earlier counterparts on body counts, event work and detail
+callbacks. These counts are the more reproducible result.
 
 ## Event work
 
@@ -86,11 +103,11 @@ the town, character movement, rendering, or networking. It covers
 a different interval, so its timings should not be subtracted from
 the first table.
 
-| Records | Pops | Transitions | Mean µs | Median µs | p95 µs | p99 µs | Worst µs |
+| Records | Pops | Transitions | Mean µs | Median µs (range) | p95 µs | p99 µs | Worst µs |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 17 | 16 | 1 | 15.6 | 6 | 22 | 98 | 4,245 |
-| 529 | 1,274 | 56 | 31.2 | 7 | 81 | 445 | 4,113 |
-| 1,041 | 2,540 | 102 | 45.2 | 10 | 134 | 439 | 4,171 |
+| 17 | 16 | 1 | 10.8 | 6 (6–6) | 21 | 49 | 5,016 |
+| 529 | 1,274 | 56 | 24.7 | 7 (7–7) | 59 | 109 | 3,059 |
+| 1,041 | 2,540 | 102 | 39.4 | 9 (8–9) | 115 | 236 | 2,762 |
 
 Only Rue (1,464), Bryn (870), Tess (1,800) and Lark (969) received
 detail callbacks. Each population made 174 proximity probes and zero

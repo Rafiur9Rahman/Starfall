@@ -10,6 +10,13 @@ from [Highroads](https://github.com/Rafiur9Rahman/Starfall/commit/e5b1da907306b8
 [Four-observer measurements](docs/performance/2026-12-21-living-world.md) ·
 [Checks](tools/astra/README.md#living-world-checks)
 
+**Checkpoint.** The private playtest comes from
+[`24134e8`](https://github.com/Rafiur9Rahman/Starfall/commit/24134e89dc8860b921551fd93ec064adfc3b20e1).
+Check **START HERE.txt** for this revision. It adds the bridge camera
+fix to the earlier `0bc8b3a` download. Both use the same private
+save format and folder. Keep this branch separate from master
+until the owner has tried it.
+
 **Controller review.** Extract **Starfall-Living-World-Windows-x64.zip**
 to a fresh folder and open **Starfall.exe** beside **Starfall.pck**.
 Read **START HERE.txt**. This private playtest uses
@@ -22,14 +29,28 @@ profile. Use matching builds for all players.
    Press **Start, Down, Right, A** for the Road book. Mark **Ink & Quill**,
    check **View** and speak to Rue before 08:15. Promise to meet him.
 2. Mark **Suncrest oven**. Follow the red coat north past the guild or
-   get ahead on the stones. Try returning to the title halfway up the
-   hill, then **Continue Saved Game**. Re-pin the oven if needed.
+   get ahead on the stones. Look through the parked coach near 09:00.
+   Only the obstructing foreground should fade. Try returning to the
+   title halfway up the hill, then **Continue Saved Game**. Re-pin
+   the oven if needed.
 3. Near 16:40 on a clear first day, step closer to Rue than Bess,
    press **A** and keep the promise. Check the recipe by the bread.
    Watch the stile at 17:45. A seat depends on timing, weather and money.
 4. Turn pages with **LB / RB**. At Mossbell check the pans the morning
    after the Forest Pass repair. At Driftlight watch the 16:00 fitting.
    Friends in different towns can see the result of the same trip.
+5. For the long coastal route, look for Nima at Driftlight on the
+   fifth morning. Lantern Causeway has freight work from 08:00 to
+   18:00. Follow the charts over the Steps, through Tideglass and
+   west along Pier Walk. Nima sleeps in Starfall after a late arrival.
+
+**Map review.** Open **Starfall-Road-Atlas.html** offline. The ten
+shortcuts jump to recorded moments, including both legs of Nima’s
+detour. Pick two towns under **Road closures** and remove one road.
+The map compares distances including the gate walks. All 11 links
+carry resident traffic in the five-day recording. The planner handles
+a closure on any one. The live rotation uses five specific freight
+holds. Players may still walk those roads.
 
 The 17 schedules in this review include the existing courier. Bess stays
 at the public oven. Kip is the shepherd. Three counters now have limited
@@ -37,6 +58,29 @@ shared deliveries. Individual memories follow the saved player even
 when guests rejoin in a different order. Only a real attack on the
 optional Fern Hollow trail can end Fenn's route permanently. Stand
 close and help with **A / E**. Roads remain safe. There are no fines.
+
+**Evidence.** Extract **Starfall-Living-World-checks.zip** and open
+**index.html** offline. The short controller clip uses the private PCK
+on Linux, with injected input, the normal camera and a real save between
+launches. The longer tour uses directed times and camera angles and
+predates the bridge camera change. For a second evening with friends,
+[change seats after making a promise](docs/STARFALL_LIVING_WORLD.md#try-a-seat-change-with-friends).
+
+All 51 suites passed with the private runtime. All seven co-op modes
+passed with four Linux processes over loopback. The Living World case
+also passed inside the extracted PCK. The Suncrest party fixture at
+`d9bdfac` waits for local scenery separately from the lamp update.
+The [log](docs/STARFALL_DEV_LOG.md#four-views-of-one-traveller) explains
+the original failure and the passing rerun. Migration checks used
+six old save writers, from 0.13.0 through 0.16.1.
+
+**Scale.** The planner kept all 56 ordered town pairs connected with
+any one link closed. Four separate observers kept four travellers active and one
+visible on the host with 17, 529 or 1,041 schedules. The extra records
+are synthetic. Headless median frame times in milliseconds were
+2.645 on Highroads, then 2.892, 3.220 and 2.830. The normal cast had a
+79.804 ms outlier. See the [measurements](docs/performance/2026-12-21-living-world.md)
+for the range, event costs and limits of these timings.
 
 **Still to try in person.** Check reading time at the oven, how easily
 the coach can be followed, crowded gates, the pier reveal and the length
@@ -58,7 +102,8 @@ Starfall extends south through Larkspur Gardens to South Quay. Walk
 over North Bridge to Suncrest, west from Willowbank to Mossbell, east
 to Tideglass or south to Driftlight. All eight settlements share one
 continuous map. The six new destinations have streets, markets, gates,
-landmarks and seats. Shop services and residents there come later.
+landmarks and seats. Phase 5 adds travellers across the region and
+working counters at Cinderstep, Mossbell and Tideglass.
 
 From town, **View / M** then **LB / −** once opens the northern route.
 Twice opens the World Atlas. **Right** pages from Towns to Wilds to Stops.
