@@ -3,8 +3,8 @@
 Agreed direction, 20 December 2026. Build on the existing Godot 4.7.2
 game, its town and its saves. One region first. Eight places appear on
 the [working atlas](../ideas.txt). [Highroads](STARFALL_HIGHROADS.md) connects all eight places on foot in
-0.16.1. [Living World](STARFALL_LIVING_WORLD.md) is the private 0.17.0
-review on `phase5/living-world`. Residents travel between all eight towns.
+0.16.1. [Living World](STARFALL_LIVING_WORLD.md) is version 0.17.0
+on `master`. Residents travel between all eight towns.
 The capital keeps its services, Bess her mill and flour delivery. Three
 regional counters now depend on carriers. Most outlying buildings remain
 exteriors. North Bridge has a voluntary training yard. Eight optional

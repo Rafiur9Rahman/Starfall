@@ -14,8 +14,14 @@ import tempfile
 import zipfile
 
 
-PREVIOUS_NAMES = ("Starfall-0.16.0-Windows-x64.zip", "Starfall-0.15.1-Windows-x64.zip", "Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
+if __package__:
+    from .build_desktop import PLAYER_GUIDES
+else:
+    from build_desktop import PLAYER_GUIDES
+
+PREVIOUS_NAMES = ("Starfall-0.16.1-Windows-x64.zip", "Starfall-0.16.0-Windows-x64.zip", "Starfall-0.15.1-Windows-x64.zip", "Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
 PREVIOUS = {
+    "506dbc63070ba9f6fac738c80f31c6e623cb78126ed4f4c85a8e83a50a2fecdb": ("0.16.1", [24, 23]),
     "e3f7760f8c42a14887622785c940f2da3e742b50b9cb4260f121728155b602c0": ("0.16.0", [23, 22]),
     "9e3a5ce5171e72a0657fe6a71f4b4727d546b3ddd3a5886778efc4f1fb59c6fd": ("0.15.1", [22, 21]),
     "bf9f5b40263351b07d894a488c5b2d862afbfe39e43773e74cbf5e982d326586": ("0.11.1", [9, 8]),
@@ -129,9 +135,16 @@ def verify_pack(archive, name):
             f"Unexpected private or development content in {name}")
 
 
+def verify_player_guide(archive, platform):
+    guide = PLAYER_GUIDES[platform]
+    require(archive.read(guide.name) == guide.read_bytes(), f"Changed {platform} player guide")
+    return {guide.name}
+
+
 def verify_mac(archive):
     names = inventory(archive)
-    require(all(name.startswith(MAC_ROOT) for name in names - GUIDES), "Unexpected file outside Mac app")
+    docs = verify_player_guide(archive, "macOS")
+    require(all(name.startswith(MAC_ROOT) for name in names - GUIDES - docs), "Unexpected file outside Mac app")
     info = plistlib.loads(archive.read(MAC_ROOT + "Info.plist"))
     require(isinstance(info, dict) and info.get("CFBundlePackageType") == "APPL"
             and info.get("CFBundleIdentifier"), "Invalid macOS app metadata")
@@ -159,10 +172,12 @@ def verify_mac(archive):
     return packs[0]
 
 
-def extract_windows(archive, target):
+def extract_windows(archive, target, *, desktop=False):
     names = inventory(archive)
+    # The isolated controller playtest has its own plain-text instructions.
+    docs = verify_player_guide(archive, "Windows") if desktop else set()
     require(WINDOWS_FILES <= names, f"Missing Windows files {WINDOWS_FILES - names}")
-    extras = names - WINDOWS_FILES - RENDER_DLLS
+    extras = names - WINDOWS_FILES - RENDER_DLLS - docs
     require(not extras, f"Unexpected Windows files {extras}")
     data = archive.read("Starfall.exe")
     require(data.startswith(b"MZ"), "Invalid Windows binary")
@@ -387,7 +402,7 @@ def main():
             with zipfile.ZipFile(args.macos_zip) as mac:
                 mac_pack.write_bytes(mac.read(verify_mac(mac)))
             with zipfile.ZipFile(args.windows_zip) as windows:
-                extract_windows(windows, root / "game")
+                extract_windows(windows, root / "game", desktop=True)
             smoke(root / "windows", [root / "game/Starfall.exe"], "extracted Windows build")
             smoke(root / "mac", [godot, "--main-pack", mac_pack], "macOS game data in Windows Godot")
             trails(root / "StarfallChecks-glade-win", godot, root / "game/Starfall.pck", "Windows data")

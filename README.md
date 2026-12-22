@@ -1,4 +1,4 @@
-# Starfall · Highroads
+# Starfall · Living World
 
 A 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
 follow the white sails to Suncrest or spend the afternoon with friends in Lantern Market.
@@ -7,12 +7,33 @@ follow the white sails to Suncrest or spend the afternoon with friends in Lanter
 
 ## Play
 
-**Phase 4 · Highroads · 0.16.1**
+**Phase 5, version 0.17.0** supports solo play or a host and up to three friends.
 
-Extract the full desktop ZIP and follow **START HERE.txt**. On Windows
-keep **Starfall.exe** and **Starfall.pck** together. From source, open
-`project.godot` in Godot **4.7.2** and press **F5**. The regular game uses
-your existing slots. Read the [save precautions](HANDOFF.md) first.
+| Your device | Read online | Download Word | Standalone game from your host |
+| --- | --- | --- | --- |
+| Windows PC | [Windows guide](docs/players/Starfall-Windows.md) | [Windows DOCX](docs/players/Starfall-Windows.docx?raw=true) | `Starfall-0.17.0-Windows-x64.zip` |
+| Mac | [Mac guide](docs/players/Starfall-Mac.md) | [Mac DOCX](docs/players/Starfall-Mac.docx?raw=true) | `Starfall-0.17.0-macOS-Universal.zip` |
+
+**Already played?** Close the game and [back up your saves](HANDOFF.md#saves-and-multiplayer)
+before starting. Regular desktop builds and the project share your normal profile.
+The private Living World playtest has separate saves.
+
+- **With a desktop ZIP**, extract the whole folder and read **START HERE.txt**.
+  Open **Starfall.exe** beside **Starfall.pck** on Windows or **Starfall.app**
+  on Mac. Each package includes the game engine and its platform guide.
+- **From GitHub**, **Code → Download ZIP** gives you the source. Extract it,
+  import `project.godot` in [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/)
+  and select **Run**. Use the standard edition.
+
+## Meet a travelling resident
+
+The post leaves town even when you stay home. Open the menu with **Start / F2**
+and choose **Road book**. Pin **Ink & Quill** and find Rue in his red coat
+before 08:15. Arrange to meet at the oven and follow the stone road north.
+Look for Rue beside Bess around 16:40. Rain can change the timing.
+[More encounters across the kingdom](docs/STARFALL_LIVING_WORLD.md)
+
+## Explore the map
 
 Open **View / M** and zoom out twice with **LB / −** for the kingdom.
 Page right on the D-pad to go from the eight towns to the eight wild
@@ -22,9 +43,9 @@ Press **A / Enter** to set or replace a pin and **B / Esc** to leave the map.
 
 For a safe run, stay on stone. Leave Starfall west for Mossbell, east for
 Tideglass, south for Driftlight or north for Suncrest. The northern trip
-is 1.08 km from North Bridge to the village oven. The other six towns have
-exterior streets, landmarks and market squares. Their shops and residents
-are future work.
+is 1.08 km from North Bridge to the village oven. Residents travel between all eight towns.
+Deliveries stock counters in Cinderstep, Mossbell and Tideglass.
+Many outlying buildings still have exterior views only.
 
 For a fight, look for a danger sign and turn onto a dirt trail on foot.
 
@@ -33,8 +54,8 @@ For a fight, look for a danger sign and turn onto a dirt trail on foot.
   gold flowers a wide berth. The herd guards its nest.
 - **Ember Camp** is east of Cart Lane. Turn onto the signed dirt trail past
   the cart. Watch the goblins patrol before moving past the orange stones.
-  Step out of a
-  red arc or face the swing with your shield. Collect badges after a fight.
+  Step out of a red arc or face the swing with your shield. Collect badges
+  after a fight.
 
 Borrow a sword and shield with **D-pad Up**, a bow with **Right** or a
 staff with **Down**. The markings give you room to equip before fighting.
@@ -43,9 +64,9 @@ For practice use **Start / F2 → Visit North Bridge training yard**.
 
 The desktop shortcut runs the checkout it was built for. If you keep a
 second folder for this branch, start the game from **that folder** with
-F5. Full Git checkouts share the Windows profile. [Protect existing saves
-or start an isolated playtest](HANDOFF.md#open-the-phase-2-checkpoint)
-before loading an older game.
+F5. Full Git checkouts share the Windows profile. [Back up your saves](HANDOFF.md#saves-and-multiplayer)
+before changing versions. Use the [separate controller playtest](HANDOFF.md#separate-controller-playtest)
+to try Living World with a fresh profile.
 
 For a fresh Windows checkout, extract both Godot 4.7.2 Windows executables
 to your desktop and run this once in PowerShell from the project folder.
@@ -91,7 +112,8 @@ Collect the key beside the book, leave your bedroom and take the stairs down
 to reception. Press **A / E** to open the door and push forward when
 ready. The view follows the corridor and stairs. Right stick or mouse takes
 over, **R3** returns behind you and **LB / RB** adjusts zoom.
-Keep your key for as long as you want. Acorn and Moon cost 7 Silver
+After your stay, check out at reception or at the front door.
+Acorn and Moon cost 7 Silver
 after checkout. Oak and Sun cost 1 Gold. Each new booking needs one
 payment. Luggage is free at reception. A key includes breakfast at
 07:00–11:00 once per day. Sit down and press **F / X** for service.
@@ -148,11 +170,9 @@ for details.
 - [Design notebook](ideas.txt), [roadmap](docs/STARFALL_ROADMAP.md) and [development log](docs/STARFALL_DEV_LOG.md)
 - [Sound and music credits](room_3d/audio/SOURCES.md)
 
-This source uses party protocol **34**. Each friend needs this build.
-Back up your old profile before opening it in 0.16.1.
-The full checkout’s Windows save directory remains
-`%APPDATA%\Godot\app_userdata\Oracle Inc` so returning players keep their
-characters, saves and guest identities.
+Everyone in a party needs version **0.17.0**, protocol **36**.
+The [desktop build instructions](HANDOFF.md#desktop-packages) cover both platforms.
+Keep your whole save folder, including the guest key, private.
 
 The [historical checkpoint](https://github.com/Rafiur9Rahman/Starfall/tree/4cf2cc29463e2574bcc00a795a0129b2297d2197)
 preserves the retired 2D campaign and 2.5D prototype.

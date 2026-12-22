@@ -4,18 +4,21 @@ _22 December 2026 · Godot 4.7.2 · 0.17.0 · Story 25 · hosted 24 · protocol 
 
 ## Phase 5 · Living World
 
-[Private branch](https://github.com/Rafiur9Rahman/Starfall/tree/phase5/living-world)
+[Cloud checkpoint](https://github.com/Rafiur9Rahman/Starfall/tree/phase5/living-world)
 from [Highroads](https://github.com/Rafiur9Rahman/Starfall/commit/e5b1da907306b801770ab171b4714d9c6bc033d6).
 [What to look for](docs/STARFALL_LIVING_WORLD.md) ·
 [Four-observer measurements](docs/performance/2026-12-21-living-world.md) ·
 [Checks](tools/astra/README.md#living-world-checks)
 
-**Local stutter fix.** The private Windows build at `5ec27c9` is on
-`fix/phase5-traveller-stutter` above the cloud review at `30c94a3`.
-See [approach measurements](docs/performance/2026-12-22-cairnwatch.md).
-Use **START HERE.txt** to check the build. The existing private save
-format and folder still apply. Keep the fix separate from master
-until the owner has tried it.
+**Current game on master.** The regular Windows and Mac builds include
+Living World at `30c94a3` and the traveller and carriage fixes through
+`5ec27c9`. See [approach measurements](docs/performance/2026-12-22-cairnwatch.md).
+Open the [Windows guide](docs/players/Starfall-Windows.md) or
+[Mac guide](docs/players/Starfall-Mac.md) to play. Use the same version
+for all four players. Review the [save precautions](#saves-and-multiplayer)
+before upgrading and [desktop packaging steps](#desktop-packages) to build.
+
+### Separate controller playtest
 
 The local review folder includes optional **Cairnwatch.cmd** and
 **North-Bridge.cmd** beside the Windows folder. Each opens a fresh
@@ -91,9 +94,8 @@ for the range, event costs and limits of these timings.
 **Still to try in person.** Check reading time at the oven, how easily
 the coach can be followed, crowded gates, the pier reveal and the length
 of the new roads on the owner's controller. Try a two-machine session
-and a normal graphics card. This is a private review build. Keep the
-guild overhaul and escorts for Phase 6, dungeons for Phase 7. Passenger
-transport and new full interiors are outside this review.
+with a native Mac client. Keep the guild overhaul and escorts for Phase 6,
+dungeons for Phase 7. Passenger transport and new full interiors remain open.
 
 ## Phase 4 · Highroads
 
@@ -146,8 +148,9 @@ side roads at Three Ways reach Cinderstep and Crownmere. Pack food.
 ### Saves and multiplayer
 
 The project and regular desktop builds use the normal player directory.
-On Windows it is `%APPDATA%\Godot\app_userdata\Oracle Inc`. Close other
-instances first. Back up the full directory and protect every guest key.
+On Windows it is `%APPDATA%\Godot\app_userdata\Oracle Inc`.
+On Mac it is `~/Library/Application Support/Godot/app_userdata/Oracle Inc`.
+Close the game first. Back up the full directory and protect every guest key.
 Use the isolation steps below for tests. Story **25** and hosted **24**
 add regional timelines and personal memories. Story **24** and hosted **23**
 move saved visitors and finds with Suncrest and the two original groups.
@@ -391,7 +394,14 @@ node room_3d/party_check.mjs
 python -B tools/starfall/test_source_upgrade.py
 ```
 
-For a future desktop build, use Python 3.11 or later and the Godot 4.7.2 console
+## Desktop packages
+
+Each regular ZIP includes a matching Word guide from `docs/players`.
+Keep each guide in sync with its Markdown copy. Share the complete ZIP
+for the player's platform. The Mac app is ad hoc signed without Apple
+notarisation. The Windows executable is unsigned.
+
+Use Python 3.11 or later and the Godot 4.7.2 console
 executable on the Desktop. These paths work on the development PC. If
 the temporary download is cleared, download the [official 4.7.2 templates](https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz)
 again and point `$templates` to the archive. The builder checks its SHA-256
@@ -412,7 +422,7 @@ Omit the flag to check launch, an on-foot controller route and upgrades.
 See [the Starfall file map and tests](room_3d/README.md#development-notes)
 and the [controller routes](tools/astra/README.md) for focused checks.
 
-The desktop checker tests 0.15.1, 0.13.0 and 0.12.0 Windows archives when
+The desktop checker tests 0.16.1, 0.16.0, 0.15.1, 0.13.0 and 0.12.0 Windows archives when
 available in `build/`. Pass `--previous` explicitly for 0.11.1. It checks
 each digest and uses the matching game to make solo and hosted saves.
 It checks wallets, retained items, four visitors, backups and a second

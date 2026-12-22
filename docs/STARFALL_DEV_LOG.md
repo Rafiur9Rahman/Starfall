@@ -2173,3 +2173,34 @@ and [four-observer results](performance/2026-12-21-living-world.md).
   sprint launchers use new temporary profiles. Original save and
   settings hashes matched. Keep the local fix branch separate for a
   physical controller check before merging.
+
+## 22 December 2026 · Living World 0.17.0 for Windows and Mac
+
+- The owner requested the move to master after the traveller fix.
+  This supersedes the earlier hold for a controller playthrough.
+  The game includes the Phase 5 checkpoint at `30c94a3` and the Windows
+  first-appearance fixes through `5ec27c9`. Story 25, hosted 24, protocol 36.
+- Added separate [Windows](players/Starfall-Windows.md) and
+  [Mac](players/Starfall-Mac.md) guides, also available in Word. Each
+  regular desktop ZIP includes the matching guide beside START HERE.txt.
+  The build and tests check the platform guide against its source.
+  Corrected both desktop version labels to 0.17.0.
+- Built with Godot 4.7.2. The extracted Windows EXE opened a solo game
+  on the RTX 4080 SUPER using a disposable profile. Both exported data
+  packs passed new game, resume, simulated controller, training yard
+  and wild route checks. Both upgraded 0.16.1 solo and hosted saves
+  with four character records, backup and reload. Source upgrade tests
+  covered six versions from 0.13.0 through 0.16.1.
+- Four local peers using both packs on Windows Godot passed the regular
+  and wild multiplayer tests with each pack hosting. This included late
+  joins, rejected duplicates, a trade disconnect, separated groups,
+  a rescue and restoring ownership after restarting.
+- Windows is unsigned. The universal Mac bundle is ad hoc signed and
+  lacks Apple notarisation. Native macOS launch, Gatekeeper, a physical
+  controller pass and internet play across different homes remain open.
+  Regular builds use the usual save directory. Back it up before upgrading.
+- The host shares desktop ZIPs separately. The local SHA-256 values are
+  `18593094a9efe6c035e894b8be284a4918ca72df0ec155e9d15e0ce440e8a2a9`
+  for Windows x64 and
+  `f53f9abf858718a1c449babfed6cdcead42d819dcd4510e0f72cd3ab1385c62a`
+  for macOS Universal.

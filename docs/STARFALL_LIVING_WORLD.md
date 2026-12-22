@@ -11,10 +11,11 @@ of the friendship.
 
 ## Ten minutes with the post
 
-Use the private Living World copy for a fresh start. On Windows extract
-the whole ZIP, keep the EXE and PCK together and follow **START HERE.txt**.
-The private profile is separate from both regular Starfall and North
-Bridge training. Leave your existing saves in place.
+Choose a new solo slot or use the separate private playtest. The regular
+desktop builds and the Git checkout share your normal saves. For setup,
+controls and co-op see the [Windows guide](players/Starfall-Windows.md)
+or [Mac guide](players/Starfall-Mac.md). The private Living World and
+North Bridge playtests each have their own profile.
 
 1. **07:00** Choose New Game. Take the key, go downstairs, leave the
    Sleeping Stag and confirm checkout. Move with the left stick. **A**

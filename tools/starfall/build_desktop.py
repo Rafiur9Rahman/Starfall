@@ -21,6 +21,10 @@ SHARED = (
 )
 GAME = ("room.tscn", "road_mask.res", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res", "starfall.svg")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
+PLAYER_GUIDES = {
+    "Windows": ROOT / "docs/players/Starfall-Windows.docx",
+    "macOS": ROOT / "docs/players/Starfall-Mac.docx",
+}
 GUIDES = {
     "Windows": ("Double-click Starfall.exe. Keep Starfall.pck beside it.",
                 "This Windows build is unsigned. Only open a copy you trust."),
@@ -111,10 +115,13 @@ def build(root, args):
         with ZipFile(archive, "a", ZIP_DEFLATED) as bundle:
             bundle.writestr("START HERE.txt", guide.format(launch=launch, signing=signing, version=version, protocol=protocol))
             bundle.write(notices, notices.name)
+            player_guide = PLAYER_GUIDES[target]
+            bundle.write(player_guide, player_guide.name)
     tests = [os.sys.executable, "-B", str(HERE / "test_desktop.py"), str(win_zip), str(mac_zip),
              "--godot", str(args.godot)]
     previous = args.previous or [
-        p for p in (ROOT / "build/Starfall-0.12.0-Windows-x64.zip",
+        p for p in (ROOT / "build/Starfall-0.16.1-Windows-x64.zip",
+                    ROOT / "build/Starfall-0.12.0-Windows-x64.zip",
                     ROOT / "build/Starfall-0.11.1-Windows-x64.zip") if p.is_file()
     ]
     for archive in previous:

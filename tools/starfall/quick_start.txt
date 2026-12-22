@@ -1,5 +1,10 @@
-STARFALL    /    PHASE 4
-The Northern Road    •    {version}    •    Protocol {protocol}
+STARFALL    /    PHASE 5
+Living World    /    {version}    /    Protocol {protocol}
+
+This build uses your regular Starfall saves. If you played an older
+version, close the game and copy your whole save folder somewhere safe
+before starting. See the included player guide for the folder location.
+The private Living World playtest keeps its own saves.
 
 YOUR FIRST FIVE MINUTES
 
@@ -14,13 +19,22 @@ YOUR FIRST FIVE MINUTES
    and press X / F for breakfast before 11:00. Your key covers one roll.
    Adjust a solo look from Pause. Use Settings > Co-op look for friends.
 5. For practice, stand on foot with the register closed. Start or F2 opens
-   the menu. Choose the training yard, five steps down in solo or four
-   in co-op. A or Enter takes you there and saves your position. If the
-   menu says Check out, this also returns your key and ends breakfast
-   access. Practice is free and needs no space in your Item Box.
+   the menu. Choose the North Bridge training yard. A or Enter takes
+   you there and saves your position. If the menu says Check out,
+   this also returns your key and ends breakfast access. Practice is
+   free and needs no space in your Item Box.
    To walk there, go downstairs. Return your key at reception or press
    A / E at the exit to check out and open the door. Walk through, pass
    the guild, cross North Bridge and turn left before Sheep Gate.
+
+FOLLOW THE POST
+
+Open the menu with Start or F2. Choose Road book and mark Ink & Quill.
+Find Rue in his red coat outside the shop before he leaves for Suncrest
+around 08:15. Rain can delay him. If he has already left, mark Suncrest
+oven on the same page. Follow the paving past the guild and over North
+Bridge. Talk to Rue when he stops near Bess. The post runs even when
+you stay in town. Only residents ride the mail coach.
 
 TRY THE LOANERS
 

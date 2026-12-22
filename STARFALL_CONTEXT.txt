@@ -7,15 +7,17 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-0.17.0 on phase5/living-world from e5b1da9. Story 25, hosted 24, protocol 36.
-Local branch fix/phase5-traveller-stutter follows 30c94a3. Test Windows
-build 5ec27c9 at Cairnwatch and North Bridge before considering a merge.
+0.17.0 on master. Story 25, hosted 24, protocol 36.
+Living World includes cloud checkpoint 30c94a3 and the traveller and
+coach fixes through 5ec27c9. Player guides for Windows and Mac are in
+docs/players as Markdown and Word. Regular ZIPs each include one guide.
 Timing and limits are in docs/performance/2026-12-22-cairnwatch.md.
 Update everyone together. Keep master and Momin_copy protected.
 0.16.1 used 24/23 and protocol 34. 0.16.0 used 23/22 and protocol 33.
 0.15.1 (8d054a4) used 22/21 and protocol 32.
 Backups stay private. Old paid keys stay valid until their next overnight stay.
-The owner authorised Phase 5 after automation. Their pad review is still due.
+The owner requested the master update. A hands-on controller review
+and native Mac playtest are still due.
 The normal desktop builds share the profile with the project. Old private
 North Bridge training builds keep their own profile. Keep this work in Godot.
 The Phase 2 Suncrest checkpoint is 310f91f. The approved weapon designs are
