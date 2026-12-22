@@ -45,12 +45,15 @@ static func foreground(town,point:Vector3,dist:float) -> float:
 	var far:float = smoothstep(town.TALK_RADIUS,town.TALK_RADIUS+EYE_CLEARANCE,dist)
 	return near*far*cover(lens.global_position,aim(town),centre,HEAD_RADII)
 
+static func translucent(original:StandardMaterial3D) -> StandardMaterial3D:
+	var local := original.duplicate() as StandardMaterial3D
+	if original.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED:
+		local.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return local
+
 func _paint(original:StandardMaterial3D) -> StandardMaterial3D:
 	if not _paints.has(original):
-		var local := original.duplicate() as StandardMaterial3D
-		if original.transparency==BaseMaterial3D.TRANSPARENCY_DISABLED:
-			local.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_paints[original] = local
+		_paints[original] = translucent(original)
 	return _paints[original]
 
 func _prepare(root:Node3D) -> void:

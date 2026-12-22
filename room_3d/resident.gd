@@ -115,6 +115,12 @@ var _registrar := false
 var uniform := Color.TRANSPARENT
 
 func build(k, who: String, variant := 0) -> void:
+	for step in build_steps(k, who, variant):
+		step.call()
+
+# Shopkeepers build in one go. A hidden traveller can spread the same
+# geometry and batching over several ticks as the local player approaches.
+func build_steps(k, who: String, variant := 0) -> Array[Callable]:
 	var baker := who == "mara"
 	var scribe := who == "toma"
 	_carrying = baker or scribe
@@ -195,14 +201,26 @@ func build(k, who: String, variant := 0) -> void:
 	_hips = k.group(self, "Hips")
 	_torso = k.group(_hips, "Jacket")
 	_head = k.group(_torso, "Head", Vector3.UP * HEAD_Y)
+	return [
+		_build_head.bind(k, skin, hair, coat, baker, scribe),
+		_build_outfit.bind(k, who, skin, coat, baker, scribe),
+		_batch_head.bind(k),
+		_build_limbs.bind(k, skin, coat, baker, scribe),
+	]
+
+func _build_head(k, skin: Color, hair: Color, coat: Color, baker: bool, scribe: bool) -> void:
 	_face(k, skin, hair, baker, scribe)
 	if _role == Role.SPEAKER:
 		_hair(k, hair, baker, scribe)
-		_clothes(k, coat, skin, baker, scribe)
 	else:
 		_head.position.y = WALKER_HEAD_Y
 		_torso.scale = Vector3(LOOKS[_role].width, LOOKS[_role].height, 1.0)
 		_neighbour_hair(k, hair, coat)
+
+func _build_outfit(k, who: String, skin: Color, coat: Color, baker: bool, scribe: bool) -> void:
+	if _role == Role.SPEAKER:
+		_clothes(k, coat, skin, baker, scribe)
+	else:
 		_outfit(k, skin, coat)
 		if _curator:
 			var cap: Node3D = k.group(_head,"Navigation cap",Vector3(.025,.366,-.036))
@@ -227,9 +245,13 @@ func build(k, who: String, variant := 0) -> void:
 			k.ball(_head,Vector3(.277,.356,-.237),Vector3(.143,.11,.136),CREAM)
 		elif who=="orin":
 			k.star(_head,Vector3(.16,.405,.337),.074,k.GOLD,8)
+
+func _batch_head(k) -> void:
 	k.batch_town(_head)
 	# Head and sleeves must stay independent of the jacket's geometry.
 	_head.set_meta(&"animated", true)
+
+func _build_limbs(k, skin: Color, coat: Color, baker: bool, scribe: bool) -> void:
 	k.batch_town(_torso)
 	for side in [-1.0, 1.0]:
 		_arm(k, side, skin, coat, baker, scribe)

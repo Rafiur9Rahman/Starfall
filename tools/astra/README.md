@@ -244,6 +244,21 @@ manual outdoor camera, the 17:00 test clock and three laps. `--morning`
 uses 07:00 and doorway guidance. To compare earlier revisions use the same
 script by absolute path on both copies, the same route and a fresh process.
 
+Use `-- --arrivals --realtime` with the same private profile setup and
+no FPS overrides for a normal display run. It sets the camera west of
+Cairnwatch at 08:54 and holds the virtual left stick and B. Keep the real
+controller idle. It fails if the player stops short or doesn't see both
+travellers. Each `ARRIVAL` line identifies the first visible frame by its
+zero-based data row in `frames.csv` and reports its interval in microseconds.
+Compare the slowest `run` frames too, including the three metres before each
+appearance. Add `--low` to move the draw edge from 49 to 37 metres.
+
+For a fixed path over all six approaches, use `-- --highroads` with the
+original fixed-step command above. Use `--max-fps 60` instead of
+`--fixed-fps 60` and append `--realtime` for a paced comparison. Keep
+title, start and `load_*` frames separate. The load sections move the
+player between test locations instantly.
+
 Use `-- --morning --wilds` to cover the approach to North Bridge, the
 two clearings, all three weapons and the quiet return. Add `--realtime`
 after the separator for a paced run. The route stages exact points to

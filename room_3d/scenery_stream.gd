@@ -17,7 +17,11 @@ const MIST_END := .95
 const HORIZON_FADE := .16
 const SAMPLE_SIZE := Vector2i(32,32)
 const SAMPLE_SCALE := .25
+const Fade := preload("res://room_3d/life_fade.gd")
 static var warmed := false
+# Compatibility releases unused shader variants when the last walker
+# finishes fading. Keep only three sample paints, never a model or a town.
+static var _fade_samples: Array[StandardMaterial3D] = []
 
 class Detail:
 	var at: Vector2
@@ -122,6 +126,11 @@ func warm_materials(town, sky: Environment, paving: Material, water: Material, g
 	# A player can jump straight to the yard from the pause menu. Include
 	# the valley ground and the town square's animated water in this draw.
 	var surfaces: Array[Material] = [paving,water,town.valley.paint]
+	# Draw the same translucent vertex colours, solid paint and glowing
+	# trim as a traveller, under both lighting setups in this viewport.
+	for source in [town.kit.town_paint(),town.kit.mat(Color.WHITE),town.kit.mat(Color.WHITE,0.,1.)]:
+		_fade_samples.append(Fade.translucent(source))
+	surfaces.append_array(_fade_samples)
 	for shader in [preload("res://room_3d/fountain.gdshader"),preload("res://room_3d/foothills.gdshader"),
 			preload("res://room_3d/skyline.gdshader")]:
 		var paint := ShaderMaterial.new()

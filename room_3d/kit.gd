@@ -186,14 +186,18 @@ func batch(parent: Node3D) -> void:
 		var combined := _piece(parent,Vector3.ZERO,st.commit(),key[0])
 		combined.cast_shadow = key[2]
 
-# Combine matte paint colours without losing the separate materials for
-# lit windows and polished trim. Never mix indexed primitives with the
-# unindexed triangles from the kit's hand-built bevels and stars.
-func town_mesh(parent: Node3D) -> ArrayMesh:
+func town_paint() -> StandardMaterial3D:
 	if not _town_paint:
 		_town_paint = mat(Color.WHITE).duplicate()
 		_town_paint.vertex_color_use_as_albedo = true
 		_town_paint.vertex_color_is_srgb = true
+	return _town_paint
+
+# Combine matte paint colours without losing the separate materials for
+# lit windows and polished trim. Never mix indexed primitives with the
+# unindexed triangles from the kit's hand-built bevels and stars.
+func town_mesh(parent: Node3D) -> ArrayMesh:
+	var matte := town_paint()
 	var groups := {}
 	_collect(parent,groups,true)
 	var mesh := ArrayMesh.new()
@@ -203,7 +207,7 @@ func town_mesh(parent: Node3D) -> ArrayMesh:
 		var colours := PackedColorArray()
 		for piece: MeshInstance3D in groups[key]:
 			surface.append_from(piece.mesh,0,inverse*piece.global_transform)
-			if key[0] == _town_paint or key[0] == canopy_paint:
+			if key[0] == matte or key[0] == canopy_paint:
 				var tint := PackedColorArray()
 				tint.resize(_vertex_count(piece.mesh))
 				tint.fill(piece.material_override.albedo_color)

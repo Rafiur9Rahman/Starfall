@@ -10,6 +10,8 @@ const Plan := Diary.Plan
 const Paths := Diary.Paths
 const DRAW := [37.,43.,49.]
 const FADE := 6.
+# Hidden preparation fits inside the 55 m simulation wake radius even on High.
+const PREPARE_AHEAD := 3.
 const WAGON_RADIUS := .79
 const TEAM_RADIUS := .46
 const EMBARK := [Diary.STEP,Diary.ALIGHT]
@@ -41,6 +43,7 @@ var speed := 0.
 var target := Vector3.ZERO
 var look := 0.
 var prepared := false
+var _steps: Array[Callable] = []
 var shared := false
 var seated := false
 var fade := Fade.new()
@@ -74,13 +77,21 @@ func _init(scene,id:String,point:Vector3,radius:float) -> void:
 	npc.reset_physics_interpolation()
 	target = point
 
-func _dress() -> void:
-	prepared = true
+func _dress(show_now:bool) -> void:
 	if not shared:
-		walker.model.uniform = Plan.COATS.get(who,Color.TRANSPARENT)
-		walker.model.build(town.kit,who,Plan.JOBS[who].look)
+		if _steps.is_empty():
+			walker.model.uniform = Plan.COATS.get(who,Color.TRANSPARENT)
+			_steps = walker.model.build_steps(town.kit,who,Plan.JOBS[who].look)
+		# A fast arrival, late join or change of view distance must still
+		# show a complete model on the very first visible frame.
+		while not _steps.is_empty():
+			var step:Callable = _steps.pop_front()
+			step.call()
+			if not show_now and not _steps.is_empty():
+				return
 		town.signs[who] = town._text(npc,who.capitalize(),Vector3.UP*town.RESIDENT_LABEL_HEIGHT,SCALE,true)
 		town.light._shade(npc,Vector3.ZERO,Vector2(.98,.72),.74)
+	prepared = true
 	if who==Plan.DRIVER:
 		town.signs[who].text = "Paz  ·  Mail coach"
 	elif who==Plan.POST:
@@ -216,11 +227,11 @@ func show_local(dt:float,first:=false) -> void:
 	var radius:float = DRAW[town.stream.distance]
 	var dist:float = npc.position.distance_to(town.player.position)
 	var show:bool = town.visible and dist<radius and (town.chatting.is_empty() or town.chatting==who or dist>town.TALK_CLEARANCE)
+	if not prepared and town.visible and (show or (dist>=radius and dist<radius+PREPARE_AHEAD)):
+		_dress(show)
 	npc.visible = show
 	if not show:
 		return
-	if not prepared:
-		_dress()
 	var model := walker.model
 	model.animate_pose = true
 	model.distant_pose = not seated and dist>town.ANIMATION_RANGE

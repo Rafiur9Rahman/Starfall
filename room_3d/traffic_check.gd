@@ -28,6 +28,7 @@ func _ready() -> void:
 	await _pass(Plan.DRIVER,COACH)
 	await _unload()
 	await _distance()
+	_approach()
 	_late_packet()
 	await _bridge_view()
 	print("TRAFFIC failures: ",errors)
@@ -169,6 +170,50 @@ func _distance() -> void:
 		_step()
 	verify(not life.actors.has(Plan.POST) and not room.town.locals.rue.npc.visible and not room.town.locals.rue.npc.collision_layer,
 			"no ghost of the original capital walker remains outside 72 m")
+
+# Follow the same weaver through all draw settings without advancing her
+# schedule. A host may have a body for another player miles from this view.
+func _approach() -> void:
+	var origin:Vector3 = room.actor.position
+	for level in Actor.DRAW.size():
+		room.set_view_distance(level,false)
+		var radius:float = Actor.DRAW[level]
+		var start := origin+Vector3.RIGHT*(radius+Actor.PREPARE_AHEAD+1.)
+		var a := Actor.new(room.town,Plan.WEAVER,start,room.FOOT_RADIUS)
+		a.show_local(DT,true)
+		verify(not a.npc.visible and not a.prepared and a._steps.is_empty() and not a.walker.model._head,
+				"distant body has no local model work at level %d"%level)
+		a.npc.position = origin+Vector3.RIGHT*(radius+Actor.PREPARE_AHEAD*.5)
+		a.show_local(DT)
+		var remaining := a._steps.size()
+		verify(not a.npc.visible and not a.prepared and remaining>0 and a.npc.collision_layer!=0,
+				"first hidden tick builds only part of the traveller at level %d"%level)
+		for tick in remaining:
+			a.show_local(DT)
+		verify(a.prepared and not a.npc.visible and a.fade._pieces.is_empty() and a._steps.is_empty(),
+				"model finishes out of sight without an early fade at level %d"%level)
+		a.npc.position = origin+Vector3.RIGHT*(radius-Actor.FADE*.5)
+		a.show_local(DT)
+		verify(a.npc.visible and not a.fade._paints.is_empty() and is_equal_approx(a.fade._fraction,.5),
+				"the original six-metre fade still reaches half opacity at level %d"%level)
+		a.close()
+	# A distance change can cross the entire preparation band in one tick.
+	room.set_view_distance(0,false)
+	var partial := origin+Vector3.RIGHT*(Actor.DRAW[0]+Actor.PREPARE_AHEAD*.5)
+	var arriving := Actor.new(room.town,Plan.WEAVER,partial,room.FOOT_RADIUS)
+	arriving.show_local(DT,true)
+	var pending := arriving._steps.size()
+	arriving.npc.position += Vector3.RIGHT*Actor.PREPARE_AHEAD
+	arriving.show_local(DT)
+	verify(pending>0 and arriving._steps.size()==pending and not arriving.npc.visible,
+			"leaving the approach pauses unfinished work")
+	arriving.npc.position = partial
+	room.set_view_distance(2,false)
+	arriving.show_local(DT)
+	verify(arriving.npc.visible and arriving.prepared and arriving._steps.is_empty() and
+			arriving.walker.model._feet.size()==2 and room.town.signs.has(Plan.WEAVER),
+			"Low to High mid-build shows a whole traveller and label immediately")
+	arriving.close()
 
 func _late_packet() -> void:
 	const ROAD := Vector2(36.,-136.)
