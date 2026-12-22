@@ -21,6 +21,9 @@ func _ready() -> void:
 	room.save_path = temp_path
 	add_child(room)
 	await frames(6)
+	var cart:Stand.Coach = room.living.stand.cart
+	verify(is_instance_valid(cart) and not cart.visible and cart.wheels.size()==4 and cart.horse.get_parent()==cart,
+			"the mail coach is complete and hidden before the first crossing")
 	room._travel(true,false)
 	await frames(5)
 	sky = room.world_time
@@ -31,6 +34,7 @@ func _ready() -> void:
 	_rain()
 	_parked()
 	_watch()
+	verify(is_instance_valid(cart) and life.stand.cart==cart,"the same coach serves both stops after a full shift")
 	print("MAIL COACH failures: ",errors)
 	get_tree().quit(int(errors>0))
 

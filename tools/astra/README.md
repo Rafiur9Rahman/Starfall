@@ -252,6 +252,8 @@ travellers. Each `ARRIVAL` line identifies the first visible frame by its
 zero-based data row in `frames.csv` and reports its interval in microseconds.
 Compare the slowest `run` frames too, including the three metres before each
 appearance. Add `--low` to move the draw edge from 49 to 37 metres.
+Add `--bridge` on a separate sprint to approach the mail coach, Rue
+and Paz at North Bridge.
 
 For a fixed path over all six approaches, use `-- --highroads` with the
 original fixed-step command above. Use `--max-fps 60` instead of

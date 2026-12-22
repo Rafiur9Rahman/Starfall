@@ -40,6 +40,14 @@ func build(scene) -> void:
 	_shape(Vector3.ZERO,Actor.WAGON_RADIUS)
 	_shape(Coach.SHAFT,Actor.TEAM_RADIUS)
 	town.add_child(body)
+	# Both stops share one coach for the whole session. Build it alongside
+	# the dock so the first approach never has to assemble a horse and cart.
+	# It stays hidden with no pose updates until present() finds a nearby viewer.
+	cart = Coach.new()
+	cart.name = "North Bridge coach"
+	cart.hide()
+	town.add_child(cart)
+	cart.build(town.kit)
 
 static func where(d:Diary) -> Dock:
 	if d.driving():
@@ -83,15 +91,9 @@ func present(actors:Dictionary,dt:float) -> void:
 	var radius:float = Actor.DRAW[town.stream.distance]
 	var dist:float = town.player.position.distance_to(at)
 	if not town.visible or dist>=radius or (moving and (not driver or not driver.seated)):
-		if cart:
-			cart.hide()
+		cart.hide()
 		_shown = false
 		return
-	if not cart:
-		cart = Coach.new()
-		cart.name = "North Bridge coach"
-		town.add_child(cart)
-		cart.build(town.kit)
 	if moving:
 		heading = driver.heading
 	elif not _shown:

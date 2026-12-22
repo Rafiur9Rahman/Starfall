@@ -5,7 +5,7 @@ extends SceneTree
 ## --morning exercises the new character handoff and normal exit guidance.
 ## --shortcut visits directly from the lodge instead of taking the circuit.
 ## --highroads measures the distant hills, trail, shore and new streets.
-## --arrivals sprints into Cairnwatch with a virtual pad and reports both first draws.
+## --arrivals sprints into Cairnwatch with a virtual pad. Add --bridge for the mail coach.
 ## --wilds takes the two side trails from North Bridge and exits via
 ## Quiet Bank. The same script also runs on the pre-habitat checkpoint.
 ## See tools/astra/README.md for fixed-step vs paced measurements.
@@ -33,7 +33,7 @@ var profiled_jobs := 0
 var timed := false
 var morning := false
 var shortcut := false
-var _arrival_frames := {"tess":-1,"keir":-1}
+var _arrival_frames := {}
 
 func _initialize() -> void:
 	call_deferred("_start")
@@ -76,7 +76,7 @@ func _start() -> void:
 		room.lodge.use(room,room.story,"key")
 		room.lodge.answer(room.story,"desk","return")
 	if "--arrivals" in args:
-		if await _arrivals():
+		if await _arrivals("--bridge" in args):
 			_write_results()
 		else:
 			quit(1)
@@ -125,45 +125,56 @@ func _start() -> void:
 # Use the actual pad bindings and physics here. Each machine may draw a
 # different number of frames per step, so mark appearances by the CSV row,
 # not by assuming that a run lasts a particular number of rendered frames.
-func _arrivals() -> bool:
-	const START := Vector2(-68.,-1482.)
-	const FINISH_X := 4.
+func _arrivals(bridge:bool) -> bool:
+	const WEST_APPROACH := Vector2(-68.,-1482.)
+	const NORTH_APPROACH := Vector2(36.,-156.)
+	const SQUARE_X := 4.
+	const BRIDGE_Z := -101.
 	const MORNING := 8.9
 	const TIMEOUT_MS := 20_000
+	_arrival_frames = {"paz":-1,"rue":-1,"coach":-1} if bridge else {"tess":-1,"keir":-1}
 	lap = 1
 	room._travel(true,false)
 	room.world_time.seconds = MORNING*room.world_time.HOUR_SECONDS
 	room.refresh_weather()
-	room.actor.position = room.town.Layout.base(START)
+	room.actor.position = room.town.Layout.base(NORTH_APPROACH if bridge else WEST_APPROACH)
 	room.actor.reset_physics_interpolation()
-	room.orbit.yaw = -PI*.5
+	room.orbit.yaw = PI if bridge else -PI*.5
 	room.orbit.pitch = deg_to_rad(16.)
 	room.orbit.desired_distance = 11.
 	room.orbit._frame(1.)
-	await _sample("load_cairnwatch",FRAMES_HZ*3)
+	await _sample("load_bridge" if bridge else "load_cairnwatch",FRAMES_HZ*3)
 	var start := Time.get_ticks_msec()
 	RenderingServer.frame_pre_draw.connect(_mark_arrivals)
 	_run_forward(true)
-	while room.actor.position.x<FINISH_X and Time.get_ticks_msec()-start<TIMEOUT_MS:
-		await _sample("run",FRAMES_HZ*2)
+	var reached := false
+	while not reached and Time.get_ticks_msec()-start<TIMEOUT_MS:
+		await _sample("run",FRAMES_HZ*2,Vector2.ZERO,Vector2.ZERO,false)
+		reached = room.actor.position.z>=BRIDGE_Z if bridge else room.actor.position.x>=SQUARE_X
 	_run_forward(false)
 	RenderingServer.frame_pre_draw.disconnect(_mark_arrivals)
 	# Keep terminal and file writes out of the measured sprint.
 	for who in _arrival_frames:
 		var index:int = _arrival_frames[who]
 		if index<0 or index>=samples.size():
-			push_error("Did not see "+who+" on the Cairnwatch approach")
+			push_error("Did not see "+who+" on this approach")
 			return false
 		print("ARRIVAL ",who," sample=",index," wall_us=",samples[index].get_slice(",",3))
-	if room.actor.position.x<FINISH_X:
-		push_error("Sprint stopped short of Cairnwatch")
+	if not reached:
+		push_error("Sprint stopped short of the destination")
 		return false
 	await _sample("stop",FRAMES_HZ)
 	return true
 
 func _mark_arrivals() -> void:
 	for who in _arrival_frames:
-		if _arrival_frames[who]<0 and room.living.actors.has(who) and room.living.actors[who].npc.visible:
+		if _arrival_frames[who]>=0:
+			continue
+		if who=="coach":
+			var cart = room.living.stand.cart
+			if cart and cart.visible:
+				_arrival_frames[who] = samples.size()
+		elif room.living.actors.has(who) and room.living.actors[who].npc.visible:
 			_arrival_frames[who] = samples.size()
 
 func _run_forward(held:bool) -> void:
@@ -282,7 +293,7 @@ func _write_results() -> void:
 func _pre() -> void:
 	pre_draw = Time.get_ticks_usec()
 
-func _sample(phase:String,count:int,a:=Vector2.ZERO,b:=Vector2.ZERO) -> void:
+func _sample(phase:String,count:int,a:=Vector2.ZERO,b:=Vector2.ZERO,report:=true) -> void:
 	var values := PackedInt64Array()
 	var late := 0
 	var stream = room.town.stream
@@ -316,5 +327,7 @@ func _sample(phase:String,count:int,a:=Vector2.ZERO,b:=Vector2.ZERO) -> void:
 		samples.append("%d,%s,%d,%d,%d,%d,%.3f,%d,%d,%s,%d"%[lap,phase,i,dt,pre_draw-previous,now-pre_draw,
 			RenderingServer.viewport_get_measured_render_time_gpu(view),Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),last_detail,job,cost])
 		previous = now
+	if not report:
+		return
 	values.sort()
 	print("FRAME ",lap," ",phase," median=",values[count/2]," p95=",values[ceili(count*.95)-1]," peak=",values[-1]," over=",late," loaded=",last_detail)
