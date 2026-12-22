@@ -1,4 +1,4 @@
-STARFALL  |  Phase 5, Living World  |  21 December 2026
+STARFALL  |  Phase 5, Living World  |  22 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
@@ -8,6 +8,9 @@ one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
 0.17.0 on phase5/living-world from e5b1da9. Story 25, hosted 24, protocol 36.
+Local branch fix/phase5-traveller-stutter follows 30c94a3. Test Windows
+build 5ec27c9 at Cairnwatch and North Bridge before considering a merge.
+Timing and limits are in docs/performance/2026-12-22-cairnwatch.md.
 Update everyone together. Keep master and Momin_copy protected.
 0.16.1 used 24/23 and protocol 34. 0.16.0 used 23/22 and protocol 33.
 0.15.1 (8d054a4) used 22/21 and protocol 32.

@@ -262,8 +262,11 @@ days one and four.
   lateral step around another traveller survives the handover.
 - Each guest gets the dock state and eight floats per nearby resident
   inside 56 m on the existing 30 Hz stream. The viewer's draw distance
-  is 37, 43 or 49 m with a 6 m fade. Offscreen appearances and props
-  can wait. Public news is six integers on the periodic world update.
+  is 37, 43 or 49 m with a 6 m fade. The viewer starts assembling a
+  hidden traveller up to 3 m earlier. A late arrival finishes all
+  remaining steps before showing the model. The two stops reuse one
+  coach built with the dock. The timetable still decides when it appears.
+  Public news is six integers on the periodic world update.
   The host answers conversations against that player's story.
 - Story 25, hosted 24, protocol 36. New worlds and pre-Phase-5 saves
   initialise schedules from the current day. Hosted saves keep a single

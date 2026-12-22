@@ -1,6 +1,6 @@
 # Starfall 3D handoff
 
-_21 December 2026 · Godot 4.7.2 · 0.17.0 · Story 25 · hosted 24 · protocol 36_
+_22 December 2026 · Godot 4.7.2 · 0.17.0 · Story 25 · hosted 24 · protocol 36_
 
 ## Phase 5 · Living World
 
@@ -10,12 +10,18 @@ from [Highroads](https://github.com/Rafiur9Rahman/Starfall/commit/e5b1da907306b8
 [Four-observer measurements](docs/performance/2026-12-21-living-world.md) ·
 [Checks](tools/astra/README.md#living-world-checks)
 
-**Checkpoint.** The private playtest comes from
-[`24134e8`](https://github.com/Rafiur9Rahman/Starfall/commit/24134e89dc8860b921551fd93ec064adfc3b20e1).
-Check **START HERE.txt** for this revision. It adds the bridge camera
-fix to the earlier `0bc8b3a` download. Both use the same private
-save format and folder. Keep this branch separate from master
+**Local stutter fix.** The private Windows build at `5ec27c9` is on
+`fix/phase5-traveller-stutter` above the cloud review at `30c94a3`.
+See [approach measurements](docs/performance/2026-12-22-cairnwatch.md).
+Use **START HERE.txt** to check the build. The existing private save
+format and folder still apply. Keep the fix separate from master
 until the owner has tried it.
+
+The local review folder includes optional **Cairnwatch.cmd** and
+**North-Bridge.cmd** beside the Windows folder. Each opens a fresh
+temporary solo profile. Hold the left stick up and B for about eight
+seconds. Check the first approach, turn around and repeat. These two
+starts and their generated fixtures stay outside the Windows ZIP.
 
 **Controller review.** Extract **Starfall-Living-World-Windows-x64.zip**
 to a fresh folder and open **Starfall.exe** beside **Starfall.pck**.

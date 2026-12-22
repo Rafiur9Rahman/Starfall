@@ -2150,3 +2150,26 @@ and [four-observer results](performance/2026-12-21-living-world.md).
   Full interiors for the other towns, new ferries and player tickets
   are still open. Guild work and escorts belong to Phase 6 and
   dungeons to Phase 7. No merge or release is part of this handoff.
+
+## 22 December 2026 · Phase 5 · First arrivals on Windows
+
+- Reproduced the stutter in the private Living World review at
+  `30c94a3`. Before the fix the game could prepare character geometry,
+  compile fade materials and build the horse and coach during the
+  approach. The pause on the first sight of a traveller followed the
+  viewer's selected draw distance.
+- Checkpoint `324b79b` warmed three fade materials and spread a hidden
+  traveller's model across up to four updates. `5ec27c9` moved the one
+  reusable coach to dock setup. No gameplay, save version, protocol,
+  camera, visibility radius or display setting changed.
+- Simulated left stick and B through both approaches three times per
+  build. Median first visible frames in milliseconds fell from
+  68.41 to 6.49 for Tess, 33.77 to 7.56 for Keir and
+  76.81 to 10.71 for the coach. Worst across all six fixed sprints
+  was 16.69 ms. See [measurements and limits](performance/2026-12-22-cairnwatch.md)
+  for the six-road sweeps, method and residual slow frames.
+- Passed 51 game suites, seven local four-peer scenarios, visual
+  comparisons and fresh private Windows export checks. The two local
+  sprint launchers use new temporary profiles. Original save and
+  settings hashes matched. Keep the local fix branch separate for a
+  physical controller check before merging.
