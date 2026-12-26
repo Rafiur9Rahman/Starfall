@@ -176,7 +176,7 @@ func itinerary(start:String, goal:String, closed:=-1) -> Array:
 
 func _bends(atlas,a:Vector2,b:Vector2) -> Array:
 	var steps:PackedVector2Array = atlas.local_path(a,b)
-	assert(not steps.is_empty(),"Disconnected streets")
+	assert(not steps.is_empty(),"Disconnected streets from %s to %s"%[a,b])
 	var bends := [a]
 	for i in steps.size():
 		if i>0 and i+1<steps.size() and steps[i]-steps[i-1]==steps[i+1]-steps[i]:

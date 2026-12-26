@@ -208,7 +208,8 @@ func target(body) -> String:
 func guide(story) -> Array:
 	if story.evening.pinned==story.Evening.WATCH and story.evening.watch==story.Evening.Stage.RETURN:
 		return ["Adventurers’ Guild","Report to Nell",ORIGIN+DESK]
-	var dest := "registrar" if not story.order.member else ("square" if story.order.active() or story.order.signed_sheet==Order.PAID else "requests")
+	var leaving:bool = story.order.active() or story.order.signed_sheet==Order.PAID or not story.order.tin.destination().is_empty()
+	var dest := "registrar" if not story.order.member else ("square" if leaving else "requests")
 	return ["Adventurers’ Guild",PROMPTS[dest],ORIGIN+POINTS[dest]]
 
 func show_page(which: String) -> void:

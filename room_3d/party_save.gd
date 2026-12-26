@@ -6,7 +6,8 @@ const Goods := preload("res://room_3d/goods.gd")
 const Forage := preload("res://room_3d/forage.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SAVE := "user://starfall_coop.json"
-const VERSION := 24
+const VERSION := 25
+const FIRST_LIVING := 24
 const FIRST_HABITATS := 22
 const HOST := "host"
 const SHA256_LENGTH := 64
@@ -87,6 +88,11 @@ func _check(data: Dictionary) -> Error:
 			return ERR_FILE_UNRECOGNIZED
 		if story.size() != story_fields or not _market._valid(story):
 			return ERR_FILE_CORRUPT
+	var manifests := []
+	for record in data.players.values():
+		manifests.append(record.story.guild.tin)
+	if not Market.Order.Tin.manifest_matches(data.shared.guild.tin,manifests):
+		return ERR_FILE_CORRUPT
 	return OK
 
 # JSON numbers arrive as floats. Restore native integers only after checking
@@ -134,7 +140,8 @@ func load_game() -> Error:
 					continue
 			elif data.version<FIRST_HABITATS:
 				data.habitats = []
-			data.living = {}
+			if data.version<FIRST_LIVING:
+				data.living = {}
 			Market.upgrade(data.shared)
 			for record in data.players.values():
 				if record is Dictionary and record.get("story") is Dictionary:

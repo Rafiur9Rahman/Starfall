@@ -40,6 +40,9 @@ func build(game) -> void:
 	name = "LivingWorld"
 	room.add_child(self)
 	lines.build(room.atlas.routes)
+	# Residents keep their surveyed lengths, including part-complete
+	# journeys in older saves. Only the player's dots use this preference.
+	room.atlas.routes.prefer_clear_lane(Paths.INK)
 	Records.survey = lines.lengths
 	stand.build(town)
 	public_life.build(town)
@@ -58,12 +61,18 @@ func start(records:Dictionary) -> bool:
 	company.clear()
 	table = schedule
 	_seek = false
-	table.on_event = watch.exchange
+	table.on_event = _exchange
+	table.on_mail_departure = room.dispatch.depart
 	table.on_part = _part
 	public_life.refresh(table)
 	stand.park(Stand.where(table.people[Plan.DRIVER]))
 	_claim()
 	return true
+
+func _exchange(d:Diary,at:float) -> void:
+	watch.exchange(d,at)
+	if d.who==Plan.POST:
+		room.dispatch.arrive(at)
 
 func _part(who:String,trip:int) -> void:
 	# A public visit ends on time. Someone who was away can still keep
@@ -119,6 +128,7 @@ func snapshot() -> Dictionary:
 		_seek = true
 	elif now>table.now:
 		_advance(now)
+	room.dispatch.tick(now)
 	return table.snapshot()
 
 func _steer(d:Diary, before:float, now:float) -> void:
@@ -166,6 +176,7 @@ func tick(dt:float) -> void:
 	var jump:bool = _seek or time-table.now>Table.MAX_FRAME
 	_seek = false
 	_advance(time)
+	room.dispatch.tick(time)
 	if table.events!=_presented or _date!=room.world_time.day:
 		_presented = table.events
 		_date = room.world_time.day

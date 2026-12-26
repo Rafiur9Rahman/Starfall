@@ -19,8 +19,9 @@ if __package__:
 else:
     from build_desktop import PLAYER_GUIDES
 
-PREVIOUS_NAMES = ("Starfall-0.16.1-Windows-x64.zip", "Starfall-0.16.0-Windows-x64.zip", "Starfall-0.15.1-Windows-x64.zip", "Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
+PREVIOUS_NAMES = ("Starfall-0.17.0-Windows-x64.zip", "Starfall-0.16.1-Windows-x64.zip", "Starfall-0.16.0-Windows-x64.zip", "Starfall-0.15.1-Windows-x64.zip", "Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
 PREVIOUS = {
+    "18593094a9efe6c035e894b8be284a4918ca72df0ec155e9d15e0ce440e8a2a9": ("0.17.0", [25, 24]),
     "506dbc63070ba9f6fac738c80f31c6e623cb78126ed4f4c85a8e83a50a2fecdb": ("0.16.1", [24, 23]),
     "e3f7760f8c42a14887622785c940f2da3e742b50b9cb4260f121728155b602c0": ("0.16.0", [23, 22]),
     "9e3a5ce5171e72a0657fe6a71f4b4727d546b3ddd3a5886778efc4f1fb59c6fd": ("0.15.1", [22, 21]),
@@ -28,12 +29,13 @@ PREVIOUS = {
     "361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc": ("0.12.0", [16, 15]),
     "88debc92bb8254571b2f15d21976e60c9662d2d811734fb81e74fabde5647077": ("0.13.0", [20, 19]),
 }
-SOLO_SCHEMA, HOST_SCHEMA = 25, 24
+SOLO_SCHEMA, HOST_SCHEMA = 26, 25
 NEW_ORDER = {"stage": 0, "slice": ""}
 COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
+    "blue_tin.gd", "guild_art.gd", "guild_dispatch.gd", "guild_letter.gd", "guild_posts.gd",
     "living_world.gd", *(f"life_{part}.gd" for part in (
         "actor", "book", "coach", "company", "diary", "fade", "memory", "motion", "paths", "plan", "public",
         "records", "safety", "stand", "talk", "timetable", "tools", "watch")),
@@ -141,9 +143,9 @@ def verify_player_guide(archive, platform):
     return {guide.name}
 
 
-def verify_mac(archive):
+def verify_mac(archive, *, desktop=True):
     names = inventory(archive)
-    docs = verify_player_guide(archive, "macOS")
+    docs = verify_player_guide(archive, "macOS") if desktop else set()
     require(all(name.startswith(MAC_ROOT) for name in names - GUIDES - docs), "Unexpected file outside Mac app")
     info = plistlib.loads(archive.read(MAC_ROOT + "Info.plist"))
     require(isinstance(info, dict) and info.get("CFBundlePackageType") == "APPL"
@@ -238,9 +240,9 @@ def compare_fields(before, after, label, coin_scale):
                 # Old Coin had no fractions. Preserve its whole Gold value.
                 expected = value * coin_scale if field == "coins" else value
                 compare_fields(expected, after[field], f"{label}.{field}", coin_scale)
-    elif ".habitats[" in label and label.endswith(".departed"):
+    elif (".habitats[" in label and label.endswith(".departed")) or (".living." in label and isinstance(before, float)):
         # Godot parses full-precision JSON timestamps to the adjacent double.
-        require(type(after) in (int, float) and abs(before - after) < 1e-10,
+        require(type(after) in (int, float) and abs(before - after) < (1e-8 if ".living." in label else 1e-10),
                 f"Changed {label} from {before} to {after}")
     elif ".habitats[" in label and (".start[" in label or ".drop[" in label):
         # These metres are stored as single-precision Vector2 components.
@@ -301,7 +303,7 @@ def check_upgrade(root, previous, packs, release, schemas):
                     for pos in (unit["start"], unit["drop"]):
                         if pos:
                             pos[0] = 18 - pos[0] if index == 0 else 69 + pos[0]
-    if release == "0.16.1":
+    if release in {"0.16.1", "0.17.0"}:
         for old in originals:
             require(len(old["habitats"]) == 8 and all(group["toll"] for group in old["habitats"]),
                     "Expected the full Highroads survey")
@@ -313,16 +315,23 @@ def check_upgrade(root, previous, packs, release, schemas):
             compare_fields(before, now, name, coin_scale)
             require((profile / (name + ".bak")).read_bytes() == content, "Previous checkpoint lost")
         require([data["version"] for data in upgraded] == [SOLO_SCHEMA, HOST_SCHEMA], "Unexpected save versions")
-        require(all(world["living"] == {} for world in upgraded), "Old profiles should start with a fresh timetable")
+        if release == "0.17.0":
+            require(all(world["living"]["rue"]["last_visit"] > 0 for world in upgraded),
+                    "The previous timetable should retain Rue's visit")
+        else:
+            require(all(world["living"] == {} for world in upgraded), "Old profiles should start with a fresh timetable")
         for story in [upgraded[0], upgraded[1]["shared"],
                       *(record["story"] for record in upgraded[1]["players"].values())]:
             require(story["version"] == SOLO_SCHEMA, f"Wrong story version in {label}")
+            tin = story["guild"]["tin"]
+            require(tin == dict(posted=0, stage=0, sender="", receiver="", bake_at=0, loaves=0, role=0, paid=False),
+                    "A migrated tin should begin unclaimed, with no prior rewards")
             require(story["checkout_due"] is False, f"An earlier guest would lose their booking in {label}")
             # Previous Suncrest flour state was compared field by field, including
             # the difference between an unpaid order and its completed delivery.
             require(story["memories"] == {"contacts": {}, "incident": {}, "tray_day": 0},
                     "A guest inherited another person's history")
-            if release in {"0.14.0", "0.15.0", "0.15.1", "0.16.0", "0.16.1"}:
+            if release in {"0.14.0", "0.15.0", "0.15.1", "0.16.0", "0.16.1", "0.17.0"}:
                 require(story["flour"]["stage"] in (1, 2), f"Lost an existing order in {label}")
                 continue
             require(story["flour"] == NEW_ORDER, f"Wrong initial flour state in {label}")
@@ -350,6 +359,8 @@ def smoke(root, command, label, user_dir=PROFILE):
             require(not save.exists(), "The menu started solo automatically")
         elif mode == "solo":
             first = json.loads(save.read_text(encoding="utf-8"))
+            require(first["guild"]["tin"] == dict(posted=1, stage=0, sender="", receiver="", bake_at=0,
+                                                   loaves=0, role=0, paid=False), "Missing the first guild notice")
             require(len(first["habitats"]) == 8 and all(len(group["members"]) == 3 for group in first["habitats"]),
                     "Expected four Bellhorn herds and four goblin camps in a new world")
             require({"rue", "paz", "bryn", "tess", "lark", "fenn"} <= first["living"].keys()

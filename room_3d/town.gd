@@ -23,6 +23,8 @@ const North := preload("res://room_3d/northern_road.gd")
 const Stream := preload("res://room_3d/scenery_stream.gd")
 const Weather := preload("res://room_3d/town_weather.gd")
 const Story := preload("res://room_3d/market_story.gd")
+const Posts := preload("res://room_3d/guild_posts.gd")
+var guild_posts := Posts.new()
 const SERIF := preload("res://data/theme/shop_serif.tres")
 const STREET := 4
 const STREET_PLAYER := 8
@@ -196,6 +198,7 @@ func build(room) -> void:
 	room.forage.reserve_banks(self)
 	_path_lights()
 	valley.fixtures(self)
+	guild_posts.build(self)
 	promenade.build(self)
 	arrivals.build(self)
 	preload("res://room_3d/wayside.gd").build(self)
@@ -743,6 +746,7 @@ func _bee_bags(counter: Node3D) -> void:
 	kit.batch_town(bee_bags)
 
 func refresh(story) -> void:
+	guild_posts.refresh(story.order.tin)
 	north.set_beacon(story.evening.beacon)
 	lunch_notice.visible = story.late_table
 	bee_bags.visible = story.bee_bags
@@ -1033,6 +1037,10 @@ func _follow_walkers(delta: float) -> void:
 			walker.npc.reset_physics_interpolation()
 
 func marker(who: String) -> Vector3:
+	if who==Posts.Tin.SUNCREST:
+		return guild_posts.desk
+	if who==Posts.Tin.HOLLOW:
+		return guild_posts.post
 	if life and who==life.Watch.TRAY:
 		return life.Watch.point()
 	if life and life.actors.has(who):
@@ -1055,6 +1063,10 @@ func nearest() -> String:
 	return nearest_at(player.position)
 
 func nearest_at(point: Vector3, speaking_to := "") -> String:
+	if point.distance_squared_to(guild_posts.desk)<=TALK_RADIUS*TALK_RADIUS:
+		return Posts.Tin.SUNCREST
+	if point.distance_squared_to(guild_posts.post)<=TALK_RADIUS*TALK_RADIUS:
+		return Posts.Tin.HOLLOW
 	var worker := mill.nearest(point)
 	if worker:
 		return worker

@@ -9,6 +9,7 @@ func _begin() -> void:
 	var test_path := (script_path.ends_with("/room_3d/party_check.gd")
 		or script_path.ends_with("/room_3d/combat_party_check.gd")
 		or script_path.ends_with("/room_3d/living_party_check.gd")
+		or script_path.ends_with("/room_3d/guild_party_check.gd")
 		or script_path.ends_with("/room_3d/wild_party_check.gd"))
 	if not test_path or not OS.get_user_data_dir().contains("starfall-party-"):
 		push_error("Run via party_check.mjs with isolated profiles.")

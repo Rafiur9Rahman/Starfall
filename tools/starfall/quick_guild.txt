@@ -1,0 +1,61 @@
+STARFALL    /    PHASE 6A
+The linked guilds    •    {version}    •    Protocol {protocol}
+
+Extract the entire ZIP to a fresh folder.
+{launch}
+{signing}
+
+This preview keeps separate saves in the Starfall Guild playtest folder.
+Leave your regular Starfall files where they are.
+
+BESS’S BLUE TIN
+
+1. Choose New Game, pick your character and start at the Sleeping Stag.
+   Take the room key, go downstairs, walk out and confirm checkout.
+   Open the map with View or M. Mark Guild Hall with A or Enter, then
+   close with B or Esc and follow the dots to Central Square.
+
+2. Inside the hall, ask Nell for a guild card. It costs 1 Silver once.
+   Turn to the request board on her right as you face the counter.
+   Press A or E to read it. LB, RB or Tab opens Bess’s Blue Tin.
+   Compare the three routes with left and right. Reading is free.
+   Choose You, then A or Enter to take the job.
+
+3. Visit Ink & Quill. Ask Toma or Orin for the tin. The guild carries
+   the paperwork, so even a full Item Box leaves room for the tin.
+   Need the trail again? Open Y or I and go left one tab from Item Box
+   to Guild card. Mark the next stop. You can keep your own map pin.
+
+4. Follow the paved road across North Bridge to Suncrest. The blue
+   relay post in Bluebell Hollow is optional. Find Bess by the oven
+   near the guild desk. Return the tin for 1 Gold. The sack of flour
+   is a separate job for your trip home.
+
+5. Check the desk after the next bake at 07:00, 12:00 or 17:00.
+   Bess has four extra fruit loaves to sell. Each costs 2 Silver
+   and 6 Copper. The stock is shared by everyone in this world.
+
+WITH A FRIEND
+
+Use this same preview on every computer. One person chooses Host a
+game. Press Start or F2 for the host address. Friends on the same
+network join with that address. Rejoin using the same player profile.
+
+Both couriers need cards. The first signs the notice and collects the
+tin. The second can register at either branch. Meet on foot at the blue
+post in Bluebell Hollow. The carrier reads the post and offers the tin
+by name. The other person then reads it and accepts. Stay close until
+both agree. If the offer lapses, the carrier can try again.
+
+The second courier takes the tin to Bess. Each earns 5 Silver, even
+if the first has signed out. Keep the host’s world for the return trip.
+
+WHAT IF NOBODY SIGNS?
+
+Leave the notice open. From 08:15 on the following day, Rue takes
+the tin with the morning letters. Rain can delay him. The guild keeps
+a record, the oven still gets its next batch and nobody earns the fee.
+
+There is one tin per world. You can give up a reservation at either
+board before pickup. Once collected, the tin stays with its carrier
+across saves. Start a separate solo slot to try another route.

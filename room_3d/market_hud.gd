@@ -400,10 +400,10 @@ func _add_choice(choice: Array) -> void:
 	button.focus_exited.connect(_update_badge.bind(button,choices.size()))
 	choices.append(button)
 
-func show_board(guild: bool) -> void:
+func show_board(guild: bool, suncrest:=false) -> void:
 	choices.clear()
 	replies.hide()
-	papers.pin_up(guild)
+	papers.pin_up(guild,suncrest)
 
 func show_page(who: String, page: Dictionary) -> void:
 	nameplate.text = Story.NAMES[who]

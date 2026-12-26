@@ -32,6 +32,7 @@ var pops := 0
 var probes := 0
 var scans := 0
 var on_event:Callable
+var on_mail_departure:Callable
 var on_part:Callable
 var danger:Callable
 
@@ -168,6 +169,8 @@ func _finish(d:Diary,time:float,detail:=Callable()) -> void:
 		if on_part.is_valid() and d.leaving_meeting():
 			on_part.call(d.who,d.round_id)
 		d.transition(self)
+		if d.who==Plan.POST and d.stage==Diary.DEPART and on_mail_departure.is_valid():
+			on_mail_departure.call(before)
 		# A departure between two physics frames owns only the unused
 		# fraction of this frame. Never make up two steps on the next one.
 		if detail.is_valid() and d.clock and time>before and time-before<=MAX_FRAME:

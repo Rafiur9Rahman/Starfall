@@ -36,7 +36,7 @@ func page() -> Dictionary:
 	match stage:
 		Stage.OFFERED:
 			greeting += " Going back to town? The Sleeping Stag pays %s for this sack of flour at reception."%Money.amount(PAY)
-			choices.append([TAKE,"Take the flour to the Stag   ·   +%s"%Money.amount(PAY)])
+			choices.append([TAKE,"Flour for the Stag   ·   +%s"%Money.amount(PAY)])
 		Stage.CARRYING:
 			greeting += " Tell the innkeeper to sift it twice for the breakfast rolls. Either lane takes you back to the bridge."
 		Stage.PAID:

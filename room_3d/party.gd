@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 36
+const PROTOCOL := 37
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -249,6 +249,7 @@ func host(bind_ip := "*") -> void:
 	_slots[SERVER] = HOST_SLOT
 	_start(HOST_SLOT)
 	progress.arrive(self,HOST_SLOT,Progress.Store.HOST)
+	room.dispatch.open(room)
 	var notice := progress.store.warning
 	if progress.save(self) == OK:
 		room.hud.notify(notice if notice else "Hosting for four   ·   F2 or Start shows your address")

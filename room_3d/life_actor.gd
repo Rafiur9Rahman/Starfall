@@ -8,6 +8,7 @@ const Motion := preload("res://room_3d/life_motion.gd")
 const Diary := Motion.Diary
 const Plan := Diary.Plan
 const Paths := Diary.Paths
+const Posts := preload("res://room_3d/guild_posts.gd")
 const DRAW := [37.,43.,49.]
 const FADE := 6.
 # Hidden preparation fits inside the 55 m simulation wake radius even on High.
@@ -25,6 +26,8 @@ const SCALE := .0056
 const PACK := Color("087578")
 const PARCHMENT := Color("ffefb7")
 const WAX := Color("cb2938")
+const TIN_STRAP := Vector3(0.,-.152,-.208)
+const TIN_SCALE := .54
 var town
 var who:String
 var walker:Walker
@@ -33,6 +36,7 @@ var motion := Motion.new()
 var team:CollisionShape3D
 var tools := preload("res://room_3d/life_tools.gd").new()
 var mail:Node3D
+var tin:Node3D
 var loaf:Node3D
 var signal_flag:Label3D
 var stage := ""
@@ -107,6 +111,7 @@ func _parcels() -> void:
 	mail = torso.get_node_or_null("Wrapped letters")
 	loaf = torso.get_node_or_null("Oven parcel")
 	if mail:
+		tin = mail.get_node("Blue tin")
 		return
 	var k = town.kit
 	var pos := Vector3(0,.09,-.265)
@@ -117,6 +122,11 @@ func _parcels() -> void:
 	k.box(mail,Vector3(0,0,-.09),Vector3(.087,.35,.036),PARCHMENT)
 	k.ball(mail,Vector3(0,.025,-.11),Vector3(.065,.065,.028),WAX)
 	k.batch_town(mail)
+	tin = k.group(mail,"Blue tin",TIN_STRAP)
+	tin.rotation.y = PI
+	tin.scale = Vector3.ONE*TIN_SCALE
+	Posts.vessel(k,tin)
+	tin.hide()
 	loaf = k.group(torso,"Oven parcel",pos)
 	k.box(loaf,Vector3.ZERO,Vector3(.48,.3,.21),Color("e9a957"),.035)
 	k.box(loaf,Vector3.ZERO,Vector3(.056,.32,.23),WAX)
@@ -247,6 +257,7 @@ func show_local(dt:float,first:=false) -> void:
 		fade.apply(npc,maxf(edge,cover))
 	if mail:
 		mail.visible = stage in [Diary.WORK,Diary.DEPART,Diary.OUT,Diary.WALK_IN,Diary.WAIT,Diary.CHECK_IN,Diary.CHECK_OUT]
+		tin.visible = mail.visible and town.life.room.story.order.tin.stage==Posts.Tin.Stage.POST
 		loaf.visible = not mail.visible and stage not in [Diary.COMMUTE,Diary.BED,Diary.FINISH] and choice!="late"
 	tools.state(stage)
 	if team:

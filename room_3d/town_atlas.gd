@@ -54,6 +54,7 @@ var _need_release := true
 var _stick_pad := 0
 var warning := ""
 var _carrying := false
+var _parcel_pin := ""
 
 func build(owner_room) -> void:
 	room = owner_room
@@ -95,6 +96,7 @@ func _catalogue() -> void:
 	places["West Bridge"] = Vector2(Layout.BRIDGE_X[0],town.Ferry.LAST_PASS.y)
 	places["North Gate"] = Layout.NORTH_GATE+Vector2.DOWN*3
 	places.merge(ROAD.PINS)
+	places[town.Posts.PIN] = town.Posts.STEP
 	const Sites := preload("res://room_3d/wild_sites.gd")
 	for site in Sites.COUNT:
 		places[Sites.TITLES[site]] = Sites.ENTRY[site]
@@ -169,6 +171,23 @@ func close() -> void:
 
 # Suggest the return walk once on pickup or resume. A chosen destination
 # takes priority. Clearing or replacing a pin stays local to this player.
+func parcel_route(title:String) -> void:
+	if title==_parcel_pin:
+		return
+	var previous := _parcel_pin
+	_parcel_pin = title
+	# Advance our own trail. A manually chosen waypoint keeps priority.
+	if routes.goal.is_finite() and (not previous or routes.label!=previous):
+		return
+	if title:
+		_suggest_parcel.call_deferred(title,previous)
+	elif previous and routes.label==previous:
+		routes.clear()
+
+func _suggest_parcel(title:String,previous:String) -> void:
+	if _parcel_pin==title and (not routes.goal.is_finite() or routes.label==previous):
+		mark(places[title],title)
+
 func delivery_route(carrying: bool) -> void:
 	if carrying==_carrying:
 		return

@@ -224,7 +224,9 @@ func _interact(number: int, m: Member) -> void:
 			var point: Vector3 = room.interaction_point(body,who)
 			var toward: Vector3 = point-body.actor.position
 			body.actor.rotation.y = atan2(toward.x,toward.z)
-			if room.living.owns(who):
+			if who==Market.Order.Tin.HOLLOW:
+				session.cue(number,"life",JSON.stringify(room.dispatch.post_page(number,m.story)))
+			elif room.living.owns(who):
 				session.cue(number,"life",JSON.stringify(room.living.page(who,body,m.story)))
 			elif who == Market.TOMA:
 				m.story.toma.begin(room.world_time.day)
@@ -331,6 +333,9 @@ func answer(number: int, action: String) -> void:
 		m.story.ties.context(room)
 		m.story.after.context(room,m.body)
 	elif not m.body.outside or room.town.nearest_at(m.body.actor.position,who)!=who:
+		return
+	if action.begins_with(Market.Order.Tin.PREFIX):
+		room.dispatch.answer(m.body,m.story,who,action,number)
 		return
 	var before := m.story.coins
 	# act() checks the latest options and balance again. Another friend may

@@ -4,6 +4,7 @@ extends RefCounted
 const Money := preload("res://room_3d/money.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Contracts := preload("res://room_3d/town_contracts.gd")
+const Tin := preload("res://room_3d/blue_tin.gd")
 const FEE := Money.SILVER
 const REWARD := Money.GOLD
 const REQUIRED := 5
@@ -21,7 +22,8 @@ const PAGES := [DESK,BOARD,MAP]
 const ROUTES := ["bakery","orchard","road"]
 const TITLE := "Fresh Apples for Mara"
 
-# The first two fields travel with a character. The rest belong to the town.
+# Membership, local contracts and signatures travel with a character.
+var tin := Tin.new()
 var contracts := Contracts.new()
 var member := false
 var signed_sheet := AVAILABLE
@@ -30,10 +32,11 @@ var delivered := 0
 var signers := 0
 
 func snapshot() -> Dictionary:
-	return {member=member,signed_sheet=signed_sheet,sheet=sheet,delivered=delivered,signers=signers,contracts=contracts.snapshot()}
+	return {member=member,signed_sheet=signed_sheet,sheet=sheet,delivered=delivered,
+		signers=signers,contracts=contracts.snapshot(),tin=tin.snapshot()}
 
 static func valid(d: Dictionary) -> bool:
-	if d.size()!=6 or not d.has_all(["member","signed_sheet","sheet","delivered","signers"]):
+	if d.size()!=7 or not d.has_all(["member","signed_sheet","sheet","delivered","signers"]):
 		return false
 	if not d.member is bool or not Goods.valid_count(d.sheet,MAX_SHEET) or d.sheet<FIRST:
 		return false
@@ -45,17 +48,19 @@ static func valid(d: Dictionary) -> bool:
 		return false
 	if d.signed_sheet==PAID and d.sheet==FIRST:
 		return false
-	if not Contracts.valid(d.get("contracts"),d.member):
+	if not Contracts.valid(d.get("contracts"),d.member) or not Tin.valid(d.get("tin"),d.member):
 		return false
 	return d.signers>0 or (d.signed_sheet!=d.sheet and d.delivered==0)
 
 func restore(d: Dictionary) -> void:
 	member = d.member
 	contracts.restore(d.contracts)
+	tin.restore(d.tin)
 	signed_sheet = int(d.signed_sheet)
 	share(d)
 
 func share(source) -> void:
+	tin.share(source.tin)
 	sheet = int(source.sheet)
 	delivered = int(source.delivered)
 	signers = int(source.signers)
@@ -88,11 +93,11 @@ func page(story, who: String) -> Dictionary:
 	match who:
 		DESK:
 			if member:
-				line = "Welcome back, adventurer. Your guild card is in your bag. "+status()
+				line = "Your card works here and at the Suncrest desk. "+status()
 				if owed():
 					options.append(["collect","Collect %s"%Money.amount(REWARD),story.coins<=Goods.MAX_COIN-REWARD])
 			else:
-				line = "I’m Nell. Anyone can explore the hall. A beginner’s card lets you take posted work, alone or with friends. Registration costs %s once."%Money.amount(FEE)
+				line = "I’m Nell. Looking for work? One card covers Starfall and Suncrest. It’s %s for life. You can read every notice for free."%Money.amount(FEE)
 				options.append(["register","Register   −%s"%Money.amount(FEE),story.coins>=FEE])
 				if story.coins<FEE:
 					line = "Short on money? Sell two apples to Mara or Toma. A guild card costs %s and lets you sign up for work."%Money.amount(FEE)

@@ -19,6 +19,7 @@ const OFF_ROAD := 3.8
 const THRESHOLD_COST := 6.0
 const DOOR_RUN := 4
 const DOOR_SIDES := 1
+const COUNTER_CLEARANCE := 1.35
 const RELOCATE := 24
 const UPDATE_DISTANCE := .33
 const REJOIN_DISTANCE := 2.15
@@ -134,6 +135,17 @@ func _build_road(town) -> void:
 			for z in range(int(territory.position.y)-1,int(territory.end.y)+2):
 				road_grid.set_point_weight_scale(Vector2i(x,z),TERRITORY_COST)
 	_obstacles(town,road_grid)
+
+func prefer_clear_lane(at:Vector2) -> void:
+	# The courier stands between the shop mat and a lamp. Allow a pin on
+	# the courier himself, but keep through traffic out of that narrow gap.
+	var low := Vector2i((at-Vector2.ONE*COUNTER_CLEARANCE).ceil())
+	var high := Vector2i((at+Vector2.ONE*COUNTER_CLEARANCE).floor())
+	for x in range(low.x,high.x+1):
+		for z in range(low.y,high.y+1):
+			var cell := Vector2i(x,z)
+			if grid.is_in_boundsv(cell) and Vector2(cell).distance_to(at)<COUNTER_CLEARANCE:
+				grid.set_point_weight_scale(cell,maxf(THRESHOLD_COST,grid.get_point_weight_scale(cell)))
 
 func _reserve_approach(door: Vector2, toward: Vector2) -> void:
 	for z in range(1,DOOR_RUN+1):

@@ -3,6 +3,8 @@ extends Control
 ## mouse capture and authoritative answer path for quests and parties.
 const Postings := preload("res://room_3d/town_postings.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
+const Letter := preload("res://room_3d/guild_letter.gd")
+var letter := Letter.new()
 const SERIF := preload("res://data/theme/shop_serif.tres")
 const DESK := Vector2(1280,720)
 const FRAME := Rect2(60,94,1160,532)
@@ -55,8 +57,17 @@ func build(root_hud) -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	hide()
 
-func pin_up(in_guild: bool) -> void:
+func update_posting() -> void:
+	if visible and guild:
+		if letter.active:
+			letter.sync(room.story.order.tin)
+		queue_redraw()
+
+func pin_up(in_guild: bool, suncrest:=false) -> void:
 	guild = in_guild
+	letter.active = false
+	if suncrest:
+		letter.open(true,room.story.order.tin)
 	around = false
 	_saved.fill(0)
 	cards = Postings.guild(room.story) if guild else Postings.market(room.story)
@@ -68,6 +79,15 @@ func pin_up(in_guild: bool) -> void:
 	resize_to_fit()
 	_arrange()
 	grab_focus()
+
+func open_letter(opening:bool) -> void:
+	_press = -1
+	if opening:
+		letter.open(false,room.story.order.tin)
+	else:
+		letter.active = false
+	room.fx.play("paper")
+	_arrange()
 
 func _switch_page(second: bool) -> void:
 	if guild or detail or around==second:
@@ -102,6 +122,9 @@ func _arrange() -> void:
 	for icon in icons:
 		icon.queue_free()
 	icons.clear()
+	if letter.active:
+		queue_redraw()
+		return
 	if detail:
 		var action: Array = cards[selected].action
 		ready_action = not action.is_empty() and (action.size()<3 or action[2])
@@ -144,6 +167,8 @@ func device(pad: bool) -> void:
 		queue_redraw()
 
 func _over(p: Vector2) -> int:
+	if guild and not detail and Letter.FEATURE.has_point(p):
+		return cards.size()+1
 	if RETURN.has_point(p):
 		return cards.size()
 	if detail:
@@ -164,6 +189,9 @@ func _over(p: Vector2) -> int:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouse:
+		if letter.active:
+			letter.mouse(self,event)
+			return
 		var idx := _over(event.position)
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND if idx>=0 else CURSOR_ARROW
 		if event is InputEventMouseMotion and idx>=0 and idx<cards.size():
@@ -181,7 +209,9 @@ func _gui_input(event: InputEvent) -> void:
 					_press = idx
 				elif idx==_press and idx>=0:
 					_press = -1
-					if idx>cards.size():
+					if guild and idx>cards.size():
+						open_letter(true)
+					elif idx>cards.size():
 						_switch_page(idx==cards.size()+2)
 					elif idx==cards.size():
 						_back()
@@ -200,6 +230,11 @@ func handle(event: InputEvent) -> bool:
 		return true
 	var key := int(event.keycode) if event is InputEventKey and event.pressed else -1
 	var pad := int(event.button_index) if event is InputEventJoypadButton and event.pressed else -1
+	if letter.active:
+		return letter.handle(self,key,pad)
+	if guild and not detail and (key==KEY_TAB or pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]):
+		open_letter(true)
+		return true
 	if key==KEY_ESCAPE or pad==JOY_BUTTON_B:
 		_back()
 	elif key in [KEY_ENTER,KEY_SPACE,KEY_E] or pad==JOY_BUTTON_A:
@@ -264,8 +299,13 @@ func _sheet(rect: Rect2, lit: bool, tint: Color, paper: Color) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(-2000,-2000,5280,4720),SHADE)
+	if letter.active:
+		letter.draw(self,_pad)
+		return
 	_text(Vector2(70,64),"Guild requests" if guild else "Market notices",36,LINEN,-1,true)
-	if guild or detail:
+	if guild and not detail:
+		letter.tab(self,_pad)
+	elif detail:
 		_text(Vector2(484,59),"G U I L D   H A L L" if guild else "A R O U N D    T O W N" if around else "L A N T E R N    M A R K E T",15,GOLD)
 	else:
 		for tab in [MARKETS,OUTINGS]:

@@ -226,6 +226,9 @@ func pad(button: JoyButton) -> void:
 func menu_flow(port: int) -> void:
 	# Run beside the current scene to survive its real leave / reload cycle.
 	var fixture = room.Story.new()
+	# This established solo world, like an actual first save, already has
+	# Bess's notice up. Verify it is unaffected by hosting and leaving.
+	fixture.order.tin.post(1)
 	fixture.act("mara","charge")
 	fixture.evening.origin = Evening.LATER
 	fixture.outside = true

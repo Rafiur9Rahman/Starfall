@@ -3,6 +3,8 @@ extends "res://room_3d/bag_panel.gd"
 ## commit it. A visitor never sends a balance, a price or a new inventory.
 const Storage := preload("res://room_3d/storage_view.gd")
 const Receipt := preload("res://room_3d/trade_view.gd")
+const GuildArt := preload("res://room_3d/guild_art.gd")
+const Tin := preload("res://room_3d/blue_tin.gd")
 const TABS := ["Item Box","Buy","Sell","Friends","Guide","Space","Guild card","Whistle"]
 const VENDORS := {"mara":"Mara’s counter","toma":"Toma’s counter","dain":"Cinderbell Forge"}
 const GRID_ORIGIN := Vector2(146,260)
@@ -36,6 +38,8 @@ var _detail: Panel
 var _action: Button
 var _exit: Button
 var _heading: Label
+var _guild_status:Label
+var _guild_action:Button
 var _friend_timer := 0.0
 var _friends := {}
 var _receipt := Receipt.new()
@@ -100,7 +104,7 @@ func _build(message := "") -> void:
 	elif tab == Tab.FRIENDS:
 		hint = "Both players review and confirm the same offer. You can cancel at any time."
 	elif tab==Tab.GUILD:
-		hint = "Your guild record travels with your character in this world."
+		hint = "One card for Starfall and Suncrest. A delivery takes no Item Box space."
 	elif tab==Tab.SPACE:
 		hint = "Room keys, money and delivery parcels take no space."
 	if room.story.flour.carrying() and tab in [Tab.SPACE,Tab.BAG]:
@@ -246,13 +250,25 @@ func _review() -> void:
 
 func _guild_card() -> void:
 	var order = room.story.order
-	var card := panel(page,Rect2(146,253,444,286),Color("16474d"),GOLD,18)
-	label(card,Rect2(28,21,391,32),"✦    C E N T R A L   S Q U A R E",16,GOLD)
-	var name_label := label(card,Rect2(28,71,395,64),room.look.name,35,PAPER,true)
+	var card := panel(page,Rect2(146,243,444,153),Color("16474d"),GOLD,18)
+	label(card,Rect2(25,14,391,29),"✦    STARFALL   /   SUNCREST",16,GOLD)
+	var name_label := label(card,Rect2(25,44,395,51),room.look.name,32,PAPER,true)
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label(card,Rect2(28,142,391,36),"Beginner adventurer",23,MINT)
-	label(card,Rect2(28,213,391,43),"Guild member   ·   Registration paid",18,PAPER)
-	var record := panel(page,Rect2(609,253,519,286))
+	label(card,Rect2(25,101,391,33),"Beginner adventurer   ·   Dues paid",18,MINT)
+	var letter := panel(page,Rect2(146,409,444,149),Color("3d3046"),EDGE,15)
+	var badge := Control.new()
+	letter.add_child(badge)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.draw.connect(func(): GuildArt.tin(badge,Vector2(57,47),.44,false))
+	label(letter,Rect2(108,12,318,35),Tin.TITLE,21,PAPER,true)
+	_guild_status = label(letter,Rect2(108,44,325,51),"",16,MINT)
+	_guild_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guild_action = button(letter,Rect2(24,98,396,40),"",_pin_job)
+	update_guild()
+	link(_tabs[tab],SIDE_BOTTOM,_guild_action)
+	link(_guild_action,SIDE_TOP,_tabs[tab])
+	link(_guild_action,SIDE_RIGHT,_exit)
+	var record := panel(page,Rect2(609,243,519,315))
 	Icon.place(record,"apple",Rect2(24,27,69,69))
 	label(record,Rect2(105,31,392,54),order.TITLE,24,PAPER,true)
 	var detail: String = order.status()
@@ -264,9 +280,34 @@ func _guild_card() -> void:
 		detail = order.status()+"\n\n"+job.title+"   ·   %s\n"%Money.amount(job.pay)+job.where
 	elif requests.receipts:
 		detail += "\n\nPersonal deliveries   ·   %d of %d"%[requests.receipts.size(),requests.JOBS.size()]
-	var notes := label(record,Rect2(29,89,467,184),detail,17,MINT)
+	var notes := label(record,Rect2(29,89,467,201),detail,17,MINT)
 	notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tabs[tab].grab_focus()
+
+func _delivery_pin() -> String:
+	var tin:Tin = room.story.order.tin
+	if tin.destination():
+		return tin.destination()
+	if tin.stage==Tin.Stage.OUTBOUND:
+		return Tin.MEETING
+	if tin.stage==Tin.Stage.OPEN or tin.amount_due():
+		return room.town.Posts.PIN if room.actor.position.z<room.town.guild_posts.post.z else "Guild Hall"
+	return Tin.OVEN
+
+func update_guild() -> void:
+	if not is_open() or tab!=Tab.GUILD or not is_instance_valid(_guild_status):
+		return
+	var tin:Tin = room.story.order.tin
+	_guild_status.text = tin.receipt() if tin.receipt() else tin.status()
+	_guild_action.text = "Mark "+_delivery_pin()
+
+func _pin_job() -> void:
+	var site := _delivery_pin()
+	close()
+	if room.atlas.mark(room.atlas.places[site],site):
+		room.hud.notify("Route marked   ·   "+site)
+	else:
+		room.hud.notify("No clear path to "+site)
 
 func _grid() -> void:
 	var stock: Array = []

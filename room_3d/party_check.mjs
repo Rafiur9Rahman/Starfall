@@ -14,17 +14,18 @@ import { stripVTControlCharacters } from 'node:util';
 const project = resolve(import.meta.dirname, '..');
 // Pass --packs from the desktop checker to use the two verified release
 // packs in a clean working directory, with the test itself kept external.
-const packs = ['--packs','--wild-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
+const packs = ['--packs','--wild-packs','--guild-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
-const privatePack = ['--living-pack', '--combat-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const privatePack = ['--living-pack', '--combat-pack', '--guild-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const guild = ['--guild','--guild-pack','--guild-packs'].includes(process.argv[2]);
 const combat = ['--combat','--combat-pack'].includes(process.argv[2]);
 const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
-const test = keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const test = guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
 const timeoutMs = !test ? 1_320_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
@@ -57,14 +58,14 @@ function launch(role, port, resume = false) {
   let entry = ['--scene', scene];
   if (privatePack) {
     entry = ['--main-pack', privatePack, '--script', join(project, 'tools/starfall/party_packs.gd')];
-    env.STARFALL_PACK_CHECK = join(project, living ? 'room_3d/living_party_check.gd' : 'room_3d/combat_party_check.gd');
+    env.STARFALL_PACK_CHECK = join(project, 'room_3d/'+test+'_party_check.gd');
     if (role === 'host') console.log('Four peers using the extracted private playtest PCK');
   } else if (packs) {
     // Switch data sets at restart, including the host and its saved world.
     const useMac = ['guest','late','duplicate','visitor'].includes(role) !== Boolean(resume);
     const pack = packs[useMac ? 1 : 0];
     entry = ['--main-pack', pack, '--script', join(project, 'tools/starfall/party_packs.gd')];
-    env.STARFALL_PACK_CHECK = join(project, wild ? 'room_3d/wild_party_check.gd' : 'room_3d/party_check.gd');
+    env.STARFALL_PACK_CHECK = join(project, 'room_3d/'+(test ? test+'_' : '')+'party_check.gd');
     if (role === 'host') console.log('Host pack ' + (useMac ? 'macOS' : 'Windows') + ' on Windows Godot');
   }
   const child = spawn(godot, [
@@ -84,6 +85,7 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
+      if (guild && line.startsWith('GUILD ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
       if (process.env.STARFALL_PARTY_TRACE && (line.startsWith('KIT ') || line.startsWith('MARKET '))) console.log(role, line);
       if (role === 'guest' && line.startsWith('PASS lavender remaining on return ')) console.log(line);
@@ -192,7 +194,33 @@ async function stage(name,order,resume) {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile,name),'');
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
-  return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata/Oracle Inc/starfall_coop.json'),'utf8'));
+  const profile = (privatePack || packs) && guild ? 'Starfall Guild playtest' : 'Oracle Inc';
+  return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
+}
+
+async function guildDelivery() {
+  const first = await stage('guild',['host','guest','late','fourth'],false);
+  const receipts = data => Object.entries(data.players).filter(([,p]) => p.story.guild.tin.role)
+    .sort(([,a],[,b]) => a.story.guild.tin.role - b.story.guild.tin.role);
+  const pair = receipts(first);
+  if (pair.length !== 2 || first.shared.guild.tin.stage !== 3 ||
+      pair.some(([,p]) => p.story.guild.tin.paid) || pair[0][0] === pair[1][0])
+    throw Error('Expected two distinct unpaid legs');
+  const paid = await stage('payout',['host','fourth','late'],'payout');
+  const final = await stage('receipt',['host','late','fourth','guest'],'receipt');
+  for (const world of [paid, final]) {
+    const shelf = world.shared.guild.tin;
+    if (receipts(world).length !== 2 || Object.keys(world.players).length !== 4 ||
+        shelf.loaves !== 3 || shelf.stage !== 6) throw Error('Inconsistent world stock or roster');
+    for (const [id, p] of Object.entries(world.players)) {
+      const leg = pair.findIndex(([key]) => key === id);
+      const price = leg === 1 ? 26 : 0;
+      if (p.story.guild.tin.paid !== (leg >= 0) ||
+          p.story.coins !== first.players[id].story.coins + (leg >= 0 ? 50 : 0) - price)
+        throw Error('Missing, duplicate or misdirected reward');
+    }
+  }
+  console.log('PASS two desks, disputed job, one tin, two restarts, offline payout, one sale and no replay');
 }
 
 async function aid() {
@@ -430,7 +458,8 @@ async function market() {
 }
 
 try {
-  if (keeper) await aid();
+  if (guild) await guildDelivery();
+  else if (keeper) await aid();
   else if (relay) await nightRoad();
   else if (living) await lives();
   else if (wild) await habitats();

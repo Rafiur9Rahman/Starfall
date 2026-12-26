@@ -49,6 +49,8 @@ var party: Party
 var bag := Bag.new()
 var dining := preload("res://room_3d/table_service.gd").new()
 var living := preload("res://room_3d/living_world.gd").new()
+var dispatch := preload("res://room_3d/guild_dispatch.gd").new()
+const Tin := Story.Order.Tin
 var training := preload("res://room_3d/combat_range.gd").new()
 var atlas := preload("res://room_3d/town_atlas.gd").new()
 var forage := Forage.new()
@@ -275,6 +277,7 @@ func begin_solo(slot: int = 0) -> void:
 	refresh_weather()
 	town.schedule.update(0,null,false)
 	town.homes.settle()
+	dispatch.open(self)
 	if not living.start(story.saved_living):
 		story.save_locked = true
 		message = "Couldn’t read the travel ledger. Autosave off."
@@ -430,6 +433,10 @@ func update_prompts() -> void:
 		if who in town.speakers or who in town.workers:
 			town.contact_name = who
 		prompt = Town.PROMPTS.get(who,"")
+		if who==Tin.SUNCREST:
+			prompt = "Suncrest Guild   ·   Read linked requests"
+		elif who==Tin.HOLLOW:
+			prompt = "Bluebell Hollow   ·   Guild relay"
 		if who=="bridge" and story.target()=="bridge":
 			prompt = "Inspect the beacon"
 		if who=="guild":
@@ -476,7 +483,11 @@ func update_prompts() -> void:
 
 func _refresh() -> void:
 	town.refresh(story)
+	shops.parcel.visible = story.order.tin.stage<=Tin.Stage.RESERVED
 	atlas.delivery_route(story.flour.carrying())
+	atlas.parcel_route(story.order.tin.destination())
+	hud.papers.update_posting()
+	bag.update_guild()
 	lodge.house.supper_tray.visible = story.evening.supper
 	lodge.house.runner.refresh(story.apron)
 	hud.cloth.refresh()
@@ -569,6 +580,14 @@ func _talk(who: String, step := "", host_day := 0, private_page := {}) -> void:
 	if who==Story.BOARD:
 		fx.play("paper")
 		hud.show_board(false)
+	elif who==Tin.SUNCREST:
+		fx.play("paper")
+		hud.show_board(true,true)
+	elif who==Tin.HOLLOW:
+		var letter:Dictionary = private_page if private_page else dispatch.post_page(-1,story)
+		hud.show_page("board",letter)
+		hud.nameplate.text = letter.title
+		hud.role.text = letter.role
 	elif who==Story.After.TABLE:
 		if not story.after.supper:
 			fx.encore(story.after.rehearsal)
@@ -594,9 +613,9 @@ func _talk(who: String, step := "", host_day := 0, private_page := {}) -> void:
 		tavern.show_page(who)
 	else:
 		var page := story.page(who)
-		if who=="bess":
+		if who=="bess" and not story.order.tin.carrying() and story.order.tin.stage<Tin.Stage.RETURNED:
 			page.line = living.mill_note()+page.line
-		if who=="toma" and step.is_empty():
+		if who=="toma" and step.is_empty() and story.order.tin.destination()!=Tin.QUILL:
 			page.line = town.schedule.greeting()+page.line
 		if who=="mara":
 			page.line = town.schedule.mara_greeting()+page.line
@@ -690,6 +709,11 @@ func _respond(action: String) -> void:
 			_save()
 		return
 	if who=="bess" and (not outside or town.nearest_at(actor.position,who)!="bess"):
+		return
+	if action.begins_with(Tin.PREFIX):
+		if station or (outside and town.nearest_at(actor.position,who)==who) or (
+				shop_id and shops.target(self)==who) or (in_tavern and tavern.target(self)==who):
+			dispatch.answer(self,story,who,action)
 		return
 	if who in Story.Ties.PAIR:
 		story.ties.context(self)

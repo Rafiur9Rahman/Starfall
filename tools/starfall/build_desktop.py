@@ -120,7 +120,8 @@ def build(root, args):
     tests = [os.sys.executable, "-B", str(HERE / "test_desktop.py"), str(win_zip), str(mac_zip),
              "--godot", str(args.godot)]
     previous = args.previous or [
-        p for p in (ROOT / "build/Starfall-0.16.1-Windows-x64.zip",
+        p for p in (ROOT / "build/Starfall-0.17.0-Windows-x64.zip",
+                    ROOT / "build/Starfall-0.16.1-Windows-x64.zip",
                     ROOT / "build/Starfall-0.12.0-Windows-x64.zip",
                     ROOT / "build/Starfall-0.11.1-Windows-x64.zip") if p.is_file()
     ]

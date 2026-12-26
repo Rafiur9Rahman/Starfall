@@ -36,6 +36,7 @@ var globes: Array[Node3D] = []
 var fruit_tray: Node3D
 var steam: Array[Node3D] = []
 var clock := 0.0
+var parcel:Node3D
 
 func build(room) -> void:
 	game = room
@@ -246,6 +247,12 @@ func _counter(root: Node3D, id: String) -> void:
 				k.box(desk,Vector3(side*2.21,.06+i*.13,.08),Vector3(.83,.126,.57),SPINES[i],.021).rotation.y = side*sin(i)*.22
 	game.guild._mark(desk,"NIA" if cafe else "ORIN",Vector3(0,-.48,.61),1.05)
 	k.batch(desk)
+	if not cafe:
+		parcel = k.group(desk,"Toma’s tin",Vector3(-1.283,.015,.05))
+		parcel.rotation.y = -.18
+		parcel.scale = Vector3.ONE*.86
+		parcel.set_meta(&"animated",true)
+		game.town.Posts.vessel(k,parcel)
 	var actor := Resident.new()
 	staff[id] = actor
 	root.add_child(actor)
@@ -433,7 +440,7 @@ func show_page(who: String) -> void:
 			page.line = "Lyra’s notes    ·    The blue world is ours. The little red one goes round three times while we’re still choosing a name for it."
 			page.line += "\n"+("Clouds tonight. Come back when the sky clears." if game.town.raining else "Look for Lyra on night watch after five.")
 		"scribe":
-			if not game.story.carrying_roll:
+			if not game.story.carrying_roll and game.story.order.tin.destination()!=game.story.Order.Tin.QUILL:
 				page.line = "Copies, permits or a new notebook? Leave a sprig of lavender and a shell at my press. I’ll bind you a journal."
 			page.line += "\n"+("Toma’s just outside." if game.town.schedule.at(game.town.schedule.Stop.DESK) else game.town.schedule.directions())
 	game.hud.show_page("board",page)

@@ -24,7 +24,7 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 25
+const VERSION := 26
 const Memories := preload("res://room_3d/life_memory.gd")
 const Lives := preload("res://room_3d/life_records.gd")
 var memories := Memories.new()
@@ -201,7 +201,7 @@ func _page(line: String, options: Array = []) -> Dictionary:
 
 func page(who: String) -> Dictionary:
 	if who=="bess":
-		return flour.page()
+		return order.tin.counter(who,self,flour.page())
 	if who in Ward.PAGES:
 		return ward.page(self,who)
 	if who in After.PAGES:
@@ -248,7 +248,7 @@ func page(who: String) -> Dictionary:
 			desk.options = []
 		elif permit in [READING,DELAYED]:
 			desk.line = "Mara’s permit? I can issue a copy for two Silver, or stamp it for free if you have the two names from the notice board."
-		return desk
+		return order.tin.counter(who,self,desk)
 	if who=="bridge":
 		var notice := _market_page(who)
 		if evening.pinned==Evening.WATCH and evening.watch==Evening.Stage.OPEN:
@@ -262,7 +262,7 @@ func page(who: String) -> Dictionary:
 		return evening.report_page(self,sheet) if who==Order.DESK else sheet
 	var result := _market_page(who)
 	if who == TOMA:
-		return toma.page(self,result)
+		return order.tin.counter(who,self,toma.page(self,result))
 	if who == BOARD and late_table:
 		result.line += "\nLATE LUNCH   ·   Bring a cup. I have the other one.   — Toma"
 	if who == MARA and bee_bags and permit == OPEN:
@@ -538,6 +538,10 @@ static func upgrade(data: Dictionary) -> void:
 		data.version = 24
 	if data.get("version")==24:
 		data.memories = Memories.new().snapshot()
+		data.version = 25
+	if data.get("version")==25:
+		if data.get("guild") is Dictionary:
+			data.guild.tin = Order.Tin.new().snapshot()
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
@@ -647,6 +651,8 @@ func restore(path: String) -> String:
 		upgrade(data)
 		if not _valid(data):
 			continue
+		if not Order.Tin.manifest_matches(data.guild.tin,[data.guild.tin]):
+			continue
 		if not Lives.valid(data.get("living",{}),data.get("world")):
 			continue
 		if not Wildlife.valid(data.get("habitats",[])):
@@ -680,6 +686,9 @@ func save(path: String) -> Error:
 		return OK
 	if save_locked:
 		return ERR_FILE_NO_PERMISSION
+	var parcel := order.tin.snapshot()
+	if not Order.Tin.valid(parcel,order.member) or not Order.Tin.manifest_matches(parcel,[parcel]):
+		return ERR_INVALID_DATA
 	if not Wildlife.valid(saved_habitats) or not Lives.valid(saved_living,saved_time) or not Memories.valid(memories.snapshot()):
 		return ERR_INVALID_DATA
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)

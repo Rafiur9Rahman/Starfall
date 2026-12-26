@@ -211,6 +211,9 @@ static func _invite(d:Diary,world) -> bool:
 static func page(d:Diary,story,body,world) -> Dictionary:
 	var r := story.memories.get_contact(d.who) as Dictionary
 	var greeting := line(d,r,world.town.raining,world.table.now)
+	if d.who==Plan.POST and d.stage in [Diary.DEPART,Diary.OUT] and story.order.tin.stage==story.Order.Tin.Stage.POST:
+		greeting = ("Hear that tapping? That’s rain on Bess’s tin. It keeps my letters dry."
+			if world.town.raining else "Know how I found Bess’s blue tin? I asked Toma where he kept his stamps.")
 	if r.named:
 		greeting = body.look.name+"! "+greeting
 	elif r.days:
