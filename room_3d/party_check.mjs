@@ -14,18 +14,19 @@ import { stripVTControlCharacters } from 'node:util';
 const project = resolve(import.meta.dirname, '..');
 // Pass --packs from the desktop checker to use the two verified release
 // packs in a clean working directory, with the test itself kept external.
-const packs = ['--packs','--wild-packs','--guild-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
+const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
 const privatePack = ['--living-pack', '--combat-pack', '--guild-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const branches = ['--branches','--branches-packs'].includes(process.argv[2]);
 const guild = ['--guild','--guild-pack','--guild-packs'].includes(process.argv[2]);
 const combat = ['--combat','--combat-pack'].includes(process.argv[2]);
 const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
-const test = guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const test = branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
 const timeoutMs = !test ? 1_320_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
@@ -85,7 +86,7 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
-      if (guild && line.startsWith('GUILD ')) console.log(line);
+      if ((guild || branches) && line.startsWith('GUILD ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
       if (process.env.STARFALL_PARTY_TRACE && (line.startsWith('KIT ') || line.startsWith('MARKET '))) console.log(role, line);
       if (role === 'guest' && line.startsWith('PASS lavender remaining on return ')) console.log(line);
@@ -194,8 +195,29 @@ async function stage(name,order,resume) {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile,name),'');
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
-  const profile = (privatePack || packs) && guild ? 'Starfall Guild playtest' : 'Oracle Inc';
+  const profile = (privatePack || packs) && (guild || branches) ? 'Starfall Guild playtest' : 'Oracle Inc';
   return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
+}
+
+async function branchOffices() {
+  const queued = await stage('branches',['host','guest','late','fourth'],false);
+  const final = await stage('accounts',['host','fourth','guest','late'],'accounts');
+  const stored = Object.entries(queued.players);
+  const awards = stored.filter(([, p]) => p.story.guild.book.totals.orders);
+  const pending = stored.filter(([, p]) => p.story.guild.book.escort.ready);
+  if (stored.length !== 4 || awards.length !== 1 || pending.length !== 1 ||
+      !queued.shared.guild.book.filled.graft || awards[0][0] === pending[0][0])
+    throw Error('Wrong offices, supplies or escort saved');
+  for (const [id, player] of stored) {
+    const before = player.story, after = final.players[id].story;
+    const carrier = id === pending[0][0];
+    if (after.coins !== before.coins + (carrier ? 140 : 0) ||
+        Object.keys(after.guild.book.counter.held).length ||
+        Boolean(after.guild.book.totals.walk) !== carrier ||
+        (carrier && (before.guild.book.counter.held.horn !== 1 || after.bag.horn !== 1 || after.bag.hide !== 1)))
+      throw Error('An item or payment changed hands across the restart');
+  }
+  console.log('PASS four Guild records, contention, private collection, escort, seat swap and replay');
 }
 
 async function guildDelivery() {
@@ -458,7 +480,8 @@ async function market() {
 }
 
 try {
-  if (guild) await guildDelivery();
+  if (branches) await branchOffices();
+  else if (guild) await guildDelivery();
   else if (keeper) await aid();
   else if (relay) await nightRoad();
   else if (living) await lives();

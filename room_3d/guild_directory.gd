@@ -3,9 +3,10 @@ extends RefCounted
 ## and controller commit the exact token printed on the selected slip.
 const Offers := preload("res://room_3d/guild_offers.gd")
 const Orders := Offers.Orders
+const History := preload("res://room_3d/guild_history.gd")
 const Art := preload("res://room_3d/guild_art.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
-const TABS := ["Requests","Escorts","Monster desk"]
+const TABS := ["Requests","Escorts","Monster desk","Standing"]
 const BUTTON := Rect2(714,646,258,51)
 const TOP := Rect2(636,51,386,42)
 const WINDOW := Rect2(90,31,1100,658)
@@ -59,6 +60,7 @@ func _select(c,index:int,load_rows:=false) -> void:
 			0: rows = Offers.request_rows(c.room,city)
 			1: rows = Offers.escort_rows(c.room,city)
 			2: rows = Offers.counter_rows(c.room)
+			3: rows = History.rows(c.room)
 	current = clampi(index,0,rows.size()-1)
 	first = clampi(first,maxi(0,current-VISIBLE+1),current)
 	pending = ""
@@ -67,6 +69,7 @@ func _select(c,index:int,load_rows:=false) -> void:
 	if not is_instance_valid(icon):
 		icon = Icon.place(c,rows[current].icon,Rect2(1032,202,88,88))
 	icon.item = rows[current].icon
+	icon.grade = rows[current].get("seal",0)
 	icon.queue_redraw()
 	c.queue_redraw()
 
@@ -119,6 +122,13 @@ func _choose(c,target:int) -> void:
 	if target==LEAVE:
 		_back(c)
 	elif target==DO:
+		if sheet.has("jump"):
+			if sheet.jump<0:
+				_turn(c,-tab)
+			else:
+				_select(c,sheet.jump)
+				c.room.fx.play("paper")
+			return
 		if not sheet.action:
 			return
 		if sheet.confirm and sheet.action!=pending:
@@ -232,7 +242,7 @@ func draw(c,pad:bool) -> void:
 	c._tile(WINDOW.grow(-6),PANEL,EDGE,13,1)
 	Art.crest(c,Vector2(144,74))
 	_line(c,Vector2(186,84),city+" Guild",31,CREAM,441,true)
-	_line(c,Vector2(623,78),"Member" if s.order.member else "Visitor",17,MINT,172)
+	_line(c,Vector2(623,78),Offers.Standing.title(s.order),17,MINT,172)
 	_line(c,Vector2(806,78),Offers.Money.amount(s.coins),18,GOLD,338,false,true)
 	for i in TABS.size():
 		var rect := _tab(i)
@@ -247,7 +257,7 @@ func draw(c,pad:bool) -> void:
 		c._tile(rect,VIOLET if lit else NIGHT,GOLD if lit else VIOLET,10,2 if lit else 1)
 		if lit:
 			c.draw_rect(Rect2(p+Vector2(1,12),Vector2(5,49)),GOLD)
-		_line(c,p+Vector2(18,27),entry.title,19,CREAM if lit else Color("eedfce"),332,true)
+		_line(c,p+Vector2(18,27),entry.get("caption",entry.title),19,CREAM if lit else Color("eedfce"),332,true)
 		_line(c,p+Vector2(18,54),entry.section,15,MINT if lit else GRAY,161)
 		_line(c,p+Vector2(185,54),entry.price,15,GOLD,172,false,true)
 	c._tile(PAPER,PAPER_TINT,GOLD,12,2)
@@ -258,14 +268,16 @@ func draw(c,pad:bool) -> void:
 	_paragraph(c,Vector2(548,309),r.body,577,99,20,TYPE)
 	_line(c,Vector2(548,408),r.status,19,GREEN,576,true)
 	_paragraph(c,Vector2(548,441),r.tip,576,54,17,TYPE)
-	if rows[current].options.size()>1:
+	if r.has("progress"):
+		_progress(c,r)
+	elif rows[current].options.size()>1:
 		c._tile(CHOICES,INK,VIOLET,9)
 		_line(c,Vector2(553,521),"‹     "+r.get("option","")+"     ›",18,CREAM,566,false,true)
 	else:
 		c.draw_line(Vector2(548,490),Vector2(1125,490),RULE)
 		var footer:String = r.get("footer","Shared across the Guild   ·   One payment per notice each day")
 		_line(c,Vector2(550,527),footer,16,TYPE,575)
-	var ready:bool = not r.action.is_empty()
+	var ready:bool = not r.action.is_empty() or r.has("jump")
 	var submit:String = ("A    " if pad else "Enter    ") if ready else ""
 	_button(c,ACCEPT,submit+("Confirm" if pending else r.label),RUST if pending else GOLD if ready else NIGHT,CREAM if pending else INK if ready else GRAY,GOLD if ready else VIOLET)
 	if r.pin:
@@ -279,3 +291,26 @@ func draw(c,pad:bool) -> void:
 	if rows[current].options.size()>1:
 		help = ("D-pad left / right   Change cut" if pad else "Left / right   Change cut")+"     ·     "+("LB / RB" if pad else "Tab")+"   Sections"
 	_line(c,Vector2(130,671),"%d / %d     ·     "%[current+1,rows.size()]+help,15,GRAY,994)
+
+func _progress(c,r:Dictionary) -> void:
+	const START := 552.
+	const Y := 528.
+	const W := 568.
+	const PIN := Color("cbae80")
+	const S := Offers.Standing
+	var step := W/(S.RANKS.size()-1)
+	for i in S.RANKS.size():
+		var x := START+i*step
+		if i>0:
+			var bar := Rect2(x-step,Y-3,step,6)
+			c.draw_rect(bar,PIN)
+			bar.size.x *= 1. if i<=r.seal else float(r.progress) if i==r.seal+1 else 0.
+			c.draw_rect(bar,GREEN)
+	for i in S.RANKS.size():
+		var x := START+i*step
+		var tint := GREEN if i<=r.seal else INK
+		if i==r.seal:
+			c.draw_circle(Vector2(x,Y),12,INK)
+		c.draw_circle(Vector2(x,Y),8,GREEN if i<=r.seal else PIN)
+		c.draw_circle(Vector2(x,Y),4,GOLD if i==r.seal else PAPER_TINT)
+		_line(c,Vector2(x-24,Y-17),S.RANKS[i],18,tint,48,true,true)

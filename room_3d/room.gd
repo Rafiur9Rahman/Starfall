@@ -730,6 +730,8 @@ func _respond(action: String) -> void:
 		story.after.context(self,self)
 	var balance_before := story.coins
 	var result := story.act(who,action)
+	if result and action=="register" and who==Story.Order.DESK:
+		story.order.book.admitted = world_time.day
 	if result.is_empty():
 		return
 	if action==Story.Evening.LIGHT or action in Story.After.CHAT:

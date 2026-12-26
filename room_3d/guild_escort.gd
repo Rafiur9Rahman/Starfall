@@ -106,7 +106,7 @@ func act(game,story,city:String,verb:String,id:String) -> String:
 		return "Make room in your purse. The Guild still owes you."
 	paid[id] = trip
 	story.coins += amount
-	story.order.book.record(game.world_time.day,POST+id,city,amount,"coach" if id==COACH else "walk")
+	story.order.book.record(game.world_time.day,POST+id,city,amount)
 	who = ""
 	_reset()
 	return "Safe arrival at "+job.to+"   ·   +"+Plan.Money.amount(amount)

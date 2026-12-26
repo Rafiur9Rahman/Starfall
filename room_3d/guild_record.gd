@@ -8,7 +8,9 @@ const MAX_DAY := Plan.Day.MAX_DAY
 const MAX_TOTAL := 9999999
 const HISTORY := 8
 const ACTION := "guild/"
-const CATEGORIES := ["orders","search","walk","coach","sales","cuts","parcels"]
+const CATEGORIES := ["orders","shortages","search","walk","coach","sales","cuts","parcels"]
+const Standing := preload("res://room_3d/guild_standing.gd")
+var admitted := 0
 const Butcher := preload("res://room_3d/guild_butcher.gd")
 var counter := Butcher.new()
 const Escort := preload("res://room_3d/guild_escort.gd")
@@ -22,7 +24,7 @@ var recent := []
 var serial := 0
 
 func snapshot() -> Dictionary:
-	return {counter=counter.snapshot(),escort=escort.snapshot(),filled=filled.duplicate(),work=work,witness=witness,eaten=eaten.duplicate(),
+	return {admitted=admitted,counter=counter.snapshot(),escort=escort.snapshot(),filled=filled.duplicate(),work=work,witness=witness,eaten=eaten.duplicate(),
 		totals=totals.duplicate(),recent=recent.duplicate(true),serial=serial}
 
 func share(source) -> void:
@@ -41,6 +43,7 @@ static func integers(values:Dictionary) -> Dictionary:
 	return out
 
 func restore(data:Dictionary) -> void:
+	admitted = int(data.admitted)
 	counter.restore(data.counter)
 	escort.restore(data.escort)
 	work = data.work
@@ -65,9 +68,11 @@ static func _counts(data:Variant,keys:Array,maximum:int) -> bool:
 	return true
 
 static func valid(d:Variant,member:bool) -> bool:
-	if not d is Dictionary or d.size()!=9 or not d.get("work") is String or not d.get("witness") is bool:
+	if not d is Dictionary or d.size()!=10 or not d.get("work") is String or not d.get("witness") is bool:
 		return false
 	if not Goods.valid_count(d.get("serial"),MAX_TOTAL) or (d.work!="" and not order_id(d.work)):
+		return false
+	if not Goods.valid_count(d.get("admitted"),MAX_DAY) or (not member and d.admitted):
 		return false
 	if not Butcher.valid(d.get("counter"),member):
 		return false
@@ -83,27 +88,51 @@ static func valid(d:Variant,member:bool) -> bool:
 		return false
 	if not member and (d.work or d.recent or d.totals or d.serial):
 		return false
+	var totals_left:Dictionary = d.totals.duplicate()
+	var entries := 0
+	for n in totals_left.values():
+		entries += int(n)
+	if d.recent.size()!=mini(entries,HISTORY):
+		return false
 	for row in d.recent:
 		if not row is Array or row.size()!=4 or not Goods.valid_count(row[0],MAX_DAY) or row[0]<1:
 			return false
 		if not receipt_id(row[1]) or row[2] not in Orders.CITIES or not (row[3] is float or row[3] is int) or not Goods.valid_count(abs(row[3]),Goods.MAX_COIN):
 			return false
-		if row[3]<0 and (not Butcher.split_id(row[1]) or row[3]<-Butcher.FEE):
+		var kind := category_for(row[1])
+		if not totals_left.get(kind,0):
+			return false
+		totals_left[kind] -= 1
+		if (kind=="parcels" and row[3]!=0) or (kind=="cuts" and row[3]<-Butcher.FEE):
+			return false
+		if kind not in ["cuts","parcels"] and row[3]<=0:
 			return false
 	return true
 
-func service_fee(_order) -> int:
-	return Butcher.FEE
+func service_fee(order) -> int:
+	return Standing.fee(order)
 
 static func receipt_id(id:Variant) -> bool:
 	if not id is String:
 		return false
 	return order_id(id) or Butcher.known(id) or (id.begins_with(Escort.POST) and id.trim_prefix(Escort.POST) in Escort.PAY)
 
+static func category_for(id:String) -> String:
+	if id in Orders.LETTERS:
+		return "search"
+	if id in Orders.NOTES:
+		return "shortages" if "shop" in Orders.NOTES[id] else "orders"
+	if id.begins_with(Escort.POST):
+		return "coach" if id.trim_prefix(Escort.POST)==Escort.COACH else "walk"
+	if id==Butcher.COLLECT:
+		return "parcels"
+	return "cuts" if Butcher.split_id(id) else "sales"
+
 func next() -> void:
 	serial = (serial+1)%MAX_TOTAL
 
-func record(day:int,id:String,city:String,amount:int,category:String) -> void:
+func record(day:int,id:String,city:String,amount:int) -> void:
+	var category := category_for(id)
 	totals[category] = mini(MAX_TOTAL,int(totals.get(category,0))+1)
 	recent.push_front([day,id,city,amount])
 	recent.resize(mini(recent.size(),HISTORY))
@@ -159,7 +188,7 @@ func _finish(game,story,city:String,id:String,day:int) -> String:
 	story.coins += reward
 	work = ""
 	witness = false
-	record(day,id,city,reward,"search" if id in Orders.LETTERS else "orders")
+	record(day,id,city,reward)
 	return note+"   ·   +"+Plan.Money.amount(reward)
 
 func act(game,story,city:String,action:String) -> String:
@@ -173,7 +202,7 @@ func act(game,story,city:String,action:String) -> String:
 		return ""
 	var order = story.order
 	if verb=="join" and id==city and not order.member:
-		return order.act(story,order.DESK,"register")
+		return order.issue(story,day)
 	if not order.member or not city:
 		return ""
 	if verb=="counter":

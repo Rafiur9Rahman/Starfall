@@ -7,6 +7,7 @@ const PAPER := Color("fff2ce")
 const GREEN := Color("84c784")
 const BRASS := Color("b66b32")
 var item: String
+var grade := 0
 
 static func place(parent: Control, id: String, rect: Rect2) -> Control:
 	var icon := new()
@@ -45,6 +46,19 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,size/100.)
 	_oval(Vector2(50,88),Vector2(31,5),Color("140c2755"))
 	match item:
+		"rank":
+			const Rank := preload("res://room_3d/guild_standing.gd")
+			var centre := Vector2(50,43)
+			var accent := Color(Rank.COLOURS[grade])
+			for i in [-1,1]:
+				draw_colored_polygon(PackedVector2Array([Vector2(50,70),Vector2(50+i*13,94),Vector2(50+i*19,84),Vector2(50+i*32,86),Vector2(50+i*20,54)]),accent.darkened(.35))
+			_disc(centre,38,INK)
+			_disc(centre,34,accent)
+			_disc(centre,29,GOLD)
+			_disc(centre,26,INK)
+			for j in 8:
+				_disc(centre+Vector2.UP.rotated(j*TAU/8)*31.,2.,PAPER if j<=grade else INK)
+			draw_string(get_theme_default_font(),Vector2(25,53),Rank.RANKS[grade],HORIZONTAL_ALIGNMENT_CENTER,50,27,PAPER)
 		"bellhorn":
 			_rect(Rect2(9,26,82,60),INK,11)
 			_rect(Rect2(13,30,74,52),Color("267d76"),8)

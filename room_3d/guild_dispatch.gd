@@ -164,7 +164,7 @@ func _act(story,who:String,action:String,player_name:String) -> String:
 		match action:
 			Tin.JOIN:
 				if who==Tin.SUNCREST:
-					return order.act(story,Order.DESK,"register")
+					return order.issue(story,room.world_time.day)
 			Tin.SIGN:
 				if tin.sign_up(order.member,player_name):
 					return "On your guild card   ·   Collect the tin at Ink & Quill."
@@ -212,9 +212,11 @@ func office(body,story,who:String,action:String,number:=-1) -> void:
 	elif not body.outside or room.town.nearest_at(body.actor.position)!=who:
 		return
 	var book = story.order.book
+	var old_rank := Order.Records.Standing.grade(story.order)
 	var message:String = book.act(room,story,city,action)
 	if message:
 		book.next()
+		message = Order.Records.Standing.promoted(story.order,old_rank,message)
 	else:
 		message = "That offer has changed. Check the desk again."
 	if not _session():

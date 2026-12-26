@@ -99,7 +99,9 @@ func page(story, who: String) -> Dictionary:
 	match who:
 		DESK:
 			if member:
-				line = "All eight offices know your card. "+status()
+				line = Records.Standing.greet(self)
+				if active() or owed():
+					line = status()
 				if owed():
 					options.append(["collect","Collect %s"%Money.amount(REWARD),story.coins<=Goods.MAX_COIN-REWARD])
 			else:
@@ -136,6 +138,12 @@ func baker_page(story, original: Dictionary) -> Dictionary:
 	original.line = update+"\n"+original.line
 	original.options.push_front(["apples","Give %d apple%s"%[count,"" if count==1 else "s"] if count else "Need apples",count>0])
 	return original
+
+func issue(story,day:int) -> String:
+	var note := act(story,DESK,"register")
+	if note:
+		book.admitted = day
+	return note
 
 func act(story, who: String, action: String) -> String:
 	match action:

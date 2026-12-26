@@ -53,7 +53,7 @@ const NOTES := {
 		item="iron_pan",qty=1,pay=68,find="Cinderbell Forge",shop="fenn",
 		text="The last iron skillet sold. Bring one from Dain. If Bryn’s tools arrive first, keep yours."},
 	"straps":{city="Tideglass",other="Cairnwatch",title="A bag in a hurry",maker="Corin  /  Auction",
-		item="satchel",qty=1,pay=161,find="Ink & Quill",shop="corin",
+		item="satchel",qty=1,pay=224,find="Ink & Quill",shop="corin",
 		text="I’ve no satchels on the quay. Can you spare one? I can only take it while the next delivery is still out."}
 }
 # Ask for news, not a permanent GPS fix. A road delayed by works or rain

@@ -108,6 +108,8 @@ func _build(message := "") -> void:
 		hint = "Both players review and confirm the same offer. You can cancel at any time."
 	elif tab==Tab.GUILD:
 		hint = "One card for all eight offices. The blue tin travels outside your Item Box."
+		if room.story.order.book.counter.held:
+			hint = "Held at any Monster desk    ·    "+GuildOffers.Butcher.summary(room.story.order.book.counter.held)
 	elif tab==Tab.SPACE:
 		hint = "Room keys, money and delivery parcels take no space."
 	if room.story.flour.carrying() and tab in [Tab.SPACE,Tab.BAG]:
@@ -257,7 +259,7 @@ func _guild_card() -> void:
 	label(card,Rect2(25,14,391,29),"✦    EIGHT TOWNS   /   GUILD",16,GOLD)
 	var name_label := label(card,Rect2(25,44,395,51),room.look.name,32,PAPER,true)
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label(card,Rect2(25,101,391,33),"Beginner adventurer   ·   Dues paid",18,MINT)
+	label(card,Rect2(25,101,391,33),GuildOffers.Standing.title(order)+"    ·    "+GuildOffers.Standing.progress(order),18,MINT)
 	var letter := panel(page,Rect2(146,409,444,149),Color("3d3046"),EDGE,15)
 	var badge := Control.new()
 	letter.add_child(badge)

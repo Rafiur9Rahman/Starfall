@@ -2,6 +2,7 @@ extends RefCounted
 ## Descriptions never transfer goods. Dispatch rechecks the ticket against
 ## the player, counter and current day when the answer arrives.
 const Record := preload("res://room_3d/guild_record.gd")
+const Standing := Record.Standing
 const Orders := Record.Orders
 const Goods := Record.Goods
 const Plan := Record.Plan
@@ -96,6 +97,7 @@ static func request_rows(game,city:String) -> Array:
 		var join := make("join","A card for the road","Registration","pin","Nell  /  Guild registrar",
 				"One card opens the desks in all eight towns. Read any notice for free. Sign up when you want to take paid work.")
 		join.status = "Lifetime dues   ·   1 Silver"
+		join.footer = "Your first rank is F. Earn seals by completing jobs."
 		join.tip = "Short of coin? Two apples at the market cover the fee."
 		if s.coins>=s.order.FEE:
 			join.action = book.slip("join",city,day)
@@ -111,6 +113,7 @@ static func request_rows(game,city:String) -> Array:
 				"The local order came in. There’s a bowl of hot stew for each cardholder until midnight. Come and sit by the stove.")
 		bowl.status = "Restores %d fullness"%Orders.RATION
 		bowl.tip = "One serving per member in this town today."
+		bowl.footer = "Supper is open to the whole party, whoever brought the goods."
 		bowl.label = "Already served" if book.eaten.get(city,0)==day else "Already full"
 		if s.order.member and book.eaten.get(city,0)!=day and s.satiety<s.Meals.CAP:
 			bowl.action = book.slip("supper",city,day)
@@ -257,6 +260,8 @@ static func _dress(s,day:int) -> Dictionary:
 		cut.option = "%d of %d     ·     Keep %s"%[r.options.size()+1,Butcher.SELECTION.size(),Butcher.summary(q.keep)]
 		cut.body = "Keep   ·   "+Butcher.summary(q.keep)+"\nSell   ·   "+Butcher.summary(q.sold)+"\nSale   "+Money.short(q.gross)+"   −   Butcher’s fee   "+Money.short(q.fee)
 		cut.status = ("You pay   " if q.net<0 else "You receive   ")+Money.amount(absi(q.net))
+		if q.net==0:
+			cut.status = "Covered by your rank   ·   No charge"
 		var spaces := "%d / %d"%[q.bag.size(),s.box_slots]
 		cut.tip = "Everything fits   ·   Item Box after   "+spaces
 		if not q.hold.is_empty():

@@ -344,6 +344,8 @@ func answer(number: int, action: String) -> void:
 	# act() checks the latest options and balance again. Another friend may
 	# have completed this very step while the conversation was open.
 	var message := m.story.act(who,action)
+	if message and action=="register" and who==Market.Order.DESK:
+		m.story.order.book.admitted = room.world_time.day
 	if message.is_empty():
 		session.cue(number,"notice","The market changed. Talk again for the latest news.")
 		return

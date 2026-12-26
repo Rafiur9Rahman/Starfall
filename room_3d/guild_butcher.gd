@@ -167,7 +167,7 @@ func act(s,city:String,value:String,action:String,day:int) -> String:
 		elif splitting:
 			office = city
 			issued = day
-	s.order.book.record(day,code,city,q.net,"parcels" if code==COLLECT else "cuts" if splitting else "sales")
+	s.order.book.record(day,code,city,q.net)
 	if code==COLLECT:
 		return "Parcel collected" if not held else "Part collected. Still at the Guild   ·   "+summary(held)
 	var words := title(code)+"   ·   "+Money.change(q.net)
