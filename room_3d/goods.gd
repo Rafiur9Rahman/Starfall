@@ -21,7 +21,10 @@ const WILD_FINDS := {
 	"hide":"Ask the Guild butcher to keep a Bellhorn hide for you.",
 	"horn":"Ask the Guild butcher to keep a silver horn for you.",
 	"moonbell":"Look for shed flowers where Bellhorns feed in Bellhorn Glade.",
-	"ember_badge":"Look for a fallen goblin’s badge in Ember Camp."
+	"ember_badge":"Look for a fallen goblin’s badge in Ember Camp.",
+	"glowcap":"Light both bells underground and clear the vault.",
+	"bell_brass":"Inspect a vault chest after defeating its keeper.",
+	"moth_silk":"Some dungeon vaults hold spools of luminous silk."
 }
 const ITEMS := {
 	"apple": {name="Orchard apple",detail="A crisp apple grown at Windmill Farm.",buy=10,sell=6,
@@ -70,6 +73,12 @@ const ITEMS := {
 		vendor="",wearable=false,colour=Color("cd925a")},
 	"horn": {name="Silver horn",detail="A hollow horn. It still rings softly when the wind passes through.",buy=0,sell=38,
 		vendor="",wearable=false,colour=Color("68dbd8")},
+	"glowcap": {name="Glowcap",detail="A blue cave mushroom. The Guild kitchen uses it to light the night shift.",buy=0,sell=29,
+		vendor="",wearable=false,colour=Color("5befdc")},
+	"bell_brass": {name="Bell brass",detail="A bright curl of metal from a lost bell. It hums against your palm.",buy=0,sell=42,
+		vendor="",wearable=false,colour=Color("efab53")},
+	"moth_silk": {name="Moth silk",detail="Cool to the touch. The thread catches the light of the vault.",buy=0,sell=53,
+		vendor="",wearable=false,colour=Color("ceacff")},
 }
 
 

@@ -46,6 +46,32 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,size/100.)
 	_oval(Vector2(50,88),Vector2(31,5),Color("140c2755"))
 	match item:
+		"glowcap":
+			_oval(Vector2(50,66),Vector2(16,24),INK)
+			_oval(Vector2(50,66),Vector2(11,19),PAPER)
+			_oval(Vector2(50,41),Vector2(39,26),INK)
+			_oval(Vector2(50,41),Vector2(34,21),Color("198683"))
+			_oval(Vector2(50,36),Vector2(29,17),Color("60e5d2"))
+			for p in [Vector2(35,32),Vector2(48,42),Vector2(64,28)]:
+				_disc(p,5,PAPER)
+			_star(Vector2(79,16),10,GOLD)
+		"bell_brass":
+			_disc(Vector2(50,21),13,INK)
+			_disc(Vector2(50,21),8,GOLD)
+			_disc(Vector2(50,75),14,INK)
+			_disc(Vector2(50,75),10,BRASS)
+			_oval(Vector2(50,48),Vector2(31,31),INK)
+			_oval(Vector2(50,48),Vector2(26,26),GOLD)
+			_rect(Rect2(10,58,80,20),INK,7)
+			_rect(Rect2(15,62,70,11),BRASS,5)
+			_star(Vector2(42,37),12,PAPER)
+		"moth_silk":
+			_rect(Rect2(26,17,48,68),INK,8)
+			_rect(Rect2(30,20,40,62),BRASS,6)
+			for y in range(29,75,7):
+				_line(Vector2(21,y),Vector2(79,y-4),INK,11)
+				_line(Vector2(23,y),Vector2(77,y-4),Color("cea9f4"),7)
+			_star(Vector2(70,32),14,PAPER)
 		"rank":
 			const Rank := preload("res://room_3d/guild_standing.gd")
 			var centre := Vector2(50,43)

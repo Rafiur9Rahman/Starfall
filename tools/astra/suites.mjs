@@ -1,5 +1,7 @@
 // Keep the isolated CLI and project tools on one list of check names.
 export const suites = {
+  descent: ['room_3d/descent_check', 'DESCENT failures: 0'],
+  survey: ['room_3d/survey_check', 'SURVEY failures: 0'],
   room: ['room_3d/check', 'AUDIT failures: 0'],
   lodge: ['room_3d/lodge_check', 'LODGE failures: 0'],
   sight: ['room_3d/sight_check', 'SIGHT failures: 0'],

@@ -17,6 +17,8 @@ const WIDE_COLUMNS := 5
 const WIDE_CARD := Vector2(109,70)
 const FULL_CARD := Vector2(109,54)
 const FULL_ROW := 4
+const CATALOG_CARD := Vector2(109,46)
+const CATALOG_GAP := 5
 const TALL_CARD_COUNT := 12
 const SHOP_COLUMNS := 2
 const TAB_STRIDE := 113
@@ -355,9 +357,10 @@ func _grid() -> void:
 		_columns = WIDE_COLUMNS
 		dim = WIDE_CARD
 	var packed := not shop and stock.size()>WIDE_COLUMNS*FULL_ROW
+	var catalog := not shop and stock.size()>WIDE_COLUMNS*WIDE_COLUMNS
 	if packed:
-		dim = FULL_CARD
-	var step := dim+Vector2(GAP,8 if dense else GAP)
+		dim = CATALOG_CARD if catalog else FULL_CARD
+	var step := dim+Vector2(GAP,CATALOG_GAP if catalog else (8 if dense else GAP))
 	_heading = label(page,Rect2(146,223,600,35),"",15,MUTED)
 	_heading.text = {Tab.BUY:"For sale today", Tab.SELL:"Goods to sell", Tab.GUIDE:"Town goods"}.get(tab,"Carrying")
 	_heading.text += "     ·     %d item type%s"%[stock.size(),"" if stock.size()==1 else "s"]
@@ -380,16 +383,16 @@ func _grid() -> void:
 		if count and first_owned.is_empty():
 			first_owned = id
 		var title := _title(id)
-		var icon_size := 76 if shop else (23 if packed else 30 if dense else 46)
+		var icon_size := 76 if shop else (20 if catalog else 23 if packed else 30 if dense else 46)
 		var origin := Vector2(17,34) if shop else Vector2((dim.x-icon_size)*.5,3)
 		if packed:
-			origin = Vector2(9,4)
+			origin = Vector2(9,2 if catalog else 4)
 		var item_icon := Icon.place(b,id,Rect2(origin,Vector2.ONE*icon_size))
 		if not count and not shop:
 			item_icon.modulate = Color(.84,.77,.96,.42)
 		var box := Rect2(100,43,179,30) if shop else Rect2(0,30 if dense else 44,dim.x,22)
 		if packed:
-			box = Rect2(0,26,dim.x,22)
+			box = Rect2(0,21 if catalog else 26,dim.x,22)
 		var align := HORIZONTAL_ALIGNMENT_LEFT if shop else HORIZONTAL_ALIGNMENT_CENTER
 		label(b,box,title,19 if shop else (13 if _columns==WIDE_COLUMNS else 15),PAPER if count or shop else MUTED,shop,align)
 		var sub := "× %d"%count if count else "Not owned"
@@ -401,7 +404,7 @@ func _grid() -> void:
 			sub = "Delivery"
 		box.position.y += 32 if shop else (17 if dense else 23)
 		if packed:
-			box = Rect2(31,5,dim.x-31,23)
+			box = Rect2(31,1 if catalog else 5,dim.x-31,23)
 		label(b,box,sub,17 if shop else 12 if packed else 14,GOLD if shop else (MINT if count else MUTED),false,align)
 		b.focus_entered.connect(_select.bind(id))
 		link(b,SIDE_TOP,_tabs[tab] if i<_columns else _cards[stock[i-_columns]])

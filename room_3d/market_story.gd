@@ -24,7 +24,9 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 27
+const VERSION := 28
+const DepthLog := preload("res://room_3d/deep_log.gd")
+const Share := preload("res://room_3d/deep_share.gd")
 const Memories := preload("res://room_3d/life_memory.gd")
 const Lives := preload("res://room_3d/life_records.gd")
 var memories := Memories.new()
@@ -98,6 +100,8 @@ var recovered := false
 # Optional in solo checkpoints. Party clocks travel separately from wallets.
 var saved_time := {}
 var saved_habitats := []
+var saved_depths := {}
+var finds := Share.new()
 var saved_living := {}
 
 func price() -> int:
@@ -431,7 +435,7 @@ func act(who: String, action: String) -> String:
 	return ""
 
 func snapshot() -> Dictionary:
-	return {"version":VERSION,"memories":memories.snapshot(),"flour":flour.snapshot(),"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,
+	return {"version":VERSION,"finds":finds.snapshot(),"memories":memories.snapshot(),"flour":flour.snapshot(),"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,
 		"horse":horse,"rest":rest,"hungry_seconds":hungry_seconds,"last_breakfast":last_breakfast,"evening":evening.snapshot(),"coins":coins,"permit":permit,"method":method,
 		"toma":toma.snapshot(),"late_table":late_table,"bee_bags":bee_bags,
 		"guild":order.snapshot(),"in_guild":in_guild,"in_tavern":in_tavern,"shop_id":shop_id,"tea_order":tea_order,"bread_sign":bread_sign,
@@ -546,9 +550,16 @@ static func upgrade(data: Dictionary) -> void:
 	if data.get("version")==26:
 		if data.get("guild") is Dictionary:
 			data.guild.book = Order.Records.new().snapshot()
+		data.version = 27
+	if data.get("version")==27:
+		data.finds = Share.new().snapshot()
+		if data.has("world"):
+			data.depths = {}
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
+	if not Share.valid(data.get("finds")):
+		return false
 	if not Memories.valid(data.get("memories")):
 		return false
 	if not Whistle.valid(data.get("horse")) or not Flour.valid(data.get("flour")):
@@ -609,6 +620,7 @@ func _valid(data: Dictionary) -> bool:
 	return data.permit == OPEN or (not data.carrying_roll and data.deliveries == 0)
 
 func _restore_bag(data: Dictionary) -> void:
+	finds.restore(data.finds)
 	memories.restore(data.memories)
 	horse = data.horse
 	flour.restore(data.flour)
@@ -661,6 +673,8 @@ func restore(path: String) -> String:
 			continue
 		if not Wildlife.valid(data.get("habitats",[])):
 			continue
+		if not DepthLog.valid(data.get("depths",{}),data.get("habitats",[])):
+			continue
 		if data.has("world") and not WorldTime.valid(data.world):
 			continue
 		indoor_point = []
@@ -674,10 +688,11 @@ func restore(path: String) -> String:
 		traveller = Looks.from_checkpoint(data.get("traveller"))
 		saved_time = data.get("world",{})
 		saved_habitats = data.get("habitats",[])
+		saved_depths = data.get("depths",{})
 		saved_living = data.get("living",{})
 		var shape := snapshot()
 		for key in shape:
-			if key not in ["version","memories","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","checkout_due","candle_lit"]:
+			if key not in ["version","finds","memories","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","checkout_due","candle_lit"]:
 				set(key, int(data[key]) if shape[key] is int else data[key])
 		_restore_bag(data)
 		save_locked = false
@@ -690,18 +705,21 @@ func save(path: String) -> Error:
 		return OK
 	if save_locked:
 		return ERR_FILE_NO_PERMISSION
-	if not Order.Records.valid(order.book.snapshot(),order.member):
+	if not Share.valid(finds.snapshot()) or not Order.Records.valid(order.book.snapshot(),order.member):
 		return ERR_INVALID_DATA
 	var parcel := order.tin.snapshot()
 	if not Order.Tin.valid(parcel,order.member) or not Order.Tin.manifest_matches(parcel,[parcel]):
 		return ERR_INVALID_DATA
 	if not Wildlife.valid(saved_habitats) or not Lives.valid(saved_living,saved_time) or not Memories.valid(memories.snapshot()):
 		return ERR_INVALID_DATA
+	if not DepthLog.valid(saved_depths,saved_habitats):
+		return ERR_INVALID_DATA
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file:
 		return FileAccess.get_open_error()
 	var checkpoint := snapshot()
 	checkpoint.habitats = saved_habitats
+	checkpoint.depths = saved_depths
 	checkpoint.living = saved_living
 	if Looks.valid(traveller):
 		checkpoint.traveller = traveller
