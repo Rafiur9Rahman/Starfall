@@ -277,9 +277,16 @@ func _ride() -> void:
 	room.actor.position = Vector3(0,0,1)
 	room.actor.reset_physics_interpolation()
 	await frames(4)
+	# The four settling frames after the warp can separate us from a
+	# passing resident. Measure the step from the saddle we actually used.
+	var city_saddle:Vector3 = room.actor.position
 	await tap(JOY_BUTTON_A)
+	var city_landing:Vector3 = room.actor.position
+	verify(not ride.mounted and city_saddle.distance_to(ride.tied)<.15 and city_landing.distance_to(ride.tied)<1.62,
+		"dismount in town at %s, tied %s, landed %s"%[city_saddle,ride.tied,city_landing])
 	await frames(33)
-	verify(not ride.mounted and room.actor.position.distance_to(Vector3(0,0,1))<1.62,"dismount in town")
+	verify(not ride.mounted and ride.grace==0 and room._free(room.actor.position) and
+		room.actor.position.distance_to(city_landing)<.45,"settled on clear paving beside the horse")
 	await tap(JOY_BUTTON_X)
 	verify(ride.index==-1 and stable.posts[1].position==stable.tie(1) and stable.borrowers[1]==null,"return on X")
 	verify(room.story.coins==initial and room.model._thighs[0].rotation.z==0,"no ongoing charges and standing gait restored")

@@ -103,16 +103,19 @@ func _hall() -> bool:
 	if not await _indoor(letter):
 		return false
 	await _button(ACT)
-	await _button(NEXT)
-	if not _test(scene.hud.papers.visible and scene.hud.papers.letter.active,"read the featured letter"):
-		return false
-	await _button(ACT)
-	if not _test(scene.story.order.tin.destination()==Tin.QUILL,"reserve at the hall"):
+	if not await _sign_board():
 		return false
 	for p in [counter,guild.ORIGIN+guild.DOOR+Vector3.FORWARD*EXIT_GAP]:
 		if not await _indoor(p):
 			return false
 	return await _through("guild")
+
+func _sign_board() -> bool:
+	await _button(NEXT)
+	if not _test(scene.hud.papers.visible and scene.hud.papers.letter.active,"read the featured letter"):
+		return false
+	await _button(ACT)
+	return _test(scene.story.order.tin.destination()==Tin.QUILL,"reserve at the hall")
 
 func _collect() -> bool:
 	if not await _pathto(Tin.QUILL) or not await _through("quill"):

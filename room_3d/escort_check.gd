@@ -18,6 +18,9 @@ func _ready() -> void:
 	if paid:
 		await _coach()
 	_missed()
+	for id in Guard.PAY:
+		if id not in ["rue",Guard.COACH]:
+			_spend_a_shift(id)
 	await finish_audio_check()
 	print("ESCORT failures: ",errors)
 	get_tree().quit(int(errors>0))
@@ -189,3 +192,49 @@ func _missed() -> void:
 	room.world_time.seconds = 22*Tin.HOUR
 	room.living.tick(DT)
 	verify(not guard.trip and guard.who=="rue" and not guard.ready and guard.first==0 and s.coins==cash,"no appearance at handover, try the next shift")
+
+# Advance the real timetable independently for every other escort.
+# This fixture moves our observer beside the traveller, never the traveller.
+# Skip long stops at night. All walking samples use normal frame intervals.
+func _spend_a_shift(id:String) -> void:
+	const PACE := .20
+	const OFFSET := Vector3(2.65,0.,0.)
+	const HOURS := 60.
+	var s = room.story
+	var life = room.living
+	var time = room.world_time
+	var b:G = s.order.book
+	var job:Dictionary = R.Plan.JOBS[id]
+	time.day = 1
+	time.seconds = 5.*Tin.HOUR
+	time.weather_seed = 457
+	life.start({})
+	var d:Diary = life.table.people[id]
+	b.escort = Guard.new()
+	var guard := b.escort
+	var end:float = life.table.now+HOURS*Tin.HOUR
+	var overnight := false
+	var roads := {}
+	var start:int = s.coins
+	var ticket:String = Desk.escort_info(room,id).action
+	verify(b.act(room,s,job.from,ticket)!="","a real departure ticket for "+id)
+	while life.table.now<end and not guard.ready:
+		var now:float = life.table.now
+		var walking := d.stage in [Diary.DEPART,Diary.OUT,Diary.WALK_IN,Diary.CHECK_IN,Diary.CHECK_OUT]
+		if d.stage==Diary.LODGING:
+			overnight = true
+		if d.stage==Diary.OUT:
+			roads[d.route] = true
+		var next:float = minf(d.due,now+PACE*Clock.SPEED) if walking else d.due
+		room.actor.position = d.at(next)+OFFSET
+		time.advance((next+.0001-now)/Clock.SPEED)
+		life.tick(PACE)
+		if d.returning:
+			break
+	print("ROUTE ",id," roads ",roads.size()," overnight ",overnight," day ",time.day," last ",d.stage," earned ",guard.first)
+	if id=="tess":
+		verify(overnight and roads.size()==2 and time.day>1,"the high pass includes both roads and a night at the inn")
+	verify(guard.ready and d.stage==Diary.VISIT and d.city==job.to and d.last_visit>d.shift,"served at "+job.to+" with "+id)
+	var fee := b.slip("settle",id,time.day)
+	var response := b.act(room,s,job.to,fee)
+	verify(response!="" and s.coins==start+Guard.PAY[id] and not guard.who,"exactly one fee for "+id)
