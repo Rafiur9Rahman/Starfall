@@ -23,7 +23,15 @@ const FOOT_GAP := .06
 const ECHO_DELAY := 3.4
 const ECHO_RESET := 5.7
 const TELL := 1.58
-const ECHO_RADIUS := 2.95
+# The CPU hit test and the plane shader share these world-space dimensions.
+# Telegraph effects are cosmetic. A host never needs a viewport for combat.
+enum Pattern { DISC, CROSS, RING }
+const DISC := Vector2(2.95,0.)
+const CROSS := Vector2(6.6,1.28)
+const RING := Vector2(5.25,2.1)
+const BOUNDS := [DISC,CROSS,RING]
+const GUIDE := ["Leave the marked circle.", "Dodge into a corner of the cross.", "Stand in the clear centre or leave the ring."]
+const WARN := ["Out of the circle", "Diagonally off the cross", "Inside the eye or outside the ring"]
 const ECHO_COST := 27
 const EXTRA_POWER := 6
 const FOLLOW := 21.
@@ -39,6 +47,7 @@ var prizes:Array[StaticBody3D] = []
 var waiting := false
 var enemies:Array[Unit] = []
 var feet:Array[StaticBody3D] = []
+var pattern := Pattern.DISC
 var echo_point := Vector2.ZERO
 var echo_at := 0.
 var echo_in := ECHO_DELAY
@@ -53,6 +62,7 @@ static func scale_for(i:int) -> float:
 
 func build(room,book:Book,code:int) -> void:
 	map = Map.new(book.world_seed,code)
+	pattern = (map.level-1)%BOUNDS.size()
 	root = Node3D.new()
 	root.name = "Gallery"+str(code)
 	room.add_child(root)
@@ -183,13 +193,26 @@ func _nearest(u:Unit,players:Dictionary) -> int:
 			chosen = slot
 	return chosen
 
+static func struck(shape:int,delta:Vector2) -> bool:
+	var bounds:Vector2 = BOUNDS[shape]
+	if shape==Pattern.CROSS:
+		var p := delta.abs()
+		return maxf(p.x,p.y)<bounds.x and minf(p.x,p.y)<bounds.y
+	var dist := delta.length_squared()
+	return dist<bounds.x*bounds.x and dist>=bounds.y*bounds.y
+
+func warning(here:Vector2) -> String:
+	if not struck(pattern,here-echo_point):
+		return "Clear of the mark   ·   Watch the keeper"
+	return WARN[pattern]+"   ·   Or guard facing the keeper"
+
 func _echo(system,dt:float,u:Unit,picks:Dictionary,slot:int) -> void:
 	# Mark one patch of ground, never chase the player once marked.
 	if echo_at>0.:
 		echo_at = maxf(0.,echo_at-dt)
 		if not echo_at:
 			for n:int in picks:
-				if echo_point.distance_to(picks[n])<ECHO_RADIUS:
+				if struck(pattern,picks[n]-echo_point):
 					var direction := u.point.direction_to(picks[n])
 					system.strike(self,u,n,direction,ECHO_COST)
 			echo_in = ECHO_RESET
@@ -197,6 +220,10 @@ func _echo(system,dt:float,u:Unit,picks:Dictionary,slot:int) -> void:
 		echo_in -= dt
 		if echo_in<=0.:
 			echo_point = picks[slot]
+			if pattern==Pattern.RING:
+				# Project toward the keeper so the target can run in OR out.
+				var near_edge:float = (RING.x+RING.y)*.5
+				echo_point = echo_point.move_toward(u.point,near_edge)
 			echo_at = TELL
 
 func advance(system,dt:float,players:Dictionary) -> void:

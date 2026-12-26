@@ -4,6 +4,7 @@ extends RefCounted
 const Kit := preload("res://room_3d/kit.gd")
 const Floor := preload("res://room_3d/deep_floor.gd")
 const Map := Floor.Map
+const Relics := preload("res://room_3d/deep_relic.gd")
 const DARK := Color("181930")
 const SEA := Color("193452")
 const FLOOR := [Color("665d79"),Color("62627d"),Color("606888"),Color("716784"),Color("646682")]
@@ -39,6 +40,7 @@ var random := RandomNumberGenerator.new()
 var chunks := {}
 var shape := {}
 var ground:Node3D
+var reserved:Array[Vector2] = []
 var pale:StandardMaterial3D
 var hot:StandardMaterial3D
 
@@ -63,6 +65,8 @@ func build(game,m:Map,parent:Node3D) -> void:
 	shape.plinth = kit._chamfer(Vector3(1.,1.,1.),.075)
 	var ms := Time.get_ticks_usec()
 	_deck()
+	reserved = Relics.new().dress(self,map)
+	ground.set_meta("displays",reserved)
 	_rail()
 	_chasm()
 	_commit()
@@ -121,7 +125,7 @@ func _deck() -> void:
 		var corridor := absf(p.x)<5. and p.y>Map.DOOR_Z
 		var edge := not map.cells.has(cell+Vector2i.LEFT) or not map.cells.has(cell+Vector2i.RIGHT)
 		var tint:Color = FLOOR[random.randi_range(0,FLOOR.size()-1)]
-		tint = tint.lerp(accent,.065).darkened(.2 if edge else 0.)
+		tint = tint.lerp(Relics.DYE[map.site],.35).lerp(accent,.055).darkened(.2 if edge else 0.)
 		if corridor and absf(p.x)>2. or random.randf()<.23:
 			var turn := PI*.5 if absi(cell.x+cell.y)%2==0 else 0.
 			for side in [-1.,1.]:
@@ -175,6 +179,12 @@ func _sigils(point:Vector2,radius:float,sides:int) -> void:
 		else:
 			_put("box",v-ray*.22,Vector3(.085,.014,.17),GILT,a)
 
+func _near_display(p:Vector2) -> bool:
+	for mark in reserved:
+		if p.distance_squared_to(mark)<Relics.CLEARANCE*Relics.CLEARANCE:
+			return true
+	return false
+
 func _rail() -> void:
 	for run in map.walls():
 		var normal:Vector2 = run[1]
@@ -193,6 +203,8 @@ func _rail() -> void:
 				_put("box",Floor.plane(p,.56),Vector3(.58,.065,.26),GILT,angle)
 				_put("box",Floor.plane(p,.6),Vector3(.36,.045,.14),accent,angle,0,true)
 			var odds := random.randf()
+			if _near_display(p):
+				continue
 			if odds<.39:
 				_growth(p+normal*.45,angle,random.randf_range(.75,1.55))
 			elif odds<.65:
@@ -202,7 +214,7 @@ func _rail() -> void:
 			var p := centre+tangent*((float(j)+.5)/count-.5)*length
 			_post(p,angle)
 			var out := p+normal*random.randf_range(3.8,8.)
-			if not map.passable(out) and not map.passable(out+normal) and not map.passable(out-normal*1.8):
+			if not _near_display(out) and not map.passable(out) and not map.passable(out+normal) and not map.passable(out-normal*1.8):
 				_spire(out,random.randf_range(1.15,2.7),random.randf_range(1.4,4.4))
 
 func _post(p:Vector2,a:float) -> void:
@@ -241,7 +253,7 @@ func _spire(p:Vector2,width:float,h:float) -> void:
 	_put("point",base+Vector3.UP*size*1.16,Vector3(width,size*.34,width),tint.lightened(.045),a)
 
 func _chasm() -> void:
-	_put("box",Vector3(0,LAKE_Y,0),Vector3(Map.SPAN,.55,Map.SPAN),WATER)
+	_put("box",Vector3(0,LAKE_Y,0),Vector3(Map.SPAN,.55,Map.SPAN),WATER.lerp(Relics.AIR[map.site],.35))
 	for i in 78:
 		var point := Vector2.from_angle(TAU*i/78.)
 		point *= random.randf_range(39.,45.)/maxf(absf(point.x),absf(point.y))

@@ -206,12 +206,12 @@ func _draw() -> void:
 			elif i>=0 and stage.enemies[i].hp:
 				phase = stage.name_of(i)+"   ·   %d HP"%stage.enemies[i].hp
 				tone = ROSE
+				if not f or f.gear<0:
+					caption = "Choose a weapon or step back into the passage."
 				if i==Field.Map.GUARD and stage.echo_at>0.:
-					keys = "Move outside the red ring or block toward the keeper"
+					keys = stage.warning(local)
 				elif stage.enemies[i].mode==Field.Wildlife.Roamer.Mode.WINDUP:
 					keys = "Sidestep or face the strike with your shield"
-				elif f and f.gear<0:
-					caption = "You’re unarmed. Step into the passage to recover."
 				elif f and (f.guarded() or f.state!=Fighter.State.REST):
 					keys = _phase()
 			elif f and f.poise<=0.:

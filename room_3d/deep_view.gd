@@ -15,7 +15,6 @@ const DRUM := preload("res://room_3d/audio/drum.res")
 const DARK := Color("19162c")
 const LANTERN := Color("ffb967")
 const SHINE := Color("f8dd80")
-const FOG := Color("3c355b")
 const CHARGE := Color("ff685d")
 const SCENE_RANGE := 55.
 const LIGHT_COUNT := 4
@@ -46,8 +45,10 @@ var poses:Array[Pose] = []
 var cues:Array[Node3D] = []
 var modes := []
 var markers:Array[Node3D] = []
-var echo:Node3D
-var shrinking:Node3D
+const ECHO_SHADER := preload("res://room_3d/deep_echo.gdshader")
+const BORDER := .23
+var echo:MeshInstance3D
+var warning:ShaderMaterial
 var lamps:Array[OmniLight3D] = []
 var sources := []
 var notice := preload("res://room_3d/deep_notice.gd").new()
@@ -99,12 +100,13 @@ func _verge(site:int) -> void:
 func _environment() -> void:
 	wash = Environment.new()
 	wash.background_mode = Environment.BG_COLOR
-	wash.background_color = DARK
+	var area := floor_view.map.site
+	wash.background_color = DARK.lerp(Stone.Relics.AIR[area],.21)
 	wash.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	wash.ambient_light_color = Color("b7b9f9")
+	wash.ambient_light_color = Color("b7b9f9").lerp(Stone.Relics.DYE[area].lightened(.5),.44)
 	wash.ambient_light_energy = ABYSS_LIGHT
 	wash.fog_enabled = true
-	wash.fog_light_color = FOG
+	wash.fog_light_color = Stone.Relics.AIR[area]
 	wash.fog_light_energy = .77
 	wash.fog_density = .016
 	wash.fog_sky_affect = .7
@@ -189,18 +191,23 @@ func _foe(i:int) -> void:
 	cues.append(cone)
 
 func _pulse() -> void:
-	echo = game.kit.group(root,"KeeperEcho")
-	forge.circle(echo,Vector3.ZERO,Floor.ECHO_RADIUS,.18,game.kit.mat(CHARGE,0.,.8),36)
-	for j in 12:
-		var p := Vector3.BACK.rotated(Vector3.UP,TAU*j/12.)*(Floor.ECHO_RADIUS-.27)
-		game.kit.star(echo,p,.16,forge.ember).rotation.x = -PI*.5
-	game.kit.batch_town(echo)
-	shrinking = game.kit.group(echo,"ClosingRing",Vector3.UP*.012)
-	forge.circle(shrinking,Vector3.ZERO,Floor.ECHO_RADIUS,.09,forge.fire,36)
-	game.kit.batch_town(shrinking)
+	var bounds:Vector2 = Floor.BOUNDS[floor_view.pattern]
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE*2.*(bounds.x+BORDER)
+	warning = ShaderMaterial.new()
+	warning.shader = ECHO_SHADER
+	warning.set_shader_parameter(&"extent",bounds)
+	warning.set_shader_parameter(&"cross_zone",floor_view.pattern==Floor.Pattern.CROSS)
+	echo = MeshInstance3D.new()
+	echo.name = "KeeperEcho"
+	echo.mesh = plane
+	echo.material_override = warning
+	echo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	echo.hide()
+	root.add_child(echo)
 
 func _in(level:Floor) -> void:
+	var start_us := Time.get_ticks_usec()
 	key = level.map.key
 	floor_view = level
 	root = game.kit.group(level.root,"Underways")
@@ -236,6 +243,7 @@ func _in(level:Floor) -> void:
 	swings.fill(0.)
 	root.reset_physics_interpolation()
 	_signal(AUDIO,.8)
+	root.set_meta("build_us",Time.get_ticks_usec()-start_us)
 
 func _out() -> void:
 	visitors.clear()
@@ -274,12 +282,19 @@ func _tell(dt:float,reduced:bool) -> void:
 			if unit.mode==Mode.WINDUP:
 				_signal(Views.STRIKE[unit.kind],.92)
 	if floor_view.echo_at>0.:
+		var mark := floor_view.echo_point
 		if not echo.visible:
 			_signal(DRUM,.75)
+		if not echo.visible or echo.position!=Floor.plane(mark,ECHO_H):
+			var vault := floor_view.map.rooms[Map.GUARD]
+			var lo := Vector2(vault.position*Map.TILE)-mark
+			var hi := Vector2(vault.end*Map.TILE)-mark
+			warning.set_shader_parameter(&"clip_rect",Vector4(lo.x,lo.y,hi.x,hi.y))
+		echo.position = Floor.plane(mark,ECHO_H)
+		if not echo.visible:
+			echo.reset_physics_interpolation()
 		echo.show()
-		echo.position = Floor.plane(floor_view.echo_point,ECHO_H)
-		var t := floor_view.echo_at/Floor.TELL
-		shrinking.scale = Vector3.ONE*(.74 if reduced else maxf(.03,t))
+		warning.set_shader_parameter(&"remaining",.68 if reduced else floor_view.echo_at/Floor.TELL)
 	else:
 		echo.hide()
 
@@ -303,6 +318,8 @@ func _seals(dt:float,reduced:bool) -> void:
 	cache.visible = clear
 	stairs.visible = clear and floor_view.map.level<Map.MAX_DEPTH
 	escape.visible = clear
+	stairs.get_meta("plate").visible = stairs.visible
+	escape.get_meta("plate").visible = clear
 	if clear and not last_clear:
 		_signal(AUDIO,1.43)
 	last_clear = clear

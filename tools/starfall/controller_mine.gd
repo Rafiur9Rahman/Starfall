@@ -75,19 +75,17 @@ func _ready_spell(target:Vector2) -> bool:
 		await _tick(1)
 	return _test(false,"no cast after draw at "+str(_feet())+" for "+str(target)+" gear "+str(f.gear)+" mode "+str(f.state))
 
-func _cast(u:Creature,to:Vector2) -> bool:
+func _cast(u:Creature,to:Vector2) -> void:
 	var f = scene.training.mine()
 	var aim := to-u.point
 	await _tick(5)
 	if f.subject==scene.training.Fighter.FREE_AIM:
 		await _face(aim+u.point)
 	var target:int = f.subject
-	var previous:int = u.hp
 	await _axis(RT,0.)
 	shots += 1
 	await _tick(49)
-	_stamp("Cast %d at %s (%d to %d HP), pad target %d"%[shots,u.id,previous,u.hp,target])
-	return previous>u.hp
+	_stamp("Cast %d at %s, pad target %d"%[shots,u.id,target])
 
 func _field() -> bool:
 	var group = scene.training.field.wildlife.groups[0]

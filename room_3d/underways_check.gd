@@ -187,6 +187,22 @@ func _waypoints() -> void:
 		verify(d.local()==address and d.active.has(address),"enter "+label)
 		if d.local()!=address:
 			continue
+		var view = room.deep_view
+		var m:Map = view.floor_view.map
+		var marks:Array = view.deck.get_meta("displays",[])
+		var clearance := marks.size()>=8
+		for mark:Vector2 in marks:
+			clearance = clearance and not m.passable(mark)
+		verify(clearance,"displays beyond the rail at "+label)
+		print("UNDERWAYS art ",label," meshes ",view.deck.get_child_count()," stone_us ",view.deck.get_meta("stones_us")," build_us ",view.root.get_meta("build_us"))
+		if capture:
+			room.actor.position = Map.world(address,Vector2(-2.,25.))
+			room.actor.reset_physics_interpolation()
+			room.orbit.yaw = PI*.5
+			room.orbit.pitch = deg_to_rad(11.)
+			room.orbit._frame(1.)
+			await _picture("work"+str(i))
+			room.orbit.pitch = deg_to_rad(room.STREET_PITCH)
 		room.actor.position = Map.world(address,Map.HOME+Vector2.UP*1.55)
 		room.actor.reset_physics_interpolation()
 		await frames(4)

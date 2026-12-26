@@ -25,7 +25,13 @@ func _ready() -> void:
 	field.landed.connect(_landed)
 	d = room.depths
 	capture = "--capture" in OS.get_cmdline_user_args()
-	if "--resume" in OS.get_cmdline_user_args():
+	if "--echo" in OS.get_cmdline_user_args():
+		await _setup_depth()
+		for i in Map.FOES:
+			d.book.hit(KEY,i,999)
+			d.book.ring(KEY,i)
+		await _patterns()
+	elif "--resume" in OS.get_cmdline_user_args():
 		await _load_depth()
 	elif Slots.numbers().is_empty():
 		await _run_floor()
@@ -238,3 +244,61 @@ func _load_depth() -> void:
 	await _use()
 	verify(d.local()==-1 and d.active.is_empty(),"surface reachable after reload")
 	room._save()
+	await _patterns()
+
+func _patterns() -> void:
+	# Stage the deeper floors only after the real two-process round trip.
+	const EDGE := .002
+	for shape in Floor.BOUNDS.size():
+		var dimensions:Vector2 = Floor.BOUNDS[shape]
+		var edge := Vector2.RIGHT*dimensions.x
+		verify(Floor.struck(shape,edge-Vector2.RIGHT*EDGE) and not Floor.struck(shape,edge+Vector2.RIGHT*EDGE),"outer edge agrees at two millimetres for shape "+str(shape))
+		var side := Vector2.ONE*dimensions.y
+		if shape==Floor.Pattern.CROSS:
+			verify(Floor.struck(shape,side+Vector2.UP*EDGE) and not Floor.struck(shape,side+Vector2.ONE*EDGE),"inside corner and outside diagonal")
+		if shape==Floor.Pattern.RING:
+			verify(not Floor.struck(shape,Vector2.UP*(side.x-EDGE)) and Floor.struck(shape,Vector2.UP*(side.x+EDGE)),"inner edge of the refuge")
+	var who:Fighter = room.training.mine()
+	for style in [Floor.Pattern.CROSS,Floor.Pattern.RING]:
+		var code:int = Map.id(G,style+1)
+		var title:String = ["disc","cross","eye"][style]
+		if not d.resume(room,Map.spawn(code,0),0):
+			verify(false,"no floor for "+title)
+			return
+		floor_view = d.active[code]
+		for i in Map.GUARD:
+			d.book.hit(code,i,999)
+			d.book.ring(code,i)
+		floor_view.refresh(room,d.book)
+		await frames(6)
+		if who.gear!=Fighter.STAFF:
+			await _pad(DOWN)
+			await frames(WEAPON_READY)
+		room.hud.notify("%s   ·   Floor %d   ·   Vault open"%[Map.TITLES[G],floor_view.map.level])
+		room.orbit.pitch = deg_to_rad(48.)
+		var target := Map.ALTAR+Vector2.DOWN*6.7
+		floor_view.echo_in = .001
+		await _step(target,Map.ALTAR,19)
+		var centre := floor_view.echo_point
+		verify(floor_view.echo_at>0. and floor_view.pattern==style and Floor.struck(style,target-centre),title+" locks onto the actual target")
+		var shader:ShaderMaterial = room.deep_view.warning
+		verify(shader.get_shader_parameter("extent")==Floor.BOUNDS[style] and shader.get_shader_parameter("cross_zone")==(style==Floor.Pattern.CROSS),title+" warning matches the host")
+		await _snap(title)
+		var safe := centre if style==Floor.Pattern.RING else centre+Vector2(2.8,-2.8)
+		await _step(safe,Map.ALTAR,2)
+		verify(floor_view.echo_point==centre and floor_view.warning(safe).begins_with("Clear"),title+" leaves a readable refuge and never chases the player")
+		contacts.clear()
+		floor_view.echo_at = .021
+		await frames(4)
+		verify(not contacts.any(func(e):return e.damage==Floor.ECHO_COST),title+" avoids damage")
+		floor_view.echo_point = centre
+		floor_view.echo_at = .45
+		await _step(target,Map.ALTAR,3)
+		var before:float = who.poise
+		floor_view.echo_at = .021
+		await frames(4)
+		verify(who.poise<=before-Floor.ECHO_COST and contacts.filter(func(e):return e.damage==Floor.ECHO_COST).size()==1,title+" deals one real hit inside its mark")
+		d.book.hit(code,Map.GUARD,999)
+		floor_view.refresh(room,d.book)
+		await frames(6)
+		verify(not room.deep_view.echo.visible and d.book.accessible(code+Map.COUNT),title+" falls with the keeper")

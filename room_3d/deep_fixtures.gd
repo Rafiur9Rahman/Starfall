@@ -80,6 +80,7 @@ func lift(base:Node3D,where:Vector2,up:bool,smaller:=false) -> Node3D:
 	# Keep the plate and its direction visible when the tall part would
 	# otherwise stand directly in front of the local player's face.
 	var plate := k.group(base,"LiftPlate",root.position)
+	root.set_meta("plate",plate)
 	_pedestal(plate,1.63)
 	for step in [-.66,.66]:
 		for side in [-1.,1.]:
