@@ -1,4 +1,8 @@
-# Starfall 3D · Phase 5 · Living World
+# Starfall 3D · Phase 6A · Bess’s Blue Tin
+
+**0.18.0 review.** Start with the [Guild playtest](../docs/STARFALL_GUILD.md).
+The preview ZIPs use the separate **Starfall Guild playtest** profile.
+The instructions for F5 and the regular shortcut below use your ordinary saves.
 
 In **0.17.0** you can reach all eight towns on stone roads. Branch off on a signed dirt trail to watch Bellhorns or approach a goblin camp. The Git checkout and regular desktop builds use the original Starfall profile. Back up the entire profile, including the co-op guest key, before trying a new release. The private Living World playtest has a separate profile, distinct from North Bridge training.
 
@@ -67,6 +71,16 @@ At the guild entrance use **F / X** to read the note or **E / A** to open the do
 2. Read **Fresh Apples for Mara** on the request board. Choose **Take order** or **Join order**. Everyone who wants to earn the reward must sign up before the last delivery.
 3. Give Mara five apples **between you**. Gather at the sparkling basket east of the lodge or at Windmill Farm. Picking starts a personal 20-second wait at both baskets. You can bring apples from your bag or trade for them.
 4. Talk to Mara at Honey Loaf, indoors if it’s raining, and choose **Give apples**. She takes up to the remaining amount. Each signer earns 1 Gold once, including absent signers when they return. Look for tarts in the bakery window. The permit errand and honey roll delivery remain separate.
+
+### Bess’s Blue Tin
+
+Use **LB**, **RB** or **Tab** at the board to read the featured letter.
+Your card works in both towns. Collect from Toma or Orin, give Bess her
+tin at Suncrest Oven and look for four new fruit loaves at the next bake.
+One trip pays 1 Gold. Both guild members can agree to hand over the tin
+at Bluebell Hollow and earn 5 Silver each instead. Open **Guild card** to
+pin your next stop. Leave the job open and Rue will bring the tin with
+the next morning’s letters.
 
 ### Free practice at North Bridge
 
@@ -392,7 +406,15 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **36**. Story **25**. Hosted checkpoint **24**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **37**. Story **26**. Hosted checkpoint **25**.
+
+### Guild file map
+
+- `blue_tin.gd` owns the one-world delivery, custody, stock, prices and individual receipts. `guild_order.gd` holds the card, apple order and local contracts. The tin uses no inventory slot.
+- `guild_dispatch.gd` checks actions on the host. An offer never enters a save. Check the current speaker, both players’ proximity and the particular offer before a handoff. `party_save.gd` checks the count of couriers across returning identities.
+- `guild_letter.gd` and `guild_art.gd` draw the featured letter inside `notice_board.gd`. `bag.gd` shows the live card. `town_atlas.gd` suggests directions without replacing an unrelated pin.
+- `guild_posts.gd` builds the streamed desk, relay and tin. `life_timetable.gd` signals Rue’s departure. `living_world.gd` observes his actual visit and advances the oven clock even on a time skip. `life_actor.gd` attaches the tin to the letters during that journey.
+- `guild_check.gd` covers desks, actual notice inputs, stock and save data. `guild_party_check.gd` exercises custody across two host restarts. `tools/starfall/controller_guild.gd` walks the whole player route through two launches.
 
 ### Living World file map
 

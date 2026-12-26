@@ -2204,3 +2204,51 @@ and [four-observer results](performance/2026-12-21-living-world.md).
   for Windows x64 and
   `f53f9abf858718a1c449babfed6cdcead42d819dcd4510e0f72cd3ab1385c62a`
   for macOS Universal.
+
+## 26 December 2026 · Phase 6A · Bess’s Blue Tin
+
+The Guild review starts from Living World `e14e5b6`. Runtime `e45bc21`
+is 0.18.0, solo 26, hosted 25 and protocol 37. See the
+[first delivery and controller route](STARFALL_GUILD.md).
+
+- The capital and Suncrest show one letter. A single Guild card lets
+  either office recognise you. The original local notices and the
+  independent flour delivery still work. Taking the job, collecting
+  the tin and getting paid are separate steps.
+- One shared record prevents two offices from handing out the same
+  parcel. Each character keeps their own role and payment history.
+  The host checks who is actually at a counter or the Bluebell post.
+  Both players must agree to a handoff. The first courier can be
+  offline when Bess pays. A full purse leaves a claim at either office.
+- Leaving the job open gives it to Rue on his next morning run after
+  the posting day. Use the actual departure and arrival so the weather
+  and existing journey still matter. The next bake stocks four loaves.
+  Customers pay for individual loaves from the shared shelf.
+- A controller run caught a route past Ink & Quill that led straight
+  into Rue and a lamp. The walking trail now favours a clear approach.
+  Reran the journey from the lodge with button and stick events,
+  including a restart on the road, a new pin from the card and a
+  hand-in at Bess’s oven. The test leaves ordinary saves alone.
+- Passed 53 check scopes including 92 Guild checks, 79 notice board
+  checks and 103 controller delivery checks. Four local ENet players
+  passed the contested notice, stale offers, handoff, two host restarts,
+  offline payment and one sale. Also checked the original party flow,
+  resident travel, keeper rescue, the long relay and Suncrest.
+- Save upgrades, backups and second loads passed for solo and four
+  hosted records across nine distinct releases. Source fixtures covered
+  0.13.0 through 0.17.0. Previous desktop packages covered 0.11.1,
+  0.12.0, 0.13.0 and 0.17.0.
+- Exported a separate Guild playtest profile. Ran the delivery on the
+  extracted source and both desktop data packs. Both packs hosted
+  mixed four-player sessions on Windows. Windows is unsigned. The
+  universal Mac app is ad hoc signed and lacks Apple notarisation.
+  A physical controller, native Mac and separate networks still need
+  a player test. The normal project still uses ordinary saves.
+- One delivery per world. A reservation can be released until collection.
+  If the carrier leaves after collection, that character must return.
+  Review this with players before choosing any expiry rule or adding
+  further branches. The public builds remain on 0.17.0.
+- Private Windows x64 ZIP SHA-256
+  `d75da8243748ef64bddb5b75fe73d28df2e3ce5ff7dd0621e60cc5209ac895c6`
+- Private macOS Universal ZIP SHA-256
+  `86ee97db7e4986586fa7717cb184eb374e58dc9f75d4b7ac64599bbf0d2022e0`

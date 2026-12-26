@@ -20,7 +20,10 @@ node tools/astra/check.mjs combat
 node tools/astra/check.mjs wild
 node tools/astra/check.mjs habitat
 node tools/astra/check.mjs post
+node tools/astra/check.mjs guild
+node tools/astra/check.mjs delivery
 node tools/astra/check.mjs all
+node room_3d/party_check.mjs --guild
 node room_3d/party_check.mjs --living
 node room_3d/party_check.mjs --relay
 node room_3d/party_check.mjs --keeper
@@ -32,9 +35,30 @@ python3 -B tools/starfall/test_source_upgrade.py
 ```
 
 Use Python 3.11+ (`python` on Windows) with Git history including `1c3568f`,
-`310f91f`, `d044fb6`, `8d054a4`, `604e2af` and `e5b1da9` for the last command. It
+`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9` and `e14e5b6` for the last command. It
 stages the current runtime and reads saves made by 0.13.0, 0.14.0,
-0.15.0, 0.15.1, 0.16.0 and 0.16.1.
+0.15.0, 0.15.1, 0.16.0, 0.16.1 and 0.17.0.
+
+### Guild checks
+
+- `guild` checks both boards, payment, inventory limits, the real
+  morning departure, the tin on the postbag and the next bake.
+- `delivery` uses injected controller input through New Game, the inn,
+  Nell, the board, the bookshop, the road and the oven. The second
+  launch resumes the same slot on the hill. No time or position skips.
+- `node room_3d/party_check.mjs --guild` runs four real local ENet peers.
+  It stages them by the counters and checks handoffs, stale input,
+  a disconnected courier, two restarts and the exact saved balances.
+
+For the separate [Guild preview](../../docs/STARFALL_GUILD.md), set
+`GODOT_BIN` to Godot 4.7.2 and use its official standard template archive.
+The builder checks the extracted source and both packs, runs the native
+Windows executable on Windows and exercises the mixed packs with local
+peers. Launch the Mac app on a Mac to check the platform itself.
+
+```sh
+python3 -B tools/starfall/build_playtest.py --guild --party --templates /path/to/Godot_v4.7.2-stable_export_templates.tpz --output build/Guild-0.18.0
+```
 
 ### Living World checks
 

@@ -1,6 +1,28 @@
 # Starfall 3D handoff
 
-_22 December 2026 · Godot 4.7.2 · 0.17.0 · Story 25 · hosted 24 · protocol 36_
+_26 December 2026 · Godot 4.7.2 · 0.18.0 preview · Story 26 · hosted 25 · protocol 37_
+
+## Phase 6A · Bess’s Blue Tin
+
+Use the **Guild playtest** for the [first job and controller walkthrough](docs/STARFALL_GUILD.md).
+The branch `phase6/guild-network` starts at the Living World release
+`e14e5b6`. The preview has its own player folder for solo and hosted saves.
+Launching the normal project from this branch still uses the ordinary player
+folder. Keep production saves backed up. Keep all four players on the same
+version. No change to the regular shortcut or published ZIPs for this review.
+
+- Starfall and Suncrest share one notice. Register once. In the capital
+  use LB, RB or Tab at the request board. In Suncrest go to the striped
+  counter by Bess. Pickup, route changes and payment are separate actions.
+- The host records custody and settlement by returning player identity.
+  Only the post offer is temporary. Use the same guest profile on rejoin.
+  If a carrier is away, the tin remains with them. Rue picks up unclaimed
+  work on his first morning departure after the posting day.
+- See [the tests](tools/astra/README.md#guild-checks) and
+  [file map](room_3d/README.md#guild-file-map). Ask about readability,
+  the road and the relay before starting 6B. The other six towns still
+  have their existing services. Escorts, monster sales, butchery and
+  advancement are later parts of Phase 6.
 
 ## Phase 5 · Living World
 
@@ -94,7 +116,7 @@ for the range, event costs and limits of these timings.
 **Still to try in person.** Check reading time at the oven, how easily
 the coach can be followed, crowded gates, the pier reveal and the length
 of the new roads on the owner's controller. Try a two-machine session
-with a native Mac client. Keep the guild overhaul and escorts for Phase 6,
+with a native Mac client. Keep the other branches and escorts for Phase 6,
 dungeons for Phase 7. Passenger transport and new full interiors remain open.
 
 ## Phase 4 · Highroads

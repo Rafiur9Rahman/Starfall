@@ -1,4 +1,4 @@
-STARFALL  |  Phase 5, Living World  |  22 December 2026
+STARFALL  |  Phase 6A, Bess’s Blue Tin  |  26 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
@@ -7,6 +7,23 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
+0.18.0 review on phase6/guild-network. Story 26, hosted 25, protocol 37.
+Read docs/STARFALL_GUILD.md for the first regional request, controller
+walkthrough, review questions and next slices. Use the Guild preview ZIP
+for testing. Its Starfall Guild playtest profile is separate. The ordinary
+Git project, including F5 on this branch, still uses the real save path.
+
+Nell and the purple desk in Suncrest honour the same card. On the board,
+LB / RB or Tab opens Bess’s Blue Tin. Carry it from Ink & Quill, hand it
+to one friend in Bluebell Hollow, or leave the notice unsigned for Rue.
+One tin per world. A reservation can be cancelled before pickup. After
+pickup the carrier has to return. Bess sells four extra loaves at the next
+bake. Preserve the residents’ schedules and cooldowns when migrating saves.
+Run node tools/astra/check.mjs guild and delivery as separate commands,
+then node room_3d/party_check.mjs --guild. Playtest this before extending
+the network to six more settlements, escorts, monster services and ranks.
+
+PHASE 5  |  LIVING WORLD
 0.17.0 on master. Story 25, hosted 24, protocol 36.
 Living World includes cloud checkpoint 30c94a3 and the traveller and
 coach fixes through 5ec27c9. Player guides for Windows and Mac are in
@@ -51,7 +68,7 @@ PHASE 5  |  LIVING WORLD
   Each client draws locally. Closing the game stops the clock.
 - The public counters and the pier depend on the actual trip. The
   mail coach carries residents. Later work includes passenger services,
-  more outlying interiors, the guild and escorts (6) and dungeons (7).
+  more outlying interiors, additional requests and escorts (6) and dungeons (7).
 
 PHASE 4  |  HIGHROADS
 - See docs/STARFALL_HIGHROADS.md for distances, controls and checks.
@@ -255,7 +272,8 @@ PLAYABLE TODAY
 - Scenery streams locally by view distance. Collision and shared NPCs stay
   active. Sprint is 7.35 m/s. Profile before expanding the map.
 - The host saves the town, player progress, 24-minute days and weather.
-  Solo saves are separate. One host plus three guests, protocol 36.
+  Solo saves are separate. One host plus three guests. Use 37 throughout
+  for the Guild preview or 36 throughout for the Living World release.
   First load of a pre-lodge world starts upstairs and keeps progress.
   Later visits restore the indoor floor, key, candle and private luggage.
   The host must be online. Twenty-player worlds are a longer-term goal.

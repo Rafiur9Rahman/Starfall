@@ -12,6 +12,10 @@ exteriors. North Bridge has a voluntary training yard. Eight optional
 sit beyond the stone roads.
 The previous four-release outline is preserved below as design history.
 
+**Current review · 0.18.0.** [Bess’s Blue Tin](STARFALL_GUILD.md)
+connects the Starfall and Suncrest offices in Phase 6A. Playtest one
+complete journey before extending the guild to all eight settlements.
+
 ## Eight phases
 
 1. **The player.** Spend a week living in Starfall. Start or continue a
@@ -56,6 +60,17 @@ The previous four-release outline is preserved below as design history.
    already exists. The guild can buy whole monsters or quote a fee to
    separate meat, hides and other parts. Check space for retained goods
    before accepting. Keep a receipt for anything left for collection.
+   - **6A · Two offices and one job.** One guild card, a signed
+     consignment, a two-player handoff, real morning post and the next
+     bake at Suncrest. This is the playable review.
+   - **6B · Regional work.** Local shortages, gathering and missing
+     travellers. Branches can share one job without issuing it twice.
+   - **6C · Escorts.** Meet an existing traveller. Walk alongside them
+     or protect a coach. Settle against the actual arrival.
+   - **6D · Guild counter.** Sell a whole monster or agree on a fee
+     and what to keep. Support crowded inventories and later collection.
+   - **6E · Standing.** Let the guild remember reliable work and
+     recognise ranks across the network.
 7. **Growing dungeons.** A sustained local toll of monster kills can open
    a dungeon. Kills inside can grow it. Other adventurers can clear rooms,
    sell their finds or fail. Telegraph changes to nearby settlements.
