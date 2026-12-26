@@ -91,9 +91,11 @@ static func valid(saved:Variant,areas:Array=[]) -> bool:
 		if not herd.get("members") is Array or herd.members.size()!=Sites.SIZE:
 			return false
 		for entry in herd.members:
-			if not entry is Dictionary or entry.size()!=FIELDS.size() or not entry.has_all(FIELDS):
+			if not entry is Dictionary or entry.size()!=FIELDS.size()+int(entry.has("haul")) or not entry.has_all(FIELDS):
 				return false
 			if not _number(entry.hp,0,Sites.MAX_HP[Sites.KIND[place]],true) or not _number(entry.return_at,0,LAST) or (entry.hp==0)!=(entry.return_at>0):
+				return false
+			if entry.has("haul") and (not entry.haul is bool or not entry.haul or Sites.KIND[place]!=Sites.GLADE or entry.hp!=0):
 				return false
 			if not _number(entry.heal,0,LAST) or not _number(entry.day,0,MAX_DAY,true) or not _number(entry.leg,0,Sites.TURNS[0].size()-1,true):
 				return false

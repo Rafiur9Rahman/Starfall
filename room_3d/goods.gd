@@ -14,7 +14,12 @@ const EXPANSION := {
 }
 const MAX_COIN := Money.MAXIMUM
 const GATHERABLE := ["apple","lavender","shell","pear","orange"]
+const WHOLE := "bellhorn"
 const WILD_FINDS := {
+	WHOLE:"Pack a defeated Bellhorn with X or F. Grazing animals shed Moonbells instead.",
+	"game_meat":"Keep the meat at the Guild butcher. The kitchen cures it for the road.",
+	"hide":"Ask the Guild butcher to keep a Bellhorn hide for you.",
+	"horn":"Ask the Guild butcher to keep a silver horn for you.",
 	"moonbell":"Look for shed flowers where Bellhorns feed in Bellhorn Glade.",
 	"ember_badge":"Look for a fallen goblin’s badge in Ember Camp."
 }
@@ -57,6 +62,14 @@ const ITEMS := {
 		vendor="",wearable=false,colour=Color("76ebd3")},
 	"ember_badge": {name="Ember badge",detail="A copper sunburst from an Ember goblin’s sash. Still warm to the touch.",buy=0,sell=34,
 		vendor="",wearable=false,colour=Color("ff985e")},
+	WHOLE: {name="Bellhorn",detail="Sealed whole. Any Guild can buy it or dress it to your order.",buy=0,sell=68,
+		vendor="",wearable=false,colour=Color("209792")},
+	"game_meat": {name="Cured game",detail="Salted over juniper smoke. Ready to eat on a long walk.",buy=0,sell=22,
+		vendor="",wearable=false,colour=Color("b85246")},
+	"hide": {name="Dappled hide",detail="A supple, chestnut hide flecked with pale stars.",buy=0,sell=32,
+		vendor="",wearable=false,colour=Color("cd925a")},
+	"horn": {name="Silver horn",detail="A hollow horn. It still rings softly when the wind passes through.",buy=0,sell=38,
+		vendor="",wearable=false,colour=Color("68dbd8")},
 }
 
 

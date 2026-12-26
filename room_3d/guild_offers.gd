@@ -206,3 +206,85 @@ static func nearest_office(game) -> String:
 	for id in Orders.CITIES:
 		city = closest(game,city,id)
 	return Orders.pin(city)
+
+const Butcher := Record.Butcher
+
+static func _line_item(r:Dictionary,q:Dictionary,caption:String) -> void:
+	r.action = q.action
+	r.confirm = true
+	r.label = q.problem if q.problem else caption
+	r.price = Money.change(q.net)
+
+static func _collection(s,day:int) -> Dictionary:
+	var desk:Butcher = s.order.book.counter
+	var q := desk.quote(s,Butcher.COLLECT,day)
+	var stock:String = desk.held.keys()[0]
+	var r := make("receipt","Your sealed parcel","Paid in full",stock,
+		"Day %d   /   %s Guild"%[desk.issued,desk.office],
+		"We put aside "+desk.summary(desk.held)+" for you. You’ve already paid the butcher. Take what fits now and come back for the rest.")
+	_line_item(r,q,"Collect what fits")
+	r.price = "No charge"
+	r.status = "Still held after collection   ·   "+desk.summary(q.hold)
+	r.tip = "Item Box after collection   ·   %d / %d spaces"%[q.bag.size(),s.box_slots]
+	r.footer = "Personal receipt   ·   No expiry   ·   Valid at every branch"
+	return r
+
+static func _sale(s,id:String,day:int) -> Dictionary:
+	var whole := id==Goods.WHOLE
+	var lot:Dictionary = Goods.ITEMS[id]
+	var q:Dictionary = s.order.book.counter.quote(s,Butcher.SALE+id,day)
+	var paper:String = "We’ll pay for the whole Bellhorn on the spot. If you’d like to keep any of it, compare the butcher’s quotes below." if whole else lot.detail+" Sell one at a time."
+	var r := make(id,"Sell whole Bellhorn" if whole else lot.name,"Cash offer",id,"Guild buyer   /   One at a time",paper)
+	_line_item(r,q,"Sell whole" if whole else "Sell one")
+	r.status = "In box   × %d    ·    Offered   %s"%[s.bag.get(id,0),Money.amount(q.gross)]
+	r.tip = "After sale   ·   "+Money.amount(s.coins+q.net)
+	r.footer = "No processing fee. You keep no parts of this Bellhorn." if whole else "The offer is for a single item."
+	if not s.bag.get(id,0):
+		r.tip = Goods.WILD_FINDS[id]
+		if whole or id=="moonbell":
+			mark(r,"Bellhorn Glade")
+		elif id=="ember_badge":
+			mark(r,"Ember Camp")
+	return r
+
+static func _dress(s,day:int) -> Dictionary:
+	var c:Butcher = s.order.book.counter
+	var r := make("dress","Butcher’s counter","Choose your cut",Goods.WHOLE,"","")
+	r.price = Money.short(s.order.book.service_fee(s.order))+" fee"
+	for mask in Butcher.SELECTION:
+		var q := c.quote(s,Butcher.CUT+str(mask),day)
+		var cut := make("dress",r.title,r.section,Goods.WHOLE,"One Bellhorn   /   Custom order","")
+		cut.option = "%d of %d     ·     Keep %s"%[r.options.size()+1,Butcher.SELECTION.size(),Butcher.summary(q.keep)]
+		cut.body = "Keep   ·   "+Butcher.summary(q.keep)+"\nSell   ·   "+Butcher.summary(q.sold)+"\nSale   "+Money.short(q.gross)+"   −   Butcher’s fee   "+Money.short(q.fee)
+		cut.status = ("You pay   " if q.net<0 else "You receive   ")+Money.amount(absi(q.net))
+		var spaces := "%d / %d"%[q.bag.size(),s.box_slots]
+		cut.tip = "Everything fits   ·   Item Box after   "+spaces
+		if not q.hold.is_empty():
+			cut.tip = "Box after   "+spaces+"   ·   Collect later at any Guild   ·   "+Butcher.summary(q.hold)
+		if c.held:
+			cut.tip = "Collect the rest of your first parcel before placing a new order."
+		elif not s.bag.get(Goods.WHOLE,0):
+			cut.tip = "Preview only. Bring a sealed Bellhorn for this order."
+		_line_item(cut,q,"Cut & leave parcel" if q.hold else "Agree to quote")
+		r.options.append(cut)
+	return r
+
+static func counter_rows(game) -> Array:
+	var s = game.story
+	var day:int = game.world_time.day
+	var desk:Butcher = s.order.book.counter
+	var rows := []
+	if desk.held:
+		rows.append(_collection(s,day))
+	rows.append(_sale(s,Goods.WHOLE,day))
+	rows.append(_dress(s,day))
+	var missing := []
+	for id in Butcher.WANTED:
+		if id==Goods.WHOLE:
+			continue
+		var offer := _sale(s,id,day)
+		if s.bag.has(id):
+			rows.append(offer)
+		else:
+			missing.append(offer)
+	return rows+missing

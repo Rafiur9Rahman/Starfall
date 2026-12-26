@@ -95,6 +95,8 @@ func show_action(who:Fighter,controller:bool,delta:float) -> void:
 func _field_tip(site:int,inside:bool) -> String:
 	var wildlife:Field.Wildlife = host.field.wildlife
 	var group := wildlife.groups[site]
+	if wildlife.nearest_haul(site,host.room.actor.position):
+		return ("X" if pad else "F")+"   Pack whole Bellhorn   ·   Sell or butcher at the Guild"
 	if wildlife.find_drop(site,host.room.actor.position):
 		var item:String = Goods.ITEMS[Sites.MATERIAL[Sites.KIND[site]]].name
 		return ("X" if pad else "F")+"   Pick up "+item+"   ·   Stores in your Item Box"

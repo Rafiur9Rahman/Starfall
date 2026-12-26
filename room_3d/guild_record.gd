@@ -8,7 +8,9 @@ const MAX_DAY := Plan.Day.MAX_DAY
 const MAX_TOTAL := 9999999
 const HISTORY := 8
 const ACTION := "guild/"
-const CATEGORIES := ["orders","search","walk","coach"]
+const CATEGORIES := ["orders","search","walk","coach","sales","cuts","parcels"]
+const Butcher := preload("res://room_3d/guild_butcher.gd")
+var counter := Butcher.new()
 const Escort := preload("res://room_3d/guild_escort.gd")
 var escort := Escort.new()
 var filled := {}
@@ -20,7 +22,7 @@ var recent := []
 var serial := 0
 
 func snapshot() -> Dictionary:
-	return {escort=escort.snapshot(),filled=filled.duplicate(),work=work,witness=witness,eaten=eaten.duplicate(),
+	return {counter=counter.snapshot(),escort=escort.snapshot(),filled=filled.duplicate(),work=work,witness=witness,eaten=eaten.duplicate(),
 		totals=totals.duplicate(),recent=recent.duplicate(true),serial=serial}
 
 func share(source) -> void:
@@ -39,6 +41,7 @@ static func integers(values:Dictionary) -> Dictionary:
 	return out
 
 func restore(data:Dictionary) -> void:
+	counter.restore(data.counter)
 	escort.restore(data.escort)
 	work = data.work
 	witness = data.witness
@@ -62,9 +65,11 @@ static func _counts(data:Variant,keys:Array,maximum:int) -> bool:
 	return true
 
 static func valid(d:Variant,member:bool) -> bool:
-	if not d is Dictionary or d.size()!=8 or not d.get("work") is String or not d.get("witness") is bool:
+	if not d is Dictionary or d.size()!=9 or not d.get("work") is String or not d.get("witness") is bool:
 		return false
 	if not Goods.valid_count(d.get("serial"),MAX_TOTAL) or (d.work!="" and not order_id(d.work)):
+		return false
+	if not Butcher.valid(d.get("counter"),member):
 		return false
 	if not Escort.valid(d.get("escort"),member) or (d.work and d.escort.who):
 		return false
@@ -81,12 +86,19 @@ static func valid(d:Variant,member:bool) -> bool:
 	for row in d.recent:
 		if not row is Array or row.size()!=4 or not Goods.valid_count(row[0],MAX_DAY) or row[0]<1:
 			return false
-		if not receipt_id(row[1]) or row[2] not in Orders.CITIES or not Goods.valid_count(row[3],Goods.MAX_COIN):
+		if not receipt_id(row[1]) or row[2] not in Orders.CITIES or not (row[3] is float or row[3] is int) or not Goods.valid_count(abs(row[3]),Goods.MAX_COIN):
+			return false
+		if row[3]<0 and (not Butcher.split_id(row[1]) or row[3]<-Butcher.FEE):
 			return false
 	return true
 
+func service_fee(_order) -> int:
+	return Butcher.FEE
+
 static func receipt_id(id:Variant) -> bool:
-	return order_id(id) or (id is String and id.begins_with(Escort.POST) and id.trim_prefix(Escort.POST) in Escort.PAY)
+	if not id is String:
+		return false
+	return order_id(id) or Butcher.known(id) or (id.begins_with(Escort.POST) and id.trim_prefix(Escort.POST) in Escort.PAY)
 
 func next() -> void:
 	serial = (serial+1)%MAX_TOTAL
@@ -164,6 +176,8 @@ func act(game,story,city:String,action:String) -> String:
 		return order.act(story,order.DESK,"register")
 	if not order.member or not city:
 		return ""
+	if verb=="counter":
+		return counter.act(story,city,id,action,day)
 	if verb in ["escort","release","settle"]:
 		return escort.act(game,story,city,verb,id)
 	if verb=="supper" and id==city and served(city,day) and eaten.get(city,0)!=day and story.satiety<story.Meals.CAP:

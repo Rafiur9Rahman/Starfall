@@ -40,6 +40,9 @@ var hp:int
 var come_back := 0.
 var heal_at := 0.
 var drop := Vector2.INF
+# A shed flower may still be lying beside a defeated Bellhorn. A sealed
+# haul uses the animal's own resting point, never the flower's position.
+var haul := false
 var flower_day := 0
 var leg := 0
 var origin:Vector2
@@ -75,11 +78,15 @@ func snapshot(now:float,awake:bool) -> Dictionary:
 	# Saving from town must never start that leg again.
 	var interrupt := awake and (mode==Mode.WALK or (mode>=Mode.WARN and mode!=Mode.DOWN))
 	var start := point if interrupt else origin
-	return {hp=hp,return_at=come_back,heal=heal_at,day=flower_day,
+	var data := {hp=hp,return_at=come_back,heal=heal_at,day=flower_day,
 		drop=[drop.x,drop.y] if drop.is_finite() else [],leg=leg,
 		start=[start.x,start.y],departed=now if interrupt else departed}
+	if haul:
+		data.haul = true
+	return data
 
 func restore(data:Dictionary,now:float) -> void:
+	haul = data.get("haul",false)
 	hp = int(data.hp)
 	come_back = float(data.return_at)
 	heal_at = float(data.heal)
@@ -155,12 +162,15 @@ func hit(damage:int,now:float,until:float) -> bool:
 	come_back = until
 	origin = point
 	departed = now
-	if not drop.is_finite():
+	if kind==Sites.GLADE:
+		haul = true
+	elif not drop.is_finite():
 		drop = point
 	return true
 
 func recover(now:float,unseen:bool) -> void:
 	if hp==0 and unseen and now>=come_back:
+		haul = false
 		hp = Sites.MAX_HP[kind]
 		come_back = 0.
 		heal_at = 0.

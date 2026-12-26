@@ -8,7 +8,7 @@ const INTERVAL := 1./12.
 const STALE := .95
 const FOLLOW := 16.
 const WARP := 4.
-enum Key { X, Z, FACE_X, FACE_Z, PACE, HP, STATE, SECONDS, FLASH, TARGET, HAS_DROP, DROP_X, DROP_Z, COUNT }
+enum Key { X, Z, FACE_X, FACE_Z, PACE, HP, STATE, SECONDS, FLASH, TARGET, HAS_DROP, DROP_X, DROP_Z, HAUL, COUNT }
 const HEAD := 2
 const LENGTH := HEAD+Sites.SIZE*Key.COUNT
 var latest := {}
@@ -20,7 +20,7 @@ func pack(group:Pack) -> PackedFloat32Array:
 		var loot := unit.drop if unit.drop.is_finite() else Vector2.ZERO
 		data.append_array(PackedFloat32Array([unit.point.x,unit.point.y,unit.heading.x,unit.heading.y,
 			unit.pace,unit.hp,unit.mode,unit.clock,unit.flash,unit.target,
-			float(unit.drop.is_finite()),loot.x,loot.y]))
+			float(unit.drop.is_finite()),loot.x,loot.y,float(unit.haul)]))
 	return data
 
 func receive(groups:Array,data:PackedFloat32Array) -> void:
@@ -47,6 +47,7 @@ func receive(groups:Array,data:PackedFloat32Array) -> void:
 		unit.mode = int(data[k+Key.STATE]) as Mode
 		unit.pace = data[k+Key.PACE]
 		unit.hp = int(data[k+Key.HP])
+		unit.haul = data[k+Key.HAUL]==1. and not unit.hp and unit.kind==Sites.GLADE
 		unit.clock = data[k+Key.SECONDS]
 		unit.flash = data[k+Key.FLASH]
 		unit.target = int(data[k+Key.TARGET])

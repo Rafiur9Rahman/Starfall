@@ -5,8 +5,8 @@ const Offers := preload("res://room_3d/guild_offers.gd")
 const Orders := Offers.Orders
 const Art := preload("res://room_3d/guild_art.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
-const TABS := ["Requests","Escorts"]
-const BUTTON := Rect2(974,17,224,66)
+const TABS := ["Requests","Escorts","Monster desk"]
+const BUTTON := Rect2(714,646,258,51)
 const TOP := Rect2(636,51,386,42)
 const WINDOW := Rect2(90,31,1100,658)
 const PAPER := Rect2(518,178,638,393)
@@ -58,6 +58,7 @@ func _select(c,index:int,load_rows:=false) -> void:
 		match tab:
 			0: rows = Offers.request_rows(c.room,city)
 			1: rows = Offers.escort_rows(c.room,city)
+			2: rows = Offers.counter_rows(c.room)
 	current = clampi(index,0,rows.size()-1)
 	first = clampi(first,maxi(0,current-VISIBLE+1),current)
 	pending = ""
@@ -206,7 +207,7 @@ func mouse(c,event:InputEventMouse) -> void:
 static func button(c,pad:bool,inside:bool) -> void:
 	var rect := TOP if inside else BUTTON
 	c._tile(rect,GREEN,MINT,11,2)
-	c._text(rect.position+Vector2(0,27 if inside else 39),("Y" if pad else "G")+"    Guild desk",20,CREAM,rect.size.x,true,true)
+	c._text(rect.position+Vector2(0,27 if inside else 32),("Y" if pad else "G")+"    Guild desk",20,CREAM,rect.size.x,true,true)
 
 func _line(c,p:Vector2,text:String,fs:int,tint:Color,width:float,serif:=false,centre:=false) -> void:
 	var font:Font = c.SERIF if serif else c.get_theme_default_font()
@@ -275,4 +276,6 @@ func draw(c,pad:bool) -> void:
 		_line(c,Vector2(857,623),r.price,18,GOLD,300,false,true)
 	_button(c,BACK,("B     " if pad else "Esc     ")+("Cancel" if pending else "Back"),NIGHT,CREAM,EDGE)
 	var help := "D-pad   Choose     ·     LB / RB   Sections" if pad else "Arrows / scroll   Choose     ·     Tab / PgUp   Sections"
+	if rows[current].options.size()>1:
+		help = ("D-pad left / right   Change cut" if pad else "Left / right   Change cut")+"     ·     "+("LB / RB" if pad else "Tab")+"   Sections"
 	_line(c,Vector2(130,671),"%d / %d     ·     "%[current+1,rows.size()]+help,15,GRAY,994)

@@ -136,7 +136,8 @@ func _pressure(site:int) -> void:
 	verify(pack.disturbed(now) and first.mode==Mode.WARN and first.hp==Sites.MAX_HP[Sites.KIND[site]]-35,"a real impact disturbs the group")
 	pack.hit(first,0,first.point,100,now)
 	pack.hit(first,0,first.point,100,now)
-	verify(pack.toll==1 and first.drop.is_finite() and pack.living()==2,"one defeat and one find per creature")
+	var first_find := first.haul and not first.drop.is_finite() if first.kind==Sites.GLADE else first.drop.is_finite() and not first.haul
+	verify(pack.toll==1 and first_find and pack.living()==2,"one defeat and one find per creature")
 	pack.hit(pack.members[1],0,first.point,100,now)
 	verify(pack.members[1].come_back-first.come_back>=Pack.STAGGER,"replacement times are staggered")
 	var copy := Pack.new(site,SEED,now)

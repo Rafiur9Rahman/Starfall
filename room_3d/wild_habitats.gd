@@ -157,20 +157,37 @@ func find_drop(site:int,p:Vector3) -> Roamer:
 				answer = unit
 	return answer
 
+func nearest_haul(site:int,p:Vector3) -> Roamer:
+	var best := Sites.DROP_REACH
+	var result:Roamer
+	for unit in groups[site].members:
+		if unit.haul and not unit.hp:
+			var gap := unit.point.distance_to(Vector2(p.x,p.z))
+			if gap<=best:
+				result = unit
+				best = gap
+	return result
+
 func collect(slot:int,body,site:int) -> void:
 	if site==Sites.NONE or not groups[site].awake or game._guest():
 		return
-	var found := find_drop(site,body.actor.position)
+	var found := nearest_haul(site,body.actor.position)
+	var packed := found!=null
+	if not packed:
+		found = find_drop(site,body.actor.position)
 	if not found:
 		return
-	var item:String = Sites.MATERIAL[Sites.KIND[site]]
+	var item:String = Goods.WHOLE if packed else Sites.MATERIAL[Sites.KIND[site]]
 	var story = room.party.play.members[slot].story if game._online() else room.story
 	var message := "No space. Leave the find here or make room in your Item Box."
 	var take := Goods.can_add(story,item)
 	if take:
 		story.bag[item] = int(story.bag.get(item,0))+1
-		found.drop = Vector2.INF
-		message = Goods.ITEMS[item].name+"   ·   Added to Item Box"
+		if packed:
+			found.haul = false
+		else:
+			found.drop = Vector2.INF
+		message = "Whole Bellhorn   ·   Take it to any Guild counter" if packed else Goods.ITEMS[item].name+"   ·   Added to Item Box"
 	# The next checkpoint contains both the empty spot and the inventory.
 	if game._online():
 		if take:

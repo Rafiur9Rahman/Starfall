@@ -27,6 +27,7 @@ class View:
 	var label:Label3D
 	var arc:Node3D
 	var loot:Node3D
+	var parcel:Node3D
 	var cue:AudioStreamPlayer3D
 	var mode := -1
 	var text_width := 0.
@@ -110,6 +111,22 @@ func _loot(root:Node3D,site:int) -> Node3D:
 	node.hide()
 	return node
 
+func _parcel(root:Node3D) -> Node3D:
+	var k:Models.Kit = town.kit
+	var node := k.group(root,"Guild parcel")
+	const COVER := Color("216f71")
+	const CORD := Color("ffd68e")
+	const SEAL := Color("bd334a")
+	k.box(node,Vector3.ZERO,Vector3(.58,.32,.37),COVER,.045)
+	k.box(node,Vector3.UP*.13,Vector3(.6,.12,.39),Color("42a295"),.032)
+	for side in [-1,1]:
+		k.box(node,Vector3(side*.19,.016,0),Vector3(.036,.365,.402),CORD,.01)
+		k.cyl(node,Vector3(0,.045,.208*side),.08,.08,.04,SEAL,9).rotation.x = PI*.5
+		k.star(node,Vector3(0,.045,.234*side),.06,CORD)
+	k.star(node,Vector3.UP*.37,.11,k.lantern(HONEY,1.6))
+	k.batch_town(node)
+	return node
+
 func _label(view:View,unit:Unit,feet:Vector3,gap:float,selected:bool) -> void:
 	var alert := unit.mode in [Mode.WINDUP,Mode.SWING,Mode.WARN]
 	var tag := view.label
@@ -176,6 +193,15 @@ func _space(view:View,lens:Camera3D,used:Array[Rect2]) -> void:
 
 func _show(view:View,unit:Unit,here:Vector2,selected:bool,dt:float,now:float) -> void:
 	var gap := unit.point.distance_to(here)
+	if unit.haul and gap<DROP_DRAW:
+		if not view.parcel:
+			view.parcel = _parcel(view.loot.get_parent())
+		view.parcel.show()
+		view.parcel.position = Terrain.ground(unit.point)+Vector3.UP*.34
+		if not Settings.reduced_motion:
+			view.parcel.rotation.y = fmod(now,TAU)
+	elif view.parcel:
+		view.parcel.hide()
 	var loot := view.loot
 	loot.visible = unit.drop.is_finite() and here.distance_squared_to(unit.drop)<DROP_DRAW*DROP_DRAW
 	if loot.visible:

@@ -86,9 +86,12 @@ func _shelf(ui, from_chest: bool, contents: Dictionary, x: int) -> void:
 		var card: Button = ui.button(ui.page,Rect2(at,dim),"",Callable())
 		shelf[id] = card
 		card.focus_entered.connect(_select.bind(ui,from_chest,id))
-		var span := (32 if rows==DENSE_ROWS else 46) if dense else 74
-		Icon.place(card,id,Rect2((dim.x-span)*.5,(6 if rows==DENSE_ROWS else 13) if dense else 22,span,span))
-		ui.label(card,Rect2(2,dim.y-34,dim.x-4,30),Goods.ITEMS[id].name,
+		var span := (20 if rows>DENSE_ROWS else 32 if rows==DENSE_ROWS else 46) if dense else 74
+		if rows<=DENSE_ROWS:
+			Icon.place(card,id,Rect2((dim.x-span)*.5,(6 if rows==DENSE_ROWS else 13) if dense else 22,span,span))
+		elif from_chest or ui.room.story.equipped!=id:
+			Icon.place(card,id,Rect2(10,2,span,span))
+		ui.label(card,Rect2(2,dim.y-24 if rows>DENSE_ROWS else dim.y-34,dim.x-4,22 if rows>DENSE_ROWS else 30),Goods.ITEMS[id].name,
 				14 if dense else 17,ui.PAPER,false,HORIZONTAL_ALIGNMENT_CENTER)
 		ui.label(card,Rect2(4,2,dim.x-13,23),"×%d"%contents[id],
 				15 if dense else 18,ui.GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT)

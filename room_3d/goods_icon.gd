@@ -45,6 +45,54 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,size/100.)
 	_oval(Vector2(50,88),Vector2(31,5),Color("140c2755"))
 	match item:
+		"bellhorn":
+			_rect(Rect2(9,26,82,60),INK,11)
+			_rect(Rect2(13,30,74,52),Color("267d76"),8)
+			_rect(Rect2(9,23,82,32),INK,9)
+			_rect(Rect2(12,26,76,24),Color("5fb9a8"),7)
+			for x in [23,69]:
+				_rect(Rect2(x,24,9,60),GOLD,2)
+				_rect(Rect2(x+1,50,8,32),Color("d19a59"),2)
+			_disc(Vector2(50,52),16,INK)
+			_disc(Vector2(50,52),13,Color("c03c45"))
+			_star(Vector2(50,52),10,PAPER)
+			_star(Vector2(72,16),11,GOLD)
+			_star(Vector2(37,10),6,PAPER)
+		"game_meat":
+			_oval(Vector2(49,50),Vector2(29,43),INK,.91)
+			_oval(Vector2(48,50),Vector2(26,40),Color("894638"),.91)
+			for i in 3:
+				var x := 36+12*i
+				var y := 61-9*i
+				_oval(Vector2(x,y),Vector2(24,18),GOLD,.83)
+				_oval(Vector2(x,y),Vector2(20,15),Color("b24e47"),.83)
+				_oval(Vector2(x,y-2),Vector2(10,5),Color("e78e70"),.91)
+			for i in 3:
+				_oval(Vector2(22,24),Vector2(5,13),GREEN,i-.81)
+		"hide":
+			var p := PackedVector2Array([Vector2(12,26),Vector2(27,11),Vector2(44,22),Vector2(62,22),
+				Vector2(77,10),Vector2(90,25),Vector2(78,39),Vector2(77,56),Vector2(93,68),
+				Vector2(76,84),Vector2(60,77),Vector2(50,90),Vector2(36,76),Vector2(22,84),
+				Vector2(8,70),Vector2(23,55),Vector2(24,37)])
+			draw_colored_polygon(p,Color("c47d48"))
+			p.append(p[0])
+			draw_polyline(p,INK,4,true)
+			for i in 3:
+				_disc(Vector2(35,34+14*i),4,GOLD)
+				_disc(Vector2(65,34+14*i),4,GOLD)
+			_star(Vector2(50,48),14,PAPER)
+		"horn":
+			var p := PackedVector2Array([Vector2(12,69),Vector2(18,55),Vector2(48,51),Vector2(68,41),
+				Vector2(79,25),Vector2(83,8),Vector2(88,34),Vector2(81,56),Vector2(61,76),Vector2(37,86),Vector2(22,82)])
+			draw_colored_polygon(p,Color("7dd2ce"))
+			p.append(p[0])
+			draw_polyline(p,INK,4,true)
+			_line(Vector2(38,59),Vector2(59,52),PAPER,5)
+			_oval(Vector2(27,70),Vector2(16,21),INK,-.53)
+			_oval(Vector2(27,70),Vector2(13,18),GOLD,-.53)
+			_oval(Vector2(26,71),Vector2(9,14),Color("5c5c80"),-.53)
+			_star(Vector2(51,23),14,GOLD)
+			_star(Vector2(31,33),7,PAPER)
 		"coach_wheel":
 			var hub := Vector2(50,47)
 			for i in 10:
