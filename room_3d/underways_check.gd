@@ -154,6 +154,11 @@ func _waypoints() -> void:
 		room.orbit._frame(1.)
 		await frames(12)
 		verify(room._free(room.actor.position) and d.prompt(room,room.story).contains(label),"walkable at "+label)
+		var clear := true
+		for slot in 4:
+			var arrival := Terrain.ground(Map.landing(i,slot))
+			clear = clear and room._free(arrival) and not Sites.within(i,arrival) and Sites.zone(arrival)==i
+		verify(clear and not room._free(Terrain.ground(Map.arch(i))),"four usable returns and a solid threshold "+label)
 		if capture:
 			await _picture("gate"+str(i))
 		d._repeat.clear()

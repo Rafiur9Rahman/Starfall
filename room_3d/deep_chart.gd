@@ -209,6 +209,14 @@ func _draw() -> void:
 		var direction := 1 if p==Map.DOWN else -1
 		var v := Vector2.DOWN*direction*(6. if wide else 3.4)
 		draw_polyline(PackedVector2Array([origin-v+v.orthogonal(),origin+v,origin-v-v.orthogonal()]),MINT,3. if wide else 2.,true)
+	var company := level.company
+	if company.crew>=0:
+		var badge := _where(company.positions[0])
+		var team:Color = company.Book.COATS[company.crew]
+		_diamond(badge,10. if wide else 5.,IVORY)
+		_diamond(badge,7. if wide else 3.,team)
+		if wide:
+			_word(company.Book.CREWS[company.crew]+"   ·   "+company.name_of(0),Vector2(794,600),425,16,team.lightened(.7))
 	if game.training._online():
 		for slot:int in game.party.play.members:
 			var b = game.party.play.members[slot].body

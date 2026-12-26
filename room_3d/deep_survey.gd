@@ -17,6 +17,8 @@ const GUARD := 2
 const SEALS := 3
 const FOES := 3
 const REACH := 2.65
+const ARCH_BACK := 1.98
+const BACK_LIFT := Vector2(-5.,30.)
 const DOOR_Z := -10.
 const ALTAR := Vector2(0,-22)
 const DOWN := Vector2(0,-30.5)
@@ -75,7 +77,7 @@ static func origin(code:int) -> Vector2:
 	return FIRST+Vector2(code%COLS,-(code/COLS))*SPAN
 
 static func at(p:Vector3) -> int:
-	if p.x<FIRST.x-SPAN*.5 or p.z>FIRST.y+SPAN*.5:
+	if not p.is_finite() or p.x<=FIRST.x-SPAN*.5 or p.z>=FIRST.y+SPAN*.5 or p.x>=FIRST.x+(COLS-.5)*SPAN or p.z<FIRST.y-MAX_ROOMS*SPAN:
 		return NONE
 	var x := roundi((p.x-FIRST.x)/SPAN)
 	var row := roundi((FIRST.y-p.z)/SPAN)
@@ -111,6 +113,17 @@ static func index(target:int) -> int:
 static func mouth(area:int) -> Vector2:
 	var offset := Vector2(0,-6) if Sites.KIND[area]==Sites.GLADE else Vector2(-6,0)
 	return Sites.ENTRY[area]+offset
+
+static func direction(site:int) -> Vector2:
+	return Vector2.DOWN if Sites.KIND[site]==Sites.GLADE else Vector2.RIGHT
+
+static func arch(site:int) -> Vector2:
+	return mouth(site)-direction(site)*ARCH_BACK
+
+static func landing(site:int,slot:int) -> Vector2:
+	var forward := direction(site)
+	var across := Vector2.RIGHT if forward.y else Vector2.DOWN
+	return mouth(site)+across*SLOT_GAP*(float(slot%2)-.5)+forward*SLOT_GAP*float(slot>=2)
 
 static func maximum(area:int,floor_no:int,i:int) -> int:
 	var cycle := mini(floor_no-1,8)

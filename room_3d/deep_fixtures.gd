@@ -77,7 +77,14 @@ func _arrow(root:Node3D,y:float,direction:float) -> void:
 
 func lift(base:Node3D,where:Vector2,up:bool,smaller:=false) -> Node3D:
 	var root := k.group(base,"ReturnLift" if up else "Descent",Floor.plane(where))
-	_pedestal(root,1.63)
+	# Keep the plate and its direction visible when the tall part would
+	# otherwise stand directly in front of the local player's face.
+	var plate := k.group(base,"LiftPlate",root.position)
+	_pedestal(plate,1.63)
+	for step in [-.66,.66]:
+		for side in [-1.,1.]:
+			k.rod(plate,Vector3(-.27,.16,step+.16*side),Vector3(0,.16,step),.035,ember if up else glow)
+	k.batch_town(plate)
 	_arch(root,1.18,1.76,BRASS if up else Stone.PIER)
 	k.box(root,UP*2.11,Vector3(1.97,.17,.22),SHADE,.038)
 	for s in [-1.,1.]:
@@ -90,11 +97,14 @@ func lift(base:Node3D,where:Vector2,up:bool,smaller:=false) -> Node3D:
 	k.batch_town(root)
 	if smaller:
 		root.scale = Vector3.ONE*.72
+		plate.scale = root.scale
 	return root
 
 func bell(base:Node3D,where:Vector2,i:int) -> Node3D:
 	var root := k.group(base,"HangingBell"+str(i),Floor.plane(where))
-	_pedestal(root,1.51)
+	var plate := k.group(base,"BellPlate",root.position)
+	_pedestal(plate,1.51)
+	k.batch_town(plate)
 	_arch(root,1.18,1.87,Stone.PIER)
 	k.rod(root,Vector3(-1.3,2.52,0),Vector3(1.3,2.52,0),.104,BRASS)
 	k.cyl(root,UP*2.31,.073,.072,.41,GOLD,8)

@@ -101,7 +101,8 @@ func _run_floor() -> void:
 	await right_stick(JOY_AXIS_LEFT_Y,0.)
 	verify(m.from_here(room.actor.position).y>Map.DOOR_Z+.4 and room.actor.position.y==Map.Y,"physical gate stops the left stick at the locked vault")
 	await _snap("gate")
-	await _step(m.bells[0],m.nests[0])
+	verify(not room._free(Map.world(KEY,m.bells[0])) and not room._free(Map.world(KEY,Map.HOME)),"solid bell frame and return lift")
+	await _step(m.bells[0]+Vector2.RIGHT*1.48,m.nests[0])
 	await _use()
 	verify(not d.book.lit(KEY) and not d.book.hit(KEY,2,999),"bell and vault protected until clear")
 	await _step(Map.ENTRY,Map.ALTAR)
@@ -185,11 +186,11 @@ func _run_floor() -> void:
 		return
 	floor_view = d.active[Map.COUNT]
 	await _snap("lower")
-	await _step(Depths.UP,Map.ENTRY)
+	await _step(Depths.UP+Vector2.UP*1.41,Depths.UP)
 	await _use()
 	verify(d.local()==KEY and d.active[KEY].enemies.all(func(u):return not u.hp),"return to a reconstructed, spent floor")
 	floor_view = d.active[KEY]
-	await _step(Map.HOME,Map.ENTRY)
+	await _step(Map.HOME+Vector2.UP*1.55,Map.HOME)
 	await _use()
 	verify(d.local()<0 and d.active.is_empty() and Sites.zone(room.actor.position)==G,"independent lift to a safe surface")
 	await _use()
@@ -233,7 +234,7 @@ func _load_depth() -> void:
 	if not d.active.has(Map.COUNT):
 		return
 	floor_view = d.active[Map.COUNT]
-	await _step(Map.HOME,Map.ENTRY)
+	await _step(Map.HOME+Vector2.UP*1.55,Map.HOME)
 	await _use()
 	verify(d.local()==-1 and d.active.is_empty(),"surface reachable after reload")
 	room._save()

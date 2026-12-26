@@ -7,6 +7,10 @@ const Fighter := preload("res://room_3d/combat_fighter.gd")
 const Book := preload("res://room_3d/deep_log.gd")
 const Mode := Unit.Mode
 const Sites := Map.Sites
+const ARCH_WIDTH := 2.74
+const ARCH_SHAPE := Vector2(ARCH_WIDTH,.6)
+const BELL_SHAPE := Vector2(1.26,ARCH_WIDTH)
+const BOX_SHAPE := Vector2(1.86,1.05)
 const WALL := .64
 const HEIGHT := 4.
 const PROXY_HEIGHT := 1.12
@@ -27,9 +31,12 @@ const POSE_SIZE := 7
 const PREFIX := 3
 const PACKET := PREFIX+Map.FOES*POSE_SIZE
 const MAX_STEP := 3.
+var company := preload("res://room_3d/deep_company.gd").new()
 var map:Map
 var root:Node3D
 var gate:StaticBody3D
+var prizes:Array[StaticBody3D] = []
+var waiting := false
 var enemies:Array[Unit] = []
 var feet:Array[StaticBody3D] = []
 var echo_point := Vector2.ZERO
@@ -59,6 +66,15 @@ func build(room,book:Book,code:int) -> void:
 		body.position = plane(run[0]+normal*WALL*.5)
 	gate = room.town._block(root,Vector3(Map.HUB.size.x*Map.TILE+WALL,HEIGHT,WALL))
 	gate.position.z = Map.DOOR_Z
+	_fixture(room,Map.HOME,ARCH_SHAPE)
+	if map.level>1:
+		_fixture(room,Map.BACK_LIFT,ARCH_SHAPE*.72)
+	for bell in map.bells:
+		_fixture(room,bell,BELL_SHAPE)
+	_fixture(room,Map.CACHE,BOX_SHAPE,true)
+	_fixture(room,Map.HOIST,ARCH_SHAPE,true)
+	if map.level<Map.MAX_DEPTH:
+		_fixture(room,Map.DOWN,ARCH_SHAPE,true)
 	for i in Map.FOES:
 		var u := Unit.new(map.species[i],i,map.decor)
 		u.id = Map.foe(code,i)
@@ -77,12 +93,40 @@ func build(room,book:Book,code:int) -> void:
 	refresh(room,book)
 	root.reset_physics_interpolation()
 
+func _fixture(room,p:Vector2,size:Vector2,after:=false) -> void:
+	var prop:StaticBody3D = room.town._block(root,plane(size,PROXY_HEIGHT))
+	prop.position = plane(p)
+	if after:
+		prop.collision_layer = 0
+		prizes.append(prop)
+
+func raise_furniture(room) -> void:
+	# A new chest must not enclose the player who finished the fight on
+	# its plinth. Let them step off before enabling that one footprint.
+	waiting = false
+	for prop in prizes:
+		if prop.collision_layer:
+			continue
+		var taken := false
+		for fighter in room.training.field.fighters.values():
+			var pos:Vector3 = fighter.actor.position
+			if pos.distance_squared_to(prop.global_position)<Map.REACH*Map.REACH:
+				taken = true
+				break
+		if taken:
+			waiting = true
+		else:
+			prop.collision_layer = room.town.STREET
+
 func retire(room) -> void:
+	company.retire(room)
 	for proxy in feet:
 		room.training.field.yard.movement_only.erase(proxy.get_rid())
 	root.queue_free()
 
 func refresh(room,book:Book) -> void:
+	if not book.at_front(map.key):
+		raise_furniture(room)
 	gate.collision_layer = 0 if book.lit(map.key)==Map.SEALS else room.town.STREET
 	for i in Map.FOES:
 		var unit := enemies[i]
@@ -179,6 +223,10 @@ func advance(system,dt:float,players:Dictionary) -> void:
 			unit.point = unit.point.clamp(pen.position,pen.end)
 			if i==Map.GUARD:
 				_echo(system,dt,unit,picks,target)
+			elif absf(unit.point.y-map.bells[i].y)<BELL_SHAPE.y*.5+Sites.FEET[unit.kind]:
+				var side := signf(map.bells[i].x)
+				var edge:float = absf(map.bells[i].x)-BELL_SHAPE.x*.5-Sites.FEET[unit.kind]*scale_for(i)
+				unit.point.x = side*minf(edge,absf(unit.point.x))
 			if unit.strike and picks.has(unit.target):
 				var to:Vector2 = picks[unit.target]-unit.point
 				if to.length()<=Unit.REACH[unit.kind] and unit.heading.dot(to.normalized())>=FRONT:

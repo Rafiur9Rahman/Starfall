@@ -8,8 +8,8 @@ const Sites := Map.Sites
 const Unit := Floor.Unit
 const Fighter := Floor.Fighter
 const Terrain := preload("res://room_3d/kingdom.gd")
-const UP := Vector2(-5.,30.)
-const COOLDOWN_MS := 500
+const UP := Map.BACK_LIFT
+const INTERACTION_GAP := .4
 const WIRE_RATE := 12.
 const DISMOUNT := "Dismount to take the lift."
 const READY := "Clear both galleries and ring their bells."
@@ -24,6 +24,7 @@ var _last_sent := 0
 var _send := 0.
 var _dirty := false
 var _announce := false
+var thresholds := {}
 
 func build(owner) -> void:
 	room = owner
@@ -44,7 +45,26 @@ func restore(data:Dictionary) -> void:
 	for pack in room.training.field.wildlife.groups:
 		counts[pack.site] = mini(pack.toll,Map.TOLL)
 		book.open(pack.site,pack.toll,clock())
+	_rebuild_thresholds()
 	_announce = true
+
+func _rebuild_thresholds() -> void:
+	# Each unlocked verge has a small static footprint, even if its nearest
+	# observer is a guest. Only a local approach needs a decorative model.
+	for site in Map.COUNT:
+		if not book.shafts[site].floor:
+			if thresholds.has(site):
+				thresholds[site].queue_free()
+				thresholds.erase(site)
+		elif not thresholds.has(site):
+			var door:Node3D = room.kit.group(room.town,"Archway",Terrain.ground(Map.arch(site)))
+			door.rotation.y = 0. if Map.direction(site).y else PI*.5
+			var arch:StaticBody3D = room.town._block(door,Vector3(3.48,2.36,.42))
+			arch.position.z = -.13
+			for side in [-1.,1.]:
+				var flank:StaticBody3D = room.town._block(door,Vector3(1.64,1.22,1.72))
+				flank.position.x = side*2.39
+			thresholds[site] = door
 
 func local() -> int:
 	return Map.at(room.actor.position) if room.outside else Map.NONE
@@ -113,6 +133,7 @@ func fall(site:int,toll:int,now:float) -> void:
 	counts[site] = mini(toll,Map.TOLL)
 	_announce = true
 	if book.open(site,toll,now):
+		_rebuild_thresholds()
 		_nearby(site,"The ground rings. "+Map.TITLES[site]+" has opened by the trail.")
 	elif toll<Map.TOLL:
 		_nearby(site,"A chime underfoot   ·   %d / %d in %s"%[toll,Map.TOLL,Sites.TITLES[site]])
@@ -158,13 +179,17 @@ func _action(body) -> int:
 			return Action.HOME
 		if here.distance_to(Map.DOWN)<=Map.REACH and level.map.level<Map.MAX_DEPTH:
 			return Action.LOWER
-	return Action.NONE
+	var guide := level.company.near(here)
+	return Action.CREW+guide if guide>=0 else Action.NONE
 
 func prompt(body,story) -> String:
 	var action := _action(body)
 	if not action:
 		return ""
 	var key := Map.at(body.actor.position)
+	if action>=Action.CREW:
+		var crew = active[key].company
+		return "Talk to "+crew.name_of(action-Action.CREW)+"   ·   "+Book.CREWS[crew.crew]
 	match action:
 		Action.ENTER:
 			var site := Sites.zone(body.actor.position)
@@ -195,10 +220,15 @@ func interact(slot:int,body,story) -> bool:
 		return key>=0
 	if action==Action.ENTER and (body.ride.mounted or body.ride.grace>0.):
 		return false
-	var tick := Time.get_ticks_msec()
+	# Use simulation steps. A slow render or accelerated check must not
+	# change how long two distinct interactions are held apart.
+	var tick := Engine.get_physics_frames()
 	if _repeat.get(slot,0)>tick:
 		return true
-	_repeat[slot] = tick+COOLDOWN_MS
+	_repeat[slot] = tick+ceili(INTERACTION_GAP*Engine.physics_ticks_per_second)
+	if action>=Action.CREW:
+		_note(slot,active[key].company.greeting(action-Action.CREW))
+		return true
 	match action:
 		Action.ENTER:
 			var site := Sites.zone(body.actor.position)
@@ -207,9 +237,7 @@ func interact(slot:int,body,story) -> bool:
 			_move(slot,body,key-Map.COUNT)
 		Action.HOME:
 			var site := key%Map.COUNT
-			var p := Map.mouth(site)
-			var along := Vector2.DOWN if Sites.KIND[site]==Sites.GLADE else Vector2.RIGHT
-			_place(body,slot,Terrain.ground(p+along*Map.SLOT_GAP*(slot-1.5)))
+			_place(body,slot,Terrain.ground(Map.landing(site,slot)))
 			_note(slot,"Back at "+Sites.TITLES[site])
 			_mark()
 		Action.LOWER:
@@ -304,10 +332,12 @@ func strike(level:Floor,unit:Unit,slot:int,direction:Vector2,power:int) -> void:
 		_mark()
 
 func packet() -> Dictionary:
-	return {log=book.snapshot(),counts=counts.duplicate()}
+	return {log=book.snapshot(),counts=counts.duplicate(),seed=book.world_seed}
 
 func receive(data:Dictionary) -> void:
 	if not room.training._guest() or not data.get("counts") is PackedInt32Array or data.counts.size()!=Map.COUNT:
+		return
+	if not data.get("seed") is int or data.seed<1 or data.seed>Book.Clock.MAX_SEED:
 		return
 	if not data.get("log") or not Book.valid(data.log):
 		return
@@ -315,7 +345,10 @@ func receive(data:Dictionary) -> void:
 		if data.counts[i]<0 or data.counts[i]>Map.TOLL or (data.counts[i]==Map.TOLL)!=(data.log.shafts[i].floor>0):
 			return
 	counts = data.counts
-	book.restore(data.log,room.world_time.weather_seed)
+	# A travel cut and the clock replicate on different channels. A
+	# late weather update must never change an already surveyed floor.
+	book.restore(data.log,data.seed)
+	_rebuild_thresholds()
 	room.hud.papers.update_posting()
 	for level:Floor in active.values():
 		level.refresh(room,book)
@@ -354,6 +387,10 @@ func tick(dt:float) -> void:
 	_send -= dt
 	for key:int in present:
 		var level := floor_at(key)
+		if level.waiting:
+			level.raise_furniture(room)
+		if book.outfit or level.company.crew>=0:
+			level.company.tick(room,level,dt)
 		if guest:
 			level.follow(dt)
 		else:

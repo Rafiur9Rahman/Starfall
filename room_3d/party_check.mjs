@@ -14,11 +14,12 @@ import { stripVTControlCharacters } from 'node:util';
 const project = resolve(import.meta.dirname, '..');
 // Pass --packs from the desktop checker to use the two verified release
 // packs in a clean working directory, with the test itself kept external.
-const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
+const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--depths-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
 const privatePack = ['--living-pack', '--combat-pack', '--guild-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const depths = ['--depths','--depths-packs'].includes(process.argv[2]);
 const branches = ['--branches','--branches-packs'].includes(process.argv[2]);
 const guild = ['--guild','--guild-pack','--guild-packs'].includes(process.argv[2]);
 const combat = ['--combat','--combat-pack'].includes(process.argv[2]);
@@ -26,7 +27,7 @@ const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
-const test = branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const test = depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
 const timeoutMs = !test ? 1_320_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
@@ -86,6 +87,7 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
+      if (depths && line.startsWith('SHAFT ')) console.log(line);
       if ((guild || branches) && line.startsWith('GUILD ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
       if (process.env.STARFALL_PARTY_TRACE && (line.startsWith('KIT ') || line.startsWith('MARKET '))) console.log(role, line);
@@ -195,8 +197,27 @@ async function stage(name,order,resume) {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile,name),'');
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
-  const profile = (privatePack || packs) && (guild || branches) ? 'Starfall Eight Guilds playtest' : 'Oracle Inc';
+  const profile = (privatePack || packs) && (guild || branches || depths)
+    ? (depths ? 'Starfall Underways playtest' : 'Starfall Eight Guilds playtest') : 'Oracle Inc';
   return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
+}
+
+async function underways() {
+  const first = await stage('lifts',['host','guest','late','fourth'],false);
+  const last = await stage('revisit',['host','fourth','guest','late'],'revisit');
+  const holds = Object.values(first.players).map(p => p.story.finds);
+  if (holds.length!==4 || holds.filter(f => f.cleared===1).length!==2 ||
+      holds.filter(f => Object.keys(f.held).length===1).length!==1 || first.depths.shafts[0].floor!==2 ||
+      first.depths.shafts[1].floor!==1 || first.depths.shafts.slice(2).some(s => s.floor))
+    throw Error('Wrong delvers on disk or inconsistent floors');
+  for (const [identity,p] of Object.entries(first.players)) {
+    const after = last.players[identity].story, f = p.story.finds;
+    if (after.finds.cleared!==f.cleared || Object.keys(after.finds.held).length ||
+        ['bell_brass','moth_silk','glowcap'].reduce((total,item) => total+(after.bag[item]||0),0)!==f.cleared ||
+        after.coins!==p.story.coins)
+      throw Error('Wrong haul after exchanging seats and attempting to replay the chest');
+  }
+  console.log('PASS split group, two independent shafts, bell relay, vault shares, three occupied floors, different seats, one find per delver');
 }
 
 async function branchOffices() {
@@ -480,7 +501,8 @@ async function market() {
 }
 
 try {
-  if (branches) await branchOffices();
+  if (depths) await underways();
+  else if (branches) await branchOffices();
   else if (guild) await guildDelivery();
   else if (keeper) await aid();
   else if (relay) await nightRoad();

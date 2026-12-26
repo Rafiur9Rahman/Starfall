@@ -22,6 +22,10 @@ const LIGHT_COUNT := 4
 const LIGHT_RANGE := 8.6
 const SEARCH := 17.
 const LIFT_DEPTH := 4.5
+const ARCH_CLEARANCE := 1.98
+const TOP_CLEARANCE := 3.89
+const FOCUS := 1.14
+const CUT_MARGIN := .28
 const BELL_TIME := 1.26
 const LID_TIME := .46
 const HIDE := -1
@@ -46,6 +50,7 @@ var echo:Node3D
 var shrinking:Node3D
 var lamps:Array[OmniLight3D] = []
 var sources := []
+var visitors := preload("res://room_3d/deep_troupe.gd").new()
 var forge := Props.new()
 var listener:AudioStreamPlayer
 var wash:Environment
@@ -79,11 +84,9 @@ func _verge(site:int) -> void:
 	entrance_site = site
 	if site<0:
 		return
-	var p := Map.mouth(site)
-	entrance = game.kit.group(game.town,"Sinkhole",Terrain.ground(p))
+	entrance = game.kit.group(game.town,"Sinkhole",Terrain.ground(Map.arch(site)))
 	# The arch is on the far side of the usable verge, leaving the old way open.
 	var glade:bool = Map.Sites.KIND[site]==Map.Sites.GLADE
-	entrance.position += Vector3.FORWARD*.66 if glade else Vector3.LEFT*.66
 	entrance.rotation.y = 0. if glade else PI*.5
 	forge.paint(game,site)
 	forge.entrance(entrance)
@@ -234,6 +237,7 @@ func _in(level:Floor) -> void:
 	_signal(AUDIO,.8)
 
 func _out() -> void:
+	visitors.clear()
 	if is_instance_valid(root):
 		root.queue_free()
 	if game.orbit.lens.environment==wash:
@@ -306,6 +310,30 @@ func _seals(dt:float,reduced:bool) -> void:
 	cache.get_node("Lid").rotation.x = -lid_weight*1.51
 	cache.get_node("Treasure").visible = waiting
 
+func _cut(arch:Node3D,eye:Vector3,ray:Vector3,length_sq:float,radius:=ARCH_CLEARANCE,top:=TOP_CLEARANCE) -> void:
+	var v := arch.global_position-eye
+	var along := Vector2(v.x,v.z).dot(Vector2(ray.x,ray.z))/length_sq
+	if along<0. or along>=1.:
+		arch.visible = true
+		return
+	var offset := ray*along-v
+	var slack := 0. if arch.visible else CUT_MARGIN
+	arch.visible = offset.y>top+slack or Vector2(offset.x,offset.z).length()>radius+slack
+
+func _sight() -> void:
+	var eye:Vector3 = game.actor.position+Vector3.UP*FOCUS
+	var ray:Vector3 = game.orbit.lens.global_position-eye
+	var length_sq := maxf(.01,ray.x*ray.x+ray.z*ray.z)
+	for arch in markers:
+		_cut(arch,eye,ray,length_sq)
+	for bell in bells:
+		_cut(bell,eye,ray,length_sq)
+	if last_clear:
+		_cut(cache,eye,ray,length_sq,1.26,1.96)
+		_cut(escape,eye,ray,length_sq)
+		if floor_view.map.level<Map.MAX_DEPTH:
+			_cut(stairs,eye,ray,length_sq)
+
 func frame(room,dt:float) -> void:
 	if not game:
 		game = room
@@ -328,6 +356,9 @@ func frame(room,dt:float) -> void:
 		return
 	var reduced:bool = Settings.reduced_motion
 	time += dt
-	_lighting(floor_view.map.from_here(game.actor.position))
+	var here := floor_view.map.from_here(game.actor.position)
+	visitors.frame(game,root,floor_view.company,here,dt)
+	_lighting(here)
 	_seals(dt,reduced)
+	_sight()
 	_tell(dt,reduced)
