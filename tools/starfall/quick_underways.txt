@@ -32,18 +32,22 @@ YOUR FIRST DESCENT
     available if you want to restock.
 
 4   Open another floor
-    Fight the crowned keeper. Avoid the marked strike or guard while
-    facing the keeper. When it falls, everyone standing in the vault
+    Watch the stripes on the floor. Step out of the circle on floor
+    one. On two, move diagonally off the cross. On three, stand in the
+    clear eye or outside the ring. The patterns repeat as you descend.
+    You can also block with a shield while facing the keeper.
+
+    When the keeper falls, each adventurer still standing in the vault
     earns one find. Open the chest on the left. The east lift returns
-    to daylight. The north arch takes you deeper. Lost your footing?
-    The lift brings you to safety. You keep your finds and progress.
+    to daylight. The north arch takes you deeper. If you fall, you'll
+    wake up at the landing with your finds and progress intact.
 
 5   Claim and sell
-    Any Guild desk can return outstanding finds if the chest or Item
-    Box was full. From Requests, press LB once for Underways. The desk
+    Any Guild desk can release your finds if you missed the chest or
+    ran out of space. From Requests, press LB for Underways. The desk
     shows entrances, other companies and your receipts. Use the Monster
     desk to sell your materials once you have a Guild card.
-    A successful crew pays for one bowl per member at its home branch.
+    A successful crew pays for one bowl per member at the local branch.
     Find that branch’s supper under Requests before midnight.
 
 CONTROLS

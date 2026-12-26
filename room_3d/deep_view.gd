@@ -17,6 +17,9 @@ const LANTERN := Color("ffb967")
 const SHINE := Color("f8dd80")
 const CHARGE := Color("ff685d")
 const SCENE_RANGE := 55.
+const SIGN_HEIGHT := 2.36
+const SIGN_WIDTH := 2.02
+const SIGN_PIXEL := .0056
 const LIGHT_COUNT := 4
 const LIGHT_RANGE := 8.6
 const SEARCH := 17.
@@ -92,9 +95,13 @@ func _verge(site:int) -> void:
 	entrance.rotation.y = 0. if glade else PI*.5
 	forge.paint(game,site)
 	forge.entrance(entrance)
-	var title:Label3D = game.town._text(entrance,Map.TITLES[site],Vector3(0,4.32,0),.0054,true)
-	title.outline_size = 11
-	title.modulate = Map.PAINT[site].lightened(.28)
+	# The third-person camera crops a floating tag against the clock.
+	# Set the lettering into the arch so the entrance reads as a single sign.
+	var title:Label3D = game.town._text(entrance,Map.TITLES[site],Vector3(0,SIGN_HEIGHT,.185),SIGN_PIXEL,false)
+	var width:float = title.font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title.font_size).x
+	title.pixel_size = minf(SIGN_PIXEL,SIGN_WIDTH/width)
+	title.outline_size = 6
+	title.modulate = Map.PAINT[site].lightened(.42)
 	entrance.reset_physics_interpolation()
 
 func _environment() -> void:

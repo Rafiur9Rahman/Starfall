@@ -206,6 +206,10 @@ func entrance(parent:Node3D) -> Node3D:
 	k.cyl(base,Vector3(0,1.87,-.18),1.31,1.33,.15,DARK,12).rotation.x = PI*.5
 	k.box(base,Vector3(0,.99,-.2),Vector3(2.47,1.98,.16),DARK)
 	k.star(base,Vector3(0,3.27,.36),.34,ember,4)
+	for side in [-1.,1.]:
+		k.box(base,Vector3(side*.54,2.125,.13),Vector3(.784,.022,.045),GOLD)
+		k.box(base,Vector3(side*.54,2.593,.13),Vector3(.784,.022,.045),GOLD)
+		k.box(base,Vector3(0,2.36+side*.234,.134),Vector3(.105,.105,.052),glow).rotation.z = PI*.25
 	for j in 3:
 		_arrow(base,.92+.38*j,-1.)
 	for j in 3:
