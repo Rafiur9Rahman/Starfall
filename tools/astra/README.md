@@ -22,8 +22,15 @@ node tools/astra/check.mjs habitat
 node tools/astra/check.mjs post
 node tools/astra/check.mjs guild
 node tools/astra/check.mjs delivery
+node tools/astra/check.mjs branch
+node tools/astra/check.mjs escort
+node tools/astra/check.mjs keeper
+node tools/astra/check.mjs guard
+node tools/astra/check.mjs counter
+node tools/astra/check.mjs standing
 node tools/astra/check.mjs all
 node room_3d/party_check.mjs --guild
+node room_3d/party_check.mjs --branches
 node room_3d/party_check.mjs --living
 node room_3d/party_check.mjs --relay
 node room_3d/party_check.mjs --keeper
@@ -49,6 +56,19 @@ stages the current runtime and reads saves made by 0.13.0, 0.14.0,
 - `node room_3d/party_check.mjs --guild` runs four real local ENet peers.
   It stages them by the counters and checks handoffs, stale input,
   a disconnected courier, two restarts and the exact saved balances.
+- `branch` checks the eight stands, real board controls, the shared
+  delivery race, restocks and first-hand reports. `escort` follows ten
+  actual trips with staged participants. `keeper` exercises hazards,
+  injury, aid, safe retreat and loss.
+- `guard` drives New Game and walks alongside Rue using controller
+  inputs over two launches. It uses the real clock and collision.
+  Use this and `delivery` for a check without any player placement.
+- `counter` checks finds, quotes, sales, full bags, receipts and
+  collection. `standing` checks old records, promotions and discounts.
+- `node room_3d/party_check.mjs --branches` tests four ENet peers with
+  supplied goods and staged positions. Check two people claiming the
+  same order, unrelated members, the returning escort, one receipt
+  and one promotion. Repeat across the two packs with the export below.
 
 For the separate [Guild preview](../../docs/STARFALL_GUILD.md), set
 `GODOT_BIN` to Godot 4.7.2 and use its official standard template archive.
@@ -57,7 +77,7 @@ Windows executable on Windows and exercises the mixed packs with local
 peers. Launch the Mac app on a Mac to check the platform itself.
 
 ```sh
-python3 -B tools/starfall/build_playtest.py --guild --party --templates /path/to/Godot_v4.7.2-stable_export_templates.tpz --output build/Guild-0.18.0
+python3 -B tools/starfall/build_playtest.py --guild --party --templates /path/to/Godot_v4.7.2-stable_export_templates.tpz --output build/Guild-0.19.0
 ```
 
 ### Living World checks

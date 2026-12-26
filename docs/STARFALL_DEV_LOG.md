@@ -2252,3 +2252,89 @@ is 0.18.0, solo 26, hosted 25 and protocol 37. See the
   `d75da8243748ef64bddb5b75fe73d28df2e3ce5ff7dd0621e60cc5209ac895c6`
 - Private macOS Universal ZIP SHA-256
   `86ee97db7e4986586fa7717cb184eb374e58dc9f75d4b7ac64599bbf0d2022e0`
+
+## 26 December 2026 · Phase 6B to 6E · Eight Guild offices
+
+Private 0.19.0 for Godot 4.7.2 on `phase6/guild-network`. The playable
+code is `8f563c8`. The [office guide](STARFALL_GUILD.md) lists all eight
+counters, controls, prices, ranks and the earlier Blue Tin route. Master
+and its Build ZIPs stay on Living World pending review.
+
+### What changed
+
+- **6B.** The capital, Suncrest and six new outdoor offices use the
+  same membership and public order record. Eight supply jobs provide
+  supper, three shortages refill real shelves and eight enquiries need
+  a conversation with a traveller. An ordinary delivery can resolve a
+  shortage before you arrive. Only an accepted hand-in consumes goods.
+- **6C.** Eight foot journeys, Paz’s mounted watch and Fenn’s return
+  trip use existing travellers. Sample each active player alongside the
+  traveller. Check actual movement, the required legs and the arrival.
+  A new route or resumed session resets the movement sample so a jump
+  cannot earn distance. The game briefly matches pace when you steer
+  with the traveller. It never takes the stick away. The desk pays once
+  per person per trip. A retreat from Fern Hollow earns the same fee as
+  visiting the bell, so provoking the herd has no financial advantage.
+- **6D.** A Bellhorn parcel has a whole-animal option separate from
+  the flower. Other creatures retain their individual goods. The desk
+  can buy the Bellhorn or offer seven cuts. A quote accounts for the
+  space freed by the animal, existing stacks, currency and rank. An
+  outdated quote changes nothing. Collect held parts in one or several
+  visits at any branch. The receipt follows the owner between seats.
+- **6E.** Eight ranks from F to SS. Each promotion reduces the fee by
+  2 Copper, down to zero. Completed town work and Bess’s tin count too.
+  Ranks derive from verified service so collecting money later cannot
+  increase standing twice. Store lifetime totals and the last eight
+  regional receipts. Trading and cutting alone cannot buy a rank.
+- Story 27, hosted save 26, protocol 38. Keep the party on matching
+  builds. Validate shared fills against each member and validate the
+  private job, legs, parcels and archive before replacing a good save.
+  Older completed tasks keep credit. Earlier loose drops stay loose.
+
+### Checks on Windows
+
+- [Commands](../tools/astra/README.md#guild-checks). The complete
+  automated run passed 5,597 checks across 57 suites. This includes
+  88 branch, 200 escort, 37 keeper, 132 counter, 68 standing, 92 tin
+  and 79 noticeboard checks. The stable test now measures from the
+  saddle after mounting and checks the actual ground beside the horse.
+  Previously it sometimes measured from the fixture’s old position.
+- Two controller routes from New Game through a real save and relaunch
+  passed on the extracted project and both platform packs. The tin
+  delivery passed 103 assertions. The Rue trip passed 84, including a
+  restart on the hill, fee and promotion. The full project run measured
+  about 1,172 m on foot. Both use injected controller events.
+- An extra graphical run placed a new character at the Mossbell office
+  before registration. After that the controller followed a real map
+  pin, waited for Fenn and walked 1,062 m on the real clock. Maximum
+  separation under 2.53 m. The desk paid 1 Gold 9 Silver and promoted the
+  player. The player keeps control, including the return across the
+  square. Separate scheduled fixtures cover the other routes, missed
+  days, the two overnight journeys, the herd, aid, retreat and loss.
+- Four local ENet peers with both data packs taking turns as host on
+  Windows passed the contested order, courier handoff, offline pay,
+  one promotion, held goods, identity after a seat change and replay
+  rejection. These tests stage positions and stock. The ordinary party,
+  wildlife, living world, overnight relay and keeper checks passed separately.
+- Solo and four saved residents upgraded and reopened with backups.
+  Source writers covered 0.13.0, 0.14.0, 0.15.0, 0.15.1, 0.16.0,
+  0.16.1, 0.17.0 and 0.18.0 with a live courier job. Desktop archives
+  covered 0.11.1, 0.12.0, 0.13.0 and 0.17.0. This makes ten distinct
+  earlier versions. All test profiles were disposable.
+- The packaged preview uses **Starfall Eight Guilds playtest**.
+  Windows menu, solo and resume passed both before and after copying
+  into the local playtest directory. Both game packs are identical.
+  The Mac executable has Intel and Apple Silicon slices. It is ad hoc
+  signed and has no Apple notarisation. The Windows EXE is unsigned.
+  Native Mac launch, physical pad feel and separate machines still
+  need a human test. No public relay, additional interiors or Phase 7
+  content in this build.
+- A 60 fps test on the RTX 4080 SUPER used the actual 1920 × 1061
+  client area. On North Bridge, all 480 sprint frames took under 20 ms.
+  The six longer road approaches had 6,120 moving frames, 18.06 ms
+  p95, two over 25 ms and a 33.58 ms peak. No streaming job ran in
+  those two slow frames. Excludes setup, title and location jumps.
+- Windows x64 ZIP SHA-256
+  `ff9e7fbdd4a660e570afd7ad7d29faa2766c6442a00bbd2d6c80fb8c7234165d`
+- macOS Universal ZIP SHA-256
+  `dd398ad054aa165aa1b63a8db27d77572bd257e0ab7b90cb05ea4422eb589c53`

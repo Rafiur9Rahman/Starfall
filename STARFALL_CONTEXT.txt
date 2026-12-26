@@ -1,4 +1,4 @@
-STARFALL  |  Phase 6A, Bess’s Blue Tin  |  26 December 2026
+STARFALL  |  Phase 6, Eight Guild Offices  |  26 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
@@ -7,21 +7,24 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-0.18.0 review on phase6/guild-network. Story 26, hosted 25, protocol 37.
-Read docs/STARFALL_GUILD.md for the first regional request, controller
-walkthrough, review questions and next slices. Use the Guild preview ZIP
-for testing. Its Starfall Guild playtest profile is separate. The ordinary
-Git project, including F5 on this branch, still uses the real save path.
+0.19.0 review on phase6/guild-network. Story 27, hosted 26, protocol 38.
+Use build/Guild-0.19.0 on the main PC. The two Guild ZIPs have a private
+Starfall Eight Guilds playtest profile. F5 still uses your real saves.
+Keep the regular game, the earlier Blue Tin preview and this playtest
+separate. Use the same build on all machines.
 
-Nell and the purple desk in Suncrest honour the same card. On the board,
-LB / RB or Tab opens Bess’s Blue Tin. Carry it from Ink & Quill, hand it
-to one friend in Bluebell Hollow, or leave the notice unsigned for Rue.
-One tin per world. A reservation can be cancelled before pickup. After
-pickup the carrier has to return. Bess sells four extra loaves at the next
-bake. Preserve the residents’ schedules and cooldowns when migrating saves.
-Run node tools/astra/check.mjs guild and delivery as separate commands,
-then node room_3d/party_check.mjs --guild. Playtest this before extending
-the network to six more settlements, escorts, monster services and ranks.
+Read docs/STARFALL_GUILD.md for the controls, jobs and checks. Nell or
+any branch can issue a card for 1 Silver. Y / G from the Starfall board
+opens the regional desk. LB and RB there change sections. Bess’s tin,
+the relay, morning post and fruit loaves still run. The eight offices
+share supply outcomes and serve 19 kinds of regional work, ten escorts,
+monster services and eight ranks. A successful safety check needs a
+real conversation. Escorts measure the actual trip. A packed Bellhorn
+can be sold whole or cut with a receipt for anything left at the desk.
+The host saves each member’s progress by identity, independent of seat.
+Check tools/astra/README.md under Guild checks and docs/STARFALL_DEV_LOG.md.
+Review real controller feel and a Windows and Mac session with friends.
+The ordinary release stays at 0.17.0 pending review. Phase 7 is separate.
 
 PHASE 5  |  LIVING WORLD
 0.17.0 on master. Story 25, hosted 24, protocol 36.

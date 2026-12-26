@@ -1,28 +1,35 @@
 # Starfall 3D handoff
 
-_26 December 2026 · Godot 4.7.2 · 0.18.0 preview · Story 26 · hosted 25 · protocol 37_
+_26 December 2026 · Godot 4.7.2 · 0.19.0 preview · Story 27 · hosted 26 · protocol 38_
 
-## Phase 6A · Bess’s Blue Tin
+## Phase 6 · Eight Guild offices
 
-Use the **Guild playtest** for the [first job and controller walkthrough](docs/STARFALL_GUILD.md).
-The branch `phase6/guild-network` starts at the Living World release
-`e14e5b6`. The preview has its own player folder for solo and hosted saves.
-Launching the normal project from this branch still uses the ordinary player
-folder. Keep production saves backed up. Keep all four players on the same
-version. No change to the regular shortcut or published ZIPs for this review.
+[Playtest guide](docs/STARFALL_GUILD.md) · [Test commands](tools/astra/README.md#guild-checks) · [File map](room_3d/README.md#guild-file-map)
 
-- Starfall and Suncrest share one notice. Register once. In the capital
-  use LB, RB or Tab at the request board. In Suncrest go to the striped
-  counter by Bess. Pickup, route changes and payment are separate actions.
-- The host records custody and settlement by returning player identity.
-  Only the post offer is temporary. Use the same guest profile on rejoin.
-  If a carrier is away, the tin remains with them. Rue picks up unclaimed
-  work on his first morning departure after the posting day.
-- See [the tests](tools/astra/README.md#guild-checks) and
-  [file map](room_3d/README.md#guild-file-map). Ask about readability,
-  the road and the relay before starting 6B. The other six towns still
-  have their existing services. Escorts, monster sales, butchery and
-  advancement are later parts of Phase 6.
+On the development PC use `build/Guild-0.19.0/Windows/Starfall.exe` or
+extract either player ZIP. These packages use **Starfall Eight Guilds
+playtest**, separate from everyday saves and the older Blue Tin preview.
+F5 in this checkout still opens the normal profile. Keep a backup of the
+whole profile before trying a save upgrade. Only connect matching builds.
+The work is on `phase6/guild-network`. The regular release stays at 0.17.0.
+
+- Register once. At the capital request board use **Y / G** for regional
+  work. Use **LB / RB** to change sections in the desk. The original
+  letter, town papers, room, money and character remain available.
+- The host owns supply closures, supper and the travelling residents.
+  Keep signatures, payments, receipts, ranks and held goods with the
+  returning character. Never trust a client quote or grant a second fee
+  for a stale confirmation. Only an unfinished post offer is temporary.
+- Try **Walk with Rue** before 08:15, **North Bridge outrider** with your
+  own horse and **The bell at Fern Hollow** on foot. The last is a real
+  wild trip. A safe turn at the fork can be a successful outcome.
+- A packed Bellhorn can be sold or divided. Other creatures still drop
+  individual goods. Six new offices are outdoor desks. This release does
+  not add matchmaking, town interiors or a dungeon.
+- For human review, check prompts and walking pace with a controller,
+  the overnight trips and a friend reconnecting in a different seat.
+  Check native macOS launch and a real two-machine session. Keep the
+  Living World release and its ZIP branch intact during playtesting.
 
 ## Phase 5 · Living World
 

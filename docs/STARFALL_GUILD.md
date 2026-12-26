@@ -1,6 +1,135 @@
-# Bess’s Blue Tin
+# Eight towns, one Adventurers’ Guild
 
-**Phase 6A · Starfall 0.18.0 · Playtest**
+**Phase 6 · Starfall 0.19.0 · Private playtest**
+
+For a short first job, register at Starfall’s Guild Hall, open the request
+board and press **Y** or **G**. Pick **A gentler morning**. Mark Festival
+Green, find two lavender sprigs and bring them back to the Starfall desk.
+Have a bowl of supper there or check the receipt under **Standing**.
+
+For a longer test, take **Walk with Rue** in Starfall. Meet him by
+Ink & Quill before about **08:15**. Walk together to Suncrest, save on
+the hill and come back to finish. Collect **1 Gold 4 Silver** at the desk
+by the oven. This one trip takes a new member from F to E.
+
+The Windows and universal Mac ZIPs use **Starfall Eight Guilds playtest**.
+Your regular profile and the original 6A playtest are separate. Start
+the packaged game for a fresh slot. Running the source checkout directly
+uses your regular saves.
+
+## Find a branch
+
+Membership costs **1 Silver once**. Nell and all eight counters can issue
+a card. Use **View** or **M** to mark the Guild Hall or a town’s Guild
+on your map, then close it and follow the dots.
+
+| Office | Where to look | Example request | Hand in here |
+| --- | --- | --- | --- |
+| Starfall | Hall by Central Square | A gentler morning | Two lavender sprigs |
+| Suncrest | Purple awning by Bess’s oven | A twist of peel | Two oranges |
+| Mossbell | Teal awning near Bell Landing | Seeds for Orla | Two pears |
+| Cinderstep | Brick-red awning by the forge | The late shift | Three apples |
+| Cairnwatch | Blue awning | Above the snow | Two cones of trail nuts |
+| Crownmere | Violet awning | Margins of the arch | A pocket journal |
+| Tideglass | Turquoise awning | A stage full of stars | Two sea shells |
+| Driftlight | Rose awning | Dusk in the sails | Two lavender sprigs |
+
+On Starfall’s board or Suncrest’s featured letter use **Y** or **G**
+to open the desk. The other six stands open it directly. The old delivery
+still has its own letter. The membership fee covers every service desk.
+
+| On the desk | Controller | Keyboard |
+| --- | --- | --- |
+| Change section | LB / RB | PgUp / Tab |
+| Choose an entry | D-pad up / down | Up / down |
+| Change a cut | D-pad left / right | Left / right |
+| Mark on map | X | M |
+| Select or confirm | A | Enter |
+| Cancel or back out | B | Esc |
+
+Away from the desk, open the Item Box with **Y** or **I** and move
+one tab left to **Guild card** for progress and directions.
+
+## Regional requests
+
+- **Eight gathering requests.** The same slip can appear in two towns.
+  Bring the goods to the listed recipient. The first player who delivers
+  gets paid. Everyone else keeps their supplies and sees the notice close.
+  A new batch can be ordered the next day. That town serves stew until
+  midnight, one bowl per hungry member. It restores 22 fullness.
+- **Three shortages.** An empty shelf in Cinderstep, Mossbell or Tideglass
+  can call for a fruit loaf, a skillet or a courier bag. A delivery puts
+  one back in stock. A supplier arriving first can fill the need. Check
+  the slip again or return it and keep the item.
+- **Eight enquiries.** Meet the named traveller on their actual schedule.
+  Ask them to send word. Report at either end of the route. A marker
+  points to a likely meeting place. Rain or a road closure may delay them.
+
+Each member can carry one regional request or escort. You can return a
+notice without losing goods. The earlier town papers and blue tin have
+their own records. There is no fee for browsing.
+
+## Travel together
+
+For each journey the host checks your movement and the traveller’s.
+Standing still, skipping time or just waiting at the destination
+doesn’t earn distance. Move in the same direction to match pace. Sprint
+or gallop to catch up. The stick stays under your control.
+
+- **Eight travellers on foot.** Walk at least 150 metres within 8 metres
+  of the named traveller. Stay for the actual meeting. Some routes need
+  an overnight stop. If you miss the handover, keep the job for another
+  shift or cancel it. You cannot combine distance from two trips.
+- **North Bridge outrider.** Bring your own horse to Paz’s departure at
+  about 09:30. Ride within 14 metres for 150 metres on each half and
+  arrive together at Suncrest. The paved road stays safe.
+- **The bell at Fern Hollow.** Register in Mossbell and meet Fenn at
+  the stall around 08:00. Walk within 8 metres for 150 metres each way.
+  Be there for the bell or for the decision to turn at the fork. If the
+  herd is alarmed, do not lead it towards the keeper. Give aid up close
+  with **A** or **E** if Fenn is hurt. Bring Fenn home for **1 Gold
+  9 Silver**. A cautious retreat pays in full. An unattended rescue
+  earns no credit. If Fenn dies, the notice is withdrawn.
+
+Jobs never create a new traveller or summon a monster. Each accompanying
+player who qualifies earns a separate fee. Collect once at any office.
+A full purse keeps the claim open. A friend can finish in another seat
+after reconnecting with the same profile to the same host.
+
+## Sell or keep a Bellhorn
+
+At a fallen Bellhorn’s parcel, press **X** or **F** to pack the animal.
+Collect the moonbell separately. A full stack or box leaves the find in
+place under the usual wildlife timer. Earlier loose flowers remain flowers.
+
+Under **Monster desk**, sell the whole animal for **1 Gold** or go down
+to the butcher. Compare seven choices using left and right. One animal
+yields two portions of cured game, one hide and one horn. The sale of
+unwanted parts can pay the fee. Check the balance and the space after
+the cut, then confirm. At Rank F, keeping the food and selling the hide
+and horn pays **5 Silver 6 Copper** after fees.
+
+The butcher holds any pieces that do not fit. Bring the receipt to any
+office. Collection is free and can be partial. Finish collecting before
+requesting another cut. One player’s parcel is never available to a
+friend. Only Bellhorns have a whole-animal order. You can also sell
+individual parts, moonbells and ember badges at the desk.
+
+## Standing
+
+| Rank | F | E | D | C | B | A | S | SS |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Seals needed | 0 | 4 | 12 | 25 | 45 | 72 | 112 | 160 |
+| Butcher fee in Copper | 14 | 12 | 10 | 8 | 6 | 4 | 2 | 0 |
+
+Town contracts and gathering earn two seals. Shortages and enquiries
+earn three. The tin and walking escorts earn four. Guarding the coach
+earns five. Trading earns none. Older completed town jobs still count
+and a late payment doesn’t grant the same seals twice. Read **Standing**
+for your service totals, the latest eight regional receipts and earlier
+town work. Only the character who earned a promotion gets the discount.
+
+## Bess’s Blue Tin
 
 Bess sent Toma buns in her blue tin. Three thank-you notes later, he
 still has the tin. She needs it back at the Suncrest oven before she can
@@ -18,7 +147,7 @@ profile. Leave the regular game and your ordinary saves in place.
 1. Get your room key, head downstairs and check out at the door.
    Press **View** or **M** and mark **Guild Hall** with **A** or **Enter**.
    Close the map and follow the dots. Open the door, then walk through.
-2. Ask **Nell** for a guild card. One Silver covers both branches for
+2. Ask **Nell** for a guild card. One Silver covers all eight branches for
    life. In Suncrest you can also register at the purple stall by the oven.
    Existing members keep their cards.
 3. At the **request board** to your right as you face Nell, press **A**
@@ -54,7 +183,7 @@ alongside it.
 
 ## Pass it to a friend
 
-Use matching 0.18.0 previews on one network. One host and up to three
+Use matching 0.19.0 previews on one network. One host and up to three
 guests can play. One friend can help with the second leg.
 
 - Both couriers need a card. A friend can still join in Suncrest after
@@ -83,20 +212,22 @@ walk alongside him. The board changes when he leaves and when he
 actually reaches Bess. Even a player who stays home can see the result
 later. Loading an older world starts the offer on its current day.
 
-## What to judge before adding more branches
+## What to check with friends
 
-- Could you find the letter without a walkthrough and tell that signing
-  was different from picking up the tin?
-- Did the route feel right on the controller, especially outside the
-  bookshop and at the relay? Could you get the trail back after a save?
-- Could both people tell who had the tin, when they would earn their
-  share and how the bakery changed?
+- Have two people sign **Seeds for Orla** from different towns. Take two
+  pears each to Mossbell. Only one set should leave an Item Box. Both
+  boards should show the same outcome and both members can eat supper.
+- Let a friend collect a butcher’s parcel from a different office after
+  the host restarts. Rejoin in another seat on the original profile.
+- Try an ordinary walk, the high pass with Tess and the Mossbell watch.
+  Check the trail, pace and feel of the right stick. Report the in-game
+  time and last landmark if you get separated.
+- Buy or sell something after reaching E. The butcher’s fee falls by
+  2 Copper per promotion. The whole-animal price stays unchanged.
 
-The next steps depend on that playtest. **6B** expands the kinds of
-local and shared requests. **6C** adds escorts for residents already
-making journeys. **6D** brings whole-monster sales, butchery quotes,
-capacity checks and receipts. **6E** adds records and ranks. Use a
-need in the existing world as the source of each job. Keep one record
-when more than one branch advertises it.
+The host still needs to be playing. This build has no public matchmaking.
+A second player cannot take over an absent escort’s personal claim.
+The six new offices are outdoor counters. More interiors and growing
+dungeons remain outside this phase.
 
 [Release plan](STARFALL_RELEASE_PLAN.md) · [Commands and checks](../tools/astra/README.md) · [File map](../room_3d/README.md)

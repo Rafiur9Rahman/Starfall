@@ -1,7 +1,7 @@
-# Starfall 3D · Phase 6A · Bess’s Blue Tin
+# Starfall 3D · Phase 6 · Eight Guild offices
 
-**0.18.0 review.** Start with the [Guild playtest](../docs/STARFALL_GUILD.md).
-The preview ZIPs use the separate **Starfall Guild playtest** profile.
+**0.19.0 review.** Start with the [Guild playtest](../docs/STARFALL_GUILD.md).
+The preview ZIPs use the separate **Starfall Eight Guilds playtest** profile.
 The instructions for F5 and the regular shortcut below use your ordinary saves.
 
 In **0.17.0** you can reach all eight towns on stone roads. Branch off on a signed dirt trail to watch Bellhorns or approach a goblin camp. The Git checkout and regular desktop builds use the original Starfall profile. Back up the entire profile, including the co-op guest key, before trying a new release. The private Living World playtest has a separate profile, distinct from North Bridge training.
@@ -81,6 +81,20 @@ One trip pays 1 Gold. Both guild members can agree to hand over the tin
 at Bluebell Hollow and earn 5 Silver each instead. Open **Guild card** to
 pin your next stop. Leave the job open and Rue will bring the tin with
 the next morning’s letters.
+
+### Regional work
+
+Use **Y / G** at the request board in the capital or the letter in
+Suncrest. The other offices open the desk directly. Use **LB / RB** or
+**PgUp / Tab** to browse **Requests**, **Escorts**, **Monster desk**
+and **Standing**. **X / M** marks the location. Read the
+[office guide](../docs/STARFALL_GUILD.md) for times, fees and supplies.
+
+Try **A gentler morning** for a short walk through Festival Green.
+For a longer trip meet Rue at Ink & Quill before 08:15. Move alongside
+him for at least 150 metres and stay until he reaches Suncrest. Your
+Guild card tracks progress. Collect at any branch. One successful trip
+earns four seals and reduces the next butcher’s fee by 2 Copper.
 
 ### Free practice at North Bridge
 
@@ -409,6 +423,11 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **37**. Story **26**. Hosted checkpoint **25**.
 
 ### Guild file map
+
+- `regional_orders.gd` defines sites, needs and rewards. `guild_record.gd` checks deliveries, stamps and saved records. Public terms belong to the world. Personal receipts follow returning members.
+- `guild_directory.gd` draws the four sections of the board. `guild_offers.gd` presents current choices, `guild_history.gd` presents receipts and `guild_standing.gd` derives rank from completed work. The host checks the exact choice again in `guild_dispatch.gd`.
+- `guild_escort.gd` checks movement, proximity, return legs and attendance against the actual traveller. `guild_butcher.gd` computes the complete quote, including storage and the member’s fee, before the host changes goods or money.
+- `branch_check.gd`, `escort_check.gd`, `keeper_check.gd`, `counter_check.gd` and `standing_check.gd` exercise the desks, schedule, risk, item space and rank. `branch_party_check.gd` tests four identities. `tools/starfall/controller_guard.gd` plays Rue’s route across a restart.
 
 - `blue_tin.gd` owns the one-world delivery, custody, stock, prices and individual receipts. `guild_order.gd` holds the card, apple order and local contracts. The tin uses no inventory slot.
 - `guild_dispatch.gd` checks actions on the host. An offer never enters a save. Check the current speaker, both players’ proximity and the particular offer before a handoff. `party_save.gd` checks the count of couriers across returning identities.

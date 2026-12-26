@@ -12,9 +12,11 @@ exteriors. North Bridge has a voluntary training yard. Eight optional
 sit beyond the stone roads.
 The previous four-release outline is preserved below as design history.
 
-**Current review · 0.18.0.** [Bess’s Blue Tin](STARFALL_GUILD.md)
-connects the Starfall and Suncrest offices in Phase 6A. Playtest one
-complete journey before extending the guild to all eight settlements.
+**Current review · 0.19.0.** [The Adventurers’ Guild](STARFALL_GUILD.md)
+now works across all eight towns. The linked offices, personal receipts,
+walking and mounted escorts, Fern Hollow watch, monster desk and standing
+are playable on `phase6/guild-network`. The regular release remains
+0.17.0. Test the preview with friends before merging or starting Phase 7.
 
 ## Eight phases
 
@@ -60,17 +62,20 @@ complete journey before extending the guild to all eight settlements.
    already exists. The guild can buy whole monsters or quote a fee to
    separate meat, hides and other parts. Check space for retained goods
    before accepting. Keep a receipt for anything left for collection.
-   - **6A · Two offices and one job.** One guild card, a signed
-     consignment, a two-player handoff, real morning post and the next
-     bake at Suncrest. This is the playable review.
-   - **6B · Regional work.** Local shortages, gathering and missing
-     travellers. Branches can share one job without issuing it twice.
-   - **6C · Escorts.** Meet an existing traveller. Walk alongside them
-     or protect a coach. Settle against the actual arrival.
-   - **6D · Guild counter.** Sell a whole monster or agree on a fee
-     and what to keep. Support crowded inventories and later collection.
-   - **6E · Standing.** Let the guild remember reliable work and
-     recognise ranks across the network.
+   - **6A · Two offices and one job.** Bess’s tin can travel with a
+     player, pass to a friend or follow the ordinary morning post. Its
+     arrival changes the next bake at Suncrest.
+   - **6B · Regional work.** Eight supply orders, three shortages and
+     eight enquiries appear where needed. The two ends of an order
+     share a single outcome. A restocked shop stops looking for help.
+   - **6C · Escorts.** Walk with eight scheduled residents, ride beside
+     Paz’s coach or go to Fern Hollow and back with Fenn. A rescue or a
+     timely retreat can save the keeper. Settle against actual travel.
+   - **6D · Guild counter.** Sell a whole Bellhorn or compare seven
+     butcher’s quotes. Pay once. Take the rest from any branch later.
+   - **6E · Standing.** Service from the town and road counts towards
+     ranks F to SS. Promotions lower the fee by 2 Copper at all offices.
+     A personal record shows the work behind a promotion.
 7. **Growing dungeons.** A sustained local toll of monster kills can open
    a dungeon. Kills inside can grow it. Other adventurers can clear rooms,
    sell their finds or fail. Telegraph changes to nearby settlements.
@@ -117,8 +122,10 @@ the host to find the same load, rest, appointment or injury. The host
 uses a queue of timed events and a spatial index. Only nearby walkers
 need motion sweeps. See [how the clock works](STARFALL_LIVING_WORLD.md#one-host-clock)
 and [the four-observer measurements](performance/2026-12-21-living-world.md).
-The first dangerous visit is tied to Fern Hollow. Armed escorts, guild
-commissions and dungeon incidents belong to later phases.
+The first dangerous visit is tied to Fern Hollow. Phase 6 lets a player
+join that same visit through Mossbell’s bell watch. Protecting the keeper
+does not summon an attack or turn the stone road into a combat zone.
+Dungeons remain a future phase.
 
 See [the development log](STARFALL_DEV_LOG.md) for built and tested work.
 
