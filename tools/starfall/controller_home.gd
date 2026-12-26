@@ -64,6 +64,8 @@ func _arrange() -> bool:
 	await _button(DOWN)
 	if not _test(scene.housing.view.ghost.is_visible_in_tree() and not sheet.place_button.disabled,"rotate and move the actual preview "+sheet.status.text):
 		return false
+	var pose:Transform3D = scene.orbit.lens.transform
+	var zoom:float = scene.orbit.desired_distance
 	for down in [true,false]:
 		var e := InputEventJoypadButton.new()
 		e.device = PAD
@@ -71,7 +73,11 @@ func _arrange() -> bool:
 		e.pressed = down
 		Input.parse_input_event(e)
 		await _tick(BUTTON_TICKS)
-		if not _test(sheet.page.modulate.a==(0. if down else 1.) and scene.housing.view.ghost.visible,"hold and release LB to see the room"):
+		var view = scene.housing.view
+		var eye = scene.orbit.lens
+		if not _test(sheet.page.visible!=down and view.ghost.visible and view.overview and
+				view.overview.current==down and eye.current!=down and
+				scene.orbit.desired_distance==zoom and eye.transform==pose,"hold and release LB to see the room"):
 			return false
 	await _button(BACK)
 	if not _test(book.records.host.layout==Plan.FIRST,"B abandons the preview"):

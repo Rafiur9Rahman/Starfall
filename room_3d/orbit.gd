@@ -326,14 +326,21 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 		if assist_outdoors and room.Cavern.at(target)<0:
 			room.town.sight.frame(lens,room.to_global(target),yaw,angle,look_ahead,dt,dt<=0.0)
 		return
-	for wall: Node3D in room.walls:
-		wall.visible = wall.to_local(lens.global_position).z > CUT_DISTANCE
-	_clear_view()
+	indoor_cutaway(lens)
 
-func _clear_view() -> void:
+# A held furniture view needs its own sightline, even while the walking
+# camera is paused behind a menu. Neither the pose nor the zoom is changed.
+func indoor_cutaway(eye: Camera3D) -> void:
+	for wall: Node3D in room.walls:
+		wall.visible = wall.to_local(eye.global_position).z > CUT_DISTANCE
+	_clear_view(eye)
+
+func _clear_view(eye: Camera3D = null) -> void:
+	if not eye:
+		eye = lens
 	var space := get_world_3d().direct_space_state
 	var target: Vector3 = room.actor.position+Vector3.UP*HEAD
-	var ray := PhysicsRayQueryParameters3D.create(target,lens.global_position,room.FURNITURE_LAYER,[room.actor.get_rid()])
+	var ray := PhysicsRayQueryParameters3D.create(target,eye.global_position,room.FURNITURE_LAYER,[room.actor.get_rid()])
 	ray.hit_from_inside = true
 	var blocking := []
 	var excluded := ray.exclude
@@ -349,7 +356,7 @@ func _clear_view() -> void:
 		# The seat's collision volume encloses the sitting player, but only
 		# its backrest can actually cover their face.
 		if piece == room.occupied:
-			var local := piece.to_local(lens.global_position)
+			var local := piece.to_local(eye.global_position)
 			if local.z >= 0 or absf(local.x)>-local.z*1.25 or local.y>HEAD-local.z*1.1:
 				continue
 		blocking.append(piece)

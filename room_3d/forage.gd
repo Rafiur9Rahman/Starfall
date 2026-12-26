@@ -5,7 +5,7 @@ const Kit := preload("res://room_3d/kit.gd")
 const Traveller := preload("res://room_3d/traveller.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const DIRECTIONS := {
-	"apple": "East of the lodge, in both orchards or at wayside benches.",
+	"apple": "East of the lodge, on Clover Row, in both orchards or at wayside benches.",
 	"pear": "Pick yellow-green fruit at the farm, Suncrest or wayside benches.",
 	"orange": "Look for orange branches in the orchards and beside road benches.",
 	"lavender": "By the west flower stall or at Festival Green",
@@ -39,6 +39,8 @@ var spots: Array[Dictionary] = [
 	{item="apple",position=Vector3(-108.6,0,-7.2),stand=Vector3(-108.6,0,-8.25)},
 	{item="lavender",position=Vector3(-21.45,0,78),stand=Vector3(-20.4,0,78)},
 	{item="shell",position=Vector3(72.5,0,72.95),stand=Vector3(71.94,0,73.85)},
+	# The west end of the first flower bed leaves the four door paths clear.
+	{item="apple",position=Vector3(44.75,0,144),stand=Vector3(44.75,0,142.9)},
 ]
 var _local: Traveller
 var _stars: Dictionary = {}

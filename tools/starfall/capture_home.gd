@@ -40,7 +40,7 @@ func _tick(count: int) -> void:
 			if page.page_name=="quote":
 				_photo("purchase" if second else "rent")
 			elif page.page_name=="edit" and page.item=="rush" and not page.place_button.disabled:
-				_photo("room" if page.page.modulate.a==0.0 else "turn")
+				_photo("room" if not page.page.visible else "turn")
 			elif scene.shop_id==HOME and page.page_name=="root":
 				_photo("book")
 		elif scene.shop_id==HOME:

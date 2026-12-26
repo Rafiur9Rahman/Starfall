@@ -24,6 +24,7 @@ uses the normal game profile. Back that up in full before an upgrade.
    The route crosses the river, then heads towards the south waterfront.
    Turn east along the promenade. Clover, Primrose, Mallow and Poppy
    have striped shades, a paved step and a little sign among the flowers.
+   Pick a free apple at the first flowerbed if you arrive hungry.
 3. **A / E** reads the terms at an available door. The next page shows
    your Coin, the price, what would be left or how much is missing, and
    the checkout day for a lease. Back out with **B / Esc** to keep your
@@ -50,8 +51,11 @@ uses the normal game profile. Back that up in full before an upgrade.
 
 One Gold is 100 Copper. The 5 Gold starting wallet covers an outright
 purchase. For a gentler start, rent, stay with friends, or keep the
-money for other plans. Gathering and selling to the market counters
-works without an adventurer's card. An empty wallet doesn't take a key.
+money for other plans. If you start with an empty purse, collect shells
+at the water's edge. Five shells sold at Ink & Quill earn the first
+6 Silver. There’s a short personal wait between pickups. Each of six
+two-night leases can be followed by another payment. The seventh buys
+the home. Anyone can trade without an adventurer's card.
 
 Each character can hold one of the four addresses. Every Copper of rent
 counts towards the next purchase, even after moving. When just 6 Silver
@@ -64,9 +68,10 @@ sign also lets you collect a packed keepsake if you have space.
 ### Make it yours
 
 - In **Arrange furniture**, choose a piece. Follow the half-metre floor
-  plan with the D-pad or WASD, or click a square. Hold **LB / Tab** to
-  see the whole room behind the plan. **X / R** turns a
-  quarter. **A / E** places it, **Y / T** stores it and **B / Esc** leaves
+  plan with the D-pad or WASD, or click a square. Hold **LB**, **Tab**
+  or the **right mouse button** for an overhead view. You can still
+  move and turn the piece. Release to return to your own camera and
+  the plan before placing. **X / R** turns a quarter. **A / E** places it, **Y / T** stores it and **B / Esc** leaves
   it alone. The bright edge on the plan is the front. The red preview
   explains what is in the way. The placement check runs again on the host.
   Undo covers one layout change, including storage.

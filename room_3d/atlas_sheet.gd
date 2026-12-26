@@ -17,6 +17,11 @@ const Stops := preload("res://room_3d/wayside.gd")
 const Sites := preload("res://room_3d/wild_sites.gd")
 const OCHRE := Color("e88449")
 const BLOCK_GAP := 17.0
+const LIST_TEXT := 202
+const LIST_FONT := 19
+const LIST_MIN := 15
+const PIN_TEXT := 280
+const PIN_FONT := 18
 const DISTRICTS := {
 	"Windmill Farm":Vector2(-98,-68), "Observatory":Vector2(0,-74),
 	"Artisan Row":Vector2(91,-36), "Willowbank":Vector2(-98,47),
@@ -86,6 +91,17 @@ func _box(on: CanvasItem, rect: Rect2, bg: Color, line: Color, radius := 8, bord
 	style.set_border_width_all(border)
 	on.draw_style_box(style,rect)
 
+# The destination and distance have separate columns. Keep the exact
+# pin key and shorten only the extra breathing room around separators.
+static func list_name(key: String) -> String:
+	return key.replace("  ·  "," · ")
+
+static func type_size(words: String, width := LIST_TEXT, preferred := LIST_FONT) -> int:
+	var fs := preferred
+	while fs>LIST_MIN and SERIF.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>width:
+		fs -= 1
+	return fs
+
 func _title(on: CanvasItem, p: Vector2, words: String, fs: int, color: Color,
 		width := -1.0, serif := false, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	on.draw_string(SERIF if serif else get_theme_default_font(),p,words,align,width,fs,color)
@@ -142,8 +158,8 @@ func _draw() -> void:
 			_bench(self,icon)
 		else:
 			_star(self,icon,9,TEAL if active else GOLD)
-		var display:String = CITIES[label][0] if world and label in CITIES else label
-		_title(self,pos+Vector2(42,middle+7),display,19,c,215,true)
+		var display:String = CITIES[label][0] if world and label in CITIES else list_name(label)
+		_title(self,pos+Vector2(42,middle+7),display,type_size(display),c,LIST_TEXT,true)
 		var metres := ceili(here.distance_to(atlas.places[label]))
 		_title(self,pos+Vector2(245,middle+6),"%d m"%metres if metres>1 else "Here",16,SEA if active else DIM,71,false,HORIZONTAL_ALIGNMENT_RIGHT)
 	var track := Rect2(1239,148,3,386)
@@ -157,7 +173,7 @@ func _draw() -> void:
 	var note: String = atlas.routes.label if routed else "Choose a destination"
 	if atlas.warning:
 		note = atlas.warning
-	_title(self,Vector2(948,592),note,18,PAPER,280,true)
+	_title(self,Vector2(948,592),note,type_size(note,PIN_TEXT,PIN_FONT),PAPER,PIN_TEXT,true)
 	_title(self,Vector2(948,615),"Route  %d m    ·    X   Clear"%ceili(atlas.routes.meters) if routed else ("A   Set waypoint" if pad else "Click the map or a place"),16,AQUA)
 	var guide := "Left stick   Move     Up / Down   Places     Left / Right   Page     LB / RB   Zoom     Y   Find me     A   Set waypoint" if pad else "WASD   Move     Up / Down   Places     Left / Right   Page     Wheel   Zoom     Y   Find me     Enter   Set waypoint"
 	_title(self,Vector2(45,673),guide,17,PAPER,1188,false,HORIZONTAL_ALIGNMENT_CENTER)

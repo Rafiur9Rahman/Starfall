@@ -211,8 +211,16 @@ func _revisit() -> void:
 	else:
 		await _edit_chair()
 		var old:int = room.desk.panel.ticket
+		var hold := InputEventJoypadButton.new()
+		hold.button_index = JOY_BUTTON_LEFT_SHOULDER
+		hold.pressed = true
+		Input.parse_input_event(hold)
+		await until(func():return room.housing.view.overview and room.housing.view.overview.current,"helper looking down at the room",PAGE_TIME)
 		_signal("in-preview")
 		await until(func():return _right()==Titles.PRIVATE and room.outside and not room.desk.panel.is_open(),"revoked key safely returns to street",RALLY)
+		verify(room.orbit.lens.current and not room.housing.view.overview.current,"return to walking camera even with LB still held")
+		hold.pressed = false
+		Input.parse_input_event(hold)
 		party.counter_choice.rpc_id(party.SERVER,old,0,Vector3i(7,5,1))
 		verify(not room.housing.view.lots[HOUSE].has("layout") and not room.housing.view.ghost.visible,"dismissed preview no longer exposes contents")
 		await pad(A)

@@ -12,6 +12,10 @@ const SEA := Color("183958")
 const SUN := Color("eda849")
 const PAPER := Color("ffe0a2")
 const MIN_GLOW := .52
+const PLAN_PITCH := deg_to_rad(67.)
+const PLAN_BOOM := 18.
+const PLAN_HEIGHT := 13.1
+const PLAN_GUTTER := 1.
 var game
 var k: Kit
 var inn: Inn
@@ -27,6 +31,7 @@ var lots := {}
 var ghost: Node3D
 var outline: MeshInstance3D
 var candidate := ""
+var overview: Camera3D
 
 func build(host, root: Node3D, id: String) -> void:
 	game = host
@@ -81,6 +86,8 @@ func refresh(data: Dictionary) -> void:
 	_show_display()
 
 func visit(id: String) -> void:
+	if id!=shown and candidate:
+		preview("",[],true)
 	if not id in Plan.IDS:
 		shown = ""
 		room_set.hide()
@@ -265,8 +272,34 @@ func _display(parent: Node3D, item: String) -> void:
 			k.cyl(parent,Vector3.UP*.253,.057,.037,.347,PAPER)
 			k.ball(parent,Vector3.UP*.431,Vector3(.236,.118,.205),k.mat(colour,0,.78))
 
-func preview(item: String, cell: Array, clear: bool) -> void:
+func look_down(held: bool) -> void:
+	if held and shown and candidate:
+		if not overview:
+			overview = Camera3D.new()
+			overview.projection = Camera3D.PROJECTION_ORTHOGONAL
+			overview.rotation.x = -PLAN_PITCH
+			overview.position = Vector3(0,sin(PLAN_PITCH),cos(PLAN_PITCH))*PLAN_BOOM
+			room_set.add_child(overview)
+			overview.get_viewport().size_changed.connect(_size_plan)
+		_size_plan()
+		overview.make_current()
+		game.orbit.indoor_cutaway(overview)
+	elif overview and overview.current:
+		game.orbit.lens.make_current()
+		game.orbit.indoor_cutaway(game.orbit.lens)
+
+func _size_plan() -> void:
+	var screen := overview.get_viewport().get_visible_rect().size
+	if screen.x>0:
+		overview.size = maxf(PLAN_HEIGHT,(Plan.SIZE.x+PLAN_GUTTER)*screen.y/screen.x)
+
+func preview(item: String, cell: Array, clear: bool, seated := false) -> void:
+	# Hide just our copy of the old placement. The host still owns the
+	# collision and a seated friend always keeps their real chair.
+	if candidate and candidate!=item:
+		models[candidate].show()
 	if not item:
+		look_down(false)
 		ghost.hide()
 		candidate = ""
 		return
@@ -280,7 +313,8 @@ func preview(item: String, cell: Array, clear: bool) -> void:
 		k.batch_town(copy)
 		for light in copy.find_children("*","Light3D",true,false):
 			light.visible = false
-	ghost.show()
+	models[item].visible = seated
+	ghost.visible = not seated
 	ghost.position = Plan.point(cell)
 	ghost.rotation.y = Plan.yaw(cell)
 	var size: Vector3 = Plan.PIECES[item].size

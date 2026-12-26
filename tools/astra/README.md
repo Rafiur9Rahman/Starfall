@@ -56,7 +56,8 @@ stages the current runtime and reads saves made by 0.13.0, 0.14.0,
 
 `node tools/astra/check.mjs cottages` covers four deeds, empty wallets,
 a full Item Box, keys, fraudulent or replayed submissions, mouse and
-keyboard placement, access paths, checkout, old bed and breakfast rights,
+keyboard placement, the held overhead view, camera restoration,
+access paths, checkout, old bed and breakfast rights,
 a change of address and backup recovery. `homes` still runs the existing
 resident routines. `homewalk` uses two real Godot processes in sequence.
 It sends controller input from New Game to the map, a lease, furniture,
@@ -64,7 +65,7 @@ sleep, exit, entry, saving, Continue, purchase and a chair.
 
 `node room_3d/party_check.mjs --homes` races two live lease quotes,
 brings a helper through the door, moves a chair, restarts the host,
-changes seats, takes back the key during a preview, retries the old
+changes seats, takes back the key during an overhead preview, retries the old
 edit and buys with credit. A fourth player visits Orchard Mine.
 The host fixture places the starting group, fixes the weather seed and
 opens the shaft. Each client then uses the real controls and ENet.

@@ -25,6 +25,13 @@ func _world_pages(capture:bool) -> void:
 	await press(KEY_MINUS)
 	verify(atlas.zoom==atlas.KINGDOM and atlas.first==0 and atlas.titles.slice(0,atlas.rows)==atlas.Sheet.CITIES.keys(),
 			"one page of eight towns when zoomed out")
+	var too_wide := []
+	for title: String in atlas.titles+["Home  ·  Primrose"]:
+		var words: String = atlas.Sheet.list_name(title)
+		var fs: int = atlas.Sheet.type_size(words)
+		if atlas.Sheet.SERIF.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>atlas.Sheet.LIST_TEXT:
+			too_wide.append(words)
+	verify(too_wide.is_empty(),"destination text clears the direct distance column "+str(too_wide))
 	var pins_clear := true
 	for name in atlas.Sheet.CITIES:
 		var box := Rect2(atlas.Sheet.CITIES[name][1]-atlas.Sheet.CITY_SIZE*.5,atlas.Sheet.CITY_SIZE)

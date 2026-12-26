@@ -20,6 +20,7 @@ your own** and **9 · Make a living**. The first checkpoint covers housing.
   then pin **Clover Row · Homes** on the map. Use **A / E** to read the
   terms at a striped awning. Confirm to rent for 6 Silver, then use the
   latch again and walk through. Use **X / F** inside. Change a chair,
+  holding **LB / Tab** for a view from above. Release to place it,
   try the bed and come back with Continue. Buy with the rent credited.
 - Friends can each hold one of four cottages. Inside, lend a helper key,
   watch a friend move a chair and recall their key during another preview.

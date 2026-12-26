@@ -26,7 +26,8 @@ game and previous playtests. Everyone joining a host needs the same version.
 3   Make it yours
     Press X or F inside to open your cottage book. Choose Arrange furniture.
     Select a piece. D-pad or WASD moves the preview. X or R turns it.
-    Hold LB or Tab to look at the whole room without the plan.
+    Hold LB, Tab or the right mouse button for a view from above.
+    You can still move and turn the piece. Release before placing it.
     A or E places it. Y or T stores it. B or Esc backs out. To use a mouse,
     click a spot on the plan, then click Place. Undo is in the furniture list.
     Try the chairs, or stand by the foot of the bed and press A or E to rest.

@@ -2542,3 +2542,29 @@ Underways handoff. The original eight-phase roadmap still applies.
   A damaged hosted key list recovered the whole lease, deposit and
   matching balance. Human pad feel, native Windows and Mac and separate
   machines remain review items.
+
+### Clover Row · Second playthrough
+
+- The first complete check found the eastern end of the terrace too far
+  from free food. A basket at the west end of the first flowerbed now
+  has a tested pickup and pin. The existing grace period is unchanged.
+  `needs` passed 38 checks, `farm` 36, `bag` 558 and `economy` 55.
+- A controller recording showed the first chair beyond the doorway
+  camera. Hold LB, Tab or the right mouse button for a temporary
+  overhead view. Move or turn the piece, then release to place it.
+  The exact walking lens returns even if a friend recalls a key during
+  the preview. A four-process restart checked that case, changed seats,
+  a rejected stale placement and a player in the mine. The independent
+  `--depths` run also passed the split shafts and keeper shares.
+- `cottages` now passes 103 checks. That includes all four corners in
+  view and a separate zero-purse price test using 35 gathered shells
+  sold in seven batches of five. Each of six leases expires and the
+  book reloads each time. The final six Silver buy the deed. This tests
+  the existing gather and sale rules directly. Pickup waits and vendor
+  proximity are covered in separate bag and farm runs.
+- The atlas list clipped the end of the new pin at 1280 × 720. Fit the
+  type to the name column without changing the saved destination.
+  `atlas` passed 112 checks including the text measure, 58,232 capsule
+  sweeps from the start and all 2,850 pairs of 76 places. The camera
+  suite passed 45 checks. Linux software renders and simulated input
+  leave physical controller and hardware graphics checks open.

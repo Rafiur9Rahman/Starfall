@@ -19,11 +19,33 @@ var page_name := ""
 var _check_again := 0.
 var _occupants := []
 var _in_use := false
+var _overview: Panel
+var _caption: Label
+
+func _fit() -> void:
+	super._fit()
+	if _overview and page:
+		_overview.scale = page.scale
+		_overview.position = page.position+Vector2(230,632)*page.scale
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and _overview and _overview.visible:
+		_look(false)
+
+func _look(held: bool) -> void:
+	if _overview.visible==held:
+		return
+	room.housing.view.look_down(held)
+	_overview.visible = held
+	page.visible = not held
 
 func present(data: Dictionary) -> void:
 	waiting = false
 	set_process(false)
 	if item:
+		_overview.hide()
+		_overview.queue_free()
+		_overview = null
 		room.housing.view.preview("",[],true)
 	item = ""
 	options.clear()
@@ -101,7 +123,12 @@ func _editor(data: Dictionary) -> void:
 	button(page,Rect2(248,550,186,45),"X / R    Rotate",_rotate)
 	button(page,Rect2(50,606,188,45),"Y / T    Store",_submit.bind(1),0 if data.rows[1][1] else DISABLED)
 	button(page,Rect2(248,606,186,45),"B / Esc    Back",_submit.bind(BACK))
-	label(page,Rect2(50,655,385,28),"Bright edge faces front    ·    Hold LB / Tab to see room",14,MUTED)
+	label(page,Rect2(50,655,385,28),"Front edge glows   ·   Hold LB / Tab / RMB for room",14,MUTED)
+	_overview = panel(veil,Rect2(0,0,820,74),INK,Color("b4885e"),16)
+	_overview.hide()
+	_caption = label(_overview,Rect2(12,6,796,31),"",18,MINT,false,HORIZONTAL_ALIGNMENT_CENTER)
+	label(_overview,Rect2(12,39,796,25),"D-pad / WASD   Move      X / R   Rotate      Release to return to the plan",16,MUTED,false,HORIZONTAL_ALIGNMENT_CENTER)
+	_fit()
 	_preview()
 	set_process(true)
 
@@ -145,10 +172,16 @@ func _preview() -> void:
 	status.text = trouble if trouble else "Clear   ·   Place to save the change"
 	status.add_theme_color_override("font_color",ROSE if trouble else MINT)
 	place_button.disabled = not trouble.is_empty()
-	room.housing.view.preview(item,cell,trouble.is_empty())
+	_caption.text = Plan.PIECES[item].name+"    ·    "+(trouble if trouble else "Clear")
+	_caption.add_theme_color_override("font_color",ROSE if trouble else MINT)
+	room.housing.view.preview(item,cell,trouble.is_empty(),_in_use)
 
 func _input(event: InputEvent) -> void:
-	if not is_open() or event is InputEventMouse:
+	if not is_open():
+		return
+	if item and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
+		get_viewport().set_input_as_handled()
+		_look(event.is_pressed())
 		return
 	# Consume before ui_accept can reach a focused purchase button.
 	if not (event is InputEventKey or event is InputEventJoypadButton):
@@ -157,11 +190,10 @@ func _input(event: InputEvent) -> void:
 	var key: int = event.keycode if event is InputEventKey else -1
 	var pad: int = event.button_index if event is InputEventJoypadButton else -1
 	if item and (key==KEY_TAB or pad==JOY_BUTTON_LEFT_SHOULDER):
-		page.modulate.a = .0 if event.is_pressed() else 1.
+		_look(event.is_pressed())
 		return
 	if not event.is_pressed() or waiting:
 		return
-	page.modulate.a = 1.
 	var step := Vector2i.ZERO
 	if key in [KEY_UP,KEY_W] or pad==JOY_BUTTON_DPAD_UP:
 		step.y = -1
@@ -189,6 +221,8 @@ func _input(event: InputEvent) -> void:
 		room.orbit.fullscreen()
 	elif item and (key==KEY_R or pad==JOY_BUTTON_X):
 		_rotate()
+	elif item and _overview.visible:
+		return # Release to see the placement controls before committing.
 	elif item and (key==KEY_T or pad==JOY_BUTTON_Y):
 		if floorplan.layout.has(item):
 			_submit(1)

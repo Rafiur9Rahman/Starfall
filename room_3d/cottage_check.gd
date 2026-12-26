@@ -30,6 +30,7 @@ func _ready() -> void:
 		await _pictures()
 	else:
 		_boundaries()
+		_earning_a_key()
 		_visitors()
 		_paths()
 		_metrics()
@@ -77,6 +78,31 @@ func _boundaries() -> void:
 	var duplicate := fresh.records.duplicate(true)
 	duplicate.guest = duplicate.host.duplicate(true)
 	verify(not Title.valid(duplicate,{"host":true,"guest":true}),"reject two titles for one house")
+
+func _earning_a_key() -> void:
+	# Exercise the existing gather and counter prices. The bag and farm
+	# checks cover reaching those vendors and observing pickup cooldowns.
+	var ledger := Title.new()
+	var neighbour := Story.new()
+	neighbour.coins = 0
+	const BATCH := 5
+	var day := DAY
+	for i in Title.PRICE/Title.RENT:
+		for shell in BATCH:
+			neighbour.inventory_action("gather","shell")
+			neighbour.inventory_action("sell","shell",Story.TOMA)
+		var left := ledger.price("host")
+		var last := left==Title.RENT
+		if last:
+			verify(not ledger.claim("host",ID,neighbour,day,false),"the last six Silver cannot go on another rental")
+		verify(neighbour.coins==Title.RENT and neighbour.bag.is_empty() and
+				ledger.claim("host",ID,neighbour,day,last) and neighbour.coins==0 and ledger.price("host")==left-Title.RENT,
+				"five sea shells pay for two nights or the last share of the deed on day "+str(day))
+		day += Title.NIGHTS
+		ledger.expire(day*Title.Clock.DAY_SECONDS)
+		ledger.restore(JSON.parse_string(JSON.stringify(ledger.records)))
+	verify(ledger.access("host",ID)==Title.OWNER and ledger.price("host")==0 and
+			Title.valid(ledger.records),"sales from zero to a permanent key across checkouts and reloads")
 
 func _visitors() -> void:
 	var ledger := Title.new()
@@ -150,6 +176,11 @@ func _street() -> void:
 	room.set_camera_assist(false,false)
 	await _position(AT+Story.Shops.LANDING)
 	verify(room.town.nearest()==ID and room.atlas.places[WAY].is_equal_approx(Vector2(42,140.85)),"Clover Row maps to the actual latch")
+	var fruit: Vector2 = room.forage.picking_point("apple",room.atlas.places[WAY],room.atlas.routes)
+	verify(fruit.distance_to(room.atlas.places[WAY])<6.,"a hungry neighbour can pin fresh fruit along the flower bed")
+	await _position(room.town.Layout.base(fruit))
+	verify(room.forage.nearest(room)=="apple" and room.town.nearest()=="","the pick-up is outside the latch and on clear paving")
+	await _position(AT+Story.Shops.LANDING)
 	var yaw: float = room.orbit.yaw
 	await press(KEY_E)
 	verify(desk.panel.is_open() and not room.portal.opening,"unclaimed door offers terms only")
@@ -198,12 +229,37 @@ func _inside() -> void:
 	await press(KEY_E)
 	await press(KEY_E)
 	verify(desk.panel.item=="rush" and interior.ghost.visible,"F opens the cottage book and E reaches the editor")
+	var lens: Camera3D = room.orbit.lens
+	var pose := lens.transform
+	var zoom: float = room.orbit.desired_distance
 	key_event(KEY_TAB,true)
 	await frames(2)
-	verify(desk.panel.page.modulate.a==0. and interior.ghost.visible,"hold Tab to see the full room without moving the camera")
+	var above: Camera3D = interior.overview
+	verify(get_viewport().get_camera_3d()==above and not desk.panel.page.visible and interior.ghost.visible and not interior.models.rush.visible,"hold Tab for one local preview above the room")
+	var framed := 0
+	for x in [-1,1]:
+		for z in [-1,1]:
+			var corner := INSIDE+Vector3(x*Floor.SIZE.x,0,z*Floor.SIZE.y)*.5
+			if above.get_viewport().get_visible_rect().has_point(above.unproject_position(corner)):
+				framed += 1
+	verify(framed==4,"all four corners fit the overhead view")
+	await press(KEY_R)
+	await press(KEY_S)
+	await press(KEY_E)
+	verify(above.current and desk.panel.cursor==Vector3i(-9,5,2) and book.records.host.layout==Floor.FIRST,"turn and move while looking down, release before placing")
+	await press(KEY_W)
+	for i in 3:
+		await press(KEY_R)
 	key_event(KEY_TAB,false)
 	await frames(2)
-	verify(desk.panel.page.modulate.a==1. and desk.panel.item=="rush","restore the same editor on release")
+	verify(lens.current and lens.transform==pose and room.orbit.desired_distance==zoom and desk.panel.item=="rush","release restores the exact walking lens and editor")
+	for held in [true,false]:
+		var right := InputEventMouseButton.new()
+		right.button_index = MOUSE_BUTTON_RIGHT
+		right.pressed = held
+		get_viewport().push_input(right,true)
+		await frames(2)
+		verify(above.current==held and lens.current!=held and desk.panel.page.visible!=held,"right mouse hold "+str(held))
 	for i in 9:
 		await press(KEY_D)
 	await press(KEY_E)
@@ -212,7 +268,7 @@ func _inside() -> void:
 	await press(KEY_R)
 	verify(desk.panel.cursor==Vector3i(6,0,2) and not desk.panel.place_button.disabled,"mouse positions a chair and R rotates it")
 	await _click(desk.panel.place_button)
-	verify(book.records.host.layout.rush==[6,0,2],"mouse commits only the previewed placement")
+	verify(book.records.host.layout.rush==[6,0,2] and interior.models.rush.visible and not interior.ghost.visible,"mouse commits only the previewed placement")
 	var token: int = desk.panel.ticket
 	desk.choose(0,token,0,Vector3i.ZERO)
 	desk.choose(0,desk.panel.ticket,0,Vector3i(0,0,0))
@@ -341,6 +397,11 @@ func _pictures() -> void:
 		await press(KEY_D)
 	await press(KEY_R)
 	await _photo("preview")
+	key_event(KEY_TAB,true)
+	await frames(4)
+	await _photo("overhead")
+	key_event(KEY_TAB,false)
+	await frames(3)
 	await press(KEY_ESCAPE)
 	await press(KEY_ESCAPE)
 	await press(KEY_ESCAPE)
