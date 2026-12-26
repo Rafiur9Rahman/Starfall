@@ -2395,3 +2395,102 @@ desk. The player still chooses whether to replace their waypoint.
   `26cd4c8bb889322f5cb9de541c1e5c8acf75bc2a839844972959146971c82e95`
 - macOS Universal ZIP SHA-256
   `ada289b8f8ca1212ded9e81d3cb27242677dd9cf2da1c33eb05a3ddc9ddae6e3`
+
+## 26 December 2026 · Phase 7 · The Underways 0.20.0
+
+[Play the first descent](STARFALL_UNDERWAYS.md) · [Test commands](../tools/astra/README.md#underways-checks)
+
+### Decisions
+
+- Continued from the verified Eight Guilds 0.19.1 source at `23b2aad`.
+  The local branch is `phase7/growing-dungeons`. The reviewed runtime
+  and the two desktop exports come from `aa211c2`. Preserve regular
+  0.17.0 on master, the Build ZIPs, the earlier previews and Momin_copy.
+- Count three local monster defeats, including earlier habitat progress,
+  to open each of eight trail arches. Players can walk past safely,
+  choose when to enter and return without paying or taking a quest.
+- The two galleries teach a shared goal one player can also solve alone.
+  A physical bell follows each sentry. The keeper fight tests movement
+  or guarding. Three hazards rotate. Lighting, crystals and landmarks
+  identify each site. A win unlocks the next floor. The ceiling is 4,096
+  generated floors per site with a shared structure.
+- Each shaft needs only its deepest floor, three health values and a
+  two-bit bell state. Regenerate earlier cleared rooms by seed. This
+  avoids storing and simulating thousands of inactive rooms. Only the
+  local player builds the scenery. The host ticks combat on occupied
+  floors and sends a 12 Hz pose stream to those peers. The public log
+  and seed travel reliably. Personal claims stay with a character,
+  including when an old guest returns in a different seat.
+- Three four-person crews rotate through visits. A timed expedition
+  can light a bell, win a fight and sell the find or retreat. A watched
+  floor keeps the fight in players' hands. The Guild shows clues, live
+  objectives, staff reports, held finds and the branch supper. The
+  chest and counter use the same collection record so a full Item Box
+  never forces a player to give up their share.
+- Story 28, hosted 27, protocol 39. The two player ZIPs use a separate
+  Starfall Underways playtest profile. Keep normal source profiles
+  backed up before upgrade. All tests here used disposable profiles.
+
+### Checks on Windows
+
+- Final `node tools/astra/check.mjs all` passed all 65 suites, with
+  6,283 counted checks and the separate Lodge pass marker. Six new
+  scopes cover maps, ledger, gameplay, companies, Guild and a two-launch
+  controller trip. Compiled the project's 24 shaders during review.
+- Generated 2,048 samples across 256 seeds. The map checks counted 2,027
+  distinct layouts, 1,022 and 1,026 first turns, and find counts of
+  703, 682 and 663. A separate reachability sweep passed all 32,768
+  addresses in world 7143, including sealed and unsealed routes. Route
+  signature 1028285570. Crew path checks sampled 179,712 positions.
+  Closest pair 0.930 m. Tested an interrupted lift both with and without
+  reduced motion. Only the final requested landing was visible.
+- Four ENet processes kept a host in town and guests in two shafts on
+  three floors. Shared bell relay, keeper, individual shares, full box,
+  host restart, changed seats, no double claim and empty-floor retirement
+  passed. The normal four-player run passed including reconnect, trade,
+  first jobs, horses, weather and persistence. The Guild, branches,
+  wild and combat network runs passed during development.
+- Exercised the previous ten writers from 0.13.0 to 0.19.1. Each upgrade
+  covered a solo save, four hosted residents, backups and a second load.
+  The eight recorded ordinary profile files matched before and after.
+- Exported in a fresh local clone with the official 4.7.2 templates.
+  The source ZIP and each extracted PCK passed six Phase 7 test scopes
+  including the 36-check mine route over two processes. Both game packs
+  have identical bytes. Four local peers switched host packs over two
+  launches. Windows EXE passed new game and resume. Checked the Mac ZIP,
+  executable permissions, both CPU slices and the pack on Windows.
+- The native release did not execute an external controller script.
+  Used the matching Windows PCK in the Godot binary with simulated
+  sticks and buttons. The native EXE then reloaded floor two with bell
+  brass, advanced the clock from 41026 to 41436 and saved it again.
+  The PCK driver took the same character and reward back to the glade.
+  The separate filmed controller run used 13 staff casts. The original
+  gameplay, guide, full trip and five-chapter cut are in the local
+  playtest folder. The offline guide worked from 320 to 1440 pixels.
+- Further review needs a human with a controller, a Mac launch and a
+  session on separate machines. All network tests here were loopback.
+  The Windows package is unsigned. macOS is ad hoc signed and unnotarized.
+
+### First lift timing
+
+Godot 4.7.2, Compatibility renderer on an RTX 4080 SUPER, 1920 × 1061
+window, simulated gamepad, VSync off, dummy audio. Measured wall intervals
+on a fixed 60 Hz simulation with uncapped rendering. These describe
+individual runs on the development PC. Different seeds, caching and
+hardware change the values.
+
+- A 69.899 ms first-lift frame prompted a change to stage the 12 visual
+  construction steps, reuse survey edges and prepare mineral and warning
+  materials during startup. The existing doorway cover hides assembly.
+- After the change, first lift peak 19.933 ms, next descent 13.08 ms,
+  return hoist 16.76 ms. Across 6,361 underground frames outside the
+  switch windows, median 2.378 ms, p95 3.112 ms, p99 3.533 ms, peak
+  10.033 ms. Brief spikes remain during New Game (60.489 ms) and
+  Continue (31.748 ms). Retest on a lower-end machine.
+
+### Desktop ZIP checksums
+
+- Windows x64 SHA-256
+  `0e16cfec51cf0a42b44ffaf7004f120c7a86ce09eeaf3fb2f9ca2e883ff5203c`
+- macOS Universal SHA-256
+  `0e7cb1e288884b7c92c93b478590479098f1dce71aa0bb258f674f4c959c43ac`

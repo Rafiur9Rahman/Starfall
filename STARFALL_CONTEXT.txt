@@ -1,4 +1,4 @@
-STARFALL  |  Phase 6, Eight Guild Offices  |  26 December 2026
+STARFALL  |  Phase 7, The Underways  |  26 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
@@ -7,6 +7,22 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
+0.20.0 local review on phase7/growing-dungeons. Story 28, hosted 27,
+protocol 39. Continue from the Guild source at 23b2aad. The packaged
+preview uses Starfall Underways playtest. Run the Windows game or open
+Underways guide.html in build/Underways-0.20.0. Regular F5 still uses
+your real profile. Keep master 0.17.0 and the Build ZIPs separate.
+
+Read docs/STARFALL_UNDERWAYS.md for the first trip and test scope. One
+new entrance at each of the eight habitats after three local defeats.
+Two gallery bells, the keeper and a personal find. The floor plan is
+seeded. Only occupied floors need real-time combat. Three companies
+take turns exploring and can fund supper at their branch. The
+Underways desk shows reports, a route pin, crew log and claims.
+Check tools/astra/README.md under Underways checks. Test physical
+controls and native Mac co-op before considering any shared release.
+
+PHASE 6  |  EIGHT GUILD OFFICES
 0.19.1 review on phase6/guild-network. Story 27, hosted 26, protocol 38.
 Use build/Guild-0.19.1 on the main PC. The two Guild ZIPs have a private
 Starfall Eight Guilds playtest profile shared with 0.19.0. F5 still uses

@@ -1,6 +1,10 @@
-# Starfall 3D · Phase 6 · Eight Guild offices
+# Starfall 3D · Phase 7 · The Underways
 
-**0.19.1 review.** Start with the [Guild playtest](../docs/STARFALL_GUILD.md).
+**0.20.0 review.** [Follow the first descent](../docs/STARFALL_UNDERWAYS.md).
+These packages use **Starfall Underways playtest**. The separate profile
+applies to exported previews. Back up the usual profile before using F5.
+
+**Previous 0.19.1 review.** Start with the [Guild playtest](../docs/STARFALL_GUILD.md).
 The preview ZIPs use the separate **Starfall Eight Guilds playtest** profile.
 The instructions for F5 and the regular shortcut below use your ordinary saves.
 
@@ -595,3 +599,22 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --capture
 & $godot --path . --fixed-fps 60 --disable-vsync --scene res://room_3d/town_check.tscn -- --visibility
 ```
+
+## Underways file map
+
+| Where to look | Owned by the file |
+| --- | --- |
+| `deep_survey.gd` | Site order, toll, depth, addresses, safe landings, seed, tile layout and walls |
+| `deep_log.gd` | Eight persistent shafts, old habitat conversion, save validation, expedition clock and payouts |
+| `deep_share.gd` | Each character's pending items, cleared count, best floor and collection receipt |
+| `deep_world.gd` | Host actions, travel, active floors, combat targets, replication and save requests |
+| `deep_floor.gd`, `deep_echo.gdshader` | Foe simulation, sight lines, attacks, damage footprint and striped warning |
+| `deep_view.gd`, `deep_stone.gd`, `deep_relic.gd` | Camera-local scene, staged construction, batched stone and crystals, site landmarks |
+| `deep_fixtures.gd`, `deep_chart.gd` | Arches, bells, lifts, gate, chest and floor plan |
+| `deep_company.gd`, `deep_troupe.gd` | Walking parties, formation and nearby conversations |
+| `deep_bulletin.gd`, `deep_notice.gd` | Public dispatches, personal collection, crew sales and street signs |
+
+Start with [Underways checks](../tools/astra/README.md#underways-checks).
+A new material also needs an entry in Goods, a desk price, an old-save
+check and a held-item test. Keep the site order stable. Existing saves
+and network addresses use those indexes.

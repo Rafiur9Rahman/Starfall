@@ -1,6 +1,34 @@
 # Starfall 3D handoff
 
-_26 December 2026 · Godot 4.7.2 · 0.19.1 preview · Story 27 · hosted 26 · protocol 38_
+_26 December 2026 · Godot 4.7.2 · 0.20.0 preview · Story 28 · hosted 27 · protocol 39_
+
+## Phase 7 · The Underways
+
+[First descent](docs/STARFALL_UNDERWAYS.md) · [Checks](tools/astra/README.md#underways-checks) · [File map](room_3d/README.md#underways-file-map)
+
+The local branch `phase7/growing-dungeons` continues the complete 0.19.1
+Guild preview. Play `build/Underways-0.20.0/Windows/Starfall.exe` on the
+development PC. Open **Underways guide.html** beside the player ZIPs
+for the route, a chaptered video and the full controller run. The two
+desktop packages use **Starfall Underways playtest**. F5 in a source
+checkout still opens normal saves. Keep that whole profile backed up,
+including the guest identity. All peers need the same release.
+
+- Pin Bellhorn Glade with **View / M**. Defeat three monsters in the
+  same clearing. Enter the new arch on foot with **A / E**. Use the
+  map underground, light both bells, then meet in the north vault.
+- The host owns each site's deepest floor, opened gates, foes and crew
+  clock. Each character in the vault at victory has their own claim.
+  Check any Guild desk under **Underways**, one **LB** from Requests.
+  No card is required to enter, read a report or take a find. A card
+  lets you sell it at the Monster desk.
+- The eight shafts use generated layouts, a shared two-gallery puzzle
+  and three repeating keeper attacks. The optional nine-floor story
+  and Phase 8 are separate. The ordinary 0.17.0 release stays on
+  `master`. Keep the `Build` branch for the two regular player ZIPs.
+- Next playtest priorities are human controller feel, a native Mac
+  launch and separate computers with real network delay. Check the
+  first lift and rejoin after someone else has opened another floor.
 
 ## Phase 6 · Eight Guild offices
 

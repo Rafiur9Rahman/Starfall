@@ -12,12 +12,14 @@ exteriors. North Bridge has a voluntary training yard. Eight optional
 sit beyond the stone roads.
 The previous four-release outline is preserved below as design history.
 
-**Current review · 0.19.1.** [The Adventurers’ Guild](STARFALL_GUILD.md)
-now works across all eight towns. The linked offices, personal receipts,
+**Current review · 0.20.0.** [The Underways](STARFALL_UNDERWAYS.md)
+on `phase7/growing-dungeons` connects a generated dungeon to each
+existing habitat. It continues [the Guild](STARFALL_GUILD.md) in 0.19.1,
+which works across all eight towns. The linked offices, personal receipts,
 walking and mounted escorts, Fern Hollow watch, monster desk and standing
 are playable on `phase6/guild-network`. The six gathering slips can mark
 an actual pickup point and the correct return desk. The regular release remains
-0.17.0. Test the preview with friends before merging or starting Phase 7.
+0.17.0. Test the preview with friends before merging.
 
 ## Eight phases
 
@@ -77,10 +79,12 @@ an actual pickup point and the correct return desk. The regular release remains
    - **6E · Standing.** Service from the town and road counts towards
      ranks F to SS. Promotions lower the fee by 2 Copper at all offices.
      A personal record shows the work behind a promotion.
-7. **Growing dungeons.** A sustained local toll of monster kills can open
-   a dungeon. Kills inside can grow it. Other adventurers can clear rooms,
-   sell their finds or fail. Telegraph changes to nearby settlements.
-   The Way Home and its nine floors remain optional design material.
+7. **Growing dungeons.** [The Underways](STARFALL_UNDERWAYS.md) is the
+   local 0.20.0 preview. Three monster defeats in the same clearing open
+   a shaft. Lighting two bells opens the vault. Defeating its keeper
+   extends the shaft. Three companies take turns exploring, selling
+   finds or retreating. Guild signs, reports and local supper reflect
+   their progress. The Way Home and its nine floors remain optional.
 8. **A world of your own.** Homes, professions, businesses, customisation,
    broader travel, optional stories and polish. Profile four people spread
    across the map before considering a twenty-player service.
@@ -126,7 +130,8 @@ and [the four-observer measurements](performance/2026-12-21-living-world.md).
 The first dangerous visit is tied to Fern Hollow. Phase 6 lets a player
 join that same visit through Mossbell’s bell watch. Protecting the keeper
 does not summon an attack or turn the stone road into a combat zone.
-Dungeons remain a future phase.
+The Underways builds on those same habitat counters. The Guild reports
+when each trail has an open dungeon and how far anyone has gone.
 
 See [the development log](STARFALL_DEV_LOG.md) for built and tested work.
 

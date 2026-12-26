@@ -29,7 +29,9 @@ node tools/astra/check.mjs guard
 node tools/astra/check.mjs wardjob
 node tools/astra/check.mjs counter
 node tools/astra/check.mjs standing
+node tools/astra/check.mjs mine
 node tools/astra/check.mjs all
+node room_3d/party_check.mjs --depths
 node room_3d/party_check.mjs --guild
 node room_3d/party_check.mjs --branches
 node room_3d/party_check.mjs --living
@@ -43,9 +45,41 @@ python3 -B tools/starfall/test_source_upgrade.py
 ```
 
 Use Python 3.11+ (`python` on Windows) with Git history including `1c3568f`,
-`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9` and `e14e5b6` for the last command. It
+`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9`, `e14e5b6`, `7de8abd`, `1217861` and `23b2aad` for the last command. It
 stages the current runtime and reads saves made by 0.13.0, 0.14.0,
-0.15.0, 0.15.1, 0.16.0, 0.16.1 and 0.17.0.
+0.15.0, 0.15.1, 0.16.0, 0.16.1, 0.17.0, 0.18.0, 0.19.0 and 0.19.1.
+
+### Underways checks
+
+Run `node tools/astra/check.mjs` followed by one of these scopes.
+
+- `mine` walks from New Game at the Stag to Bellhorn Glade with
+  controller events. It wins both galleries and the vault, claims,
+  descends, quits, continues and rides the lift back to the surface.
+- `survey` checks deterministic generation and reachability. For a
+  full walkability sweep of every level in one test world use
+  `godot --headless --path . --scene res://room_3d/survey_check.tscn -- --atlas`
+  inside a disposable profile. The full sweep is separate from `all`.
+- `descent` checks the ledger, migrations, expeditions and receipts.
+  `hollows` drives a staged floor in two launches including map,
+  combat, guard, rewards, reload and return.
+- `company` tests formation and route clearance, a visit and travellers.
+  `underways` exercises real desks in all eight towns, route pins,
+  clues, sales, interrupted lifts, reduced motion and the branch meal.
+- `node room_3d/party_check.mjs --depths` runs four loopback ENet peers,
+  split floors, a vault, a restart and collection after a seat change.
+  Run party suites sequentially to keep the local port free.
+
+For a fresh export set `GODOT_BIN` to the 4.7.2 console executable.
+Use a clean branch, matching official templates and a new output folder.
+
+```sh
+python3 -B tools/starfall/build_playtest.py --underways --party --templates /path/to/templates.tpz --output /path/to/new-folder
+```
+
+The [0.20.0 playtest](../../docs/STARFALL_UNDERWAYS.md) uses a separate
+profile. The pack checks on Windows exercise the Mac data with the local
+engine. Still test the application on macOS and a real mixed session.
 
 ### Guild checks
 
