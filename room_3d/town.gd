@@ -1037,6 +1037,8 @@ func _follow_walkers(delta: float) -> void:
 			walker.npc.reset_physics_interpolation()
 
 func marker(who: String) -> Vector3:
+	if who in guild_posts.offices:
+		return guild_posts.offices[who]
 	if who==Posts.Tin.SUNCREST:
 		return guild_posts.desk
 	if who==Posts.Tin.HOLLOW:
@@ -1067,6 +1069,9 @@ func nearest_at(point: Vector3, speaking_to := "") -> String:
 		return Posts.Tin.SUNCREST
 	if point.distance_squared_to(guild_posts.post)<=TALK_RADIUS*TALK_RADIUS:
 		return Posts.Tin.HOLLOW
+	var office := guild_posts.near(point,TALK_RADIUS*TALK_RADIUS)
+	if office:
+		return office
 	var worker := mill.nearest(point)
 	if worker:
 		return worker

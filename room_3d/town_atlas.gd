@@ -106,6 +106,8 @@ func _catalogue() -> void:
 	const Stops := preload("res://room_3d/wayside.gd")
 	for i in Stops.STOPS.size():
 		places[Stops.STOPS[i]] = Stops.waypoint(i)
+	for city in K.PLACES:
+		places[town.Posts.Orders.pin(city)] = town.Posts.Orders.stand(city)+town.Posts.Orders.STEP
 	titles = places.keys()
 
 func _shop(id: String) -> Vector2:

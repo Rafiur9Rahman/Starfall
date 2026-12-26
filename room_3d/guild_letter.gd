@@ -144,7 +144,6 @@ func draw(c,pad:bool) -> void:
 	Art.crest(c,Vector2(247,68))
 	c._text(Vector2(290,63),"Adventurers’ Guild",26,PAPER,-1,true)
 	c._text(Vector2(290,88),"STARFALL  &  SUNCREST",15,GILT)
-	c._text(Vector2(640,79),"SUNCREST   /   GUILD OFFICE" if suncrest else "STARFALL   /   GUILD HALL",16,GUIDE,351,false,true)
 	c._text(Vector2(228,142),"NORTHERN ROAD     /     DELIVERY",15,APRICOT)
 	c._text(Vector2(227,186),Tin.TITLE,40,PAPER,-1,true)
 	Art.tin(c,Vector2(900,199),1.062)

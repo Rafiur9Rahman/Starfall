@@ -3,6 +3,7 @@ extends "res://room_3d/bag_panel.gd"
 ## commit it. A visitor never sends a balance, a price or a new inventory.
 const Storage := preload("res://room_3d/storage_view.gd")
 const Receipt := preload("res://room_3d/trade_view.gd")
+const GuildOffers := preload("res://room_3d/guild_offers.gd")
 const GuildArt := preload("res://room_3d/guild_art.gd")
 const Tin := preload("res://room_3d/blue_tin.gd")
 const TABS := ["Item Box","Buy","Sell","Friends","Guide","Space","Guild card","Whistle"]
@@ -104,7 +105,7 @@ func _build(message := "") -> void:
 	elif tab == Tab.FRIENDS:
 		hint = "Both players review and confirm the same offer. You can cancel at any time."
 	elif tab==Tab.GUILD:
-		hint = "One card for Starfall and Suncrest. A delivery takes no Item Box space."
+		hint = "One card for all eight offices. The blue tin travels outside your Item Box."
 	elif tab==Tab.SPACE:
 		hint = "Room keys, money and delivery parcels take no space."
 	if room.story.flour.carrying() and tab in [Tab.SPACE,Tab.BAG]:
@@ -251,7 +252,7 @@ func _review() -> void:
 func _guild_card() -> void:
 	var order = room.story.order
 	var card := panel(page,Rect2(146,243,444,153),Color("16474d"),GOLD,18)
-	label(card,Rect2(25,14,391,29),"✦    STARFALL   /   SUNCREST",16,GOLD)
+	label(card,Rect2(25,14,391,29),"✦    EIGHT TOWNS   /   GUILD",16,GOLD)
 	var name_label := label(card,Rect2(25,44,395,51),room.look.name,32,PAPER,true)
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label(card,Rect2(25,101,391,33),"Beginner adventurer   ·   Dues paid",18,MINT)
@@ -269,6 +270,10 @@ func _guild_card() -> void:
 	link(_guild_action,SIDE_TOP,_tabs[tab])
 	link(_guild_action,SIDE_RIGHT,_exit)
 	var record := panel(page,Rect2(609,243,519,315))
+	if order.book.work:
+		_regional(record)
+		_tabs[tab].grab_focus()
+		return
 	Icon.place(record,"apple",Rect2(24,27,69,69))
 	label(record,Rect2(105,31,392,54),order.TITLE,24,PAPER,true)
 	var detail: String = order.status()
@@ -283,6 +288,24 @@ func _guild_card() -> void:
 	var notes := label(record,Rect2(29,89,467,201),detail,17,MINT)
 	notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tabs[tab].grab_focus()
+
+func _regional(record) -> void:
+	var id:String = room.story.order.book.work
+	var city := GuildOffers.Orders.CAPITAL
+	var info := GuildOffers.result(room,city,id)
+	Icon.place(record,info.icon,Rect2(24,25,69,69))
+	label(record,Rect2(105,25,395,51),info.title,22,PAPER,true)
+	var caption := "%s   ·   %s\n\n%s\n\n%s"%[info.section,info.price,info.status,info.tip]
+	var desc := label(record,Rect2(29,91,459,152),caption,17,MINT)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if info.pin:
+		var go := button(record,Rect2(29,254,457,42),"Mark "+info.pin,func():
+			close()
+			GuildOffers.pin(room,info))
+		link(_guild_action,SIDE_RIGHT,go)
+		link(go,SIDE_LEFT,_guild_action)
+		link(go,SIDE_TOP,_tabs[tab])
+		link(go,SIDE_RIGHT,_exit)
 
 func _delivery_pin() -> String:
 	var tin:Tin = room.story.order.tin

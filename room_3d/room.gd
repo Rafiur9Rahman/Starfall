@@ -433,7 +433,9 @@ func update_prompts() -> void:
 		if who in town.speakers or who in town.workers:
 			town.contact_name = who
 		prompt = Town.PROMPTS.get(who,"")
-		if who==Tin.SUNCREST:
+		if who in town.guild_posts.offices:
+			prompt = Town.Posts.Orders.city_at(who)+" Guild   ·   Local work & services"
+		elif who==Tin.SUNCREST:
 			prompt = "Suncrest Guild   ·   Read linked requests"
 		elif who==Tin.HOLLOW:
 			prompt = "Bluebell Hollow   ·   Guild relay"
@@ -580,6 +582,10 @@ func _talk(who: String, step := "", host_day := 0, private_page := {}) -> void:
 	if who==Story.BOARD:
 		fx.play("paper")
 		hud.show_board(false)
+	elif who in town.guild_posts.offices:
+		fx.play("paper")
+		hud.show_board(true)
+		hud.papers.open_desk(Town.Posts.Orders.city_at(who))
 	elif who==Tin.SUNCREST:
 		fx.play("paper")
 		hud.show_board(true,true)
@@ -709,6 +715,9 @@ func _respond(action: String) -> void:
 			_save()
 		return
 	if who=="bess" and (not outside or town.nearest_at(actor.position,who)!="bess"):
+		return
+	if action.begins_with(Story.Order.Records.ACTION):
+		dispatch.office(self,story,who,action)
 		return
 	if action.begins_with(Tin.PREFIX):
 		if station or (outside and town.nearest_at(actor.position,who)==who) or (
@@ -925,7 +934,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if (event is InputEventKey and event.pressed and event.keycode == KEY_I) or (
 			event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y):
-		if not hud.panel.visible and town.supper.invited(self):
+		if hud.panel.visible and hud.papers.visible and hud.papers.guild:
+			hud.key(event)
+		elif not hud.panel.visible and town.supper.invited(self):
 			dining.menu()
 		elif not passage.crossing and not occupied and rest_left==0:
 			_open_counter()

@@ -5,6 +5,8 @@ const Money := preload("res://room_3d/money.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Contracts := preload("res://room_3d/town_contracts.gd")
 const Tin := preload("res://room_3d/blue_tin.gd")
+const Records := preload("res://room_3d/guild_record.gd")
+var book := Records.new()
 const FEE := Money.SILVER
 const REWARD := Money.GOLD
 const REQUIRED := 5
@@ -33,10 +35,10 @@ var signers := 0
 
 func snapshot() -> Dictionary:
 	return {member=member,signed_sheet=signed_sheet,sheet=sheet,delivered=delivered,
-		signers=signers,contracts=contracts.snapshot(),tin=tin.snapshot()}
+		signers=signers,contracts=contracts.snapshot(),tin=tin.snapshot(),book=book.snapshot()}
 
 static func valid(d: Dictionary) -> bool:
-	if d.size()!=7 or not d.has_all(["member","signed_sheet","sheet","delivered","signers"]):
+	if d.size()!=8 or not d.has_all(["member","signed_sheet","sheet","delivered","signers"]):
 		return false
 	if not d.member is bool or not Goods.valid_count(d.sheet,MAX_SHEET) or d.sheet<FIRST:
 		return false
@@ -48,6 +50,8 @@ static func valid(d: Dictionary) -> bool:
 		return false
 	if d.signed_sheet==PAID and d.sheet==FIRST:
 		return false
+	if not Records.valid(d.get("book"),d.member):
+		return false
 	if not Contracts.valid(d.get("contracts"),d.member) or not Tin.valid(d.get("tin"),d.member):
 		return false
 	return d.signers>0 or (d.signed_sheet!=d.sheet and d.delivered==0)
@@ -56,11 +60,13 @@ func restore(d: Dictionary) -> void:
 	member = d.member
 	contracts.restore(d.contracts)
 	tin.restore(d.tin)
+	book.restore(d.book)
 	signed_sheet = int(d.signed_sheet)
 	share(d)
 
 func share(source) -> void:
 	tin.share(source.tin)
+	book.share(source.book)
 	sheet = int(source.sheet)
 	delivered = int(source.delivered)
 	signers = int(source.signers)
@@ -93,11 +99,11 @@ func page(story, who: String) -> Dictionary:
 	match who:
 		DESK:
 			if member:
-				line = "Your card works here and at the Suncrest desk. "+status()
+				line = "All eight offices know your card. "+status()
 				if owed():
 					options.append(["collect","Collect %s"%Money.amount(REWARD),story.coins<=Goods.MAX_COIN-REWARD])
 			else:
-				line = "I’m Nell. Looking for work? One card covers Starfall and Suncrest. It’s %s for life. You can read every notice for free."%Money.amount(FEE)
+				line = "I’m Nell. Looking for work? One card covers all eight towns. It’s %s for life. You can read every notice for free."%Money.amount(FEE)
 				options.append(["register","Register   −%s"%Money.amount(FEE),story.coins>=FEE])
 				if story.coins<FEE:
 					line = "Short on money? Sell two apples to Mara or Toma. A guild card costs %s and lets you sign up for work."%Money.amount(FEE)

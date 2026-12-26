@@ -199,3 +199,32 @@ func answer(body,story,who:String,action:String,number:=-1) -> void:
 	_publish(story,message,number if action!=Tin.FINISH else -1)
 	if not _session():
 		room._save()
+
+# A physical counter is required even when a saved card knows the order.
+# The active desk, day, revision, stock and inventory all belong to the host.
+func office(body,story,who:String,action:String,number:=-1) -> void:
+	var city := Order.Records.Orders.city_at(who)
+	if not city or room.town.party_guest or body.occupied or body.ride.mounted or body.passage.crossing:
+		return
+	if who==Order.BOARD:
+		if not body.in_guild or room.guild.target(body)!=who:
+			return
+	elif not body.outside or room.town.nearest_at(body.actor.position)!=who:
+		return
+	var book = story.order.book
+	var message:String = book.act(room,story,city,action)
+	if message:
+		book.next()
+	else:
+		message = "That offer has changed. Check the desk again."
+	if not _session():
+		room._refresh()
+		room.hud.notify(message)
+		room._save()
+		return
+	for slot in room.party.play.members:
+		var friend = room.party.play.members[slot].story
+		if friend!=story:
+			friend.order.book.share(book)
+		room.party.send_market(slot,message if slot==number else "")
+	room.party.progress.request_save()

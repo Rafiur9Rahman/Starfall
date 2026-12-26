@@ -24,7 +24,7 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 26
+const VERSION := 27
 const Memories := preload("res://room_3d/life_memory.gd")
 const Lives := preload("res://room_3d/life_records.gd")
 var memories := Memories.new()
@@ -542,6 +542,10 @@ static func upgrade(data: Dictionary) -> void:
 	if data.get("version")==25:
 		if data.get("guild") is Dictionary:
 			data.guild.tin = Order.Tin.new().snapshot()
+		data.version = 26
+	if data.get("version")==26:
+		if data.get("guild") is Dictionary:
+			data.guild.book = Order.Records.new().snapshot()
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:

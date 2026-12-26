@@ -286,11 +286,17 @@ func page(id:String,body,story) -> Dictionary:
 		return Watch.tray_page(story,room.world_time.day)
 	var sheet := Talk.page(table.people[id],story,body,self)
 	Watch.recollection(id,story,body,sheet)
+	var book = story.order.book
+	if book.work==id and not book.witness:
+		sheet.line = "Someone’s asking after me? Tell the Guild I’m safe. Thank you for coming all this way."
+		sheet.options.push_front([book.slip("ask",id,room.world_time.day),"Send word that you’re safe"])
 	return sheet
 
 func answer(id:String,action:String,body,story) -> String:
 	if not body.outside or not table or not in_reach(id,body.actor.position):
 		return ""
+	if action.begins_with(story.order.Records.ACTION):
+		return story.order.book.sign_report(id,action,room.world_time.day)
 	if id==Watch.TRAY or action==Watch.RETURN:
 		return watch.act(id,action,story,body)
 	if action.begins_with(Public.BUY):

@@ -334,6 +334,9 @@ func answer(number: int, action: String) -> void:
 		m.story.after.context(room,m.body)
 	elif not m.body.outside or room.town.nearest_at(m.body.actor.position,who)!=who:
 		return
+	if action.begins_with(Market.Order.Records.ACTION):
+		room.dispatch.office(m.body,m.story,who,action,number)
+		return
 	if action.begins_with(Market.Order.Tin.PREFIX):
 		room.dispatch.answer(m.body,m.story,who,action,number)
 		return

@@ -5,6 +5,24 @@ const Postings := preload("res://room_3d/town_postings.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
 const Letter := preload("res://room_3d/guild_letter.gd")
 var letter := Letter.new()
+const Directory := preload("res://room_3d/guild_directory.gd")
+var desk := Directory.new()
+var _date := -1
+
+func open_desk(city:String) -> void:
+	for child in icons:
+		child.queue_free()
+	icons.clear()
+	room.fx.play("paper")
+	_date = room.world_time.day
+	desk.open(self,city)
+	hud.wallet.hide()
+	set_process(true)
+
+func _process(_delta:float) -> void:
+	if visible and desk.active and _date!=room.world_time.day:
+		_date = room.world_time.day
+		desk.refresh(self)
 const SERIF := preload("res://data/theme/shop_serif.tres")
 const DESK := Vector2(1280,720)
 const FRAME := Rect2(60,94,1160,532)
@@ -49,6 +67,7 @@ var _pad := false
 var _press := -1
 
 func build(root_hud) -> void:
+	set_process(false)
 	hud = root_hud
 	room = hud.get_parent()
 	hud.panel.add_child(self)
@@ -59,11 +78,15 @@ func build(root_hud) -> void:
 
 func update_posting() -> void:
 	if visible and guild:
+		if desk.active:
+			desk.refresh(self)
 		if letter.active:
 			letter.sync(room.story.order.tin)
 		queue_redraw()
 
 func pin_up(in_guild: bool, suncrest:=false) -> void:
+	desk.close()
+	hud.wallet.show()
 	guild = in_guild
 	letter.active = false
 	if suncrest:
@@ -103,6 +126,9 @@ func _switch_page(second: bool) -> void:
 func put_away() -> void:
 	if not visible:
 		return
+	set_process(false)
+	desk.close()
+	hud.wallet.show()
 	hide()
 	hud.panel.scale = Vector2.ONE
 	hud.panel.reset_size()
@@ -119,6 +145,7 @@ func _rect(index: int) -> Rect2:
 	return Rect2(ORIGIN+STEP*slot,PAPER)
 
 func _arrange() -> void:
+	hud.wallet.visible = not desk.active
 	for icon in icons:
 		icon.queue_free()
 	icons.clear()
@@ -189,6 +216,19 @@ func _over(p: Vector2) -> int:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouse:
+		if desk.active:
+			desk.mouse(self,event)
+			return
+		if guild and not detail and (Directory.TOP if letter.active else Directory.BUTTON).has_point(event.position):
+			mouse_default_cursor_shape = CURSOR_POINTING_HAND
+			if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+				accept_event()
+				if event.pressed:
+					_press = -2
+				elif _press==-2:
+					_press = -1
+					open_desk(Directory.Orders.SUN if letter.active and letter.suncrest else Directory.Orders.CAPITAL)
+			return
 		if letter.active:
 			letter.mouse(self,event)
 			return
@@ -230,6 +270,11 @@ func handle(event: InputEvent) -> bool:
 		return true
 	var key := int(event.keycode) if event is InputEventKey and event.pressed else -1
 	var pad := int(event.button_index) if event is InputEventJoypadButton and event.pressed else -1
+	if desk.active:
+		return desk.handle(self,key,pad)
+	if guild and not detail and (key==KEY_G or pad==JOY_BUTTON_Y):
+		open_desk(Directory.Orders.SUN if letter.active and letter.suncrest else Directory.Orders.CAPITAL)
+		return true
 	if letter.active:
 		return letter.handle(self,key,pad)
 	if guild and not detail and (key==KEY_TAB or pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]):
@@ -299,12 +344,17 @@ func _sheet(rect: Rect2, lit: bool, tint: Color, paper: Color) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(-2000,-2000,5280,4720),SHADE)
+	if desk.active:
+		desk.draw(self,_pad)
+		return
 	if letter.active:
 		letter.draw(self,_pad)
+		Directory.button(self,_pad,true)
 		return
 	_text(Vector2(70,64),"Guild requests" if guild else "Market notices",36,LINEN,-1,true)
 	if guild and not detail:
 		letter.tab(self,_pad)
+		Directory.button(self,_pad,false)
 	elif detail:
 		_text(Vector2(484,59),"G U I L D   H A L L" if guild else "A R O U N D    T O W N" if around else "L A N T E R N    M A R K E T",15,GOLD)
 	else:

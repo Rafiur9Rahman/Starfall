@@ -2,6 +2,7 @@ extends RefCounted
 ## Two streamed landmarks. Keep the counter and the relay on the shoulder
 ## so the walking lane, the mail coach and the oven queue stay clear.
 const Tin := preload("res://room_3d/blue_tin.gd")
+const Orders := preload("res://room_3d/regional_orders.gd")
 const Road := preload("res://room_3d/suncrest_route.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const STAND := Road.COURT+Vector2(-3.22,-4.74)
@@ -26,6 +27,7 @@ var k:Kit
 var desk := Road.ground(STAND)
 var post := Road.ground(POST)
 var _tin:Node3D
+var offices := {}
 var _goods:Array[Node3D] = []
 var _badge:Label3D
 var _state:Tin
@@ -39,6 +41,18 @@ func build(scene) -> void:
 	town._block(town,Vector3(.42,2.95,.42),true).position = post
 	town.stream.detail(STAND,"Suncrest guild counter",_stall)
 	town.stream.detail(POST,"Bluebell relay",_relay)
+	for city in Orders.BANNERS:
+		var foot := Orders.stand(city)
+		var world:Vector3 = town.Layout.base(foot)
+		offices[Orders.code(city)] = world
+		town._block(town,Vector3(DESK.x,3.32,DESK.y)).position = world
+		town.stream.detail(foot,Orders.pin(city),_stall.bind(city))
+
+func near(point:Vector3,reach_sq:float) -> String:
+	for id in offices:
+		if point.distance_squared_to(offices[id])<=reach_sq:
+			return id
+	return ""
 
 func refresh(tin:Tin) -> void:
 	_state = tin
@@ -91,16 +105,17 @@ func _relay(root:Node3D) -> void:
 		k.box(root,Vector3(0,2.12,side*.533),Vector3(.058,.045,.298),GOLD)
 	k.batch_town(root)
 
-func _stall(root:Node3D) -> void:
-	root.position = desk
-	root.rotation.y = FACE
+func _stall(root:Node3D,city:="") -> void:
+	var fabric:Color = Orders.BANNERS.get(city,VIOLET)
+	root.position = desk if not city else offices[Orders.code(city)]
+	root.rotation.y = FACE if not city else Orders.FACE
 	k.box(root,Vector3(0,.48,.025),Vector3(2.48,.96,.97),TIMBER,.05)
 	k.box(root,Vector3(0,1.71,-.435),Vector3(2.39,1.85,.145),TIMBER,.064)
 	for i in 9:
 		k.box(root,Vector3(.258*(i-4),.52,.52),Vector3(.242,.79,.039),OAK,.014)
 	_crest(root,Vector3(0,.5,.565))
 	k.box(root,Vector3(0,.976,.07),Vector3(2.69,.166,1.14),OAK,.046)
-	k.box(root,Vector3(0,1.066,.137),Vector3(2.4,.025,.886),VIOLET)
+	k.box(root,Vector3(0,1.066,.137),Vector3(2.4,.025,.886),fabric)
 	for side in [-1,1]:
 		var x:float = side*1.205
 		k.box(root,Vector3(x,1.46,-.251),Vector3(.146,2.93,.146),OAK)
@@ -113,7 +128,7 @@ func _stall(root:Node3D) -> void:
 			k.cyl(root,Vector3(x,y,.7),.096,.096,.055,GOLD,8)
 	for i in 9:
 		var x := (i-4)*.33
-		var colour := NAVY if i%2==0 else VIOLET
+		var colour := NAVY if i%2==0 else fabric
 		k.box(root,Vector3(x,3.02,.11),Vector3(.331,.126,1.86),colour).rotation.x = .207
 		k.box(root,Vector3(x,2.758,1.009),Vector3(.327,.248,.058),colour,.028)
 		k.box(root,Vector3(x,2.666,1.014),Vector3(.32,.037,.064),GOLD)
@@ -125,6 +140,23 @@ func _stall(root:Node3D) -> void:
 		k.ball(root,p+Vector3(0,.188,.028),Vector3(.058,.054,.023),WINE)
 		for j in 3:
 			k.box(root,p+Vector3(0,.044-j*.073,.021),Vector3(.28-j*.04,.024,.012),INK)
+	if city:
+		_plaque(root,Vector3(.52,1.82,-.283),Vector2(1.01,.31),city,.0033)
+		# A working desk. Closed ledgers, quill, wax stamp and rolled mail.
+		for i in 3:
+			var book := k.group(root,"Ledger",Vector3(-.72,1.14+.123*i,.19))
+			book.rotation.y = [.16,-.093,.28][i]
+			k.box(book,Vector3.ZERO,Vector3(.49,.112,.4),[TIMBER,fabric,WINE][i],.017)
+			k.box(book,Vector3(0,0,.02),Vector3(.47,.073,.38),IVORY)
+			k.box(book,Vector3(.08,0,.213),Vector3(.043,.116,.015),GOLD)
+		k.cyl(root,Vector3(.77,1.19,.31),.11,.076,.2,NAVY,8)
+		k.cyl(root,Vector3(.77,1.29,.31),.099,.099,.044,GOLD,8)
+		k.rod(root,Vector3(.77,1.29,.31),Vector3(.981,1.74,.33),.018,GOLD)
+		k.ball(root,Vector3(.933,1.632,.329),Vector3(.055,.19,.026),IVORY).rotation.z = -.47
+		k.box(root,Vector3(0,1.1,.24),Vector3(.61,.025,.4),IVORY).rotation.y = -.21
+		k.ball(root,Vector3(.13,1.126,.36),Vector3(.081,.019,.081),WINE,8)
+		k.batch_town(root)
+		return
 	_badge = _plaque(root,Vector3(.523,1.814,-.283),Vector2(.966,.29),"RESERVED",.00335)
 	k.batch_town(root)
 	_tin = k.group(root,"Bess’s blue tin",Vector3(-.563,1.093,.215))
