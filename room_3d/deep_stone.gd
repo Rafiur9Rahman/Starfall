@@ -21,7 +21,6 @@ const SILVER := Color("b9afbf")
 const PIER := Color("485171")
 const STONE := Color("343454")
 const CAVE := Color("262442")
-const GLOW := 1.24
 const SIDES := 6
 const SETBACK := 7.
 const LONG := 4.0
@@ -50,8 +49,8 @@ func begin(game,m:Map,parent:Node3D) -> void:
 	kit = game.kit
 	random.seed = m.decor
 	accent = Map.PAINT[map.site]
-	pale = _paint(0.)
-	hot = _paint(GLOW)
+	pale = mineral(false)
+	hot = mineral(true)
 	shape.tile = kit._chamfer(Vector3(1.983,.38,1.983),.052)
 	shape.paver = kit._chamfer(Vector3(1.981,.38,.973),.035)
 	shape.box = BoxMesh.new()
@@ -75,12 +74,12 @@ func finish() -> void:
 	_commit()
 	ground.set_meta("stones_us",Time.get_ticks_usec()-ms+paving_us)
 
-func _paint(power:float) -> StandardMaterial3D:
+static func mineral(unlit:bool) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.roughness = .91
-	if power>0:
+	if unlit:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
 

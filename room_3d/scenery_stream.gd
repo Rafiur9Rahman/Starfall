@@ -172,6 +172,32 @@ func warm_materials(town, sky: Environment, paving: Material, water: Material, g
 	var marker := preload("res://room_3d/town_routes.gd").make_markers(1)
 	marker.multimesh.set_instance_transform(0,Transform3D(Basis(Vector3.RIGHT,PI*.5),Vector3.ZERO))
 	sample.add_child(marker)
+	# Reuse the one startup sample. One coloured instance and one warning
+	# plane prepare the lift shaders without generating any actual floors.
+	const Stone := preload("res://room_3d/deep_stone.gd")
+	var block := MultiMesh.new()
+	block.transform_format = MultiMesh.TRANSFORM_3D
+	block.mesh = BoxMesh.new()
+	block.use_colors = true
+	block.instance_count = 1
+	block.set_instance_transform(0,Transform3D.IDENTITY)
+	block.set_instance_color(0,Color.WHITE)
+	for unlit in [true,false]:
+		var stone := MultiMeshInstance3D.new()
+		stone.multimesh = block
+		stone.material_override = Stone.mineral(unlit)
+		if unlit:
+			stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sample.add_child(stone)
+	var outline := ShaderMaterial.new()
+	outline.shader = preload("res://room_3d/deep_echo.gdshader")
+	outline.set_shader_parameter(&"extent",Stone.Floor.DISC)
+	var disc := MeshInstance3D.new()
+	disc.mesh = PlaneMesh.new()
+	disc.rotation.x = PI*.5
+	disc.material_override = outline
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sample.add_child(disc)
 	# Both sign types and the emissive trim need different shader variants.
 	var signs := Node3D.new()
 	sample.add_child(signs)
