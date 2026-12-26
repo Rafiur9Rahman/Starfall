@@ -31,6 +31,21 @@ func _reports_check() -> void:
 	for city in R.CITIES:
 		var reports := Bulletin.rows(room,city)
 		verify(reports.size()==10 and reports.front().section==city and reports.front().price=="0 / 3 fallen","local first at "+city)
+	var lines := {}
+	for i in Map.COUNT:
+		lines[Bulletin.rows(room,Map.BRANCH[i]).front().body] = true
+	verify(lines.size()==Map.COUNT,"a distinct clue for each entrance")
+	for i in 2:
+		var wing := "west" if i==0 else "east"
+		var state := {bells=0,hp=[9,9,20]}
+		state.hp[i] = 0
+		verify(Bulletin._orders(state).contains(wing+" bell"),"unlit bell before the other fight")
+		state.bells = 1<<(1-i)
+		verify(Bulletin._orders(state).contains(wing+" bell"),"last unlit bell")
+		state.hp[i] = 9
+		verify(Bulletin._orders(state).contains(wing+" sentry"),"last living sentry")
+	verify(Bulletin._orders({bells=0,hp=[0,0,20]}).contains("Both sentries"),"two bells left")
+	verify(Bulletin._orders({bells=3,hp=[0,0,20]}).contains("open gate"),"directions to the keeper")
 	await _walk_to_branch("Mossbell")
 	await _pad(PREVIOUS)
 	var desk = room.hud.papers.desk

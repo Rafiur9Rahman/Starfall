@@ -6,6 +6,16 @@ const Map := Book.Map
 const Offers := preload("res://room_3d/guild_offers.gd")
 const Money := Offers.Money
 const DESK := "Underways"
+const RUMOURS := [
+	"The orchard keeper heard a cart roll under the roots.",
+	"The cold pipes still whistle at shift change.",
+	"A book came up in the roots of a fallen oak.",
+	"The miners heard a pipe organ under the ash.",
+	"The ice chimes even when the wind drops.",
+	"Two tiny stone towers turned up in the quarry.",
+	"Blue lights keep shining up through the salt.",
+	"The tide washed up a handful of piano keys."
+]
 const KITS := "Bring your field kit. The lift back to daylight works on every floor."
 const SENTRY := ["the west gallery","the east gallery","the vault"]
 const STOPS := ["west","east","keeper"]
@@ -23,15 +33,15 @@ static func _news(game,site:int) -> Dictionary:
 		var fell:int = game.depths.counts[site]
 		r.price = "%d / %d fallen"%[fell,Map.TOLL]
 		r.status = place+"   ·   "+r.price
-		r.body = "The third creature to fall here will break a seal in the rock. Only losses in this clearing count. No Guild request is needed."
+		r.body = RUMOURS[site]+" The third monster to fall in this clearing breaks the seal. No Guild request needed."
 		r.tip = "Approach by the marked trail. Stay on the stone road to pass safely."
 		Offers.mark(r,place,Map.Sites.ENTRY[site])
 	else:
 		var bells := int(bool(int(s.bells)&1))+int(bool(int(s.bells)&2))
 		r.price = "Floor %d"%s.floor
 		r.status = "%d / 2 bells lit   ·   "%bells+("Gate open" if bells==2 else "Gate sealed")
-		r.body = "The arch at "+place+" leads to floor %d. Defeat the two sentries and ring their bells. The keeper guards the way down."%s.floor
-		r.tip = "The keeper’s fall opens another floor. Everyone standing in the vault earns a separate find."
+		r.body = "The arch at "+place+" leads to floor %d. "%s.floor+_orders(s)
+		r.tip = ("Last landing." if s.floor==Map.MAX_DEPTH else "The keeper’s fall opens another floor.")+" Everyone in the vault earns a separate find."
 		if s.hp[Map.GUARD]==0:
 			r.body = "All %d floors are clear. The arch remains open for visitors."%Map.MAX_DEPTH
 			r.tip = "Use the short lift near a landing to revisit the previous floor."
@@ -39,6 +49,23 @@ static func _news(game,site:int) -> Dictionary:
 			r.footer = "Crew sale   ·   "+hub+" serves stew until midnight."
 		Offers.mark(r,title,Map.mouth(site))
 	return r
+
+static func _orders(s:Dictionary) -> String:
+	# A crew may have cleared part of this floor since the player's last visit.
+	if s.bells==Map.SEALS:
+		return "Both bells are lit. Head north through the open gate to face the keeper."
+	if s.bells==0:
+		if s.hp[0]==0 and s.hp[1]==0:
+			return "Both sentries are down. Ring the bells in the west and east galleries."
+		if s.hp[0]>0 and s.hp[1]>0:
+			return "Defeat the two sentries and ring their bells. The keeper guards the way down."
+		var free := "west" if s.hp[0]==0 else "east"
+		return "Ring the "+free+" bell. The other gallery still has a sentry."
+	var i := 1 if s.bells==1 else 0
+	var wing := "east" if i==1 else "west"
+	if s.hp[i]>0:
+		return "Defeat the "+wing+" sentry and ring its bell to open the north gate."
+	return "The last sentry is down. Ring the "+wing+" bell to open the north gate."
 
 static func _treasure(game,city:String) -> Dictionary:
 	var s = game.story
