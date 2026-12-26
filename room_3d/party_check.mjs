@@ -195,7 +195,7 @@ async function stage(name,order,resume) {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile,name),'');
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
-  const profile = (privatePack || packs) && (guild || branches) ? 'Starfall Guild playtest' : 'Oracle Inc';
+  const profile = (privatePack || packs) && (guild || branches) ? 'Starfall Eight Guilds playtest' : 'Oracle Inc';
   return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
 }
 

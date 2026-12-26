@@ -13,8 +13,8 @@ const MAP := JOY_BUTTON_BACK
 const BAG := JOY_BUTTON_Y
 
 func _profile() -> String:
-	if OS.get_user_data_dir().replace("\\","/").ends_with("/Starfall Guild playtest"):
-		return "/Starfall Guild playtest"
+	if OS.get_user_data_dir().replace("\\","/").ends_with("/Starfall Eight Guilds playtest"):
+		return "/Starfall Eight Guilds playtest"
 	return "/Oracle Inc"
 
 func _play(resume:bool) -> void:

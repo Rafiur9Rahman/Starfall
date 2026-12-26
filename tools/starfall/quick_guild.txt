@@ -1,12 +1,55 @@
-STARFALL    /    PHASE 6A
+STARFALL    /    PHASE 6
 The linked guilds    •    {version}    •    Protocol {protocol}
 
 Extract the entire ZIP to a fresh folder.
 {launch}
 {signing}
 
-This preview keeps separate saves in the Starfall Guild playtest folder.
-Leave your regular Starfall files where they are.
+This preview keeps separate saves in the Starfall Eight Guilds playtest folder.
+Leave your regular Starfall and earlier preview saves where they are.
+
+THE EIGHT OFFICES
+
+At the Starfall Guild Hall or Suncrest board, press Y or G for the
+Guild desk. At the other six towns, use the striped Guild stand.
+Every desk recognises one membership. Choose Requests to register for
+1 Silver if you haven’t visited Nell. Press A or Enter to confirm.
+
+LB and RB or Tab and PgUp switch sections. Use the D-pad or arrow
+keys to browse. X or M marks a destination. B or Esc cancels or backs
+out. When you’re on the road, open your Item Box with Y or I and move
+left to your Guild card to pick up the trail.
+
+1   REQUESTS
+    Try a gathering job, replenish an empty shop or find a traveller.
+    Bring goods to the named town. For a missing traveller, speak to
+    the person before reporting back at either end of their route.
+    You can return a notice and keep your supplies. Jobs posted in two
+    towns pay the first person to finish. Check tomorrow for more.
+    A filled gathering order puts supper on that town’s desk.
+
+2   ESCORTS
+    In Starfall try Walk with Rue. Mark the departure point near Ink &
+    Quill. His morning mail run starts around 08:15. Weather can delay
+    it. Walk within 8 m for at least 150 m and be there for the handover.
+    Steer alongside to match pace. Sprint to catch up. You can meet him
+    along the way. If you miss the end, try again on the next trip.
+
+    Have a horse? Meet Paz by North Bridge at about 09:30. Ride within
+    14 m for at least 150 m on each half and arrive together. Each guard
+    who qualifies can collect their own pay at any Guild desk.
+
+3   MONSTER DESK
+    At a fallen Bellhorn’s bundle, press X or F to pack it whole.
+    Sell it for 1 Gold or choose the butcher. Left and right change
+    which cuts you keep. Check the sale, fee and free slots before
+    confirming. Extra pieces wait under your name at every office.
+    Collect a parcel before placing another cutting order.
+
+4   STANDING
+    Check seals, promotions, lifetime totals and your latest eight
+    receipts. Two gathering jobs earn Rank E. Each promotion takes
+    2 Copper off the butcher’s 14 Copper fee. Sales earn no seals.
 
 BESS’S BLUE TIN
 
@@ -42,7 +85,7 @@ game. Press Start or F2 for the host address. Friends on the same
 network join with that address. Rejoin using the same player profile.
 
 Both couriers need cards. The first signs the notice and collects the
-tin. The second can register at either branch. Meet on foot at the blue
+tin. The second can register at any branch. Meet on foot at the blue
 post in Bluebell Hollow. The carrier reads the post and offers the tin
 by name. The other person then reads it and accepts. Stay close until
 both agree. If the offer lapses, the carrier can try again.

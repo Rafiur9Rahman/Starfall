@@ -6,7 +6,7 @@ const HOSTED := "user://migration-hosted.json"
 const CLOCK := {day=11,seconds=65101.75,seed=457}
 const GUESTS := 4
 const BASE_COIN := 17
-const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0"]
+const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0"]
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -33,14 +33,14 @@ func _run() -> void:
 			quit(1)
 			return
 		_prepare(solo,0)
-		var wayfarers:bool = ProjectSettings.get_setting("application/config/version") in ["0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0"]
+		var wayfarers:bool = ProjectSettings.get_setting("application/config/version") in ["0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0"]
 		if wayfarers:
 			solo.outside = true
 			solo.street_point = [42,-432,.52]
 		group.world = CLOCK.duplicate()
 		group.shared = solo.snapshot()
-		var highroads:bool = ProjectSettings.get_setting("application/config/version") in ["0.16.1","0.17.0"]
-		if ProjectSettings.get_setting("application/config/version")=="0.17.0":
+		var highroads:bool = ProjectSettings.get_setting("application/config/version") in ["0.16.1","0.17.0","0.18.0"]
+		if ProjectSettings.get_setting("application/config/version") in ["0.17.0","0.18.0"]:
 			# Ask the old game's own residents to run the day's timetable.
 			var scene = load("res://room_3d/room.tscn").instantiate()
 			root.add_child(scene)
@@ -85,14 +85,24 @@ func _run() -> void:
 	quit()
 
 func _prepare(story, index: int) -> void:
+	# Keep a 6A consignment in flight with exactly one carrier. Other
+	# members know the sender but cannot complete or collect the job.
+	if ProjectSettings.get_setting("application/config/version")=="0.18.0":
+		var order = story.order
+		order.member = true
+		order.tin.post(CLOCK.day)
+		order.tin.sign_up(order.member,"Riley")
+		order.tin.collect()
+		if index!=0:
+			order.tin.role = order.Tin.Role.NONE
 	story.coins = BASE_COIN+index if index!=GUESTS-1 else 0
 	var version:String = ProjectSettings.get_setting("application/config/version")
-	if version in ["0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0"]:
+	if version in ["0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0"]:
 		story.flour.choose("edge" if index%2==0 else "middle")
 		story.flour.choose(story.Flour.TAKE)
 		if index%2==1:
 			story.flour.stage = story.Flour.Stage.PAID
-	if version in ["0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0"]:
+	if version in ["0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0"]:
 		story.horse = ["Honey","Ink","Lark","Bramble"][index]
 		story.box_slots = 20
 	story.room_id = index

@@ -25,7 +25,7 @@ PEER_TIMEOUT = 900
 LIVING_PROFILE = PROFILE.with_name("Starfall Living World playtest")
 LIVING_SOURCE = "Starfall-Living-World-source.zip"
 LIVING_WIN = "Starfall-Living-World-Windows-x64.zip"
-GUILD_PROFILE = PROFILE.with_name("Starfall Guild playtest")
+GUILD_PROFILE = PROFILE.with_name("Starfall Eight Guilds playtest")
 GUILD_SOURCE = "Starfall-Guild-source.zip"
 GUILD_WIN = "Starfall-Guild-Windows-x64.zip"
 GUILD_MAC = "Starfall-Guild-macOS-Universal.zip"
@@ -63,13 +63,14 @@ def check_scripts(root, args):
     # Their res:// game paths still point to the selected PCK or source ZIP.
     drivers = ("combat_check.gd",)
     if args.guild:
-        drivers = ("guild_check.gd", "postings_check.gd")
+        drivers = ("guild_check.gd", "postings_check.gd", "branch_check.gd",
+                   "escort_check.gd", "counter_check.gd", "standing_check.gd")
     elif args.living:
         drivers = ("living_check.gd", "road_book_check.gd", "traffic_check.gd",
                    "companions_check.gd", "mail_coach_check.gd")
     for name in ("check.gd", "town_check.gd", *drivers):
         code = (ROOT / "room_3d" / name).read_text(encoding="utf-8")
-        for base in ("check.gd", "town_check.gd"):
+        for base in ("check.gd", "town_check.gd", *drivers):
             code = code.replace(f'extends "res://room_3d/{base}"', f'extends "{base}"')
         (root / name).write_text(code, encoding="utf-8")
     return [root / name for name in drivers]
@@ -105,7 +106,7 @@ def build(root, args):
     require(PROFILE.as_posix() in text, "Unexpected production profile")
     if args.guild:
         user_dir, name, guide_file, source_name, win_name = (
-            GUILD_PROFILE, "Guild • Bess’s Blue Tin", "quick_guild.txt", GUILD_SOURCE, GUILD_WIN)
+            GUILD_PROFILE, "Guild • Eight Offices", "quick_guild.txt", GUILD_SOURCE, GUILD_WIN)
     elif args.living:
         user_dir, name, guide_file, source_name, win_name = (
             LIVING_PROFILE, "Living World", "quick_living.txt", LIVING_SOURCE, LIVING_WIN)
@@ -120,7 +121,7 @@ def build(root, args):
         original = presets.read_text(encoding="utf-8")
         bundle_id = 'application/bundle_identifier="com.rafiur9rahman.starfall"'
         require(bundle_id in original, "Expected Starfall bundle identifier")
-        presets.write_text(original.replace(bundle_id, bundle_id[:-1] + '.guild"'), encoding="utf-8")
+        presets.write_text(original.replace(bundle_id, bundle_id[:-1] + '.guild19"'), encoding="utf-8")
     protocol = re.search(r"^const PROTOCOL := (\d+)$", (game / "room_3d/party.gd").read_text(encoding="utf-8"), re.M)[1]
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain", "--", *("room_3d", "project.godot",
@@ -222,12 +223,13 @@ def build(root, args):
         print("Windows game data verified on Linux. The PE and CMD still need native Windows testing.")
     if args.party:
         peers = ROOT / "room_3d/party_check.mjs"
-        mode = "--guild-packs" if args.guild else "--living-pack" if args.living else "--combat-pack"
-        command = ["node", peers, mode, extracted / "binary/Starfall.pck"]
-        if args.guild:
-            command.append(mac_pack)
-        subprocess.run(command,
-                       env=dict(env, GODOT_BIN=editor), cwd=ROOT, timeout=PEER_TIMEOUT, check=True)
+        modes = ("--guild-packs", "--branches-packs") if args.guild else (
+            "--living-pack" if args.living else "--combat-pack",)
+        for mode in modes:
+            command = ["node", peers, mode, extracted / "binary/Starfall.pck"]
+            if args.guild:
+                command.append(mac_pack)
+            subprocess.run(command, env=dict(env, GODOT_BIN=editor), cwd=ROOT, timeout=PEER_TIMEOUT, check=True)
     args.output.mkdir(parents=True, exist_ok=True)
     for path in outputs:
         with path.open("rb") as stream:
@@ -242,7 +244,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     playtest = parser.add_mutually_exclusive_group()
     playtest.add_argument("--living", action="store_true", help="Build and check the private Phase 5 playtest")
-    playtest.add_argument("--guild", action="store_true", help="Check Phase 6A for Windows and universal macOS")
+    playtest.add_argument("--guild", action="store_true", help="Check Phase 6 for Windows and universal macOS")
     parser.add_argument("--party", action="store_true", help="Exercise the extracted PCK with four local ENet peers")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="StarfallChecks-playtest-") as work:

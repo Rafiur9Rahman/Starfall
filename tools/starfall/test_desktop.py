@@ -303,7 +303,7 @@ def check_upgrade(root, previous, packs, release, schemas):
                     for pos in (unit["start"], unit["drop"]):
                         if pos:
                             pos[0] = 18 - pos[0] if index == 0 else 69 + pos[0]
-    if release in {"0.16.1", "0.17.0"}:
+    if release in {"0.16.1", "0.17.0", "0.18.0"}:
         for old in originals:
             require(len(old["habitats"]) == 8 and all(group["toll"] for group in old["habitats"]),
                     "Expected the full Highroads survey")
@@ -315,7 +315,7 @@ def check_upgrade(root, previous, packs, release, schemas):
             compare_fields(before, now, name, coin_scale)
             require((profile / (name + ".bak")).read_bytes() == content, "Previous checkpoint lost")
         require([data["version"] for data in upgraded] == [SOLO_SCHEMA, HOST_SCHEMA], "Unexpected save versions")
-        if release == "0.17.0":
+        if release in {"0.17.0", "0.18.0"}:
             require(all(world["living"]["rue"]["last_visit"] > 0 for world in upgraded),
                     "The previous timetable should retain Rue's visit")
         else:
@@ -324,14 +324,23 @@ def check_upgrade(root, previous, packs, release, schemas):
                       *(record["story"] for record in upgraded[1]["players"].values())]:
             require(story["version"] == SOLO_SCHEMA, f"Wrong story version in {label}")
             tin = story["guild"]["tin"]
-            require(tin == dict(posted=0, stage=0, sender="", receiver="", bake_at=0, loaves=0, role=0, paid=False),
-                    "A migrated tin should begin unclaimed, with no prior rewards")
+            if release == "0.18.0":
+                # compare_fields already checks custody per player.
+                require(story["guild"]["member"] and tin["stage"] == 2 and tin["sender"] == "Riley",
+                        "The old consignment is still on the way")
+            else:
+                require(tin == dict(posted=0, stage=0, sender="", receiver="", bake_at=0, loaves=0, role=0, paid=False),
+                        "A migrated tin should begin unclaimed, with no prior rewards")
+            book = story["guild"]["book"]
+            require(not any(book[k] for k in ("admitted", "totals", "recent", "work", "filled"))
+                    and not book["counter"]["held"] and not book["escort"]["who"],
+                    "Unexpected new branch activity on an older profile")
             require(story["checkout_due"] is False, f"An earlier guest would lose their booking in {label}")
             # Previous Suncrest flour state was compared field by field, including
             # the difference between an unpaid order and its completed delivery.
             require(story["memories"] == {"contacts": {}, "incident": {}, "tray_day": 0},
                     "A guest inherited another person's history")
-            if release in {"0.14.0", "0.15.0", "0.15.1", "0.16.0", "0.16.1", "0.17.0"}:
+            if release in {"0.14.0", "0.15.0", "0.15.1", "0.16.0", "0.16.1", "0.17.0", "0.18.0"}:
                 require(story["flour"]["stage"] in (1, 2), f"Lost an existing order in {label}")
                 continue
             require(story["flour"] == NEW_ORDER, f"Wrong initial flour state in {label}")
