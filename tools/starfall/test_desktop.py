@@ -36,7 +36,7 @@ MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
     *(f"deep_{name}.gd" for name in ("survey", "log", "share", "world", "view", "floor", "fixtures",
-                                      "stone", "company", "troupe", "chart", "bulletin")),
+                                      "stone", "company", "troupe", "chart", "bulletin", "notice")),
     "blue_tin.gd", "guild_art.gd", "guild_dispatch.gd", "guild_letter.gd", "guild_posts.gd",
     "living_world.gd", *(f"life_{part}.gd" for part in (
         "actor", "book", "coach", "company", "diary", "fade", "memory", "motion", "paths", "plan", "public",

@@ -50,6 +50,7 @@ var echo:Node3D
 var shrinking:Node3D
 var lamps:Array[OmniLight3D] = []
 var sources := []
+var notice := preload("res://room_3d/deep_notice.gd").new()
 var visitors := preload("res://room_3d/deep_troupe.gd").new()
 var forge := Props.new()
 var listener:AudioStreamPlayer
@@ -340,6 +341,7 @@ func frame(room,dt:float) -> void:
 	var address:int = game.depths.local()
 	if key>=0 and (key!=address or not is_instance_valid(root) or game.depths.active.get(key)!=floor_view):
 		_out()
+	notice.frame(room,dt,address<0 and game.outside)
 	if address<0 and game.outside:
 		var p := Map.feet(game.actor.position)
 		var site := HIDE

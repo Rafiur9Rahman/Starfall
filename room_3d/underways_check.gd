@@ -143,6 +143,25 @@ func _waypoints() -> void:
 		var start := Town.Layout.base(Town.Posts.STEP if i==1 else R.stand(Map.BRANCH[i])+R.STEP if i>1 else Vector2(room.guild.STREET.x,room.guild.STREET.z))
 		room.actor.position = start
 		room.actor.velocity = Vector3.ZERO
+		room.actor.reset_physics_interpolation()
+		room.orbit.yaw = 0. if i<2 else PI
+		room.orbit._frame(1.)
+		await frames(14)
+		var sign = room.deep_view.notice
+		verify(sign.site==i and sign.title.text==label and sign.line.text.begins_with("F"),"live Guild lantern for "+label)
+		if capture:
+			for step in 120:
+				if room.town.stream.settled():
+					break
+				await frames(1)
+			await _picture("near"+str(i))
+			room.actor.position += (Vector3.BACK if i<2 else Vector3.FORWARD)*3.45
+			room.actor.reset_physics_interpolation()
+			room.orbit._frame(1.)
+			await frames(14)
+			await _picture("board"+str(i))
+			room.actor.position = start
+			room.actor.reset_physics_interpolation()
 		var post := Bulletin._news(room,i)
 		verify(room.atlas.places.get(label)==p and Desk.pin(room,post),"Atlas and pin agree "+label)
 		var point:Vector2 = room.atlas.routes.goal
@@ -153,6 +172,7 @@ func _waypoints() -> void:
 		room.orbit.yaw = 0. if i%2==0 else PI*.5
 		room.orbit._frame(1.)
 		await frames(12)
+		verify(room.deep_view.notice.site==Map.NONE,"street board streams out at "+label)
 		verify(room._free(room.actor.position) and d.prompt(room,room.story).contains(label),"walkable at "+label)
 		var clear := true
 		for slot in 4:
