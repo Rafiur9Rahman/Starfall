@@ -54,6 +54,8 @@ const Tin := Story.Order.Tin
 var training := preload("res://room_3d/combat_range.gd").new()
 var atlas := preload("res://room_3d/town_atlas.gd").new()
 var forage := Forage.new()
+var deep_view := preload("res://room_3d/deep_view.gd").new()
+var depths := preload("res://room_3d/deep_world.gd").new()
 var world_time := WorldTime.new()
 var _next_sky := 0.0
 var _solo_running := false
@@ -115,6 +117,7 @@ func _ready() -> void:
 	add_child(training)
 	training.build(self)
 	living.build(self)
+	depths.build(self)
 	var config := ConfigFile.new()
 	if get_tree().current_scene == self and FileAccess.file_exists(VIEW_SETTINGS):
 		config.load(VIEW_SETTINGS)
@@ -150,6 +153,7 @@ func _process(delta: float) -> void:
 		guild.update_view(delta)
 	else:
 		lodge.update_view(delta)
+	deep_view.frame(self,delta)
 	hud.food.sync(story)
 	town.entries.present(self)
 	hud.hearth.update(self,hud,delta)
@@ -274,6 +278,7 @@ func begin_solo(slot: int = 0) -> void:
 	if not story.saved_time.is_empty():
 		world_time.restore(story.saved_time)
 	training.field.wildlife.restore(story.saved_habitats)
+	depths.restore(story.saved_depths)
 	refresh_weather()
 	town.schedule.update(0,null,false)
 	town.homes.settle()
@@ -289,7 +294,7 @@ func begin_solo(slot: int = 0) -> void:
 	elif story.outside:
 		_travel(true,false)
 		var p := story.street_point
-		if p.size()==3 and restore_street(Vector3(p[0],0,p[1])):
+		if p.size()==3 and not depths.resume(self,Vector3(p[0],0,p[1]),0) and restore_street(Vector3(p[0],0,p[1])):
 			actor.rotation.y = p[2]
 			actor.reset_physics_interpolation()
 			orbit.yaw = actor.rotation.y+PI
@@ -412,8 +417,10 @@ func update_prompts() -> void:
 	town.contact_name = ""
 	var prompt := ""
 	if outside and not occupied:
-		prompt = ride.prompt(self,hints.using_pad)
-	if prompt:
+		prompt = depths.prompt(self,story)
+		if not prompt:
+			prompt = ride.prompt(self,hints.using_pad)
+	if prompt or (outside and depths.local()>=0):
 		hints.update_hint(false,false,prompt)
 		if ride.mounted and actor.velocity.length()>ride.TROT*.55 and not hints.pinned:
 			hints.bar.hide()
@@ -501,6 +508,7 @@ func _capture_solo() -> void:
 	story.traveller = look.duplicate()
 	story.saved_time = world_time.snapshot()
 	story.saved_habitats = training.field.wildlife.snapshot()
+	story.saved_depths = depths.book.snapshot()
 	story.saved_living = living.snapshot()
 	var p := lodge.checkpoint(self)
 	if outside:
@@ -843,6 +851,8 @@ func interact() -> void:
 	if occupied:
 		if sit_amount == 1.0:
 			_stand()
+		return
+	if depths.interact(0,self,story):
 		return
 	if living.safety.help(self,story):
 		return

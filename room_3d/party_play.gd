@@ -89,6 +89,7 @@ func remove_member(number: int) -> void:
 	if not members.has(number) or number == session.slot:
 		return
 	room.training.depart(number)
+	room.depths._repeat.erase(number)
 	var body: Traveller = members[number].body
 	body.ride.release(body)
 	room.dining.depart(body)
@@ -164,6 +165,8 @@ func _interact(number: int, m: Member) -> void:
 	if body.occupied:
 		if body.sit_amount == 1.0 and body.sitting:
 			body._stand()
+		return
+	if room.depths.interact(number,body,m.story):
 		return
 	if room.living.safety.help(body,m.story):
 		session.send_market(number,"")
@@ -633,12 +636,17 @@ func receive(data: PackedFloat32Array) -> void:
 			m.position,m.yaw,not m.received or cut)
 		var visit:bool = street and b.actor.position.distance_to(m.position)>room.training.MAX_JUMP and room.training.Yard.contains(m.position)
 		var rescue:bool = street and b.actor.position.distance_to(m.position)>room.training.MAX_JUMP and room.training.Sites.zone(m.position)!=room.training.Sites.NONE
-		if not m.received or cut or rest_cut or ride_cut or visit or rescue:
+		var here := Traveller.Cavern.at(b.actor.position)
+		var next := Traveller.Cavern.at(m.position)
+		var lift:bool = here!=next or (next>=0 and b.actor.position.distance_to(m.position)>room.training.MAX_JUMP)
+		if not m.received or cut or rest_cut or ride_cut or visit or rescue or lift:
 			b.actor.position = m.position
 			b.actor.rotation.y = m.yaw
 			b.sit_amount = m.blend
 			b.actor.reset_physics_interpolation()
 			m.received = true
+			if lift and b==room:
+				room.depths.change_of_floor()
 
 func follow(delta: float) -> void:
 	var t := 1.0-exp(-FOLLOW_RATE*delta)
@@ -654,7 +662,7 @@ func follow(delta: float) -> void:
 		# within the lodge's tolerance so the stair cue ends on time.
 		if b.outside and not b.occupied:
 			# Restore the shared deck under the interpolated horizontal pose.
-			b.actor.position.y = Traveller.Town.Layout.street_y(b.actor.position)
+			b.actor.position.y = Traveller.Cavern.Y if Traveller.Cavern.at(m.position)>=0 else Traveller.Town.Layout.street_y(b.actor.position)
 		elif m.position.y==0.0 and b.actor.position.y>0.0 and b.actor.position.y<=room.Lodging.FLOOR_EPS:
 			b.actor.position.y = 0.0
 		b.actor.velocity = (b.actor.position-before)/delta

@@ -37,6 +37,7 @@ const HOME := Rect2(50,573,140,46)
 var room
 var routes := Routes.new()
 var sheet := Sheet.new()
+var descent := preload("res://room_3d/deep_chart.gd").new()
 var visible := false
 var places := {}
 var titles: Array
@@ -65,6 +66,8 @@ func build(owner_room) -> void:
 	_catalogue()
 	paper.add_child(sheet)
 	sheet.build(self)
+	paper.add_child(descent)
+	descent.build(room,true)
 	get_viewport().size_changed.connect(_resize)
 	_resize()
 
@@ -100,6 +103,8 @@ func _catalogue() -> void:
 	const Sites := preload("res://room_3d/wild_sites.gd")
 	for site in Sites.COUNT:
 		places[Sites.TITLES[site]] = Sites.ENTRY[site]
+		if room.depths.book.shafts[site].floor:
+			places[room.Cavern.TITLES[site]] = room.Cavern.mouth(site)
 	places["Larkspur Gardens"] = Layout.GARDENS
 	places["South Quay"] = Layout.SOUTH_GATE
 	places.merge(K.PLACES)
@@ -117,6 +122,8 @@ func _resize() -> void:
 	var view := get_viewport().get_visible_rect().size
 	sheet.scale = Vector2.ONE*minf(view.x/DESK.x,view.y/DESK.y)
 	sheet.position = (view-DESK*sheet.scale)*.5
+	descent.scale = sheet.scale
+	descent.position = sheet.position
 
 func location(body) -> Vector2:
 	if body.outside:
@@ -134,10 +141,19 @@ func _set_open(open:bool) -> void:
 	# commands. Keep their vector detail at every zoom. A transparent root
 	# culls the sheet at render time while its controls ignore mouse hits.
 	visible = open
-	sheet.modulate.a = 1. if open else 0.
+	if not open:
+		descent.forget()
+	sheet.modulate.a = 1. if open and not descent.visible else 0.
 	set_process(open)
 
 func _open() -> void:
+	if room.depths.local()>=0:
+		_old_mouse = Input.mouse_mode
+		room.interact_queued = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		descent.show()
+		_set_open(true)
+		return
 	_catalogue()
 	if room.ride.index>=0 and not room.ride.mounted:
 		var horse: String = room.ride.mount_name()
@@ -384,6 +400,9 @@ func handle(event: InputEvent) -> bool:
 		close()
 	elif key==KEY_F11:
 		room.orbit.fullscreen()
+	elif descent.visible:
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and descent.CLOSE.has_point((event.position-descent.position)/descent.scale):
+			close()
 	elif key==KEY_X or button==JOY_BUTTON_X:
 		_clear()
 	elif key==KEY_Y or button==JOY_BUTTON_Y:
@@ -407,6 +426,12 @@ func handle(event: InputEvent) -> bool:
 	return true
 
 func _process(delta: float) -> void:
+	if descent.visible:
+		if room.depths.local()<0:
+			close()
+		else:
+			descent.queue_redraw()
+		return
 	var move := Vector2(Input.get_joy_axis(_stick_pad,JOY_AXIS_LEFT_X),Input.get_joy_axis(_stick_pad,JOY_AXIS_LEFT_Y)).limit_length()
 	var power := smoothstep(DEAD_ZONE,1,move.length())
 	move = move.normalized()*power

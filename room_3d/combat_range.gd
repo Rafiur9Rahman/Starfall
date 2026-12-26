@@ -93,7 +93,7 @@ func mine() -> Fighter:
 	return field.fighters.get(local_slot()) if field else null
 
 func eligible(body) -> bool:
-	return body.outside and (Yard.contains(body.actor.position) or Sites.zone(body.actor.position)!=Sites.NONE) and not body.ride.mounted and body.ride.grace<=0. and not body.occupied and not body.passage.crossing and not body.portal.opening
+	return body.outside and (Yard.contains(body.actor.position) or Sites.zone(body.actor.position)!=Sites.NONE or Field.Map.at(body.actor.position)>=0) and not body.ride.mounted and body.ride.grace<=0. and not body.occupied and not body.passage.crossing and not body.portal.opening
 
 func blocked() -> bool:
 	return (not room._solo_running and not _online()) or room.bag.is_open() or room.atlas.visible or room.hud.panel.visible or (room.party and room.party.menu.is_open())
@@ -231,6 +231,9 @@ func depart(slot:int) -> void:
 		body.training_lock = false
 
 func _visit(slot:int,body) -> void:
+	if Field.Map.at(body.actor.position)>=0:
+		room.depths._note(slot,"Take the lift to the surface before visiting the yard.")
+		return
 	var session = room.party if _online() else null
 	var story = session.play.members[slot].story if session else room.story
 	var refused:bool = body.ride.mounted or body.ride.grace>0. or body.occupied!=null or body.rest_left>0. or body.passage.crossing or body.portal.opening or body.passage.opening
@@ -382,12 +385,14 @@ func _physics_process(dt:float) -> void:
 		panel.hide()
 		return
 	field.wildlife.tick(dt)
+	room.depths.tick(dt)
 	if _guest():
 		sync.present(field,dt,seen)
 	else:
 		if seen or not field.fighters.is_empty():
 			field.tick(dt,seen)
 		field.wildlife.flush()
+		room.depths.flush()
 		if _online():
 			_send_in -= dt
 			if _send_in<=0.:
@@ -401,7 +406,7 @@ func _physics_process(dt:float) -> void:
 		field.yard.update(dt,room.orbit.lens)
 	panel.visible = here and not pause
 	if panel.visible:
-		if not room.hints.keycap.visible:
+		if not room.hints.keycap.visible or room.depths.local()>=0 or room.depths.prompt(room,room.story):
 			room.hints.bar.hide()
 		panel.show_action(mine(),room.hints.using_pad,dt)
 
@@ -418,7 +423,7 @@ func _landed(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,norma
 func show_hit(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,guard:bool) -> void:
 	if not field:
 		return
-	var f:Fighter = field.rival if source==Field.TIDE else field.fighters.get(subject if Sites.wild(source) else source)
+	var f:Fighter = field.rival if source==Field.TIDE else field.fighters.get(subject if Sites.wild(source) or Field.Map.is_foe(source) else source)
 	if f:
 		f.impact(at,normal,kind,cut,guard)
 	if source==local_slot() or subject==local_slot():

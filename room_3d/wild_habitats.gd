@@ -95,6 +95,7 @@ func hit(f:Fighter,id:int,amount:int) -> void:
 	groups[unit.site].hit(unit,f.slot,Vector2(p.x,p.z),amount,now)
 	if unit.hp==0:
 		proxies[unit.index].collision_layer = 0
+		room.depths.fall(unit.site,groups[unit.site].toll,now)
 		changed = true
 		if game._online():
 			room.party.progress.request_save()

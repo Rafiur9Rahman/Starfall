@@ -344,6 +344,7 @@ func _identify(pem: String, signature: PackedByteArray) -> void:
 	var cooldowns := progress.arrive(self,number,key)
 	_welcome.rpc_id(id,number,existing,play.members[number].story.snapshot(),
 		room.world_time.snapshot(),cooldowns,play.pack_players())
+	_shaft_log.rpc_id(id,room.depths.packet())
 	send_worn(number)
 	# These reliable updates follow roster creation. Only worn items are public.
 	for other in existing:
@@ -506,6 +507,29 @@ func send_training(data:PackedFloat32Array) -> void:
 func _drill(data:PackedFloat32Array) -> void:
 	if active and not hosting:
 		room.training.receive(data)
+
+func send_depths(data:Dictionary) -> void:
+	for id in _slots:
+		if id!=SERVER:
+			_shaft_log.rpc_id(id,data)
+
+@rpc("authority","call_remote","reliable")
+func _shaft_log(data:Dictionary) -> void:
+	if active and not hosting and not _leaving:
+		room.depths.receive(data)
+
+func send_cavern(key:int,data:PackedFloat32Array) -> void:
+	for id in _slots:
+		if id==SERVER:
+			continue
+		var body = play.members[_slots[id]].body
+		if body.outside and room.Cavern.at(body.actor.position)==key:
+			_vault_frame.rpc_id(id,key,data)
+
+@rpc("authority","call_remote","unreliable_ordered",4)
+func _vault_frame(key:int,data:PackedFloat32Array) -> void:
+	if active and not hosting and not _leaving:
+		room.depths.receive_pose(key,data)
 
 func send_wildlife(site:int,data:PackedFloat32Array) -> void:
 	const Sites := preload("res://room_3d/wild_sites.gd")

@@ -91,7 +91,10 @@ func _play_record() -> void:
 	var d = room.hud.papers.desk
 	await _walk_to_branch("Mossbell")
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
+	verify(d.tab==4 and d.TABS[d.tab]=="Underways","visitor sees survey from the wrap")
+	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	verify(d.tab==3 and d.offer().price=="Visitor","browse before joining")
+	await _pad(SHOULDER)
 	await _pad(SHOULDER)
 	await _pad(PAD_A)
 	await _pad(PAD_A)
@@ -113,6 +116,7 @@ func _play_record() -> void:
 	verify(Rank.grade(o)==1 and room.hud.toast.text.contains("Rank E"),"personal promotion at another desk")
 	s.bag[B.WHOLE] = 1
 	await _walk_to_branch("Driftlight")
+	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	await _picture("rank")
 	verify(d.offer().seal==1 and d.rows.size()==4,"rank and two receipts travelled with you")
@@ -141,6 +145,7 @@ func _play_record() -> void:
 	verify(s.save(temp_path)==ERR_INVALID_DATA and FileAccess.get_file_as_bytes(temp_path)==saved,"a broken ledger cannot overwrite a good checkpoint")
 	b.totals = original
 	await _pad(DIRECTORY)
+	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	await _picture("rank_card")
 	await _pad(PAD_B)

@@ -71,6 +71,8 @@ func _play(resume:bool) -> void:
 	await _button(ACT)
 	await _button(BAG)
 	await _button(PREV)
+	_test(desk.tab==4 and desk.offer().section=="Suncrest","Suncrest Underways dispatch")
+	await _button(PREV)
 	_test(desk.offer().seal==1 and desk.rows.size()==3,"promotion and receipt at destination")
 	await _button(DOWN)
 	await _button(DOWN)

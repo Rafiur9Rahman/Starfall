@@ -43,6 +43,7 @@ const WIDE_MONEY := 100000000
 var balance := Label.new()
 var compass := Control.new()
 var minimap := Minimap.new()
+var floorplan := preload("res://room_3d/deep_chart.gd").new()
 var distance := Label.new()
 var panel := PanelContainer.new()
 var cloth := preload("res://room_3d/apron_view.gd").new()
@@ -121,6 +122,8 @@ func build() -> void:
 	_label(row,distance,TEXT_SIZE,MINT)
 	add_child(minimap)
 	minimap.build(EDGE)
+	add_child(floorplan)
+	floorplan.build(get_parent())
 	var right := HBoxContainer.new()
 	add_child(right)
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -456,8 +459,66 @@ func key(event: InputEvent) -> void:
 		else:
 			chosen.emit("")
 
+func _underground(room,key:int) -> void:
+	const Survey := preload("res://room_3d/deep_survey.gd")
+	var cave = room.depths
+	var stage = cave.active.get(key)
+	minimap.hide()
+	floorplan.visible = stage!=null and not panel.visible
+	if not stage:
+		return
+	floorplan.queue_redraw()
+	var m:Survey = stage.map
+	var p := m.from_here(room.actor.position)
+	var lamps:int = cave.book.lit(key)
+	var foes:Array = cave.book.health(key)
+	var section := m.zone(p)
+	var place := "%s   ·   F%d"%[Survey.TITLES[m.site],m.level]
+	var objective := m.next_goal(p,foes,lamps)
+	var tone := MINT
+	var text := "Find the side galleries"
+	if not cave.book.at_front(key):
+		text = "Vault cleared   ·   Take the lift" if m.level==Survey.MAX_DEPTH else "Descend or take the lift"
+		if room.story.finds.held:
+			text = "Collect your share at the chest"
+			objective = Survey.CACHE
+		elif m.level==Survey.MAX_DEPTH:
+			objective = Survey.HOIST
+	elif lamps==Survey.SEALS:
+		text = "Vault open   ·   Head north"
+		if section==Survey.GUARD:
+			text = "Defeat the keeper"
+			tone = DANGER
+			objective = stage.enemies[section].point
+	elif section>=0 and section<Survey.GUARD and not lamps & (1<<section):
+		text = ("Guarded" if foes[section] else "Ring the bell")+"   ·   "+Survey.WINGS[section]+" gallery"
+		if foes[section]:
+			tone = DANGER
+			objective = stage.enemies[section].point
+	elif lamps:
+		text = ("West" if lamps==2 else "East")+" bell remaining"
+	if location.text!=place or goal.text!=text:
+		location.text = place
+		goal.text = text
+		top.reset_size()
+	if location.get_theme_color("font_color")!=tone:
+		location.add_theme_color_override("font_color",tone)
+	var toward := (objective-p).rotated(room.orbit.yaw)
+	guiding = toward.length()>Survey.REACH
+	distance.visible = guiding
+	distance.text = "%d m"%ceili(toward.length())
+	direction = atan2(toward.x,-toward.y)
+	compass.queue_redraw()
+
 func guide(room) -> void:
 	var outside: bool = room.outside
+	if outside and room.depths.room:
+		var key:int = room.depths.local()
+		if key>=0:
+			_underground(room,key)
+			return
+	if floorplan.visible:
+		floorplan.forget()
 	var town = room.town
 	var indoor: Array = []
 	if room.shop_id:
@@ -521,6 +582,12 @@ func guide(room) -> void:
 			var count:int = room.training.field.wildlife.groups[site].living()
 			var kind:String = Sites.SPECIES[Sites.KIND[site]]
 			mission = "%d %s%s   ·   Danger"%[count,kind,"" if count==1 else "s"]
+			if room.depths.book.shafts[site].floor>0 and (not count or not Sites.within(site,room.actor.position)):
+				mission = room.Cavern.TITLES[site]+"   ·   F%d"%room.depths.book.shafts[site].floor
+				caution = false
+			elif not count:
+				mission = "The clearing is quiet"
+				caution = false
 			if room.ride.mounted:
 				mission = "Dismount to explore"
 	elif field_guide:

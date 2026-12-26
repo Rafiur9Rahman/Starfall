@@ -44,6 +44,18 @@ func listing() -> String:
 			list.append("%d × %s"%[held[item],Goods.ITEMS[item].name])
 	return ", ".join(list)
 
+func receipt(story,city:String,day:int) -> String:
+	if not held:
+		return ""
+	var fits := false
+	var parts := PackedStringArray([city,str(story.box_slots),str(story.bag.size()),str(cleared)])
+	for item in Map.FINDS:
+		if held.has(item) and Goods.can_add(story,item):
+			fits = true
+		parts.append(str(held.get(item,0)))
+		parts.append(str(story.bag.get(item,0)))
+	return story.order.book.slip(ACTION,".".join(parts),day) if fits else ""
+
 func collect(story) -> String:
 	var given := 0
 	for item in Map.FINDS:

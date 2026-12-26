@@ -11,6 +11,7 @@ const ACTION := "guild/"
 const CATEGORIES := ["orders","shortages","search","walk","coach","sales","cuts","parcels"]
 const Standing := preload("res://room_3d/guild_standing.gd")
 var admitted := 0
+const Share := preload("res://room_3d/deep_share.gd")
 const Butcher := preload("res://room_3d/guild_butcher.gd")
 var counter := Butcher.new()
 const Escort := preload("res://room_3d/guild_escort.gd")
@@ -201,6 +202,9 @@ func act(game,story,city:String,action:String) -> String:
 	if action!=slip(verb,id,day):
 		return ""
 	var order = story.order
+	if verb==Share.ACTION and city in Orders.CITIES and action==story.finds.receipt(story,city,day):
+		# A returned find was already earned in person. No Guild dues.
+		return story.finds.collect(story)
 	if verb=="join" and id==city and not order.member:
 		return order.issue(story,day)
 	if not order.member or not city:
@@ -209,7 +213,7 @@ func act(game,story,city:String,action:String) -> String:
 		return counter.act(story,city,id,action,day)
 	if verb in ["escort","release","settle"]:
 		return escort.act(game,story,city,verb,id)
-	if verb=="supper" and id==city and served(city,day) and eaten.get(city,0)!=day and story.satiety<story.Meals.CAP:
+	if verb=="supper" and id==city and (served(city,day) or game.depths.book.meal(city,day)) and eaten.get(city,0)!=day and story.satiety<story.Meals.CAP:
 		eaten[city] = day
 		story.Meals.restore(story,Orders.RATION)
 		return "A bowl of stew   ·   Thank you for travelling with us."

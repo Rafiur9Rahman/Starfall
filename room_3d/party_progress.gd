@@ -25,6 +25,7 @@ func open(room) -> Error:
 				_offline_since[key] = Time.get_ticks_msec()
 	if result==OK:
 		room.training.field.wildlife.restore(store.habitats)
+		room.depths.restore(store.depths)
 		if not room.living.start(store.living):
 			store.warning = "Couldn’t read the travel ledger. Both saves have been preserved."
 			return ERR_FILE_CORRUPT
@@ -70,7 +71,8 @@ func arrive(session, number: int, key: String) -> Dictionary:
 		if record.story.in_guild or record.story.in_tavern or record.story.shop_id:
 			session.room.guild.place(body,member.story,true,point,record.story.in_tavern,record.story.shop_id)
 		elif body.outside:
-			body.restore_street(point,number)
+			if not session.room.depths.resume(body,point,number):
+				body.restore_street(point,number)
 		else:
 			if member.story.room_key==member.story.KeyState.ON_DESK and session.room.lodge.bedroom(point)!=previous:
 				# Pre-lodge coordinates are unrelated to the new rooms.
@@ -151,6 +153,7 @@ func save(session) -> Error:
 		return OK
 	store.world = session.room.world_time.snapshot()
 	store.habitats = session.room.training.field.wildlife.snapshot()
+	store.depths = session.room.depths.book.snapshot()
 	store.living = session.room.living.snapshot()
 	store.shared = session.room.story.snapshot()
 	# The host, too, owns a private record. Never file their introductions,

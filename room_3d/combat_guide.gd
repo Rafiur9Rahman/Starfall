@@ -40,6 +40,8 @@ func build(game) -> void:
 	hide()
 
 func inventory_line() -> String:
+	if host.room.depths.local()>=0:
+		return "Field kit   ·   Yours to use until you leave the trails."
 	var site := Sites.zone(host.room.actor.position)
 	if site!=Sites.NONE:
 		var equipment := _gear(f) if f and f.gear>=0 else "Free field kit"
@@ -130,6 +132,8 @@ func _instructions(yard:=true) -> String:
 	return "%s  Aim     Hold %s, release to %s     %s  Cancel / stow" % [lt,rt,verb.to_lower(),stow]+tail
 
 func _target_label() -> String:
+	if Field.Map.is_foe(f.subject):
+		return host.room.depths.name_of(f.subject)
 	if Sites.wild(f.subject):
 		return Sites.SPECIES[Sites.KIND[Sites.home(f.subject)]]
 	match f.subject:
@@ -183,7 +187,37 @@ func _draw() -> void:
 	var tone := MINT
 	var caption := ""
 	var poise := "Poise  %d" % f.poise if f and f.gear>=0 else "Free practice"
-	if site!=Sites.NONE:
+	var key:int = host.room.depths.local()
+	var action:String = host.room.depths.prompt(host.room,host.room.story)
+	if key>=0:
+		var stage = host.room.depths.active.get(key)
+		first = _gear(f) if f and f.gear>=0 else "Choose a field kit"
+		poise = "Poise  %d"%f.poise if f else "Poise"
+		caption = _instructions(false) if f and f.gear>=0 else "Choose a weapon before entering either side gallery."
+		phase = "Safe landing"
+		if stage:
+			var local:Vector2 = Field.Map.feet(host.room.actor.position)-stage.map.centre
+			var i:int = stage.map.zone(local)
+			var count:int = host.room.depths.book.lit(key)
+			phase = "Bells   %d / 2"%(int(count & 1)+int((count>>1)&1)) if count!=Field.Map.SEALS else "Gate open"
+			if not host.room.depths.book.at_front(key):
+				phase = "Vault clear"
+				caption = "Up arrows return to daylight. Down arrows lead deeper."
+			elif i>=0 and stage.enemies[i].hp:
+				phase = stage.name_of(i)+"   ·   %d HP"%stage.enemies[i].hp
+				tone = ROSE
+				if i==Field.Map.GUARD and stage.echo_at>0.:
+					keys = "Move outside the red ring or block toward the keeper"
+				elif stage.enemies[i].mode==Field.Wildlife.Roamer.Mode.WINDUP:
+					keys = "Sidestep or face the strike with your shield"
+				elif f and f.gear<0:
+					caption = "You’re unarmed. Step into the passage to recover."
+				elif f and (f.guarded() or f.state!=Fighter.State.REST):
+					keys = _phase()
+			elif f and f.poise<=0.:
+				phase = "Catch your breath"
+				tone = ROSE
+	elif site!=Sites.NONE:
 		var wildlife:Field.Wildlife = host.field.wildlife
 		var group := wildlife.groups[site]
 		var inside := Sites.within(site,host.room.actor.position)
@@ -211,12 +245,18 @@ func _draw() -> void:
 				if f.guarded():
 					tone = MINT
 		caption = _field_tip(site,inside)
+		var toll:int = host.room.depths.counts[site]
+		if not inside and toll>0 and not action:
+			caption = Field.Map.TITLES[site]+" is open. Look for the crystal arch." if toll>=Field.Map.TOLL else "A chime below   ·   %d / %d fallen here"%[toll,Field.Map.TOLL]
 	else:
 		caption = _instructions()
+	if action:
+		keys = ("A" if pad else "E")+"     "+action
+		caption = "Use the lift on foot. Your horse will wait in its whistle." if key<0 else "View   Floor plan" if pad else "M   Floor plan"
 	_text(first,left+Vector2(18,23),width*.34,GOLD,18,HORIZONTAL_ALIGNMENT_LEFT)
 	_text(phase,left+Vector2(width*.35,23),width*.37,tone,17)
 	var energy := PAPER
-	if f and site!=Sites.NONE:
+	if f and (site!=Sites.NONE or key>=0):
 		var ratio := clampf(f.poise/Fighter.STAMINA,0.,1.)
 		energy = ROSE if ratio<=LOW_POISE else MINT
 		var bar := Rect2(left+Vector2(width-POISE_INSET,14),POISE_BAR)
@@ -224,7 +264,7 @@ func _draw() -> void:
 		bar.size.x *= ratio
 		draw_rect(bar,energy)
 	_text(poise,left+Vector2(width*.74-18,23),width*.26,energy,16,HORIZONTAL_ALIGNMENT_RIGHT)
-	_text(keys,left+Vector2(12,49),width-24,PAPER,17)
+	_text(keys,left+Vector2(12,49),width-24,GOLD if action else PAPER,19 if action else 17)
 	_text(caption,left+Vector2(12,72),width-24,MINT,16)
 	var lens:Camera3D = host.room.orbit.lens
 	# Keep the brackets outside the straw rings and the sparring partner.

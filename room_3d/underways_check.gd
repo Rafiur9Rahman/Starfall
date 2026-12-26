@@ -1,0 +1,171 @@
+extends "res://room_3d/branch_check.gd"
+const Bulletin := preload("res://room_3d/deep_bulletin.gd")
+const Map := Bulletin.Map
+const Book := Bulletin.Book
+const Sites := Map.Sites
+const PREVIOUS := JOY_BUTTON_LEFT_SHOULDER
+const Terrain := preload("res://room_3d/kingdom.gd")
+const HOST_SEED := 18
+
+func _ready() -> void:
+	capture = "--capture" in OS.get_cmdline_user_args()
+	room.save_path = temp_path
+	add_child(room)
+	await frames(12)
+	room._travel(true,false)
+	var d = room.depths
+	room.world_time.weather_seed = HOST_SEED
+	d.restore({})
+	await _reports_check()
+	await _finds()
+	await _supper_check()
+	await _waypoints()
+	await finish_audio_check()
+	print("UNDERWAYS failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func _reports_check() -> void:
+	var b = room.depths.book
+	verify(R.CITIES==Map.BRANCH,"a shaft per branch")
+	for city in R.CITIES:
+		var reports := Bulletin.rows(room,city)
+		verify(reports.size()==10 and reports.front().section==city and reports.front().price=="0 / 3 fallen","local first at "+city)
+	await _walk_to_branch("Mossbell")
+	await _pad(PREVIOUS)
+	var desk = room.hud.papers.desk
+	verify(desk.tab==4 and desk.offer().pin=="Fern Hollow","LB to local public bulletin")
+	await _picture("closed")
+	var hero = room.story
+	var g = room.training.field.wildlife
+	for site in Map.COUNT:
+		g.groups[site].toll = Map.TOLL
+		room.depths.fall(site,Map.TOLL,room.depths.clock())
+	room.depths.flush()
+	verify(desk.offer().pin==Map.TITLES[2] and desk.offer().price=="Floor 1","open desk gets live news")
+	await _picture("open")
+	await _pad(JOY_BUTTON_X)
+	verify(not desk.active and room.atlas.routes.label==Map.TITLES[2],"X marks the entrance outdoors")
+	room.atlas.routes.clear()
+	# One genuine vault share, then sold at a different office.
+	var m := Map.new(HOST_SEED,0)
+	for i in Map.FOES:
+		b.hit(0,i,999)
+		b.ring(0,i)
+	hero.finds.earn(m)
+	verify(hero.finds.cleared==1 and not hero.order.member,"first clear without a card")
+	await _walk_to_branch("Cinderstep")
+	await _pad(PREVIOUS)
+	var r:Dictionary = desk.offer()
+	await _picture("collect")
+	verify(r.key=="vault" and r.action!="","personal collection comes first")
+	var before:int = hero.coins
+	hero.bag.apple = 1
+	verify(not hero.order.book.act(room,hero,"Cinderstep",r.action),"stale inventory refused")
+	hero.bag.erase("apple")
+	await _pad(PAD_A)
+	verify(not hero.finds.held and hero.bag.get(m.reward,0)==1 and hero.coins==before,"collection does not require dues")
+	verify(not hero.order.book.act(room,hero,"Cinderstep",r.action),"old slip cannot collect twice")
+	var disk := Story.new()
+	disk.restore(temp_path)
+	verify(not disk.save_locked and not disk.recovered and disk.finds.cleared==1 and disk.bag.get(m.reward)==1 and not disk.order.member,"unregistered recovery survives the real save")
+
+func _finds() -> void:
+	var s = room.story
+	var desk = room.hud.papers.desk
+	await _walk_to_branch("Tideglass")
+	await _pad(PAD_A)
+	await _pad(PAD_A)
+	verify(s.order.member,"registration after a free claim")
+	for item in Map.FINDS:
+		s.bag[item] = 1
+		var before:int = s.coins
+		await _walk_to_branch("Mossbell")
+		await _pad(SHOULDER)
+		await _pad(SHOULDER)
+		if not await _pick(item):
+			return
+		if item=="glowcap":
+			await _picture("prices")
+		var action:String = desk.offer().action
+		verify(not action.is_empty(),item+" available in Monster desk")
+		await _pad(PAD_A)
+		if desk.active and desk.pending:
+			await _pad(PAD_A)
+		verify(not s.bag.has(item) and s.coins==before+R.Goods.ITEMS[item].sell,"listed price once for "+item)
+		verify(not s.order.book.act(room,s,"Mossbell",action),"cannot reuse "+item+" sale")
+	verify(G.valid(s.order.book.snapshot(),true),"valid ledger with new materials")
+	var disk := Story.new()
+	disk.restore(temp_path)
+	verify(disk.coins==s.coins and not disk.recovered,"paid sale preserved")
+
+func _supper_check() -> void:
+	var d = room.depths
+	var s = room.story
+	var b:Book = d.book
+	var before:int = s.coins
+	var day:int = room.world_time.day
+	b.step(b.due,{})
+	var j := b.outfit
+	var city:String = Map.BRANCH[j.site]
+	verify(city=="Mossbell" and j.crew==0,"captain selects an open office")
+	room.world_time.seconds = (j.start+1)*room.world_time.SPEED
+	await _walk_to_branch(city)
+	await _pad(PREVIOUS)
+	if not await _pick("outfits"):
+		return
+	var desk = room.hud.papers.desk
+	verify(desk.offer().body.contains(Book.CAPTAINS[j.crew]),"crew name and departure in journal")
+	await _picture("crew")
+	await _pad(PAD_B)
+	room.world_time.seconds = (j.start+Book.SALE+1)*room.world_time.SPEED
+	await frames(5)
+	verify(b.sales==1 and b.meal(city,day) and not b.meal("Suncrest",day),"sale benefits one office today")
+	verify(before==s.coins,"proceeds stay with the crew")
+	s.satiety = 41
+	await _walk_to_branch(city)
+	if not await _pick("supper"):
+		return
+	var slip:String = desk.offer().action
+	var satiety:int = s.satiety
+	await _picture("supper")
+	await _pad(PAD_A)
+	var fed:int = satiety+R.RATION*s.Meals.POINT
+	verify(s.satiety==fed and s.order.book.eaten.get(city)==day,"a full bowl through shared meal rules")
+	verify(not s.order.book.act(room,s,city,slip) and s.satiety==fed,"no second serving on the same day")
+
+func _waypoints() -> void:
+	room.atlas._catalogue()
+	var d = room.depths
+	var data:Dictionary = d.packet()
+	for i in Map.COUNT:
+		var p := Map.mouth(i)
+		var label:String = Map.TITLES[i]
+		var start := Town.Layout.base(Town.Posts.STEP if i==1 else R.stand(Map.BRANCH[i])+R.STEP if i>1 else Vector2(room.guild.STREET.x,room.guild.STREET.z))
+		room.actor.position = start
+		room.actor.velocity = Vector3.ZERO
+		var post := Bulletin._news(room,i)
+		verify(room.atlas.places.get(label)==p and Desk.pin(room,post),"Atlas and pin agree "+label)
+		var point:Vector2 = room.atlas.routes.goal
+		room.atlas.routes.clear()
+		verify(p.distance_to(point)<=Map.REACH and not Sites.RANGE[i].has_point(point),"pin reaches entrance "+label+" "+str(point))
+		room.actor.position = Terrain.ground(p)
+		room.actor.reset_physics_interpolation()
+		room.orbit.yaw = 0. if i%2==0 else PI*.5
+		room.orbit._frame(1.)
+		await frames(12)
+		verify(room._free(room.actor.position) and d.prompt(room,room.story).contains(label),"walkable at "+label)
+		if capture:
+			await _picture("gate"+str(i))
+		d._repeat.clear()
+		await _pad(PAD_A)
+		var address := Map.id(i,d.book.shafts[i].floor)
+		verify(d.local()==address and d.active.has(address),"enter "+label)
+		if d.local()!=address:
+			continue
+		room.actor.position = Map.world(address,Map.HOME+Vector2.UP*1.55)
+		room.actor.reset_physics_interpolation()
+		await frames(4)
+		d._repeat.clear()
+		await _pad(PAD_A)
+		verify(d.local()<0 and d.active.is_empty() and Sites.zone(room.actor.position)==i and room._free(room.actor.position),"safe exit "+label)
+	verify(data.log.shafts==d.book.shafts,"visits alone never grow a shaft")

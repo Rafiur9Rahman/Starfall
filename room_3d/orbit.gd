@@ -291,7 +291,7 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 	var high_pitch := smoothstep(deg_to_rad(START_PITCH),deg_to_rad(MAX_PITCH),pitch)
 	var extra_tilt := lerpf(OVERVIEW_TILT, MAX_LENS_PITCH - MAX_PITCH, high_pitch)
 	var angle := pitch + deg_to_rad(extra_tilt) * overview
-	if room.outside and assist_outdoors and not Settings.reduced_motion:
+	if room.outside and assist_outdoors and not Settings.reduced_motion and room.Cavern.at(target)<0:
 		angle = room.town.sight.approach_pitch(target,yaw,angle,distance)
 	var heading := Vector3.BACK.rotated(Vector3.UP,yaw)
 	var aim := focus+Vector3.UP*TARGET_Y
@@ -323,7 +323,7 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 	var look_ahead := deg_to_rad(lerpf(CLOSE_COMPOSITION*close,COMPOSITION,wide))
 	lens.rotation = Vector3(-angle+look_ahead,yaw,0)
 	if room.outside:
-		if assist_outdoors:
+		if assist_outdoors and room.Cavern.at(target)<0:
 			room.town.sight.frame(lens,room.to_global(target),yaw,angle,look_ahead,dt,dt<=0.0)
 		return
 	for wall: Node3D in room.walls:

@@ -10,6 +10,7 @@ const Looks := preload("res://room_3d/character_look.gd")
 const Accessories := preload("res://room_3d/accessories.gd")
 const Town := preload("res://room_3d/town.gd")
 const Passage := preload("res://room_3d/passage.gd")
+const Cavern := preload("res://room_3d/deep_survey.gd")
 const SPAWN := Vector3(0,0,2.83)
 ## Allow for the 0.90 m hood and its small lateral sway. The loose cape
 ## can trail behind, without making the character too wide for the aisles.
@@ -104,7 +105,7 @@ func _player(slot := 0, appearance: Dictionary = {}) -> void:
 	model.pose(0.0,0.0,0.0)
 
 func rain_gear() -> void:
-	var wet := outside and not training_gear and not ride.mounted and town.raining and not sitting and sit_amount==0 and not passage.crossing
+	var wet := outside and Cavern.at(actor.position)<0 and not training_gear and not ride.mounted and town.raining and not sitting and sit_amount==0 and not passage.crossing
 	if wet==model.umbrella.open:
 		return
 	model.umbrella.set_open(model,kit,wet,look.dye)
@@ -174,7 +175,10 @@ func move_body(delta: float, motion: Vector3, run: bool) -> float:
 	actor.velocity = actor.velocity.move_toward(target,(braking if slowing or reversing else acceleration)*delta)
 	var before := actor.position
 	actor.move_and_slide()
-	if outside:
+	if outside and Cavern.at(before)>=0:
+		actor.position.y = Cavern.Y
+		actor.velocity.y = 0.
+	elif outside:
 		Town.Layout.shore(before,actor)
 		actor.position.y = Town.Layout.street_y(actor.position)
 		actor.velocity.y = 0.

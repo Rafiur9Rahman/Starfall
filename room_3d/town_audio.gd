@@ -115,6 +115,13 @@ func advance(delta: float, here: Vector2, outdoors: bool) -> void:
 			targets.wind = 0.0
 			targets.leaves = 0.0
 			targets.river = SEA_WINDOW_GAIN if playing and _room.shop_id=="tea" else 0.0
+		if playing and _room.depths.local()>=0:
+			# Rain and tavern beds stay above. The cavern carries water instead.
+			targets.rain = 0.
+			targets.tavern = 0.
+			targets.market = 0.
+			targets.river = .46
+			targets.wind = .18
 	music.advance(delta)
 	var blend := 1.0-exp(-FADE_RATE*delta)
 	for key in beds:
@@ -167,6 +174,8 @@ func _bridge(p: Vector2) -> bool:
 	return false
 
 func surface(at: Vector3, outdoors: bool) -> String:
+	if outdoors and _room.Cavern.at(at)>=0:
+		return "stone"
 	if not outdoors:
 		var hearth_point: Vector3 = at-_room.Shops.ORIGINS.smith
 		if _room.shops.artisan.HEARTH.has_point(Vector2(hearth_point.x,hearth_point.z)):

@@ -1,0 +1,333 @@
+extends RefCounted
+## One camera. An occupied floor on a remote machine never builds a second
+## environment on the host. Hide the street exactly as an interior does.
+const Props := preload("res://room_3d/deep_fixtures.gd")
+const Floor := Props.Floor
+const Map := Props.Map
+const Stone := Props.Stone
+const Unit := Floor.Unit
+const Mode := Unit.Mode
+const Pose := preload("res://room_3d/wild_pose.gd")
+const Views := preload("res://room_3d/wild_views.gd")
+const Terrain := preload("res://room_3d/kingdom.gd")
+const AUDIO := preload("res://room_3d/audio/bell.res")
+const DRUM := preload("res://room_3d/audio/drum.res")
+const DARK := Color("19162c")
+const LANTERN := Color("ffb967")
+const SHINE := Color("f8dd80")
+const FOG := Color("3c355b")
+const CHARGE := Color("ff685d")
+const SCENE_RANGE := 55.
+const LIGHT_COUNT := 4
+const LIGHT_RANGE := 8.6
+const SEARCH := 17.
+const LIFT_DEPTH := 4.5
+const BELL_TIME := 1.26
+const LID_TIME := .46
+const HIDE := -1
+const ECHO_H := .096
+const ABYSS_LIGHT := .53
+var key := HIDE
+var game
+var floor_view:Floor
+var root:Node3D
+var deck:Node3D
+var gates:Node3D
+var cage:Node3D
+var bells:Array[Node3D] = []
+var cache:Node3D
+var escape:Node3D
+var stairs:Node3D
+var poses:Array[Pose] = []
+var cues:Array[Node3D] = []
+var modes := []
+var markers:Array[Node3D] = []
+var echo:Node3D
+var shrinking:Node3D
+var lamps:Array[OmniLight3D] = []
+var sources := []
+var forge := Props.new()
+var listener:AudioStreamPlayer
+var wash:Environment
+var previous_environment:Environment
+var entrance:Node3D
+var entrance_site := HIDE
+var previous_lit := HIDE
+var swings := [0.,0.]
+var last_clear := false
+var gate_weight := 0.
+var lid_weight := 0.
+var time := 0.
+
+func _signal(audio:AudioStream,pitch:=1.) -> void:
+	if game.effects<=0 or AudioServer.get_driver_name()=="Dummy":
+		return
+	if not is_instance_valid(listener):
+		listener = AudioStreamPlayer.new()
+		listener.bus = &"SFX"
+		listener.volume_db = -11.
+		game.add_child(listener)
+	listener.stream = audio
+	listener.pitch_scale = pitch
+	listener.play()
+
+func _verge(site:int) -> void:
+	if entrance_site==site:
+		return
+	if is_instance_valid(entrance):
+		entrance.queue_free()
+	entrance_site = site
+	if site<0:
+		return
+	var p := Map.mouth(site)
+	entrance = game.kit.group(game.town,"Sinkhole",Terrain.ground(p))
+	# The arch is on the far side of the usable verge, leaving the old way open.
+	var glade:bool = Map.Sites.KIND[site]==Map.Sites.GLADE
+	entrance.position += Vector3.FORWARD*.66 if glade else Vector3.LEFT*.66
+	entrance.rotation.y = 0. if glade else PI*.5
+	forge.paint(game,site)
+	forge.entrance(entrance)
+	var title:Label3D = game.town._text(entrance,Map.TITLES[site],Vector3(0,4.32,0),.0054,true)
+	title.outline_size = 11
+	title.modulate = Map.PAINT[site].lightened(.28)
+	entrance.reset_physics_interpolation()
+
+func _environment() -> void:
+	wash = Environment.new()
+	wash.background_mode = Environment.BG_COLOR
+	wash.background_color = DARK
+	wash.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	wash.ambient_light_color = Color("b7b9f9")
+	wash.ambient_light_energy = ABYSS_LIGHT
+	wash.fog_enabled = true
+	wash.fog_light_color = FOG
+	wash.fog_light_energy = .77
+	wash.fog_density = .016
+	wash.fog_sky_affect = .7
+	game.orbit.lens.environment = wash
+	var moon := DirectionalLight3D.new()
+	root.add_child(moon)
+	moon.rotation_degrees = Vector3(-52,-121,0)
+	moon.light_energy = .64
+	moon.light_color = Color("e6ddff")
+	moon.shadow_enabled = true
+	moon.shadow_normal_bias = .56
+	moon.shadow_opacity = .81
+	moon.directional_shadow_max_distance = 28.
+	for i in LIGHT_COUNT:
+		var lamp := OmniLight3D.new()
+		lamp.omni_range = LIGHT_RANGE
+		lamp.omni_attenuation = 1.1
+		lamp.light_specular = .52
+		lamp.light_energy = 1.9
+		root.add_child(lamp)
+		lamps.append(lamp)
+
+func _lighting(p:Vector2) -> void:
+	var choices := []
+	for i in sources.size():
+		var source:Vector2 = sources[i][0]
+		var dist := source.distance_squared_to(p)
+		if dist<SEARCH*SEARCH:
+			choices.append(Vector2(dist,i))
+	choices.sort()
+	for i in LIGHT_COUNT:
+		var lamp := lamps[i]
+		lamp.visible = i<choices.size()
+		if lamp.visible:
+			var choice:Array = sources[int(choices[i].y)]
+			lamp.position = Floor.plane(choice[0],choice[2])
+			lamp.light_color = choice[1]
+			lamp.light_energy = 1.79*(1.-smoothstep(SEARCH*.54,SEARCH,sqrt(choices[i].x)))
+
+func _altar(where:Vector2,i:int) -> void:
+	var under := Floor.plane(where,.055)
+	var ring:Node3D = game.kit.group(root,"Ward",under)
+	var pigment:Color = forge.hue if i!=Map.GUARD else LANTERN
+	forge.circle(ring,Vector3.ZERO,1.22 if i!=Map.GUARD else 1.88,.06,game.kit.mat(pigment,0.,.5))
+	game.kit.star(ring,Vector3.UP*.018,.86,pigment,6).rotation.x = -PI*.5
+	game.kit.batch_town(ring)
+	sources.append([where,pigment,3.75])
+
+func _foe(i:int) -> void:
+	var u := floor_view.enemies[i]
+	var model:Node3D = game.training.field.wildlife.views.templates[u.kind].duplicate(0)
+	root.add_child(model)
+	var pose := Pose.new()
+	pose.build(model,i)
+	pose.flat_floor = true
+	pose.size = Floor.scale_for(i)
+	poses.append(pose)
+	modes.append(u.mode)
+	var k:Props.Kit = game.kit
+	var crown := k.group(pose.head,"Lode")
+	var ram := u.kind==Map.Sites.GLADE
+	crown.position = Vector3(0,.26,.04) if ram else Vector3(0,.34,.01)
+	if i==Map.GUARD:
+		k.cyl(crown,Vector3.ZERO,.213,.23,.131,Stone.METAL,10)
+		for j in 7:
+			var a := TAU*j/7.
+			var at := Vector3(sin(a),0,cos(a))*.19
+			k.cyl(crown,at+Vector3.UP*.151,.088,0.,.31,SHINE,4)
+		forge._jewel(crown,Vector3(0,.37,0),.156,forge.ember)
+	else:
+		forge._jewel(crown,Vector3.UP*.1,.13,forge.glow)
+	k.batch_town(crown)
+	var cone := k.group(root,"StrikeArc")
+	var hot := k.mat(CHARGE,0.,.86)
+	var a := acos(Floor.FRONT)
+	var reach:float = Unit.REACH[u.kind]
+	forge.circle(cone,Vector3.ZERO,reach,.082,hot,14,-a,a)
+	for side in [-1.,1.]:
+		k.rod(cone,Vector3.ZERO,Vector3.BACK.rotated(Vector3.UP,a*side)*reach,.033,hot,6)
+	k.batch_town(cone)
+	cone.hide()
+	cues.append(cone)
+
+func _pulse() -> void:
+	echo = game.kit.group(root,"KeeperEcho")
+	forge.circle(echo,Vector3.ZERO,Floor.ECHO_RADIUS,.18,game.kit.mat(CHARGE,0.,.8),36)
+	for j in 12:
+		var p := Vector3.BACK.rotated(Vector3.UP,TAU*j/12.)*(Floor.ECHO_RADIUS-.27)
+		game.kit.star(echo,p,.16,forge.ember).rotation.x = -PI*.5
+	game.kit.batch_town(echo)
+	shrinking = game.kit.group(echo,"ClosingRing",Vector3.UP*.012)
+	forge.circle(shrinking,Vector3.ZERO,Floor.ECHO_RADIUS,.09,forge.fire,36)
+	game.kit.batch_town(shrinking)
+	echo.hide()
+
+func _in(level:Floor) -> void:
+	key = level.map.key
+	floor_view = level
+	root = game.kit.group(level.root,"Underways")
+	game.town.visible = false
+	previous_environment = game.orbit.lens.environment
+	_environment()
+	forge.paint(game,level.map.site)
+	deck = game.kit.group(root,"Basalt")
+	Stone.new().build(game,level.map,deck)
+	gates = forge.gate(root)
+	cage = gates.get_node("Bars")
+	markers.append(forge.lift(root,Map.HOME,true))
+	if level.map.level>1:
+		markers.append(forge.lift(root,game.depths.UP,true,true))
+	for i in Map.GUARD:
+		var bell := forge.bell(root,level.map.bells[i],i)
+		bell.rotation.y = PI*.5 if i==0 else -PI*.5
+		bells.append(bell)
+		sources.append([level.map.bells[i],forge.hue,2.25])
+	cache = forge.chest(root)
+	escape = forge.lift(root,Map.HOIST,true)
+	stairs = forge.lift(root,Map.DOWN,false)
+	sources.append_array([[Map.ENTRY,LANTERN,2.95],[Map.CACHE,LANTERN,1.9],[Map.DOWN,forge.hue,2.8],
+		[Vector2(0,14),forge.hue,3.35],[Vector2(0,1),LANTERN,3.02],[Vector2(0,Map.DOOR_Z+1.),LANTERN,2.55]])
+	for i in Map.FOES:
+		_altar(level.map.nests[i],i)
+		_foe(i)
+	_pulse()
+	previous_lit = game.depths.book.lit(key)
+	last_clear = not game.depths.book.at_front(key)
+	gate_weight = 1. if previous_lit==Map.SEALS else 0.
+	lid_weight = 0.
+	swings.fill(0.)
+	root.reset_physics_interpolation()
+	_signal(AUDIO,.8)
+
+func _out() -> void:
+	if is_instance_valid(root):
+		root.queue_free()
+	if game.orbit.lens.environment==wash:
+		game.orbit.lens.environment = previous_environment
+	game.town.visible = game.outside
+	key = HIDE
+	floor_view = null
+	root = null
+	bells.clear()
+	poses.clear()
+	cues.clear()
+	modes.clear()
+	markers.clear()
+	lamps.clear()
+	sources.clear()
+
+func _tell(dt:float,reduced:bool) -> void:
+	for i in Map.FOES:
+		var unit := floor_view.enemies[i]
+		var pose := poses[i]
+		var cue := cues[i]
+		if not unit.hp and unit.clock>=Unit.VANISH:
+			pose.root.hide()
+			cue.hide()
+			continue
+		pose.pose(unit,dt,reduced,1.)
+		cue.visible = unit.hp>0 and unit.mode==Mode.WINDUP
+		if cue.visible:
+			cue.position = Floor.plane(unit.point,.087)
+			cue.rotation.y = atan2(unit.heading.x,unit.heading.y)
+		if unit.mode!=modes[i]:
+			modes[i] = unit.mode
+			if unit.mode==Mode.WINDUP:
+				_signal(Views.STRIKE[unit.kind],.92)
+	if floor_view.echo_at>0.:
+		if not echo.visible:
+			_signal(DRUM,.75)
+		echo.show()
+		echo.position = Floor.plane(floor_view.echo_point,ECHO_H)
+		var t := floor_view.echo_at/Floor.TELL
+		shrinking.scale = Vector3.ONE*(.74 if reduced else maxf(.03,t))
+	else:
+		echo.hide()
+
+func _seals(dt:float,reduced:bool) -> void:
+	var lit:int = game.depths.book.lit(key)
+	for i in Map.GUARD:
+		var bit := 1<<i
+		if (lit&bit) and not (previous_lit&bit):
+			swings[i] = BELL_TIME
+			_signal(AUDIO,.92+i*.32)
+		swings[i] = maxf(0.,swings[i]-dt)
+		bells[i].get_node("Rung").visible = bool(lit&bit)
+		bells[i].get_node("Bronze").rotation.z = 0. if reduced else .43*sin(swings[i]*14.8)*swings[i]/BELL_TIME
+		cage.get_node("Seal"+str(i)).visible = bool(lit&bit)
+	var open := lit==Map.SEALS
+	previous_lit = lit
+	gate_weight = move_toward(gate_weight,float(open),1. if reduced else dt*1.38)
+	cage.position.y = -LIFT_DEPTH*smoothstep(0.,1.,gate_weight)
+	cage.visible = gate_weight<1.
+	var clear:bool = not game.depths.book.at_front(key)
+	cache.visible = clear
+	stairs.visible = clear and floor_view.map.level<Map.MAX_DEPTH
+	escape.visible = clear
+	if clear and not last_clear:
+		_signal(AUDIO,1.43)
+	last_clear = clear
+	var waiting:bool = clear and not game.story.finds.held.is_empty()
+	lid_weight = move_toward(lid_weight,float(waiting),1. if reduced else dt/LID_TIME)
+	cache.get_node("Lid").rotation.x = -lid_weight*1.51
+	cache.get_node("Treasure").visible = waiting
+
+func frame(room,dt:float) -> void:
+	if not game:
+		game = room
+	var address:int = game.depths.local()
+	if key>=0 and (key!=address or not is_instance_valid(root) or game.depths.active.get(key)!=floor_view):
+		_out()
+	if address<0 and game.outside:
+		var p := Map.feet(game.actor.position)
+		var site := HIDE
+		for i in Map.COUNT:
+			if game.depths.book.shafts[i].floor and p.distance_squared_to(Map.mouth(i))<SCENE_RANGE*SCENE_RANGE:
+				site = i
+				break
+		_verge(site)
+	else:
+		_verge(HIDE)
+	if address>=0 and key!=address and game.depths.active.has(address):
+		_in(game.depths.active[address])
+	if key<0:
+		return
+	var reduced:bool = Settings.reduced_motion
+	time += dt
+	_lighting(floor_view.map.from_here(game.actor.position))
+	_seals(dt,reduced)
+	_tell(dt,reduced)

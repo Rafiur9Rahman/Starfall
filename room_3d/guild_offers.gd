@@ -118,9 +118,11 @@ static func request_rows(game,city:String) -> Array:
 		rows.append(join)
 	if book.work:
 		rows.append(result(game,city,book.work))
-	if book.served(city,day):
+	if book.served(city,day) or game.depths.book.meal(city,day):
 		var bowl := make("supper","A shared supper","Travellers’ table","loaf",city+"  /  Guild kitchen",
 				"The local order came in. There’s a bowl of hot stew for each cardholder until midnight. Come and sit by the stove.")
+		if game.depths.book.meal(city,day):
+			bowl.body = "A crew sold its haul here and paid for the pot. There’s hot stew for each cardholder until midnight."
 		bowl.status = "Restores %d fullness"%Orders.RATION
 		bowl.tip = "One serving per member in this town today."
 		bowl.footer = "Supper is open to the whole party, whoever brought the goods."
@@ -274,6 +276,8 @@ static func _sale(s,id:String,day:int) -> Dictionary:
 			mark(r,"Bellhorn Glade")
 		elif id=="ember_badge":
 			mark(r,"Ember Camp")
+		elif id in Record.Share.Map.FINDS:
+			r.footer = "Check Underways for openings and unclaimed finds."
 	return r
 
 static func _dress(s,day:int) -> Dictionary:

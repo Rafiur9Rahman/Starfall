@@ -67,6 +67,8 @@ func build(room) -> void:
 		_decks.append(player)
 
 func _area(here: Vector2, outdoors: bool) -> String:
+	if _room.depths.local()>=0:
+		return "wild"
 	if not outdoors:
 		return "town" if _room.in_guild or _room.shop_id else "tavern"
 	var town = _room.town

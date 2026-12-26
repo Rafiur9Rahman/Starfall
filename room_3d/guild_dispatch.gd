@@ -215,7 +215,10 @@ func office(body,story,who:String,action:String,number:=-1) -> void:
 	var old_rank := Order.Records.Standing.grade(story.order)
 	var message:String = book.act(room,story,city,action)
 	if message:
-		book.next()
+		# Visitors have no card serial. Their own claim changes the receipt
+		# token, so a duplicate cannot pass inspection.
+		if story.order.member:
+			book.next()
 		message = Order.Records.Standing.promoted(story.order,old_rank,message)
 	else:
 		message = "That offer has changed. Check the desk again."

@@ -6,7 +6,8 @@ const Orders := Offers.Orders
 const History := preload("res://room_3d/guild_history.gd")
 const Art := preload("res://room_3d/guild_art.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
-const TABS := ["Requests","Escorts","Monster desk","Standing"]
+const Survey := preload("res://room_3d/deep_bulletin.gd")
+const TABS := ["Requests","Escorts","Monster desk","Standing","Underways"]
 const BUTTON := Rect2(714,646,258,51)
 const TOP := Rect2(636,51,386,42)
 const WINDOW := Rect2(90,31,1100,658)
@@ -61,6 +62,7 @@ func _select(c,index:int,load_rows:=false) -> void:
 			1: rows = Offers.escort_rows(c.room,city)
 			2: rows = Offers.counter_rows(c.room)
 			3: rows = History.rows(c.room)
+			4: rows = Survey.rows(c.room,city)
 	current = clampi(index,0,rows.size()-1)
 	first = clampi(first,maxi(0,current-VISIBLE+1),current)
 	pending = ""
@@ -174,7 +176,7 @@ func handle(c,key:int,pad:int) -> bool:
 	return true
 
 func _tab(i:int) -> Rect2:
-	return Rect2(122+259*i,113,256,49)
+	return Rect2(122+207*i,113,204,49)
 
 func _row(i:int) -> Rect2:
 	return Rect2(122,178+80*(i-first),368,73)

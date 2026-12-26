@@ -58,6 +58,8 @@ func choose(game, action: String) -> void:
 	candidate = ""
 
 static func request(body, story, action: String, horse: String) -> String:
+	if body.outside and body.Cavern.at(body.actor.position)>=0:
+		return "Use the lift before calling your horse."
 	if not body.outside or body.occupied or body.passage.crossing or body.portal.opening:
 		return "Step outside and clear the doorway first."
 	if body.ride.mounted or body.ride.grace>0:

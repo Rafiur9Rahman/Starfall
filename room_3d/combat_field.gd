@@ -4,6 +4,7 @@ extends RefCounted
 ## A visitor never supplies an origin, victim, impact point or damage number.
 signal landed(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,blocked:bool)
 const Wildlife := preload("res://room_3d/wild_habitats.gd")
+const Map := preload("res://room_3d/deep_survey.gd")
 const Sites := Wildlife.Sites
 const Fighter := preload("res://room_3d/combat_fighter.gd")
 const Yard := preload("res://room_3d/training_yard.gd")
@@ -88,7 +89,7 @@ func reset() -> void:
 	last.clear()
 
 func _ready_player(f:Fighter) -> bool:
-	return f.gear!=Fighter.NONE and not f.blocked_ui and f.poise>0. and (Yard.contains(f.actor.position) or Sites.zone(f.actor.position)!=Sites.NONE)
+	return f.gear!=Fighter.NONE and not f.blocked_ui and f.poise>0. and (Yard.contains(f.actor.position) or Sites.zone(f.actor.position)!=Sites.NONE or Map.at(f.actor.position)>=0)
 
 func _partner(dt:float) -> void:
 	# Tidekeeper follows the closest armed participant, then commits to
@@ -184,6 +185,8 @@ func visible_to_viewer(f:Fighter,yard_visible:bool) -> bool:
 	return room.outside and room.actor.position.distance_squared_to(f.actor.position)<Sites.DRAW*Sites.DRAW
 
 func _centre(id:int) -> Vector3:
+	if Map.is_foe(id):
+		return room.depths.centre(id)
 	if Sites.wild(id):
 		return wildlife.centre(id)
 	if id==TIDE:
@@ -201,7 +204,9 @@ func _clear_lane(f:Fighter,id:int,origin:Vector3,end:Vector3) -> bool:
 		if other==id:
 			continue
 		var extent:Vector3 = BODY if other==TIDE else TARGET
-		if Sites.wild(other):
+		if Map.is_foe(other):
+			extent = room.depths.size(other)
+		elif Sites.wild(other):
 			extent = Sites.RADII[Sites.KIND[Sites.home(other)]]
 		if _fraction(origin,end,_centre(other),extent)<1.:
 			return false
@@ -294,6 +299,8 @@ func _contacts(f:Fighter) -> Array:
 			if Yard.contains(fighters[slot].actor.position):
 				ids.append(slot)
 		return ids
+	if Map.at(f.actor.position)>=0:
+		return room.depths.contacts(f)
 	var site := Sites.zone(f.actor.position)
 	if site!=Sites.NONE:
 		return wildlife.contacts(f,site)
@@ -311,7 +318,9 @@ func _test(f:Fighter,id:int,a:Vector3,b:Vector3,radius:float,from:Vector3) -> Di
 	var t := INF
 	var shielded := false
 	var normal := f.actor.basis.z
-	if Sites.wild(id):
+	if Map.is_foe(id):
+		t = _fraction(a,b,room.depths.centre(id),room.depths.size(id)+pad)
+	elif Sites.wild(id):
 		t = _fraction(a,b,wildlife.centre(id),Sites.RADII[Sites.KIND[Sites.home(id)]]+pad)
 	elif id<=POST:
 		t = _fraction(a,b,yard.targets[POST-id],TARGET+pad)
@@ -341,7 +350,9 @@ func _apply(f:Fighter,contact:Dictionary,cut:int,direction:Vector3) -> void:
 	var id:int = contact.subject
 	var guard:bool = contact.blocked
 	var amount:int = STRAW[cut] if f.gear==Fighter.SWORD else RANGED[f.gear]
-	if Sites.wild(id):
+	if Map.is_foe(id):
+		room.depths.hit(f,id,amount)
+	elif Sites.wild(id):
 		wildlife.hit(f,id,amount)
 	elif id<=POST:
 		yard.age[POST-id] = 0.
@@ -396,7 +407,12 @@ func _launch(f:Fighter) -> void:
 	if arrow:
 		pos = f.rig.bow.arrow.to_global(Vector3.LEFT*Fighter.Rig.ARROW_END)
 	var destination := f.target
-	if f.pad_assist and Sites.wild(f.subject):
+	if f.pad_assist and Map.is_foe(f.subject):
+		var speed := ARROW_SPEED if arrow else SPELL_SPEED
+		for iteration in LEAD_STEPS:
+			var delay := minf(LEAD_LIMIT,destination.distance_to(pos)/speed)
+			destination = room.depths.centre(f.subject,delay)
+	elif f.pad_assist and Sites.wild(f.subject):
 		var unit := wildlife.animal(f.subject)
 		var speed := ARROW_SPEED if arrow else SPELL_SPEED
 		for iteration in LEAD_STEPS:
@@ -451,7 +467,11 @@ func _flight(f:Fighter,a:Vector3,b:Vector3) -> void:
 	var impact:Vector3 = nearest.point if nearest else b
 	var site := Sites.zone(f.actor.position)
 	var inside := Yard.contains(impact) if site==Sites.NONE else Sites.within(site,impact)
-	if (obstacle and not nearest) or not inside or impact.y<=Road.height(impact.z) or f.shot.start.distance_to(impact)>MAX_RANGE:
+	var key := Map.at(f.actor.position)
+	if key>=0:
+		inside = Map.at(impact)==key and room.depths.active.has(key) and room.depths.active[key].map.passable(Map.feet(impact)-Map.origin(key))
+	var ground := Map.Y if key>=0 else Road.height(impact.z)
+	if (obstacle and not nearest) or not inside or impact.y<=ground or f.shot.start.distance_to(impact)>MAX_RANGE:
 		f.shot.clear()
 	elif nearest:
 		_apply(f,nearest,0,direction)

@@ -29,6 +29,7 @@ var rest := 0.
 var look := 0.
 var last := Vector2.INF
 var size := 1.
+var flat_floor := false
 
 func build(node:Node3D,i:int) -> void:
 	root = node
@@ -87,7 +88,7 @@ func pose(unit:Unit,dt:float,reduced:bool,amount:float) -> void:
 	var forward := Vector3(unit.heading.x,0.,unit.heading.y)
 	var reach := drive*float(RUSH[site])-.16*wind-.11*kick
 	var next := unit.point+unit.heading*reach
-	root.position = Terrain.ground(next)
+	root.position = Vector3(next.x,0,next.y) if flat_floor else Terrain.ground(next)
 	root.rotation.y = atan2(forward.x,forward.z)
 	root.scale = Vector3.ONE*maxf(.004,size*amount*(1.-fall*.89))
 	var bounce := .045*walk*absf(cos(phase))+.011*breath*(1.-walk)
