@@ -13,6 +13,7 @@ const SITE := Safety.SITE
 const DT := 1./60.
 const H := Plan.H
 const TEST_SEED := 713
+const Guard := preload("res://room_3d/guild_escort.gd")
 const TRAIL_VIEW := Paths.CHIME+Vector2(4.9,0.)
 const AID := Paths.CHIME+Vector2(2.,0.)
 var life
@@ -106,7 +107,15 @@ func _actual_hazard() -> void:
 		return
 	_place(TRAIL_VIEW)
 	_clock(advance_at+1.)
+	# The road legs have their own walking test. Set up a paid watch
+	# just as the bell keeper reaches the real, still peaceful herd.
+	room.story.order.member = true
+	var guard:Guard = room.story.order.book.escort
+	guard.who = FENN
+	guard.trip = life.table.people.fenn.round_id
+	guard.first = Guard.WALK
 	await frames(16)
+	verify(guard.turn and not guard.ready,"arriving at the bell does not finish an escort")
 	var d:Diary = life.table.people.fenn
 	var group:Herd = wild.groups[SITE]
 	verify(is_instance_valid(life.public_life._chime) and life.public_life._chime.is_visible_in_tree()
@@ -133,6 +142,7 @@ func _actual_hazard() -> void:
 		return
 	var timer := d.care.observed as float
 	await frames(36)
+	verify(not guard.turn and not guard.ready and guard.who==FENN,"an injury interrupts the watch")
 	verify(d.care.observed>timer and d.care.observed<Plan.AID_SECONDS and d.care.death==0.,"aid window before a second strike")
 	room._capture_solo()
 	verify(room.story.save(temp_path)==OK,"injury and interrupted alarm saved together")
@@ -144,6 +154,7 @@ func _restore_hurt() -> void:
 	sky.restore(hurt_save.world)
 	wild.restore(hurt_save.habitats)
 	room.story.memories.restore(hurt_save.memories)
+	room.story.order.book.restore(hurt_save.guild.book)
 	verify(life.start(hurt_save.living),"restore the same injury without a reroll")
 	_place(TRAIL_VIEW)
 	life.tick(DT)
@@ -160,6 +171,7 @@ func _aid() -> void:
 	await frames(5)
 	verify(d.stage==Diary.MENDING and d.care.aid>0. and room.story.memories.get_contact(FENN).shared,
 			"A gives aid and the rescuer owns the memory")
+	verify(room.story.order.book.escort.turn and not room.story.order.book.escort.ready,"real aid releases the return leg, not the fee")
 	var paid:float = d.care.aid
 	verify(not life.safety.help(room,room.story) and d.care.aid==paid,"a repeated aid request has no second effect")
 	_clock(d.due+.1)
@@ -175,6 +187,7 @@ func _leave() -> void:
 	await frames(20)
 	verify(not life.actors.has(FENN),"last witness left Fern Hollow")
 	_clock(d.due+.5)
+	verify(not room.story.order.book.escort.turn and not room.story.order.book.escort.ready,"an unseen rescue earns no guarding credit")
 	verify(d.care.aid>0. and d.care.death==0. and d.choice=="safe",
 			"unobserved time resolves to search-party aid, never a death roll")
 
@@ -210,6 +223,8 @@ func _second_strike() -> void:
 	_clock(Plan.D+10.*H)
 	verify(d.stage==Diary.MEMORIAL and not life.actors.has(FENN) and life.public_life.remembered(),
 			"the single identity retires and leaves a memorial at Bell Landing")
+	var book = room.story.order.book
+	verify(not book.escort.who and not book.escort.paid and book.act(room,room.story,d.job.from,book.slip("escort",FENN,sky.day))=="","a loss closes the job without paying or issuing it again")
 	verify(not pending.promise and not pending.has("missed"),"retirement clears a promise without blaming the friend")
 	var orla:Diary = life.table.people.orla
 	verify(orla.choice=="cover" and orla.stage==Diary.FINISH and not Public.offer(orla,room.story,life.table).is_empty(),

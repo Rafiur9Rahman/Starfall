@@ -18,8 +18,10 @@ func _ready() -> void:
 	if paid:
 		await _coach()
 	_missed()
+	_walk_home(false)
+	_walk_home(true)
 	for id in Guard.PAY:
-		if id not in ["rue",Guard.COACH]:
+		if id not in ["rue",Guard.COACH,Guard.KEEPER]:
 			_spend_a_shift(id)
 	await finish_audio_check()
 	print("ESCORT failures: ",errors)
@@ -238,3 +240,51 @@ func _spend_a_shift(id:String) -> void:
 	var fee := b.slip("settle",id,time.day)
 	var response := b.act(room,s,job.to,fee)
 	verify(response!="" and s.coins==start+Guard.PAY[id] and not guard.who,"exactly one fee for "+id)
+
+func _walk_home(retreat:bool) -> void:
+	const PACE := .19
+	const START := 7.
+	const HOLLOW := Guard.Plan.HOLLOW
+	var s = room.story
+	var time = room.world_time
+	var life = room.living
+	var wild = room.training.field.wildlife
+	time.day = 1
+	time.seconds = START*Tin.HOUR
+	time.weather_seed = 457
+	wild.restore([])
+	life.start({})
+	var d:Diary = life.table.people[Guard.KEEPER]
+	var b:G = s.order.book
+	b.escort = Guard.new()
+	var guard := b.escort
+	var town:String = d.job.from
+	var before:int = s.coins
+	var ticket:String = Desk.escort_info(room,d.who).action
+	verify(b.act(room,s,town,ticket)!="","bell watch on the keeper's real shift")
+	var warning := false
+	var bell := false
+	var checkpoint := false
+	for i in 4500:
+		var now:float = life.table.now
+		if retreat and not warning and d.stage==Diary.BELLS and d.due-now<2.*PACE*Clock.SPEED:
+			var herd = wild.groups[HOLLOW]
+			herd.hit(herd.members[0],0,R.Paths.CHIME,1,now/Clock.SPEED)
+			warning = true
+		if d.stage==Diary.RING:
+			bell = true
+		if guard.turn and not checkpoint:
+			checkpoint = true
+			var copy := guard.snapshot()
+			verify(Guard.valid(copy,true) and not guard.ready and guard.second==0.,"the turn survives a save but is not an arrival")
+			guard.restore(copy)
+		var next := minf(now+PACE*Clock.SPEED,d.due)
+		room.actor.position = d.at(next)+Vector3.RIGHT*2.5
+		time.advance((next+.0001-now)/Clock.SPEED)
+		life.tick(PACE)
+		if guard.ready or d.stage==Diary.FINISH:
+			break
+	verify(bell!=retreat and warning==retreat and checkpoint,"witness "+("a cautious retreat at the fork" if retreat else "a quiet visit to the bell"))
+	verify(guard.ready and guard.complete() and d.stage==Diary.FINISH and d.last_visit>d.shift,"watch over both legs until Fenn gets home")
+	var fee := b.slip("settle",d.who,time.day)
+	verify(b.act(room,s,town,fee)!="" and s.coins==before+Guard.PAY[d.who],"the same fee for bringing Fenn home safe")

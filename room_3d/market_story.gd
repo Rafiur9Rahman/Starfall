@@ -690,6 +690,8 @@ func save(path: String) -> Error:
 		return OK
 	if save_locked:
 		return ERR_FILE_NO_PERMISSION
+	if not Order.Records.valid(order.book.snapshot(),order.member):
+		return ERR_INVALID_DATA
 	var parcel := order.tin.snapshot()
 	if not Order.Tin.valid(parcel,order.member) or not Order.Tin.manifest_matches(parcel,[parcel]):
 		return ERR_INVALID_DATA

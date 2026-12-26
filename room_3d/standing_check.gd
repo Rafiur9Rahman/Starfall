@@ -135,6 +135,11 @@ func _play_record() -> void:
 	disk.restore(temp_path)
 	verify(not disk.recovered and disk.order.book.snapshot()==b.snapshot() and Rank.grade(disk.order)==1,"promotion and desk debit on disk")
 	verify("Rank E" in o.page(s,o.DESK).line,"Nell recognises rank")
+	var saved := FileAccess.get_file_as_bytes(temp_path)
+	var original:Dictionary = b.totals
+	b.totals = {"coach":1}
+	verify(s.save(temp_path)==ERR_INVALID_DATA and FileAccess.get_file_as_bytes(temp_path)==saved,"a broken ledger cannot overwrite a good checkpoint")
+	b.totals = original
 	await _pad(DIRECTORY)
 	await _pad(JOY_BUTTON_LEFT_SHOULDER)
 	await _picture("rank_card")

@@ -64,7 +64,7 @@ def check_scripts(root, args):
     drivers = ("combat_check.gd",)
     if args.guild:
         drivers = ("guild_check.gd", "postings_check.gd", "branch_check.gd",
-                   "escort_check.gd", "counter_check.gd", "standing_check.gd")
+                   "escort_check.gd", "keeper_check.gd", "counter_check.gd", "standing_check.gd")
     elif args.living:
         drivers = ("living_check.gd", "road_book_check.gd", "traffic_check.gd",
                    "companions_check.gd", "mail_coach_check.gd")

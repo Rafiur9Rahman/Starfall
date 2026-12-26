@@ -151,6 +151,7 @@ static func escort_info(game,id:String) -> Dictionary:
 	var day:int = game.world_time.day
 	var job:Dictionary = Plan.JOBS[id]
 	var coach := id==Escort.COACH
+	var keeper := id==Escort.KEEPER
 	var signed := guard.who==id
 	var name := id.capitalize()
 	var route:String = job.from+" to "+job.to
@@ -158,6 +159,9 @@ static func escort_info(game,id:String) -> Dictionary:
 	var copy:String = "%s. Stay within %d m of %s for at least %d m on foot, then see them safely to the handover."%[job.purpose,int(Escort.WALK_RADIUS),name,Escort.WALK]
 	if coach:
 		copy = "Bring your horse to North Bridge. Guard Paz within %d m for %d m on each half of the road. Ride in together at Suncrest."%[int(Escort.COACH_RADIUS),Escort.LEG]
+	if keeper:
+		route = job.from+" to Fern Hollow and back"
+		copy = "Walk %d m each way. Stay with Fenn at the bell or turn back together if the trail is unsafe. See Fenn home."%Escort.LEG
 	var r := make(id,Escort.title(id),"Ride guard" if coach else "On foot","coach_wheel" if coach else "satchel",heading,copy)
 	var start := Plan.stamp(job.leave*Plan.H)
 	r.status = route+"   ·   About "+start
@@ -166,6 +170,10 @@ static func escort_info(game,id:String) -> Dictionary:
 	r.tip = "Weather and roadworks can delay the journey. Move alongside to match pace. Sprint to break away."
 	if coach:
 		r.tip = "You’ll need a mount. Steer alongside to match speed. Gallop to catch up. The coach leaves at "+start+"."
+	if keeper:
+		r.section = "Wild trail"
+		r.tip = "Stay within %d m. Leave the herd in peace. If Fenn is hurt, approach on foot to help."%int(Escort.WALK_RADIUS)
+		r.footer = "A safe retreat pays in full. The search party cannot sign for you."
 	mark(r,"North Bridge" if coach else name+"’s departure",Orders.meeting(id,true))
 	if signed:
 		r.status = guard.progress()
@@ -180,7 +188,13 @@ static func escort_info(game,id:String) -> Dictionary:
 			r.at = Vector2.INF
 		else:
 			r.tip = route+"   ·   "+start+"   ·   "+("Ride within %d m for %d m each half."%[int(Escort.COACH_RADIUS),Escort.LEG] if coach else "Walk within %d m for %d m. Stay for check-in."%[int(Escort.WALK_RADIUS),Escort.WALK])
-			if guard.trip:
+			if keeper:
+				r.tip = "Leave Mossbell around "+start+". Keep within %d m. Stay near the bell or help Fenn if hurt."%int(Escort.WALK_RADIUS)
+				if guard.turn:
+					mark(r,"Mossbell stall",Orders.meeting(id,true))
+				elif guard.trip:
+					mark(r,"Hollow bell",Orders.Paths.CHIME)
+			elif guard.trip:
 				mark(r,job.to+" arrival",Orders.meeting(id,false))
 			r.action = book.slip("release",id,day)
 			r.label = "Cancel escort"
@@ -200,6 +214,8 @@ static func escort_rows(game,city:String) -> Array:
 	if who:
 		rows.append(escort_info(game,who))
 	for id:String in Escort.PAY:
+		if id==Escort.KEEPER and game.living.public_life.remembered():
+			continue
 		if id!=who and Escort.linked(id,city):
 			rows.append(escort_info(game,id))
 	return rows

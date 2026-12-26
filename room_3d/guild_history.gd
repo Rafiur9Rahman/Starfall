@@ -72,6 +72,8 @@ static func _receipt(row:Array,index:int) -> Dictionary:
 		icon = "coach_wheel" if who==Escort.COACH else "satchel"
 		points = Standing.WEIGHTS.coach if who==Escort.COACH else Standing.WEIGHTS.walk
 		note = "Safe passage from "+job.from+" to "+job.to+". "+who.capitalize()+" checked in with you there."
+		if who==Escort.KEEPER:
+			note = "You kept watch on the way to Fern Hollow and brought Fenn home to Mossbell."
 	elif B.known(id):
 		title = B.title(id)
 		var mask := B.split_id(id)

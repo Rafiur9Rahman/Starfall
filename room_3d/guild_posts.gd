@@ -1,5 +1,5 @@
 extends RefCounted
-## Two streamed landmarks. Keep the counter and the relay on the shoulder
+## Streamed Guild offices. Keep the counters and relay on the shoulder
 ## so the walking lane, the mail coach and the oven queue stay clear.
 const Tin := preload("res://room_3d/blue_tin.gd")
 const Orders := preload("res://room_3d/regional_orders.gd")

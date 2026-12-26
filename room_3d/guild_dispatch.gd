@@ -83,7 +83,7 @@ func post_page(number:int,story) -> Dictionary:
 					page.options.append([_address(slot,friend.body),"Offer to P%d   ·   %s"%[slot+1,friend.body.look.name]])
 	else:
 		page.line = ("Ask %s to offer you the second leg. Then read this post again to accept."%tin.sender
-			if story.order.member else "For a relay, pick up a guild card in Starfall or Suncrest first.")
+			if story.order.member else "For a relay, pick up a card at any Guild office first.")
 	return page
 
 func _relay(number:int, story, action:String) -> void:
