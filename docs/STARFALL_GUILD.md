@@ -1,11 +1,22 @@
 # Eight towns, one Adventurers’ Guild
 
-**Phase 6 · Starfall 0.19.0 · Private playtest**
+**Phase 6 · Starfall 0.19.1 · Private playtest**
 
-For a short first job, register at Starfall’s Guild Hall, open the request
-board and press **Y** or **G**. Pick **A gentler morning**. Mark Festival
-Green, find two lavender sprigs and bring them back to the Starfall desk.
-Have a bowl of supper there or check the receipt under **Standing**.
+For a short first job, try **A gentler morning**. Lyra wants two
+sprigs of lavender for the night ward.
+
+1. Register in Starfall’s Guild Hall. Open the request board with **A**
+   or **E**. Press **Y** or **G** for the regional desk. Take the request.
+2. Reopen the desk and mark **Lavender** with **X** or **M**. The dots
+   lead to a plant at Festival Green. Pick once, wait **20 seconds**,
+   then pick again. Each player has a separate timer.
+3. Open your Item Box with **Y** or **I**. Move one tab left to the
+   Guild card. On a controller, press down then right to choose
+   **Mark Guild Hall** on the right. The pin changes once you have
+   both sprigs. You can always keep your own waypoint instead.
+4. Walk back to the board. Turn in the sprigs for **5 Silver 2 Copper**.
+   Try the supper under **Requests** or check your receipt under
+   **Standing**. You keep both seals after leaving the game.
 
 For a longer test, take **Walk with Rue** in Starfall. Meet him by
 Ink & Quill before about **08:15**. Walk together to Suncrest, save on
@@ -13,7 +24,8 @@ the hill and come back to finish. Collect **1 Gold 4 Silver** at the desk
 by the oven. This one trip takes a new member from F to E.
 
 The Windows and universal Mac ZIPs use **Starfall Eight Guilds playtest**.
-Your regular profile and the original 6A playtest are separate. Start
+You can continue a 0.19.0 preview save here. Your regular profile and
+the original 6A playtest are separate. Start
 the packaged game for a fresh slot. Running the source checkout directly
 uses your regular saves.
 
@@ -183,7 +195,7 @@ alongside it.
 
 ## Pass it to a friend
 
-Use matching 0.19.0 previews on one network. One host and up to three
+Use matching 0.19.1 previews on one network. One host and up to three
 guests can play. One friend can help with the second leg.
 
 - Both couriers need a card. A friend can still join in Suncrest after

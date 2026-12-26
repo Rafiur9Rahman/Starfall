@@ -1,17 +1,19 @@
 # Starfall 3D handoff
 
-_26 December 2026 · Godot 4.7.2 · 0.19.0 preview · Story 27 · hosted 26 · protocol 38_
+_26 December 2026 · Godot 4.7.2 · 0.19.1 preview · Story 27 · hosted 26 · protocol 38_
 
 ## Phase 6 · Eight Guild offices
 
 [Playtest guide](docs/STARFALL_GUILD.md) · [Test commands](tools/astra/README.md#guild-checks) · [File map](room_3d/README.md#guild-file-map)
 
-On the development PC use `build/Guild-0.19.0/Windows/Starfall.exe` or
+On the development PC use `build/Guild-0.19.1/Windows/Starfall.exe` or
 extract either player ZIP. These packages use **Starfall Eight Guilds
 playtest**, separate from everyday saves and the older Blue Tin preview.
 F5 in this checkout still opens the normal profile. Keep a backup of the
 whole profile before trying a save upgrade. Only connect matching builds.
-The work is on `phase6/guild-network`. The regular release stays at 0.17.0.
+Preview 0.19.0 saves continue here. See the offline `Guild guide.html`
+beside the Windows folder for a video and controller prompts. The work
+is on `phase6/guild-network`. The regular release stays at 0.17.0.
 
 - Register once. At the capital request board use **Y / G** for regional
   work. Use **LB / RB** to change sections in the desk. The original

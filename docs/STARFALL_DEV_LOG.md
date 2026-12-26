@@ -2338,3 +2338,60 @@ and its Build ZIPs stay on Living World pending review.
   `ff9e7fbdd4a660e570afd7ad7d29faa2766c6442a00bbd2d6c80fb8c7234165d`
 - macOS Universal ZIP SHA-256
   `dd398ad054aa165aa1b63a8db27d77572bd257e0ab7b90cb05ea4422eb589c53`
+
+## 26 December 2026 · Phase 6 · Gathering trails in 0.19.1
+
+A first playthrough showed why the lavender job could stall. A district
+pin left a new member short of a usable plant. Six gathering targets
+now point at a real pickup. The board and the Guild card follow the
+same rule. After the last item enters the box they offer the delivery
+desk. The player still chooses whether to replace their waypoint.
+
+- Starting at New Game, simulated controller input took the room key,
+  checked out, bought membership, signed **A gentler morning** and
+  reached the plant. The second sprig used the real 20-second cooldown.
+  The card led back to the capital. The player received 5 Silver
+  2 Copper, two seals and a bowl of stew. A separate launch confirmed
+  the paid order, spent goods and claimed meal. The same 298 checks
+  passed in the extracted source and each platform’s game data.
+- 304 scripts compiled. All 59 suites passed. The runner counted
+  5,899 assertions across 58 of them and reported the lodge separately.
+  Branch checks cover both ends of the gathering directions. Solo
+  and four-resident worlds from ten older releases passed the upgrade
+  and second load.
+  A separate test saved 600 m into Rue’s walk with the 0.19.0 Windows
+  game data. The 0.19.1 pack restored the trip and paid once in
+  Suncrest with a promotion to E.
+- Four local ENet peers passed the tin and regional tests using both
+  game packs in turn as host on Windows. This included conflicting
+  hand-ins, a restart and a player returning in a different seat to
+  collect goods. Repeating the paid claim was refused.
+- All 234 runtime files checked matched the exported source after
+  accounting for the separate preview profile. The two ZIPs passed integrity
+  checks and have identical PCKs. The installed Windows player passed
+  title, solo and resume in a disposable profile. The eight original
+  save and settings files retained their hashes. Test native macOS,
+  two machines and physical controllers with players. Windows remains
+  unsigned and the universal Mac build is ad hoc signed only.
+- Open `build/Guild-0.19.1/Guild guide.html` on the development PC.
+  It links a 3 min 7 s Godot walkthrough, jobs, co-op examples and
+  controls. All five video chapters, local links and pictures passed
+  at six widths from 320 to 1440 px. The mail trip uses 0.19.0.
+  The Mossbell starting point and desk examples are staged. In the
+  recorded walk, the player covered 1,062 m with at most
+  2.63 m of separation from Fenn. The film trims travel and waits.
+  The capture driver initially quit with music and wind still playing.
+  The same run without capture exited cleanly. Letting the scene
+  unload before ending Movie Maker also cleared the warning.
+- On this PC at 1920 × 1061, RTX 4080 SUPER, 60 fps cap, the bridge
+  sprint had 480 frames with a 19.00 ms p95. The six longer approaches
+  had 6,120 moving frames with an 18.43 ms p95. The slowest moving
+  frame across both tests took 24.56 ms. Excludes title, load, stop
+  and forced jumps. During setup, moving the test to the bridge
+  produced a 51.41 ms frame.
+- Player build from `c32c9ce` on `phase6/guild-network`. The regular
+  0.17.0 release and the Build branch are unchanged.
+- Windows x64 ZIP SHA-256
+  `26cd4c8bb889322f5cb9de541c1e5c8acf75bc2a839844972959146971c82e95`
+- macOS Universal ZIP SHA-256
+  `ada289b8f8ca1212ded9e81d3cb27242677dd9cf2da1c33eb05a3ddc9ddae6e3`

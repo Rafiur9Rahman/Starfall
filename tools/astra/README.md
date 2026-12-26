@@ -26,6 +26,7 @@ node tools/astra/check.mjs branch
 node tools/astra/check.mjs escort
 node tools/astra/check.mjs keeper
 node tools/astra/check.mjs guard
+node tools/astra/check.mjs wardjob
 node tools/astra/check.mjs counter
 node tools/astra/check.mjs standing
 node tools/astra/check.mjs all
@@ -63,6 +64,11 @@ stages the current runtime and reads saves made by 0.13.0, 0.14.0,
 - `guard` drives New Game and walks alongside Rue using controller
   inputs over two launches. It uses the real clock and collision.
   Use this and `delivery` for a check without any player placement.
+- `wardjob` uses the Guild board, follows the marked lavender trail,
+  waits for the second pickup, pins the return from the Item Box,
+  hands in the goods and eats supper. A second launch verifies seals,
+  the public meal and personal claim. This includes a real 20-second
+  harvest timer. The shorter `ward` scope checks the hospital itself.
 - `counter` checks finds, quotes, sales, full bags, receipts and
   collection. `standing` checks old records, promotions and discounts.
 - `node room_3d/party_check.mjs --branches` tests four ENet peers with
@@ -77,7 +83,7 @@ Windows executable on Windows and exercises the mixed packs with local
 peers. Launch the Mac app on a Mac to check the platform itself.
 
 ```sh
-python3 -B tools/starfall/build_playtest.py --guild --party --templates /path/to/Godot_v4.7.2-stable_export_templates.tpz --output build/Guild-0.19.0
+python3 -B tools/starfall/build_playtest.py --guild --party --templates /path/to/Godot_v4.7.2-stable_export_templates.tpz --output build/Guild-0.19.1
 ```
 
 ### Living World checks

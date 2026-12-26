@@ -7,9 +7,10 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-0.19.0 review on phase6/guild-network. Story 27, hosted 26, protocol 38.
-Use build/Guild-0.19.0 on the main PC. The two Guild ZIPs have a private
-Starfall Eight Guilds playtest profile. F5 still uses your real saves.
+0.19.1 review on phase6/guild-network. Story 27, hosted 26, protocol 38.
+Use build/Guild-0.19.1 on the main PC. The two Guild ZIPs have a private
+Starfall Eight Guilds playtest profile shared with 0.19.0. F5 still uses
+your real saves. Use Guild guide.html beside the ZIPs for an offline tour.
 Keep the regular game, the earlier Blue Tin preview and this playtest
 separate. Use the same build on all machines.
 

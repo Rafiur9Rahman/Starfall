@@ -12,10 +12,11 @@ exteriors. North Bridge has a voluntary training yard. Eight optional
 sit beyond the stone roads.
 The previous four-release outline is preserved below as design history.
 
-**Current review · 0.19.0.** [The Adventurers’ Guild](STARFALL_GUILD.md)
+**Current review · 0.19.1.** [The Adventurers’ Guild](STARFALL_GUILD.md)
 now works across all eight towns. The linked offices, personal receipts,
 walking and mounted escorts, Fern Hollow watch, monster desk and standing
-are playable on `phase6/guild-network`. The regular release remains
+are playable on `phase6/guild-network`. The six gathering slips can mark
+an actual pickup point and the correct return desk. The regular release remains
 0.17.0. Test the preview with friends before merging or starting Phase 7.
 
 ## Eight phases

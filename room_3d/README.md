@@ -1,6 +1,6 @@
 # Starfall 3D · Phase 6 · Eight Guild offices
 
-**0.19.0 review.** Start with the [Guild playtest](../docs/STARFALL_GUILD.md).
+**0.19.1 review.** Start with the [Guild playtest](../docs/STARFALL_GUILD.md).
 The preview ZIPs use the separate **Starfall Eight Guilds playtest** profile.
 The instructions for F5 and the regular shortcut below use your ordinary saves.
 
@@ -91,6 +91,8 @@ and **Standing**. **X / M** marks the location. Read the
 [office guide](../docs/STARFALL_GUILD.md) for times, fees and supplies.
 
 Try **A gentler morning** for a short walk through Festival Green.
+The lavender pin points to a usable gathering spot. Once you have both
+sprigs, open the right side of the Guild card to mark the return.
 For a longer trip meet Rue at Ink & Quill before 08:15. Move alongside
 him for at least 150 metres and stay until he reaches Suncrest. Your
 Guild card tracks progress. Collect at any branch. One successful trip
@@ -423,6 +425,8 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **37**. Story **26**. Hosted checkpoint **25**.
 
 ### Guild file map
+
+- `forage.gd` checks map cells against pickup reach and caches each resource and district pair. `branch_check.gd` checks all six gathering notices after route snapping. `tools/starfall/controller_ward.gd` plays the first gathering order through to a second launch.
 
 - `regional_orders.gd` defines sites, needs and rewards. `guild_record.gd` checks deliveries, stamps and saved records. Public terms belong to the world. Personal receipts follow returning members.
 - `guild_directory.gd` draws the four sections of the board. `guild_offers.gd` presents current choices, `guild_history.gd` presents receipts and `guild_standing.gd` derives rank from completed work. The host checks the exact choice again in `guild_dispatch.gd`.
