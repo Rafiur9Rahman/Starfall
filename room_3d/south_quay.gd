@@ -39,6 +39,7 @@ const BED := Vector3(4.77,.79,1.51)
 const SLATS := 8
 const ROOF := 4.82
 const EDGE := 4.17
+var row := preload("res://room_3d/clover_row.gd").new()
 var k:Kit
 
 func build(town) -> void:
@@ -68,6 +69,8 @@ func _houses(town) -> void:
 	var groups := [[],[],[]]
 	for i in Plan.SOUTH_HOMES.size():
 		var pos:Vector3 = Plan.SOUTH_HOMES[i]
+		if row.build(town,pos,Groves.HOME_SIZE):
+			continue
 		var shell:StaticBody3D = town._block(town,Groves.HOME_SIZE)
 		shell.position = Vector3(pos.x,0,pos.y)
 		shell.rotation.y = PI if pos.z<pos.y else 0.

@@ -274,6 +274,9 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 		origin = game.Shops.ORIGINS[shop]
 		street = game.Shops.DOORS[shop]+game.Shops.landing(shop)
 		entry = game.Shops.ENTRY
+		if shop in game.Shops.Row.IDS:
+			size = game.Shops.Row.SIZE
+			entry = game.Shops.Row.ENTRY
 	body.shop_id = shop if entering else ""
 	story.shop_id = body.shop_id
 	body.in_tavern = entering and tavern
@@ -297,6 +300,7 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	body.actor.reset_physics_interpolation()
 	if body!=game:
 		return
+	game.housing.view.visit(body.shop_id)
 	game.exit_input = Vector2.ZERO
 	game.town.north.route = ""
 	if not entering and not tavern and not shop:

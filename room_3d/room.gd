@@ -47,6 +47,8 @@ var restore_mouse := false
 var interact_queued := false
 var party: Party
 var bag := Bag.new()
+var desk := preload("res://room_3d/counter_desk.gd").new()
+var housing := preload("res://room_3d/housing.gd").new()
 var dining := preload("res://room_3d/table_service.gd").new()
 var living := preload("res://room_3d/living_world.gd").new()
 var dispatch := preload("res://room_3d/guild_dispatch.gd").new()
@@ -96,6 +98,8 @@ func _ready() -> void:
 	hud.shop_requested.connect(_open_counter)
 	add_child(bag)
 	bag.build(self)
+	desk.build(self)
+	housing.build(self)
 	seat_notice.connect(hud.notify)
 	add_child(town)
 	town.hide()
@@ -279,6 +283,7 @@ func begin_solo(slot: int = 0) -> void:
 		world_time.restore(story.saved_time)
 	training.field.wildlife.restore(story.saved_habitats)
 	depths.restore(story.saved_depths)
+	housing.restore(story.saved_homes)
 	refresh_weather()
 	town.schedule.update(0,null,false)
 	town.homes.settle()
@@ -290,7 +295,7 @@ func begin_solo(slot: int = 0) -> void:
 	_refresh()
 	if story.in_guild or story.in_tavern or story.shop_id:
 		var p := story.indoor_point
-		guild.place(self,story,true,Vector3(p[0],p[1],p[2]) if p.size()==3 else Vector3.INF,story.in_tavern,story.shop_id)
+		housing.resume(self,story,"host",Vector3(p[0],p[1],p[2]) if p.size()==3 else Vector3.INF,story.in_tavern,story.shop_id)
 	elif story.outside:
 		_travel(true,false)
 		var p := story.street_point
@@ -347,6 +352,7 @@ func _physics_process(delta: float) -> void:
 	# Loading and the title screen must never advance a saved world.
 	if (party and party.active) or (_solo_running and not (party and party.menu.is_open())):
 		world_time.advance(delta)
+		housing.advance()
 		if not (party and party.active):
 			dining.solo(delta)
 		_next_sky -= delta
@@ -366,7 +372,7 @@ func _physics_process(delta: float) -> void:
 		_horse_request = ""
 		inventory_action(command,story.horse)
 	ride.walk_with(self,delta)
-	if bag.is_open() or atlas.visible:
+	if bag.is_open() or atlas.visible or desk.panel.is_open():
 		ride.pose(self,delta,0.0,smoothstep(0,1,sit_amount),0)
 		return
 	# Seat clearance is a physics query. Resolve the key press here.
@@ -378,7 +384,7 @@ func _physics_process(delta: float) -> void:
 	var axis := read_axis()
 	if passage.crossing:
 		return
-	if hud.panel.visible:
+	if hud.panel.visible or desk.panel.is_open():
 		ride.pose(self,delta,0.0,smoothstep(0,1,sit_amount),0)
 		return
 	var speed := 0.0
@@ -452,6 +458,8 @@ func update_prompts() -> void:
 			prompt = "Enter the guild   ·   %s   Read note"%("X" if hints.using_pad else "F")
 		elif who in town.workers:
 			prompt = "Talk to "+who.capitalize()
+		elif who in Shops.Row.IDS:
+			prompt = housing.door(who)
 		elif who in Shops.NAMES:
 			prompt = "Enter "+Shops.NAMES[who]
 		elif who=="starling":
@@ -509,6 +517,7 @@ func _capture_solo() -> void:
 	story.saved_time = world_time.snapshot()
 	story.saved_habitats = training.field.wildlife.snapshot()
 	story.saved_depths = depths.book.snapshot()
+	story.saved_homes = housing.book.records.duplicate(true)
 	story.saved_living = living.snapshot()
 	var p := lodge.checkpoint(self)
 	if outside:
@@ -846,7 +855,7 @@ func public_entrance(body) -> String:
 	return ""
 
 func interact() -> void:
-	if hud.panel.visible or bag.is_open() or atlas.visible or passage.crossing:
+	if hud.panel.visible or bag.is_open() or atlas.visible or desk.panel.is_open() or passage.crossing:
 		return
 	if occupied:
 		if sit_amount == 1.0:
@@ -870,6 +879,8 @@ func interact() -> void:
 		passage.toggle(self)
 		return
 	var entrance := public_entrance(self)
+	if housing.use(0,self,story,entrance):
+		return
 	if entrance:
 		if portal.toggle(self,entrance):
 			if portal.opening:
@@ -933,6 +944,8 @@ func interact() -> void:
 		orbit.show_seat(occupied)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if desk.panel.is_open():
+		return
 	if event is InputEventKey and event.echo:
 		return
 	if bag.is_open():
@@ -958,6 +971,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			orbit.fullscreen()
 		else:
 			hud.key(event)
+	elif not occupied and shop_id in Shops.Row.IDS and (
+			(event is InputEventKey and event.pressed and event.keycode==KEY_F) or
+			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)):
+		desk.inspect()
 	elif occupied and ((event is InputEventKey and event.pressed and event.keycode==KEY_F) or
 			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)):
 		if town.supper.invited(self):
@@ -975,6 +992,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			(event is InputEventKey and event.pressed and event.keycode==KEY_F) or
 			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)):
 		sound_whistle()
+	elif outside and not ride.mounted and not occupied and not portal.opening and (
+			(event is InputEventKey and event.pressed and event.keycode==KEY_F) or
+			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)) and town.nearest() in Shops.Row.IDS:
+		desk.inspect()
 	elif outside and not ride.mounted and not occupied and not portal.opening and town.nearest()=="guild" and (
 			(event is InputEventKey and event.pressed and event.keycode==KEY_F) or
 			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)):

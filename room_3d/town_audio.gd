@@ -94,7 +94,9 @@ func advance(delta: float, here: Vector2, outdoors: bool) -> void:
 		if playing and not outdoors and not _room.in_guild:
 			var pos: Vector3 = _room.actor.position
 			var hearth: Vector3 = _room.Lodging.Inn.HEARTH
-			if _room.shop_id=="loaf":
+			if _room.shop_id in _room.Shops.Row.IDS:
+				hearth = _room.Shops.ORIGINS[_room.shop_id]+_room.Shops.Row.STOVE
+			elif _room.shop_id=="loaf":
 				hearth = _room.Shops.ORIGINS.loaf+_room.Shops.WORK
 			elif _room.shop_id=="smith":
 				hearth = _room.Shops.ORIGINS.smith+_room.Shops.BENCH

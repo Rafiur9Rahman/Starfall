@@ -150,17 +150,17 @@ func _height(z: float) -> float:
 	return remap(z,Inn.TOP,Inn.FOOT,Inn.RISE,0.0)
 
 func step(body, delta: float) -> void:
+	if body.rest_left>0:
+		body.rest_left = maxf(0.0,body.rest_left-delta)
+		if body.rest_left==0:
+			wake(body)
+		return
 	if body.shop_id=="museum":
 		body.actor.position.y = Story.Shops.floor_y(body.shop_id,body.actor.position.z-Story.Shops.ORIGINS.museum.z)
 		return
 	if body.outside or body.in_guild or body.in_tavern or body.shop_id:
 		return
 	var p: Vector3 = body.actor.position
-	if body.rest_left>0:
-		body.rest_left = maxf(0.0,body.rest_left-delta)
-		if body.rest_left==0:
-			wake(body)
-		return
 	if p.x>Inn.STAIR_LEFT and p.z>=Inn.TOP and p.z<=Inn.FOOT:
 		p.y = _height(p.z)
 	elif p.y>0:

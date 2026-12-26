@@ -250,8 +250,8 @@ func set_door_open(amount: float) -> void:
 	door_hinge.rotation.y = amount*OPEN_ANGLE
 	door_spill.light_energy = amount*DOOR_LIGHT
 
-func _door(parent: Node3D) -> void:
-	door_spill = passage(k,parent,INSIDE_LINTEL,false)
+func _door(parent: Node3D, street := false) -> void:
+	door_spill = passage(k,parent,INSIDE_LINTEL,street)
 	door_hinge = k.group(parent,"Door hinge",HINGE)
 	door_hinge.set_meta(&"animated",true)
 	var leaf: Node3D = k.group(door_hinge,"Oak leaf",-HINGE)

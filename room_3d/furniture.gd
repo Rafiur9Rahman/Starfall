@@ -12,6 +12,10 @@ const CRYSTAL_CENTRE := Vector3(0, 1.42, 0)
 const CRYSTAL_RADIUS := 0.217
 const CRYSTAL_CLAWS := 4
 const CANDLES := Vector3(-1.29, DESK_SIZE.y, 0.09)
+# The house editor and the traveller use the same approach geometry.
+const FOOT_RADIUS := .47
+const SEAT_CLEARANCE := .055
+const SEAT_STEP_FORWARD := .18
 const SEAT_HEIGHT := 0.51
 const SEAT_WIDTH := 0.92
 const SEAT_FRONT := 0.47

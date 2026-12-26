@@ -153,6 +153,8 @@ func _recover(body, story, number: int) -> void:
 	# Respawn is a normal saved location. No money transfers, deleted
 	# characters, advances to the world clock or charges to other players.
 	depart(body)
+	if room.desk.pending.has(maxi(number,0)):
+		room.desk.finish(maxi(number,0))
 	if number>=0:
 		var member = room.party.play.members[number]
 		member.speaker = ""

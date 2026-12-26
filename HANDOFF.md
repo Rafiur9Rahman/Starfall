@@ -1,5 +1,39 @@
 # Starfall 3D handoff
 
+_26 December 2026 · Godot 4.7.2 · 0.21.0 preview · Story 29 · hosted 28 · protocol 40_
+
+## 8 · A home of your own
+
+[Walk home](docs/STARFALL_HOMES_AND_TRADES.md) ·
+[Checks](tools/astra/README.md#clover-row-checks) ·
+[File map](room_3d/README.md#clover-row-file-map)
+
+Continue `phase8-9/homes-and-trades` from the complete Underways handoff
+`c375a7f`. The broad [roadmap](docs/STARFALL_RELEASE_PLAN.md) still ends
+with **A world of your own**. The two review steps are **8 · A home of
+your own** and **9 · Make a living**. The first checkpoint covers housing.
+
+- Extract the private Clover Row ZIP. Use the same version for all four
+  people. These builds use **Starfall Clover Row playtest**. A Git checkout
+  still uses the everyday profile. Keep a full backup including guest keys.
+- Choose any origin. Take the inn key, check out or keep the booking,
+  then pin **Clover Row · Homes** on the map. Use **A / E** to read the
+  terms at a striped awning. Confirm to rent for 6 Silver, then use the
+  latch again and walk through. Use **X / F** inside. Change a chair,
+  try the bed and come back with Continue. Buy with the rent credited.
+- Friends can each hold one of four cottages. Inside, lend a helper key,
+  watch a friend move a chair and recall their key during another preview.
+  Try a reconnect in new seats with someone else in a shaft.
+- A title belongs to the save and stable player identity. Keep the home
+  record and wallet together during migrations. An expired lease packs
+  everything, closes visits and keeps rent credit. One real item can rest
+  on the mantel. Use a sign to collect it even after expiry.
+- Still to review with people are pad feel, camera clearance, audio,
+  native desktop launch, and lag on separate machines. Larger plots,
+  building and joint ownership are outside this first home.
+
+### Previous review · The Underways
+
 _26 December 2026 · Godot 4.7.2 · 0.20.0 preview · Story 28 · hosted 27 · protocol 39_
 
 ## Phase 7 · The Underways

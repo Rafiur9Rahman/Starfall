@@ -1,0 +1,360 @@
+extends "res://room_3d/town_check.gd"
+## State boundaries and review views. The separate homewalk route uses only
+## pad events from the real title screen. Here the fixture can fill a bag,
+## move a clock and seat a visitor in just the wrong spot.
+const Title := preload("res://room_3d/cottage_book.gd")
+const Floor := Title.Plan
+const ID := "clover"
+const AT := Story.Shops.DOORS.clover
+const INSIDE := Story.Shops.ORIGINS.clover
+const WAY := "Clover Row  ·  Homes"
+const BOX := ["apple","shell","lavender","print","nuts","posy","biscuit","pear","orange","loaf","satchel","pin"]
+const EXIT_POINT := INSIDE+Floor.ENTRY
+const DAY := 12
+var book: Title
+var desk
+var story
+var interior
+var capture := false
+
+func _ready() -> void:
+	capture = "--capture" in OS.get_cmdline_user_args()
+	room.save_path = temp_path
+	add_child(room)
+	await frames(5)
+	desk = room.desk
+	book = room.housing.book
+	interior = room.housing.view
+	story = room.story
+	if capture:
+		await _pictures()
+	else:
+		_boundaries()
+		_visitors()
+		_paths()
+		_metrics()
+		await _street()
+		await _inside()
+		await _checkout()
+		await _recovery()
+	room.queue_free()
+	await frames(SETTLE_TICKS)
+	print("COTTAGE failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func _boundaries() -> void:
+	var fresh := Title.new()
+	var s := Story.new()
+	s.coins = 0
+	for buy in [false,true]:
+		verify(not fresh.claim("host",ID,s,DAY,buy) and not fresh.records and s.coins==0,"empty wallet cannot claim "+str(buy))
+	s.coins = Title.RENT
+	verify(fresh.claim("host",ID,s,DAY,false) and s.coins==0,"exact lease balance")
+	verify(not fresh.claim("host",ID,s,DAY,false) and not fresh.purchase("host",ID,s,"light"),"no repeated payment or loan")
+	s.coins = Title.PRICE
+	verify(not fresh.claim("host","poppy",s,DAY,true) and not fresh.claim("else",ID,s,DAY,true),"one key per person and address")
+	verify(fresh.claim("host",ID,s,DAY,true) and s.coins==Title.RENT,"rent paid in full towards purchase")
+	verify(not fresh.claim("host",ID,s,DAY,true) and fresh.expire(Title.Clock.MAX_DAY*Title.Clock.DAY_SECONDS).is_empty(),"permanent title and no second charge")
+	verify(not fresh.purchase("host",ID,s,"rush") and fresh.purchase("host",ID,s,"light") and not fresh.purchase("host",ID,s,"light"),"no duplicate furniture")
+	var rec: Dictionary = fresh.records.host
+	for bad in [[0,2,0],[6,-8,0],[-7,-6,1],[11,0,0],[4,2,4],[3,-1,.1],[-3,4,0]]:
+		verify(fresh.arrange("host",ID,"light",bad,[],[])!="" and rec.layout==Floor.FIRST,"reject blocked or invalid square "+str(bad))
+	verify(fresh.arrange("host",ID,"light",[6,2,0],[Vector2(3,1)],[])!="","cannot place on another visitor")
+	verify(fresh.arrange("host",ID,"rush",[],[],["rush"])!="","cannot store an occupied seat")
+	verify(not fresh.arrange("host",ID,"rush",[-9,5,2],[],[]),"move a free chair")
+	verify(fresh.arrange("host",ID,"undo",[],[],["rush"])!="","undo checks the seated visitor")
+	verify(not fresh.arrange("host",ID,"undo",[],[],[]) and rec.layout==Floor.FIRST,"undo after standing")
+	verify(fresh.arrange("host",ID,"undo",[],[],[])!="","undo cannot rewind a payment")
+	verify(Title.valid(JSON.parse_string(JSON.stringify(fresh.records))),"JSON round trip preserves quantities")
+	for field in ["until","credit","layout","pieces","previous","guests","display"]:
+		var invalid := fresh.records.duplicate(true)
+		invalid.host[field] = ["rush","rush"] if field=="pieces" else null
+		verify(not Title.valid(invalid),"reject damaged "+field)
+	var fake_rent := fresh.records.duplicate(true)
+	fake_rent.host.until = DAY+Title.NIGHTS
+	fake_rent.host.credit = 0
+	verify(not Title.valid(fake_rent),"an occupied house needs a payment")
+	var duplicate := fresh.records.duplicate(true)
+	duplicate.guest = duplicate.host.duplicate(true)
+	verify(not Title.valid(duplicate,{"host":true,"guest":true}),"reject two titles for one house")
+
+func _visitors() -> void:
+	var ledger := Title.new()
+	var owner := Story.new()
+	var s := Story.new()
+	var names := ["host","first","next","last"]
+	var roster := {}
+	for i in names.size():
+		roster[names[i]] = true
+		verify(ledger.claim(names[i],Floor.IDS[i],owner if not i else Story.new(),DAY,true),"four independent properties "+str(i))
+	verify(ledger.access("first",ID)==Title.PRIVATE and not ledger.view("first",false)[ID].has("layout"),"private interiors stay off other players’ menus")
+	verify(ledger.invite("host",ID,"first",Title.VISIT) and not ledger.invite("first",ID,"next",Title.HELP),"only owner invites")
+	verify(ledger.arrange("first",ID,"rush",[],[],[])!="","visitors cannot pack")
+	verify(ledger.invite("host",ID,"first",Title.HELP) and not ledger.arrange("first",ID,"rush",[],[],[]),"helpers can arrange")
+	verify(not ledger.purchase("first",ID,s,"books") and s.coins==Title.Money.START,"helpers cannot spend the owner’s Coin")
+	owner.bag = {"bell_brass":1}
+	verify(ledger.display("host",owner,"bell_brass") and not owner.bag,"one real find leaves the bag")
+	verify(not ledger.display("host",owner,"bell_brass") and not ledger.display("first",s,""),"no second use or theft")
+	var restored := Title.new()
+	restored.restore(JSON.parse_string(JSON.stringify(ledger.records)))
+	verify(Title.valid(restored.records,roster) and restored.access("first",ID)==Title.HELP,"helper identity survives JSON and admission order")
+	verify(not str(restored.view("first",false)).contains("guests"),"no ACL or offline player keys in public packet")
+	for item in BOX:
+		owner.bag[item] = 1
+	verify(not restored.display("host",owner,"") and restored.records.host.display=="bell_brass","full bag keeps the find on the mantel")
+	owner.bag.erase("shell")
+	verify(restored.display("host",owner,"") and not restored.display("host",owner,"") and owner.bag.bell_brass==1,"one return from the mantel")
+	verify(restored.invite("host",ID,"",Title.PRIVATE) and restored.access("first",ID)==Title.PRIVATE,"recall offline keys")
+
+func _paths() -> void:
+	# Standing on the far side of this barrier fits physically. The only
+	# corridor out goes through the last piece, which must be refused.
+	var barrier := {"table":[6,0,0],"books":[9,2,0],"rush":[3,0,0],"linen":[3,5,0],"light":[3,3,0],"fern":[3,8,0]}
+	var blocked := Floor.obstruction(barrier,[Vector2(4.5,3.5)])
+	verify(blocked=="Keep a path open for everyone" and not Floor.obstruction(barrier),"do not surround a visitor with furniture")
+	var suggestions := Floor.FIRST.merged(Floor.SUGGEST,true)
+	verify(not Floor.obstruction(suggestions),"all six suggested places can be used together")
+	var boxes := {}
+	for item in suggestions:
+		boxes[item] = Floor.footprint(item,suggestions[item])
+	var seen := Floor._reachable(boxes)
+	var leaks := 0
+	for x in range(-Floor.REACH.x,Floor.REACH.x+1):
+		for z in range(-Floor.REACH.y,Floor.REACH.y+1):
+			var p := Vector2(x,z)*Floor.STEP
+			if Floor._connected(p,seen) and not Floor._clear(p,boxes):
+				leaks += 1
+	verify(leaks==0 and Floor._connected(Vector2.ZERO,seen),"floor grid respects every occupied footprint")
+
+func _metrics() -> void:
+	var ledger := Title.new()
+	var players := {}
+	for id in Floor.IDS:
+		ledger.claim(id,id,Story.new(),DAY,true)
+		players[id] = true
+	var start := Time.get_ticks_usec()
+	for i in 20:
+		if not Title.valid(ledger.records,players):
+			verify(false,"benchmark valid private floor")
+			break
+	print("COTTAGE four occupied homes   ·   mean full validation %.3f ms"%[(Time.get_ticks_usec()-start)/20000.])
+
+func _street() -> void:
+	# Home payments don't change a carried inn key or tomorrow's breakfast.
+	story.room_key = Story.KeyState.CARRIED
+	story.last_breakfast = room.world_time.day
+	story.chest = {"apple":7}
+	room._travel(true,false)
+	room.set_view_distance(0,false)
+	room.set_entry_guidance(false,false)
+	room.set_camera_assist(false,false)
+	await _position(AT+Story.Shops.LANDING)
+	verify(room.town.nearest()==ID and room.atlas.places[WAY].is_equal_approx(Vector2(42,140.85)),"Clover Row maps to the actual latch")
+	var yaw: float = room.orbit.yaw
+	await press(KEY_E)
+	verify(desk.panel.is_open() and not room.portal.opening,"unclaimed door offers terms only")
+	var initial: int = story.coins
+	var slip: int = desk.panel.ticket
+	desk.choose(0,slip,99,Vector3i.ZERO)
+	verify(not desk.pending and story.coins==initial,"out-of-range choice closes without charging")
+	await press(KEY_E)
+	await press(KEY_E)
+	var token: int = desk.panel.ticket
+	story.coins -= 1
+	desk.choose(0,token,0,Vector3i.ZERO)
+	verify(not desk.pending and not book.records,"reject a stale balance")
+	story.coins = initial
+	await press(KEY_E)
+	await _click(desk.panel.options[0])
+	verify(desk.panel.page_name=="quote","mouse opens exact lease details")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	verify(not desk.pending and story.coins==initial,"Escape leaves the price uncharged")
+	await press(KEY_E)
+	await press(KEY_E)
+	token = desk.panel.ticket
+	await press(KEY_E)
+	desk.choose(0,token,0,Vector3i.ZERO)
+	verify(book.access("host",ID)==Title.OWNER and story.coins==initial-Title.RENT,"replaying a lease slip does nothing")
+	await press(KEY_F)
+	verify(desk.panel.page_name=="root" and desk.panel.options.size()==1,"read your own plaque without paying or opening")
+	await press(KEY_ESCAPE)
+	await press(KEY_E)
+	await frames(36)
+	verify(is_equal_approx(yaw,room.orbit.yaw) and not room.orbit.assist_outdoors,"manual entry does not turn camera")
+	room.portal.reset(room)
+	room.set_entry_guidance(true,false)
+	await through_public_door()
+	verify(room.shop_id==ID and room._free(room.actor.position) and interior.room_set.visible,"enter a furnished home")
+	verify(room.atlas.location(room)==room.atlas.places[WAY],"indoor map stays on the home street")
+
+func _inside() -> void:
+	for item in Floor.SEATS:
+		var slot: Dictionary = interior.anchors[ID][item]
+		verify(slot.body.collision_layer==room.FURNITURE_LAYER and not room._free(slot.node.global_position),"chair collision "+item)
+		verify(interior.models[item].is_visible_in_tree() and not interior.anchors.mallow[item].node.is_visible_in_tree(),"one rendered chair "+item)
+	await _position(INSIDE+Vector3(0,0,.42))
+	await press(KEY_F)
+	await press(KEY_E)
+	await press(KEY_E)
+	verify(desk.panel.item=="rush" and interior.ghost.visible,"F opens the cottage book and E reaches the editor")
+	key_event(KEY_TAB,true)
+	await frames(2)
+	verify(desk.panel.page.modulate.a==0. and interior.ghost.visible,"hold Tab to see the full room without moving the camera")
+	key_event(KEY_TAB,false)
+	await frames(2)
+	verify(desk.panel.page.modulate.a==1. and desk.panel.item=="rush","restore the same editor on release")
+	for i in 9:
+		await press(KEY_D)
+	await press(KEY_E)
+	verify(desk.panel.place_button.disabled and "aisle" in desk.panel.status.text and book.records.host.layout==Floor.FIRST,"invalid preview gives a specific reason and stays local")
+	await _click(desk.panel.floorplan,Vector2(3,0))
+	await press(KEY_R)
+	verify(desk.panel.cursor==Vector3i(6,0,2) and not desk.panel.place_button.disabled,"mouse positions a chair and R rotates it")
+	await _click(desk.panel.place_button)
+	verify(book.records.host.layout.rush==[6,0,2],"mouse commits only the previewed placement")
+	var token: int = desk.panel.ticket
+	desk.choose(0,token,0,Vector3i.ZERO)
+	desk.choose(0,desk.panel.ticket,0,Vector3i(0,0,0))
+	verify(book.records.host.layout.rush==[6,0,2],"host rejects forged doorway placement")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	story.bag = {"bell_brass":1}
+	await press(KEY_F)
+	await press(KEY_DOWN)
+	await press(KEY_E)
+	await press(KEY_E)
+	verify(book.records.host.display=="bell_brass" and interior.trophies.bell_brass.is_visible_in_tree() and not story.bag,"hang and show a real bell fragment")
+	await press(KEY_ESCAPE)
+	verify(story.room_key==Story.KeyState.CARRIED and story.last_breakfast==1 and story.chest.apple==7 and not story.checkout_due,"independent luggage, breakfast and inn key")
+	await frames(164)
+	verify(room.town.stream.active.is_empty() and not room._free(INSIDE+Floor.BED),"outdoor art unloaded, indoor bed still solid")
+
+func _checkout() -> void:
+	var old := Story.new()
+	room._save()
+	verify(old.restore(temp_path)=="" and not old.save_locked,"solo checkpoint readable")
+	verify(old.shop_id==ID and old.saved_homes.host.display=="bell_brass" and not old.bag.has("bell_brass"),"restart in a furnished home with no duplicate")
+	var coins: int = story.coins
+	var end: int = book.records.host.until
+	for item in BOX:
+		story.bag[item] = 1
+	room.world_time.day = end
+	room.world_time.seconds = Title.CHECKOUT*Title.Clock.HOUR_SECONDS-.5
+	room.housing.advance()
+	verify(room.shop_id==ID and book.access("host",ID)==Title.OWNER,"lease valid up to checkout")
+	room.world_time.seconds += .5
+	room.housing.advance()
+	verify(room.outside and not book.tenants and story.coins==coins and story.bag.size()==BOX.size(),"expiry ejects safely without debt")
+	verify(book.records.host.layout.rush==[6,0,2] and book.records.host.display=="bell_brass","full bag at expiry keeps every item")
+	room.housing.resume(room,story,"host",EXIT_POINT,false,ID)
+	verify(room.outside and room.actor.position.is_equal_approx(AT+Story.Shops.LANDING),"old room record cannot unlock an expired house")
+	verify(book.claim("host","mallow",story,end,true) and book.records.host.display=="bell_brass" and book.records.host.layout.rush==[6,0,2],"credit and packed furniture follow a move")
+	room.housing._publish("mallow")
+	room.housing.resume(room,story,"host",Story.Shops.ORIGINS.mallow+Vector3.RIGHT*3,false,"mallow")
+	verify(room.actor.position==Story.Shops.ORIGINS.mallow+Floor.ENTRY,"resume in clear entry if a chair occupies the old spot")
+	await press(KEY_M)
+	var label := "Home  ·  Mallow"
+	verify(room.atlas.visible and room.atlas.titles.front()==label and room.atlas.places[label].is_equal_approx(Vector2(66,140.85)),"personal home pin follows a change of address")
+	await press(KEY_ESCAPE)
+
+func _recovery() -> void:
+	var buyer := Story.new()
+	var path := temp_path+".title"
+	buyer.saved_homes = book.records.duplicate(true)
+	verify(buyer.save(path)==OK and buyer.save(path)==OK,"two property saves")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data.homes.host.layout.table = [0,0,0]
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	var other := Story.new()
+	other.restore(path)
+	verify(other.recovered and not other.save_locked and other.saved_homes.host.display=="bell_brass","bad floor recovers the complete prior title, not empty storage")
+
+func _click(control: Control, offset := Vector2.ZERO) -> void:
+	var where: Vector2 = control.get_global_rect().get_center()+offset*desk.panel.page.scale*desk.panel.floorplan.UNIT if control==desk.panel.floorplan else control.get_global_rect().get_center()
+	for pressed in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = where
+		event.global_position = where
+		get_viewport().push_input(event,true)
+		await frames(2)
+
+func _position(at: Vector3, yaw := 0., pitch := 24., distance := 9.45) -> void:
+	room.actor.position = at
+	room.actor.rotation.y = PI+yaw
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	room.orbit.yaw = yaw
+	room.orbit.pitch = deg_to_rad(pitch)
+	room.orbit.pan_time = room.orbit.PAN_TIME
+	room.orbit.desired_distance = distance
+	room.orbit.distance = distance
+	room.orbit._frame(1.)
+	await frames(5)
+
+func _photo(label: String) -> void:
+	# With --disable-render-loop render just the inspection frames on
+	# slow software displays. Simulation steps still run at 60 Hz.
+	if "--still" in OS.get_cmdline_user_args():
+		RenderingServer.force_draw(false)
+		var image := get_viewport().get_texture().get_image()
+		verify(image.save_png("user://"+label+".png")==OK,"saved "+label+" "+str(image.get_size()))
+	else:
+		await shot(label)
+
+func _pictures() -> void:
+	room._travel(true,false)
+	room.world_time.seconds = 15.7*room.WorldTime.HOUR_SECONDS
+	room.refresh_weather()
+	await _position(AT+Vector3.BACK*6.3,-.38,16.,9.9)
+	await frames(55)
+	await _photo("quay")
+	await _position(AT+Story.Shops.LANDING,0,15.,7.8)
+	await _photo("porch")
+	await press(KEY_E)
+	await _photo("latch")
+	await press(KEY_E)
+	await _photo("terms")
+	await press(KEY_E)
+	for id in ["light","fern","books"]:
+		book.purchase("host",ID,story,id)
+		book.arrange("host",ID,id,Floor.SUGGEST[id],[],[])
+	story.bag = {"bell_brass":1}
+	book.display("host",story,"bell_brass")
+	room.housing._publish(ID)
+	room.guild.place(room,story,true,Vector3.INF,false,ID)
+	await frames(36)
+	room.hud.toast.hide()
+	await _photo("inside")
+	await _position(INSIDE+Vector3(.2,0,.61),-.48,23.,8.)
+	await _photo("firelight")
+	await _position(INSIDE+Vector3(0,0,1.4),0.,28.,9.3)
+	await press(KEY_F)
+	await press(KEY_E)
+	await _photo("arrange")
+	await press(KEY_E)
+	for i in 15:
+		await press(KEY_D)
+	await press(KEY_R)
+	await _photo("preview")
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	await _position(INSIDE+Vector3(-1.47,0,3.25),.57,21.,6.5)
+	await press(KEY_E)
+	await frames(59)
+	await _photo("seat")
+	await press(KEY_E)
+	await frames(57)
+	room.world_time.seconds = 21.4*room.WorldTime.HOUR_SECONDS
+	room.refresh_weather()
+	await _position(INSIDE+Vector3(-2.1,0,-1.26),-.51,16.,7.2)
+	await _photo("evening")
+	await _position(INSIDE+Vector3(-3.7,0,-1.33),.33,23.,6.5)
+	await press(KEY_E)
+	await frames(37)
+	await _photo("rest")

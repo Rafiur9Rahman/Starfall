@@ -26,10 +26,14 @@ func open(room) -> Error:
 	if result==OK:
 		room.training.field.wildlife.restore(store.habitats)
 		room.depths.restore(store.depths)
+		room.housing.restore(store.homes)
 		if not room.living.start(store.living):
 			store.warning = "Couldn’t read the travel ledger. Both saves have been preserved."
 			return ERR_FILE_CORRUPT
 	return result
+
+func identity(number: int) -> String:
+	return _identities.get(number,"")
 
 func present(key: String) -> bool:
 	return _identities.values().has(key)
@@ -69,7 +73,7 @@ func arrive(session, number: int, key: String) -> Dictionary:
 		member.story.outside = body.outside
 		var point := Vector3(record.position[0],record.position[1],record.position[2])
 		if record.story.in_guild or record.story.in_tavern or record.story.shop_id:
-			session.room.guild.place(body,member.story,true,point,record.story.in_tavern,record.story.shop_id)
+			session.room.housing.resume(body,member.story,key,point,record.story.in_tavern,record.story.shop_id)
 		elif body.outside:
 			if not session.room.depths.resume(body,point,number):
 				body.restore_street(point,number)
@@ -154,6 +158,7 @@ func save(session) -> Error:
 	store.world = session.room.world_time.snapshot()
 	store.habitats = session.room.training.field.wildlife.snapshot()
 	store.depths = session.room.depths.book.snapshot()
+	store.homes = session.room.housing.book.records.duplicate(true)
 	store.living = session.room.living.snapshot()
 	store.shared = session.room.story.snapshot()
 	# The host, too, owns a private record. Never file their introductions,

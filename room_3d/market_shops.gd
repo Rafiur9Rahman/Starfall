@@ -46,7 +46,9 @@ func build(room) -> void:
 		var root := k.group(game,Plan.NAMES[id],Plan.ORIGINS[id])
 		roots[id] = root
 		chairs[id] = []
-		if id=="museum":
+		if id in Plan.Row.IDS:
+			game.housing.view.build(game,root,id)
+		elif id=="museum":
 			museum.build(self,root)
 		elif id=="hospital":
 			ward.build(self,root)
@@ -377,6 +379,8 @@ func prompt(body) -> String:
 		return "Talk to Kit"
 	if key=="street":
 		return "Leave "+Plan.NAMES[body.shop_id]
+	if body.shop_id in Plan.Row.IDS:
+		return game.housing.prompt(body)
 	if body.shop_id=="museum":
 		return museum.PROMPT.get(key,"")
 	if body.shop_id=="hospital":
@@ -392,6 +396,8 @@ func prompt(body) -> String:
 func guide(body) -> Array:
 	var id: String = body.shop_id
 	var story = game.story
+	if id in Plan.Row.IDS:
+		return game.housing.guide()
 	if id=="museum":
 		return museum.guide(story)
 	if id=="hospital":
@@ -450,6 +456,9 @@ func show_page(who: String) -> void:
 
 func update_view(delta: float) -> void:
 	var id: String = game.shop_id
+	if id in Plan.Row.IDS:
+		game.housing.view.stove.set_hour(game.world_time.hour())
+		return
 	if id=="museum":
 		museum.update_view(self,delta)
 		return

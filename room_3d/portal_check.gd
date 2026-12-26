@@ -32,6 +32,15 @@ func _exercise(id: String, front: Dictionary, back: Dictionary) -> void:
 	_pose(front)
 	await frames(14)
 	verify(room.town.nearest()==id,"public mat at "+id)
+	if id in room.Shops.Row.IDS:
+		# A separate visit per address. The same character cannot collect
+		# four titles in one world, even in the threshold regression.
+		room.housing.restore({})
+		await press(KEY_E)
+		verify(room.desk.panel.is_open() and not room.portal.opening,"read terms before "+id)
+		await press(KEY_ESCAPE)
+		verify(room.housing.book.claim("host",id,room.story,room.world_time.day,false),"lease "+id)
+		room.housing._publish(id)
 	if id=="guild":
 		await pad_button(JOY_BUTTON_X,true)
 		await pad_button(JOY_BUTTON_X,false)

@@ -33,6 +33,7 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	_round_trip()
+	_titles()
 	if failures == 0:
 		_recovery()
 	verify(not FileAccess.file_exists(Market.SAVE) and not FileAccess.file_exists(Save.SAVE),
@@ -241,6 +242,40 @@ func _absent_signer() -> void:
 			"paid signer cannot repeat after reload")
 	paid.guild.delivered = Rules.REQUIRED
 	verify(not again._valid(paid),"reject impossible apple total")
+
+func _titles() -> void:
+	# A damaged deed invalidates the same file as its corresponding
+	# payment. Never recover the contents and the wallet independently.
+	var store := Save.new()
+	store.path = SLOT+".cottages"
+	verify(store.load_game()==OK,"new property test world")
+	var host := Market.new()
+	var visitor := Market.new()
+	visitor.bag = {"print":1}
+	store.shared = host.snapshot()
+	store.world = Clock.new().snapshot()
+	store.players.host = {story=host.snapshot(),position=[0,0,2.83],yaw=0.,cooldowns={}}
+	store.players[guest] = {story=visitor.snapshot(),position=[1,0,2.83],yaw=0.,cooldowns={}}
+	var deeds := Market.Homes.new()
+	verify(deeds.claim(guest,"primrose",visitor,store.world.day,false),"rent for an identified guest")
+	verify(deeds.display(guest,visitor,"print") and deeds.invite(guest,"primrose","host",Market.Homes.VISIT),"save a deposited print and a host invitation")
+	store.homes = deeds.records
+	store.players[guest].story = visitor.snapshot()
+	verify(store.save_game()==OK,"tenant balance and contents together")
+	var before := FileAccess.get_file_as_string(store.path)
+	verify(deeds.claim(guest,"primrose",visitor,store.world.day,true),"guest pays the remainder")
+	store.players[guest].story = visitor.snapshot()
+	verify(store.save_game()==OK,"owner and title checkpoint")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(store.path))
+	data.homes[guest].guests["missing"] = Market.Homes.HELP
+	verify(store._check(data)==ERR_FILE_CORRUPT,"unknown key holder cannot be admitted from a save")
+	_write(store.path,JSON.stringify(data))
+	verify(store.load_game()==OK and not store.warning.is_empty(),"recover a damaged tenancy from backup")
+	var person: Dictionary = store.players[guest].story
+	verify(person.coins==Market.START_COIN-Market.Homes.RENT and person.bag.is_empty() and
+			store.homes[guest].until and store.homes[guest].display=="print" and store.homes[guest].guests.host==Market.Homes.VISIT,
+			"recover lease, correct wallet, single print and only the real key")
+	verify(store.save_game()==OK and FileAccess.get_file_as_string(store.path+".bak")==before,"keep the prior property backup")
 
 func _recovery() -> void:
 	var previous := FileAccess.get_file_as_string(BACKUP)

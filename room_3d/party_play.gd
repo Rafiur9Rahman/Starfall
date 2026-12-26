@@ -21,6 +21,7 @@ const NO_SEAT := -1
 enum Field { SLOT, X, Z, YAW, SPEED, TURN, OUTSIDE, SEAT, SITTING, BLEND, CROSS, HOLD, HEIGHT, OPEN_ROOM, REST, ROOM_ID, KEY_RETURNED, GUILD, TAVERN, SHOP, PUBLIC_DOOR, SWING, FULLNESS, ENERGY, HUNGER, HORSE, RIDING, TIE_X, TIE_Z, TIE_YAW, COUNT }
 
 class Member:
+	var number := 0
 	var body: Traveller
 	var story := Market.new()
 	var direction := Vector2.ZERO
@@ -56,6 +57,7 @@ func add_member(number: int, appearance: Dictionary) -> void:
 	if members.has(number) or number < 0 or number >= Menu.CAPACITY:
 		return
 	var m := Member.new()
+	m.number = number
 	members[number] = m
 	if number == session.slot:
 		m.body = room
@@ -160,7 +162,7 @@ func read_note(number: int) -> void:
 
 func _interact(number: int, m: Member) -> void:
 	var body := m.body
-	if body.passage.crossing or not m.speaker.is_empty() or session.trades.busy(number):
+	if body.passage.crossing or not m.speaker.is_empty() or session.trades.busy(number) or room.desk.pending.has(number):
 		return
 	if body.occupied:
 		if body.sit_amount == 1.0 and body.sitting:
@@ -198,6 +200,8 @@ func _interact(number: int, m: Member) -> void:
 			session.cue(number,"door")
 		return
 	var entry: String = room.public_entrance(body)
+	if room.housing.use(number,body,m.story,entry):
+		return
 	if entry:
 		if not body.portal.toggle(body,entry):
 			session.cue(number,"notice","Step back to close the door")
@@ -395,6 +399,8 @@ func answer(number: int, action: String) -> void:
 		session.cue(number,"talk",who)
 
 func inventory_action(number: int, kind: String, item: String, who: String) -> void:
+	if room.desk.pending.has(number):
+		return
 	var m: Member = members[number]
 	var body := m.body
 	# Validate against this traveller's current position and wallet on the host.
@@ -498,7 +504,7 @@ func _step(m: Member, delta: float) -> void:
 			_change_zone(b,not b.outside)
 			m.story.outside = b.outside
 			session.progress.request_save()
-	elif not m.speaker.is_empty():
+	elif not m.speaker.is_empty() or room.desk.pending.has(m.number):
 		b.actor.velocity = Vector3.ZERO
 	elif b.rest_left>0:
 		room.lodge.step(b,delta)
@@ -556,7 +562,7 @@ func present() -> void:
 		if m.body.visible and m.body.outside:
 			pins[number] = m.body.actor.position
 	room.hud.minimap.set_party(pins)
-	if not room.hud.panel.visible and not session.menu.is_open() and not room.bag.is_open() and not room.atlas.visible:
+	if not room.hud.panel.visible and not room.desk.panel.is_open() and not session.menu.is_open() and not room.bag.is_open() and not room.atlas.visible:
 		room.nearby = room.nearest_chair()
 		room.update_prompts()
 

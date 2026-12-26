@@ -14,7 +14,7 @@ const Cavern := preload("res://room_3d/deep_survey.gd")
 const SPAWN := Vector3(0,0,2.83)
 ## Allow for the 0.90 m hood and its small lateral sway. The loose cape
 ## can trail behind, without making the character too wide for the aisles.
-const FOOT_RADIUS := .47
+const FOOT_RADIUS := Furniture.FOOT_RADIUS
 const INDOOR_PLAYER := 1
 const BODY_HEIGHT := 1.53
 const WALK_ACCELERATION := 25.0
@@ -30,8 +30,8 @@ const REACH := 1.56
 const SIT_TIME := .43
 const LIFT := .17
 const APPROACH_SPEED := 2.95
-const SEAT_CLEARANCE := .055
-const SEAT_STEP_FORWARD := .18
+const SEAT_CLEARANCE := Furniture.SEAT_CLEARANCE
+const SEAT_STEP_FORWARD := Furniture.SEAT_STEP_FORWARD
 const BENCH_SIZE := Vector3(2.8,1.16,1.0)
 const PERIMETER_LAYER := 2
 const FURNITURE_LAYER := 1

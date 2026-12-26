@@ -1,0 +1,47 @@
+STARFALL    /    A HOME OF YOUR OWN
+Phase 8    •    {version}    •    Protocol {protocol}
+
+Extract the entire ZIP into a new folder.
+{launch}
+{signing}
+
+The “Starfall Clover Row playtest” profile is separate from your regular
+game and previous playtests. Everyone joining a host needs the same version.
+
+1   Find the quay
+    Choose New Game, a character and any origin. Pick up the brass key
+    on the desk, leave your bedroom, go downstairs and check out.
+    Open the map with View or M. Choose Clover Row · Homes near the top.
+    Press A or E to pin the route and B or Esc to return to the street.
+    Follow the trail south over the river. Look for striped awnings.
+
+2   Get the key
+    Press A or E at a cottage. A lease costs 6 Silver for two nights,
+    ending at 11 am on the day shown. Read the quote, then confirm or go
+    back. Every Copper counts towards the 4 Gold 2 Silver purchase price.
+    No automatic charges. At expiry your furniture and mantel piece go into
+    storage and your friends’ keys stop working. Your next home unpacks it.
+    Open the latch with A or E, then walk through.
+
+3   Make it yours
+    Press X or F inside to open your cottage book. Choose Arrange furniture.
+    Select a piece. D-pad or WASD moves the preview. X or R turns it.
+    Hold LB or Tab to look at the whole room without the plan.
+    A or E places it. Y or T stores it. B or Esc backs out. To use a mouse,
+    click a spot on the plan, then click Place. Undo is in the furniture list.
+    Try the chairs, or stand by the foot of the bed and press A or E to rest.
+    Your inn booking, luggage and included breakfast have separate rules.
+
+4   Try something personal
+    Hang a flower print from Skyglass Studio or a find from the Underways.
+    The item leaves your Item Box until you take it back. If a lease ends,
+    use a cottage sign to get it back. Leave space in your Item Box.
+
+5   Welcome someone
+    Each friend can have a cottage. Lend visitor or helper keys from inside.
+    A helper can arrange furniture. Only you may buy things or change the
+    mantel. Try taking a key back during a preview. Then save, leave and
+    rejoin in a different order. Your houses should still be yours.
+
+The town clock runs while the host is playing. Closing the world pauses it.
+Try a day in the rain, a night by the hearth and a trip back over the bridge.

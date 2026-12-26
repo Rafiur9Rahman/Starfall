@@ -24,7 +24,8 @@ const FILED := "filed"
 const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
-const VERSION := 28
+const Homes := preload("res://room_3d/cottage_book.gd")
+const VERSION := 29
 const DepthLog := preload("res://room_3d/deep_log.gd")
 const Share := preload("res://room_3d/deep_share.gd")
 const Memories := preload("res://room_3d/life_memory.gd")
@@ -101,6 +102,7 @@ var recovered := false
 var saved_time := {}
 var saved_habitats := []
 var saved_depths := DepthLog.new().snapshot()
+var saved_homes := {}
 var finds := Share.new()
 var saved_living := {}
 
@@ -555,6 +557,8 @@ static func upgrade(data: Dictionary) -> void:
 		data.finds = Share.new().snapshot()
 		if data.has("habitats") or data.has("world"):
 			data.depths = DepthLog.from_trails(data.get("habitats"),data.get("world"))
+		data.version = 28
+	if data.get("version")==28:
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
@@ -664,8 +668,10 @@ func restore(path: String) -> String:
 			continue
 		if data.version > VERSION:
 			return "Newer 3D save found. Autosave off."
+		if data.version<29:
+			data.homes = {}
 		upgrade(data)
-		if not _valid(data):
+		if not Homes.valid(data.get("homes")) or not _valid(data):
 			continue
 		if not Order.Tin.manifest_matches(data.guild.tin,[data.guild.tin]):
 			continue
@@ -692,6 +698,7 @@ func restore(path: String) -> String:
 		saved_time = data.get("world",{})
 		saved_habitats = data.get("habitats",[])
 		saved_depths = data.depths
+		saved_homes = data.homes
 		saved_living = data.get("living",{})
 		var shape := snapshot()
 		for key in shape:
@@ -715,6 +722,8 @@ func save(path: String) -> Error:
 		return ERR_INVALID_DATA
 	if not Wildlife.valid(saved_habitats) or not Lives.valid(saved_living,saved_time) or not Memories.valid(memories.snapshot()):
 		return ERR_INVALID_DATA
+	if not Homes.valid(saved_homes):
+		return ERR_INVALID_DATA
 	if not DepthLog.valid(saved_depths,saved_habitats) or not DepthLog.backed(saved_depths,finds.snapshot()):
 		return ERR_INVALID_DATA
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
@@ -723,6 +732,7 @@ func save(path: String) -> Error:
 	var checkpoint := snapshot()
 	checkpoint.habitats = saved_habitats
 	checkpoint.depths = saved_depths
+	checkpoint.homes = saved_homes
 	checkpoint.living = saved_living
 	if Looks.valid(traveller):
 		checkpoint.traveller = traveller

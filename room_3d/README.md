@@ -1,6 +1,12 @@
-# Starfall 3D · Phase 7 · The Underways
+# Starfall 3D · A home of your own
 
-**0.20.0 review.** [Follow the first descent](../docs/STARFALL_UNDERWAYS.md).
+**0.21.0 review.** [Find a cottage on South Quay](../docs/STARFALL_HOMES_AND_TRADES.md).
+Look for **Clover Row · Homes** on the map. Press **A / E** at the
+painted door to see the terms. **X / F** opens the book inside.
+The private ZIPs use **Starfall Clover Row playtest**. Use matching
+versions with friends. A checkout started with F5 uses normal saves.
+
+**Earlier 0.20.0 review.** [Follow the first descent](../docs/STARFALL_UNDERWAYS.md).
 These packages use **Starfall Underways playtest**. The separate profile
 applies to exported previews. Back up the usual profile before using F5.
 
@@ -599,6 +605,28 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --capture
 & $godot --path . --fixed-fps 60 --disable-vsync --scene res://room_3d/town_check.tscn -- --visibility
 ```
+
+## Clover Row file map
+
+- `south_quay.gd`, `clover_row.gd` and `shop_catalog.gd` reuse four
+  empty garden plots. Static gables stream with the district. Each latch,
+  wall and interior is still physical on a distant host. `public_door.gd`
+  tracks the intent to cross for each character. `town_atlas.gd` adds the
+  row, individual doors and a local shortcut for the player's key.
+- `cottage_book.gd` holds the world titles, rent, permitted identities,
+  owned pieces, last change and one deposited item. `housing.gd` handles
+  entry, sleep, checkout, safe returns and visibility. `party_progress.gd`
+  supplies the identity. Only the server holds a hosted book.
+- `cottage_plan.gd` checks footprints and reachable space at half-metre
+  intervals on edits and validation. `furniture.gd` shares the seat
+  clearance with the physical traveller. `cottage_view.gd` builds one set
+  of room art for the local camera. Seat numbers and collision bodies
+  remain fixed for all four addresses.
+- `cottage_cards.gd` builds the page and permitted actions on the host.
+  `counter_desk.gd` binds each one-use choice to the person, location,
+  section, revision, day and balance. `counter_sheet.gd` handles a pad,
+  keyboard and mouse. `cottage_board.gd` draws the editable floor plan.
+  Route and co-op checks are in the [test guide](../tools/astra/README.md#clover-row-checks).
 
 ## Underways file map
 

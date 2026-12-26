@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 39
+const PROTOCOL := 40
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -344,6 +344,7 @@ func _identify(pem: String, signature: PackedByteArray) -> void:
 	var cooldowns := progress.arrive(self,number,key)
 	_welcome.rpc_id(id,number,existing,play.members[number].story.snapshot(),
 		room.world_time.snapshot(),cooldowns,play.pack_players())
+	_cottages.rpc_id(id,room.housing.book.view(key,false))
 	_shaft_log.rpc_id(id,room.depths.packet())
 	send_worn(number)
 	# These reliable updates follow roster creation. Only worn items are public.
@@ -416,6 +417,7 @@ func _disconnected(id: int) -> void:
 		return
 	var number: int = _slots[id]
 	trades.departed(number)
+	room.desk.pending.erase(number)
 	progress.departed(self,number)
 	_slots.erase(id)
 	_roster(number,false)
@@ -432,7 +434,7 @@ func tick(delta: float) -> void:
 			if _waiting <= 0.0:
 				_failed()
 		return
-	var blocked: bool = menu.is_open() or room.hud.panel.visible or room.bag.is_open() or room.atlas.visible
+	var blocked: bool = menu.is_open() or room.desk.panel.is_open() or room.hud.panel.visible or room.bag.is_open() or room.atlas.visible
 	var axis: Vector2 = Vector2.ZERO if blocked else room.read_axis()
 	var yaw: float = room.orbit.walk_yaw(axis)
 	var direction := axis.rotated(-yaw)
@@ -556,6 +558,36 @@ func send_impact(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,n
 func _impact(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,guard:bool) -> void:
 	if active and not hosting:
 		room.training.show_hit(source,subject,kind,cut,damage,at,normal,guard)
+
+func send_homes() -> void:
+	for id in _slots:
+		if id!=SERVER:
+			_cottages.rpc_id(id,room.housing.book.view(progress.identity(_slots[id]),false))
+
+@rpc("authority","call_remote","reliable")
+func _cottages(data: Dictionary) -> void:
+	if active and not hosting:
+		room.housing.view.refresh(data)
+
+@rpc("any_peer","call_remote","reliable")
+func inspect_counter() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id):
+		room.desk.start(_slots[id])
+
+@rpc("any_peer","call_remote","reliable")
+func counter_choice(token: int, index: int, cell: Vector3i) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting and _slots.has(id):
+		room.desk.choose(_slots[id],token,index,cell)
+
+func send_counter(number: int, page: Dictionary) -> void:
+	_counter_sheet.rpc_id(_slots.find_key(number),page)
+
+@rpc("authority","call_remote","reliable")
+func _counter_sheet(page: Dictionary) -> void:
+	if active and not hosting:
+		room.desk.panel.present(page)
 
 @rpc("any_peer","call_remote","reliable")
 func _interact() -> void:

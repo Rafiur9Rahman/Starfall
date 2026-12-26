@@ -14,11 +14,12 @@ import { stripVTControlCharacters } from 'node:util';
 const project = resolve(import.meta.dirname, '..');
 // Pass --packs from the desktop checker to use the two verified release
 // packs in a clean working directory, with the test itself kept external.
-const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--depths-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
+const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--depths-packs','--homes-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
 const privatePack = ['--living-pack', '--combat-pack', '--guild-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const homes = ['--homes','--homes-packs'].includes(process.argv[2]);
 const depths = ['--depths','--depths-packs'].includes(process.argv[2]);
 const branches = ['--branches','--branches-packs'].includes(process.argv[2]);
 const guild = ['--guild','--guild-pack','--guild-packs'].includes(process.argv[2]);
@@ -27,7 +28,7 @@ const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
-const test = depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const test = homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
 const timeoutMs = !test ? 1_320_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
@@ -68,7 +69,7 @@ function launch(role, port, resume = false) {
     const pack = packs[useMac ? 1 : 0];
     entry = ['--main-pack', pack, '--script', join(project, 'tools/starfall/party_packs.gd')];
     env.STARFALL_PACK_CHECK = join(project, 'room_3d/'+(test ? test+'_' : '')+'party_check.gd');
-    if (role === 'host') console.log('Host pack ' + (useMac ? 'macOS' : 'Windows') + ' on Windows Godot');
+    if (role === 'host') console.log('Host pack ' + (useMac ? 'macOS' : 'Windows') + ' on ' + process.platform + ' Godot');
   }
   const child = spawn(godot, [
     '--headless', '--path', cwd, '--max-fps', String(maxFps), ...entry,
@@ -87,6 +88,7 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
+      if (homes && line.startsWith('HOME ')) console.log(line);
       if (depths && line.startsWith('SHAFT ')) console.log(line);
       if ((guild || branches) && line.startsWith('GUILD ')) console.log(line);
       if (combat && role === 'host' && /^PASS (four simultaneous kits|packet gap)/.test(line)) console.log(line);
@@ -197,9 +199,29 @@ async function stage(name,order,resume) {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile,name),'');
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
-  const profile = (privatePack || packs) && (guild || branches || depths)
+  const profile = homes && packs ? 'Starfall Clover Row playtest' :
+    (privatePack || packs) && (guild || branches || depths)
     ? (depths ? 'Starfall Underways playtest' : 'Starfall Eight Guilds playtest') : 'Oracle Inc';
   return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
+}
+
+async function cottages() {
+  const first = await stage('leases',['host','guest','late','fourth'],false);
+  const last = await stage('second-day',['host','fourth','guest','late'],'second-day');
+  const owners = Object.keys(first.homes);
+  if (owners.length !== 1 || owners[0] === 'host' || !first.homes[owners[0]].until ||
+      Object.keys(first.homes[owners[0]].guests).length !== 1)
+    throw Error('Expected a guest tenant and one lent key');
+  const key = owners[0], title = last.homes[key];
+  if (!title || title.id !== 'clover' || title.until || Object.keys(title.guests).length ||
+      title.layout.rush.join(',') !== '-9,5,2' || last.depths.shafts[0].floor !== 1)
+    throw Error('Expected a protected permanent title, furnishing and open mine');
+  for (const [id, player] of Object.entries(first.players)) {
+    const difference = id === key ? title.credit - first.homes[key].credit : 0;
+    if (last.players[id].story.coins !== player.story.coins - difference)
+      throw Error('Restart lost rent credit or charged a different identity');
+  }
+  console.log('PASS four live players, contested lease, visitor help, concurrent delver, changed seats, revocation and purchase');
 }
 
 async function underways() {
@@ -501,7 +523,8 @@ async function market() {
 }
 
 try {
-  if (depths) await underways();
+  if (homes) await cottages();
+  else if (depths) await underways();
   else if (branches) await branchOffices();
   else if (guild) await guildDelivery();
   else if (keeper) await aid();

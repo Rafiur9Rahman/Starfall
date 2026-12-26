@@ -50,6 +50,8 @@ func _near(a: int, b: int) -> bool:
 	var members: Dictionary = session.play.members
 	if a == b or not members.has(a) or not members.has(b):
 		return false
+	if session.room.desk.pending.has(a) or session.room.desk.pending.has(b):
+		return false
 	var first = members[a]
 	var second = members[b]
 	for member in [first,second]:

@@ -21,13 +21,13 @@ const temp = realpathSync(tmpdir());
 function launch(name, profile, resume = false) {
   const [scene, marker, route] = suites[name];
   const entry = scene.endsWith('.gd') ? ['--script', 'res://'+scene] : ['--scene', 'res://'+scene+'.tscn'];
-  const frames = name === 'suncrest' ? 62000 : ['post','delivery','guard','wardjob','mine'].includes(name) ? 48000 :
+  const frames = name === 'suncrest' ? 62000 : ['post','delivery','guard','wardjob','mine','homewalk'].includes(name) ? 48000 :
     ['stable','town'].includes(name) ? 21000 : frameLimit;
   const result = spawnSync(godot, [
     '--headless', '--path', root, '--fixed-fps', String(name === 'camera' ? cameraFps : fps),
     ...entry, '--quit-after', String(frames),
     ...(resume ? ['--', '--resume'] : route ? ['--', route] : []),
-  ], { env: testEnvironment(profile), windowsHide: true, timeout: ['suncrest','post','delivery','guard','wardjob','mine'].includes(name) ? 600_000 : timeoutMs, encoding: 'utf8' });
+  ], { env: testEnvironment(profile), windowsHide: true, timeout: ['suncrest','post','delivery','guard','wardjob','mine','homewalk'].includes(name) ? 600_000 : timeoutMs, encoding: 'utf8' });
   if (result.error) throw result.error;
   const lines = stripVTControlCharacters(result.stdout + '\n' + result.stderr).split(/\r?\n/).filter(Boolean);
   if (process.env.STARFALL_CHECK_TRACE === '1') {
@@ -57,7 +57,7 @@ function run(name) {
   try {
     let count = launch(name, profile);
     // The second process must use the checkpoint from this same suite.
-    if (['post','delivery','guard','wardjob','mine','bag','evening','slots','week','suncrest','combat','wild','hollows'].includes(name)) count += launch(name, profile, true);
+    if (['post','delivery','guard','wardjob','mine','homewalk','bag','evening','slots','week','suncrest','combat','wild','hollows'].includes(name)) count += launch(name, profile, true);
     return count ? `${name} ${count}` : name;
   } finally {
     if (dirname(realpathSync(profile)) === temp && realpathSync(profile) === profile)

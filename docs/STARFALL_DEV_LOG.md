@@ -2494,3 +2494,51 @@ hardware change the values.
   `0e16cfec51cf0a42b44ffaf7004f120c7a86ce09eeaf3fb2f9ca2e883ff5203c`
 - macOS Universal SHA-256
   `0e7cb1e288884b7c92c93b478590479098f1dce71aa0bb258f674f4c959c43ac`
+
+## 26 December 2026 — A home of your own · 0.21.0
+
+[Route and limits](STARFALL_HOMES_AND_TRADES.md) ·
+[Repeatable checks](../tools/astra/README.md#clover-row-checks)
+
+This review splits the last broad phase into two playable steps. The
+first starts on `phase8-9/homes-and-trades` at the complete `c375a7f`
+Underways handoff. The original eight-phase roadmap still applies.
+
+- Converted four unassigned South Quay exteriors into Clover, Primrose,
+  Mallow and Poppy. The atlas knows each doorstep and adds the current
+  holder’s key to the first page. Signs, beds, seats, fires, windows,
+  rugs, quilts and three pictures tie the rooms to the town. A shared
+  set of room art follows the local player. Solid walls, chair numbers,
+  door exceptions and floor layouts work on a distant host.
+- A lease costs 60 Copper for two nights. It credits all 60 against
+  420 Copper for a permanent home. A new traveller can buy with savings.
+  No renewal, debt, forced adventuring, or transfer of the inn booking.
+  On checkout the record keeps all purchased furnishings, the last
+  layout and one deposited keepsake. A valid move cannot cover another
+  player, disturb their seat or disconnect them from the door.
+- Story 29, hosted 28, protocol 40. The home record joins the existing
+  atomic save. Stable identities govern spare keys and payments. A
+  single-use choice references a host-side offer. Editing the preview
+  needs no network packets. A stale price, key, address or layout
+  invalidates the choice. Read older hosted dungeon data as-is from
+  schema 27. Only versions before 27 derive shafts from the habitat log.
+- A first render caught the lettering behind the striped shades. Raising
+  the cloth and measuring the sign and type from the same wall fixed
+  the name at both street and doorstep distance. A hold-to-peek option
+  shows the actual room behind the plan without forcing a new camera.
+  Clients know another visitor’s seated pose. The host also knows the
+  exit point and checks it before accepting another furniture move.
+- Linux, Godot 4.7.2, isolated data. The starting tree passed saves,
+  lodge, descent, branch, doors, economy, atlas, room, counter and mine,
+  then four-process depths and branches. New focused runs passed
+  `cottages` (88), `homewalk` (241 across two launches), `saves` (54)
+  and `atlas` (111). A four-process ENet run passed competing leases,
+  a seated owner, helper placement, a separate mine visitor, host restart
+  with new seats, revocation during preview, replay and purchase.
+- The source upgrade check passed eleven original writers from 0.13.0
+  to 0.20.0, solo and four saved players, backups and a second load.
+  Checked an in-flight Blue Tin and held butcher order, a live floor
+  two with one bell and a held find, plus the older defeat-only opening.
+  A damaged hosted key list recovered the whole lease, deposit and
+  matching balance. Human pad feel, native Windows and Mac and separate
+  machines remain review items.

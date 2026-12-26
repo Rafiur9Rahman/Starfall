@@ -1,4 +1,4 @@
-"""Make isolated North Bridge, Living World, Guild or Underways playtests. No upload or game profile access."""
+"""Make isolated Starfall playtests through Clover Row. No upload or game profile access."""
 import argparse
 import hashlib
 import os
@@ -33,6 +33,10 @@ DEEP_PROFILE = PROFILE.with_name("Starfall Underways playtest")
 DEEP_SOURCE = "Starfall-Underways-source.zip"
 DEEP_WIN = "Starfall-Underways-Windows-x64.zip"
 DEEP_MAC = "Starfall-Underways-macOS-Universal.zip"
+HOME_PROFILE = PROFILE.with_name("Starfall Clover Row playtest")
+HOME_SOURCE = "Starfall-Clover-Row-source.zip"
+HOME_WIN = "Starfall-Clover-Row-Windows-x64.zip"
+HOME_MAC = "Starfall-Clover-Row-macOS-Universal.zip"
 LINUX_PLAYER = "linux_release.x86_64"
 
 
@@ -67,7 +71,9 @@ def check_scripts(root, args):
     # Their res:// game paths still point to the selected PCK or source ZIP.
     drivers = ("combat_check.gd",)
     support = ("check.gd", "town_check.gd")
-    if args.underways:
+    if args.homes:
+        drivers = ("cottage_check.gd",)
+    elif args.underways:
         support += ("wild_check.gd", "guild_check.gd", "branch_check.gd")
         drivers = ("survey_check.gd", "descent_check.gd", "hollows_check.gd", "underways_check.gd", "company_check.gd")
     elif args.guild:
@@ -105,7 +111,7 @@ def build(root, args):
     env, _ = isolated(root / "editor")
     data = Path(env["APPDATA"]) / "Godot" if os.name == "nt" else Path(env["XDG_DATA_HOME"]) / "godot"
     templates = data / "export_templates" / TEMPLATE_DIR
-    both = args.underways or args.guild
+    both = args.homes or args.underways or args.guild
     binaries = [name for name in TEMPLATES if both or name != "macos.zip"]
     linux = platform.system() == "Linux" and platform.machine() == "x86_64"
     if linux:
@@ -116,7 +122,10 @@ def build(root, args):
     config = game / "project.godot"
     text = config.read_text(encoding="utf-8")
     require(PROFILE.as_posix() in text, "Unexpected production profile")
-    if args.underways:
+    if args.homes:
+        user_dir, name, guide_file, source_name, win_name = (
+            HOME_PROFILE, "A home of your own", "quick_homes.txt", HOME_SOURCE, HOME_WIN)
+    elif args.underways:
         user_dir, name, guide_file, source_name, win_name = (
             DEEP_PROFILE, "The Underways", "quick_underways.txt", DEEP_SOURCE, DEEP_WIN)
     elif args.guild:
@@ -136,7 +145,7 @@ def build(root, args):
         original = presets.read_text(encoding="utf-8")
         bundle_id = 'application/bundle_identifier="com.rafiur9rahman.starfall"'
         require(bundle_id in original, "Expected Starfall bundle identifier")
-        suffix = ".underways20" if args.underways else ".guild19"
+        suffix = ".homes21" if args.homes else ".underways20" if args.underways else ".guild19"
         presets.write_text(original.replace(bundle_id, bundle_id[:-1] + suffix + '"'), encoding="utf-8")
     protocol = re.search(r"^const PROTOCOL := (\d+)$", (game / "room_3d/party.gd").read_text(encoding="utf-8"), re.M)[1]
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -185,7 +194,7 @@ def build(root, args):
 
     outputs = [binary, sources]
     if both:
-        mac = root / (DEEP_MAC if args.underways else GUILD_MAC)
+        mac = root / (HOME_MAC if args.homes else DEEP_MAC if args.underways else GUILD_MAC)
         run([editor, "--headless", "--path", game, "--export-release", "Starfall macOS", mac], root, env)
         launch, signing = GUIDES["macOS"]
         # Leave the signed app bundle and its Unix executable flag intact.
@@ -221,6 +230,8 @@ def build(root, args):
             scene_checks(root / name, command, scripts)
             if args.living:
                 play_twice(root / ("post-" + name), command, "controller_post.gd", "CONTROLLER START", frames=POST_FRAMES)
+            if args.homes:
+                play_twice(root / ("home-" + name), command, "controller_home.gd", "CONTROLLER START", frames=POST_FRAMES)
             if args.underways:
                 play_twice(root / ("mine-" + name), command, "controller_mine.gd", "CONTROLLER START", frames=POST_FRAMES)
             if args.guild:
@@ -243,7 +254,7 @@ def build(root, args):
         print("Windows game data verified on Linux. The PE and CMD still need native Windows testing.")
     if args.party:
         peers = ROOT / "room_3d/party_check.mjs"
-        modes = ("--depths-packs",) if args.underways else ("--guild-packs", "--branches-packs") if args.guild else (
+        modes = ("--homes-packs",) if args.homes else ("--depths-packs",) if args.underways else ("--guild-packs", "--branches-packs") if args.guild else (
             "--living-pack" if args.living else "--combat-pack",)
         for mode in modes:
             command = ["node", peers, mode, extracted / "binary/Starfall.pck"]
@@ -266,6 +277,7 @@ def main():
     playtest.add_argument("--living", action="store_true", help="Build and check the private Phase 5 playtest")
     playtest.add_argument("--guild", action="store_true", help="Check Phase 6 for Windows and universal macOS")
     playtest.add_argument("--underways", action="store_true", help="Build and verify Phase 7 for Windows and macOS")
+    playtest.add_argument("--homes", action="store_true", help="Build and verify Clover Row for Windows and macOS")
     parser.add_argument("--party", action="store_true", help="Exercise the extracted PCK with four local ENet peers")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="StarfallChecks-playtest-") as work:

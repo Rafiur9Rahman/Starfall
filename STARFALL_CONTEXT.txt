@@ -1,4 +1,4 @@
-STARFALL  |  Phase 7, The Underways  |  26 December 2026
+STARFALL  |  A home of your own  |  26 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
@@ -7,6 +7,19 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
+0.21.0 on phase8-9/homes-and-trades, from the complete c375a7f handoff.
+Story 29, hosted 28, protocol 40. Read docs/STARFALL_HOMES_AND_TRADES.md.
+Working milestones 8 (A home of your own) and 9 (Make a living) split
+part of the last broad phase. Keep the rest of the roadmap. The first
+checkpoint covers four cottages at South Quay. View / M to pin Clover
+Row. A / E to rent or buy, open and walk in. X / F for your book.
+Stable guest keys, one title per person, one host clock. Keep rent
+credit, furniture, spare keys and the actual displayed item with the
+owner. Preserve the inn key, breakfast, chest and guild receipts.
+The private home build uses Starfall Clover Row playtest. F5 in the
+checkout still uses normal saves. Check tools/astra/README.md.
+
+PHASE 7  |  THE UNDERWAYS
 0.20.0 local review on phase7/growing-dungeons. Story 28, hosted 27,
 protocol 39. Continue from the Guild source at 23b2aad. The packaged
 preview uses Starfall Underways playtest. Run the Windows game or open

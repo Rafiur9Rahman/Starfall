@@ -79,6 +79,7 @@ func _catalogue() -> void:
 		"Market notices":Routes.flat(town.BOARD)+Vector2.DOWN*REACH,
 		"Ink & Quill":_shop("quill"),
 		"Guild Hall":Routes.flat(town.North.GUILD)+Vector2.DOWN*REACH,
+		"Clover Row  ·  Homes":_shop("clover"),
 		Shops.NAMES.hospital:_shop("hospital"),
 		"The Starling":Routes.flat(town.PUB_DOOR)+Vector2.UP*LANDING,
 		"Stall Seven":Routes.flat(town.STALL)+Vector2.UP*LANDING,
@@ -107,6 +108,8 @@ func _catalogue() -> void:
 			places[room.Cavern.TITLES[site]] = room.Cavern.mouth(site)
 	places["Larkspur Gardens"] = Layout.GARDENS
 	places["South Quay"] = Layout.SOUTH_GATE
+	for id in Shops.Row.IDS:
+		places[Shops.NAMES[id]] = _shop(id)
 	places.merge(K.PLACES)
 	const Stops := preload("res://room_3d/wayside.gd")
 	for i in Stops.STOPS.size():
@@ -155,6 +158,14 @@ func _open() -> void:
 		_set_open(true)
 		return
 	_catalogue()
+	# Door names always appear on the chart. Put the local key holder's
+	# actual doorstep on the first page, even if they live at the far end.
+	for id in Shops.Row.IDS:
+		if room.housing.view.lots.get(id,{}).get("role",0)==room.housing.Book.OWNER:
+			var home: String = "Home  ·  "+id.capitalize()
+			places[home] = _shop(id)
+			titles.insert(0,home)
+			break
 	if room.ride.index>=0 and not room.ride.mounted:
 		var horse: String = room.ride.mount_name()
 		var label := horse+"  ·  Horse"
