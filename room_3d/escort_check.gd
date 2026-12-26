@@ -1,0 +1,191 @@
+extends "res://room_3d/branch_check.gd"
+const Guard := G.Escort
+const Diary := Guard.Diary
+const DT := .12
+const STEP := DT*Clock.SPEED
+
+func _ready() -> void:
+	capture = "--capture" in OS.get_cmdline_user_args()
+	room.save_path = temp_path
+	add_child(room)
+	await frames(FOCUS_TICKS)
+	room._travel(true,false)
+	room.world_time.weather_seed = 457
+	room.story.order.member = true
+	_contracts()
+	await _sign()
+	var paid := await _follow_road("rue")
+	if paid:
+		await _coach()
+	_missed()
+	await finish_audio_check()
+	print("ESCORT failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func _contracts() -> void:
+	var s = room.story
+	var book:G = s.order.book
+	for city in R.CITIES:
+		var offers := Desk.escort_rows(room,city)
+		verify(offers.size()>0,"at least one traveller for "+city)
+		for opt in offers:
+			verify(Guard.linked(opt.key,city) and opt.at.is_finite(),"inspect "+opt.key+" in "+city)
+			verify(opt.at.distance_to(Vector2.ZERO)>1,"meet at a real start")
+			var day:int = room.world_time.day
+			var fresh := Desk.escort_info(room,opt.key)
+			verify(book.act(room,s,city,fresh.action)!="","book an advertised journey")
+			verify(book.act(room,s,city,book.slip("take",opt.key,day))=="","cannot sign another sheet")
+			verify(book.act(room,s,city,book.slip("settle",opt.key,day))=="","no early fee")
+			verify(book.act(room,s,city,book.slip("release",opt.key,day))!="","return unstarted job")
+			book.next()
+	var data := book.escort.snapshot()
+	for patch in [{who="nobody"},{ready=true},{trip=1},{first=10},{paid={"a":1}},{paid={"rue":0}},{second=-1}]:
+		var bad := data.duplicate(true)
+		bad.merge(patch,true)
+		verify(not Guard.valid(bad,true),"reject broken road warrant")
+	verify(Guard.valid(data,false),"visitor can have empty ledger")
+
+func _sign() -> void:
+	room.guild.place(room,room.story,true)
+	await guild_spot(room.guild.BOARD+Vector3.BACK*1.56)
+	await _pad(PAD_A)
+	await _pad(DIRECTORY)
+	await _pad(SHOULDER)
+	var desk = room.hud.papers.desk
+	verify(desk.tab==1 and desk.offer().key=="rue","right shoulder opens the escort list")
+	await _picture("walk")
+	await _pad(PAD_A)
+	verify(room.story.order.book.escort.who=="rue","signed for Rue")
+	room.guild.place(room,room.story,false)
+	await _pad(DIRECTORY)
+	await _pad(JOY_BUTTON_LEFT_SHOULDER)
+	await _picture("walking_card")
+	await _pad(PAD_B)
+
+func _coach() -> void:
+	await _at(Posts.STEP)
+	await _pad(PAD_A)
+	await _pad(DIRECTORY)
+	await _pad(SHOULDER)
+	if not await _pick("paz"):
+		return
+	await _picture("guard")
+	await _pad(PAD_A)
+	verify(room.story.order.book.escort.who==Guard.COACH,"second office offers the same coach")
+	await _follow_road(Guard.COACH)
+
+func _follow_road(id:String) -> bool:
+	var s = room.story
+	var book:G = s.order.book
+	var guard:Guard = book.escort
+	var coach := id==Guard.COACH
+	var cash:int = s.coins
+	room.world_time.day += 2
+	room.world_time.seconds = 7*Tin.HOUR
+	room.living.start({})
+	var d:Diary = room.living.table.people[id]
+	for i in 12:
+		if d.stage==Diary.OUT:
+			break
+		room.world_time.seconds = fmod(d.due,Tin.DAY)+.01
+		room.living.tick(DT)
+	verify(d.stage==Diary.OUT and guard.trip==0,"appointment does not create a new journey")
+	if d.stage!=Diary.OUT:
+		return false
+	var offset := Vector3.RIGHT*(3.8 if coach else 2.4)
+	room.actor.position = d.at(room.living.table.now)+offset
+	room.actor.reset_physics_interpolation()
+	room.actor.rotation.y = PI
+	room.orbit.yaw = 0
+	room.orbit._frame(1.)
+	await frames(10)
+	if coach:
+		verify(guard.trip==0,"must be mounted for the coach")
+		room.ride.mounted = true
+	else:
+		var started:Vector3 = room.actor.position
+		Input.action_press(&"move_up")
+		await frames(92)
+		await _picture("rue_out")
+		Input.action_release(&"move_up")
+		verify(guard.first>2 and room.actor.position.distance_to(started)>2 and room.hud.goal.text.contains("Rue"),"walking input beside real courier earns credit and shows progress")
+		verify(not guard.ready,"before the handover")
+	var saved := false
+	var guided := false
+	var midway := false
+	var passed := false
+	for i in 5200:
+		var before:float = room.living.table.now
+		var next := minf(before+STEP,d.due)
+		if d.clock:
+			room.actor.position = d.at(next)+offset
+		room.world_time.seconds += next-before+.00001
+		room.living.tick(DT)
+		if not guided and room.escort_pace>0.:
+			guided = true
+			verify(is_equal_approx(room.match_pace(room.escort_direction,1.),d.speed()),"pace matches heading")
+			verify(room.match_pace(-room.escort_direction,1.)==1.,"can turn aside")
+		if not saved and guard.first>13.:
+			saved = true
+			room._save()
+			var copy := Story.new()
+			copy.restore(temp_path)
+			verify(not copy.recovered and copy.order.book.escort.snapshot()==guard.snapshot(),"reload mid road")
+			var mark := guard.first
+			room.world_time.seconds += STEP*5
+			room.living.tick(DT*5.)
+			verify(guard.first==mark,"no progress on a clock jump")
+			room.living.tick(DT)
+			for n in 20:
+				room.world_time.seconds += STEP
+				room.living.tick(DT)
+			verify(guard.first==mark,"idle by the road cannot earn metres")
+		if not midway and d.stage==Diary.OUT and d.clock.metres(room.living.table.now)>=d.clock.length*.5:
+			midway = true
+			verify(not guard.ready and s.coins==cash and (not coach or guard.second<3.),"first half alone never unlocks the reward")
+		if guard.ready:
+			passed = true
+			break
+		if d.returning or d.stage in [Diary.RETURN,Diary.TO_STOP,Diary.BED]:
+			break
+	room.ride.mounted = false
+	verify(saved and guided and midway and passed,"travelled with "+id+" to check-in, phase "+d.stage+" "+str(guard.snapshot()))
+	if not passed:
+		return false
+	verify(d.city==R.SUN and guard.ready and s.coins==cash,"real arrival leaves fee at the desk")
+	await _at(Posts.STEP)
+	await _pad(PAD_A)
+	await _pad(DIRECTORY)
+	await _pad(SHOULDER)
+	var desk = room.hud.papers.desk
+	var quote:String = desk.offer().action
+	verify(quote.contains("/settle/"),"pay after arrival")
+	await _picture("arrival_"+id)
+	s.coins = R.Goods.MAX_COIN
+	await _pad(PAD_A)
+	verify(guard.ready and not guard.paid.has(id),"no loss for a full wallet")
+	s.coins = cash
+	await _pad(PAD_A)
+	await _pad(DIRECTORY)
+	await _pad(SHOULDER)
+	await _pad(PAD_A)
+	verify(not guard.who and s.coins==cash+Guard.PAY[id] and guard.paid[id]==d.round_id,"redeem signed "+id+" receipt exactly once")
+	verify(not book.act(room,s,R.SUN,quote) and s.coins==cash+Guard.PAY[id],"old receipt refused")
+	return true
+
+func _missed() -> void:
+	var s = room.story
+	var guard:Guard = s.order.book.escort
+	var cash:int = s.coins
+	var day:int = room.world_time.day
+	var b:G = s.order.book
+	verify(b.act(room,s,R.CAPITAL,b.slip("escort","rue",day))!="","accept another journey")
+	room.world_time.day += 2
+	room.world_time.seconds = 8*Tin.HOUR
+	room.living.tick(DT)
+	var d:Diary = room.living.table.people.rue
+	guard.trip = d.round_id
+	guard.first = Guard.WALK
+	room.world_time.seconds = 22*Tin.HOUR
+	room.living.tick(DT)
+	verify(not guard.trip and guard.who=="rue" and not guard.ready and guard.first==0 and s.coins==cash,"no appearance at handover, try the next shift")

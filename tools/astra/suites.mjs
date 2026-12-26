@@ -11,6 +11,7 @@ export const suites = {
   postings: ['room_3d/postings_check', 'POSTINGS failures: 0'],
   guild: ['room_3d/guild_check', 'GUILD failures: 0'],
   branch: ['room_3d/branch_check', 'BRANCH failures: 0'],
+  escort: ['room_3d/escort_check', 'ESCORT failures: 0'],
   delivery: ['tools/starfall/controller_guild.gd', 'CONTROLLER START failures: 0'],
   needs: ['room_3d/needs_check', 'NEEDS failures: 0'],
   dining: ['room_3d/dining_check', 'DINING failures: 0'],

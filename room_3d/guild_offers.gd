@@ -56,7 +56,7 @@ static func result(game,city:String,id:String) -> Dictionary:
 			r.tip = "Return to the office in "+job.from+" or "+job.to+"."
 		else:
 			var start:bool = game.world_time.hour()<job.leave
-			mark(r,("Meet " if start else "Look for ")+id.capitalize(),Orders.meeting(id,start))
+			mark(r,id.capitalize()+("’s departure" if start else "’s stop"),Orders.meeting(id,start))
 			r.tip += "   ·   Ask in person"
 	r.price = Money.amount(Orders.reward(id))
 	r.status = book.progress(s,id)
@@ -78,7 +78,7 @@ static func result(game,city:String,id:String) -> Dictionary:
 			r.action = book.slip("leave",id,day)
 			r.label = "Return notice"
 			r.confirm = true
-	elif not reason and not book.work:
+	elif not reason and not book.work and not book.escort.who:
 		r.action = book.slip("take",id,day)
 		r.label = "Take request"
 	elif not reason:
@@ -138,3 +138,71 @@ static func pin(game,r:Dictionary) -> bool:
 		return true
 	game.hud.notify("No marked route from here")
 	return false
+
+const Escort := Record.Escort
+
+static func escort_info(game,id:String) -> Dictionary:
+	var s = game.story
+	var book:Record = s.order.book
+	var guard:Escort = book.escort
+	var day:int = game.world_time.day
+	var job:Dictionary = Plan.JOBS[id]
+	var coach := id==Escort.COACH
+	var signed := guard.who==id
+	var name := id.capitalize()
+	var route:String = job.from+" to "+job.to
+	var heading:String = name+"  /  "+job.role
+	var copy:String = "%s. Stay within %d m of %s for at least %d m on foot, then see them safely to the handover."%[job.purpose,int(Escort.WALK_RADIUS),name,Escort.WALK]
+	if coach:
+		copy = "Bring your horse to North Bridge. Guard Paz within %d m for %d m on each half of the road. Ride in together at Suncrest."%[int(Escort.COACH_RADIUS),Escort.LEG]
+	var r := make(id,Escort.title(id),"Ride guard" if coach else "On foot","coach_wheel" if coach else "satchel",heading,copy)
+	var start := Plan.stamp(job.leave*Plan.H)
+	r.status = route+"   ·   About "+start
+	r.price = Money.amount(Escort.PAY[id])
+	r.footer = "A fee for each guard who makes the journey. One per trip."
+	r.tip = "Weather and roadworks can delay the journey. Move alongside to match pace. Sprint to break away."
+	if coach:
+		r.tip = "You’ll need a mount. Steer alongside to match speed. Gallop to catch up. The coach leaves at "+start+"."
+	mark(r,"North Bridge" if coach else name+"’s departure",Orders.meeting(id,true))
+	if signed:
+		r.status = guard.progress()
+		r.section = "On your card"
+		if guard.ready:
+			r.section = "Arrival signed"
+			r.body = "“Thank you for seeing me safely to "+job.to+". I left your fee with the Guild.”"
+			r.tip = "Collect at any office. Agreed fee   ·   "+r.price
+			r.action = book.slip("settle",id,day)
+			r.label = "Collect fee"
+			r.pin = ""
+			r.at = Vector2.INF
+		else:
+			r.tip = route+"   ·   "+start+"   ·   "+("Ride within %d m for %d m each half."%[int(Escort.COACH_RADIUS),Escort.LEG] if coach else "Walk within %d m for %d m. Stay for check-in."%[int(Escort.WALK_RADIUS),Escort.WALK])
+			if guard.trip:
+				mark(r,job.to+" arrival",Orders.meeting(id,false))
+			r.action = book.slip("release",id,day)
+			r.label = "Cancel escort"
+			r.confirm = true
+	elif not s.order.member:
+		r.label = "Join under Requests"
+	elif book.work or guard.who:
+		r.label = "One notice at a time"
+	else:
+		r.action = book.slip("escort",id,day)
+		r.label = "Ride with Paz" if coach else "Take escort"
+	return r
+
+static func escort_rows(game,city:String) -> Array:
+	var who:String = game.story.order.book.escort.who
+	var rows := []
+	if who:
+		rows.append(escort_info(game,who))
+	for id:String in Escort.PAY:
+		if id!=who and Escort.linked(id,city):
+			rows.append(escort_info(game,id))
+	return rows
+
+static func nearest_office(game) -> String:
+	var city := Orders.CAPITAL
+	for id in Orders.CITIES:
+		city = closest(game,city,id)
+	return Orders.pin(city)

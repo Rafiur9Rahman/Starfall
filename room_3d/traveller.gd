@@ -35,6 +35,11 @@ const BENCH_SIZE := Vector3(2.8,1.16,1.0)
 const PERIMETER_LAYER := 2
 const FURNITURE_LAYER := 1
 
+# The road companion sets these for the current host step only. The
+# player still steers and can stop, sprint, or peel off in any direction.
+const ALONGSIDE_DOT := .77
+var escort_direction := Vector3.ZERO
+var escort_pace := 0.
 var town: Town
 var kit := Kit.new()
 var actor := CharacterBody3D.new()
@@ -137,6 +142,11 @@ func apply_look(appearance: Dictionary) -> void:
 func face_door(door_z: float) -> void:
 	_door_facing = 0.0 if door_z>actor.position.z else PI
 
+func match_pace(motion:Vector3,normal:float) -> float:
+	if outside and escort_pace>0. and motion.normalized().dot(escort_direction)>ALONGSIDE_DOT:
+		return escort_pace
+	return normal
+
 func move_body(delta: float, motion: Vector3, run: bool) -> float:
 	if ride.mounted:
 		var pace := ride.travel(self,delta,motion,run)
@@ -148,7 +158,7 @@ func move_body(delta: float, motion: Vector3, run: bool) -> float:
 		motion = portal.guide(self,motion)
 	elif passage.opening:
 		motion = passage.through_door(self,motion)
-	var target := motion * (Model.RUN if run else Model.WALK)
+	var target := motion * (Model.RUN if run else match_pace(motion,Model.WALK))
 	if outside and run and target.length() > Model.WALK:
 		var heading := target.normalized()
 		var speed := target.length()

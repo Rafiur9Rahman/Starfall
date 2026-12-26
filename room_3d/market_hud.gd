@@ -526,6 +526,14 @@ func guide(room) -> void:
 	elif field_guide:
 		place = "North Bridge"
 		mission = "Training yard   ·   Free loaners"
+	var watch = room.story.order.book.escort
+	var following := false
+	if outside and watch.who and not watch.ready and not caution and not by_door and room.living.actors.has(watch.who):
+		var traveller:Vector3 = room.living.actors[watch.who].npc.position
+		if traveller.distance_to(room.actor.position)<Story.Order.Records.Escort.GUIDE_RADIUS:
+			mission = watch.guide(room,traveller)
+			following = true
+			waypoint = Vector2(traveller.x,traveller.z)
 	var ink := DANGER if caution else GOLD
 	if location.get_theme_color("font_color")!=ink:
 		location.add_theme_color_override("font_color",ink)
@@ -534,7 +542,9 @@ func guide(room) -> void:
 		goal.text = mission
 		top.reset_size()
 	var destination: String = town.target if outside else "door"
-	if exploring or (site!=Sites.NONE and not pinned):
+	if following:
+		destination = "escort"
+	elif exploring or (site!=Sites.NONE and not pinned):
 		destination = ""
 	elif outside and by_door:
 		destination = "door"

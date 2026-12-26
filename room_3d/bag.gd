@@ -270,7 +270,7 @@ func _guild_card() -> void:
 	link(_guild_action,SIDE_TOP,_tabs[tab])
 	link(_guild_action,SIDE_RIGHT,_exit)
 	var record := panel(page,Rect2(609,243,519,315))
-	if order.book.work:
+	if order.book.work or order.book.escort.who:
 		_regional(record)
 		_tabs[tab].grab_focus()
 		return
@@ -292,7 +292,10 @@ func _guild_card() -> void:
 func _regional(record) -> void:
 	var id:String = room.story.order.book.work
 	var city := GuildOffers.Orders.CAPITAL
-	var info := GuildOffers.result(room,city,id)
+	var guard = room.story.order.book.escort
+	var info := GuildOffers.result(room,city,id) if id else GuildOffers.escort_info(room,guard.who)
+	if guard.ready:
+		info.pin = GuildOffers.nearest_office(room)
 	Icon.place(record,info.icon,Rect2(24,25,69,69))
 	label(record,Rect2(105,25,395,51),info.title,22,PAPER,true)
 	var caption := "%s   ·   %s\n\n%s\n\n%s"%[info.section,info.price,info.status,info.tip]

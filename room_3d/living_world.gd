@@ -195,6 +195,12 @@ func tick(dt:float) -> void:
 		a.show_local(dt,first or jump)
 	stand.present(actors,dt)
 	company.tick(self,jump)
+	if town.party_active:
+		for slot in room.party.play.members:
+			var member = room.party.play.members[slot]
+			member.story.order.book.escort.tick(self,member.body,member.story,slot,jump)
+	else:
+		room.story.order.book.escort.tick(self,room,room.story,-1,jump)
 
 func nearest(point:Vector3, distance:float) -> String:
 	var found := ""

@@ -45,6 +45,18 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,size/100.)
 	_oval(Vector2(50,88),Vector2(31,5),Color("140c2755"))
 	match item:
+		"coach_wheel":
+			var hub := Vector2(50,47)
+			for i in 10:
+				var edge := hub+Vector2.UP.rotated(i*TAU/10)*35.
+				_line(hub,edge,INK,7)
+				_line(hub,edge,Color("c78445"),4)
+			draw_arc(hub,35,0,TAU,56,INK,12,true)
+			draw_arc(hub,34,0,TAU,56,BRASS,8,true)
+			draw_arc(hub,38,0,TAU,56,GOLD,2,true)
+			_disc(hub,15,INK)
+			_disc(hub,12,Color("329e95"))
+			_star(hub,10,PAPER)
 		"sun_shield":
 			_disc(Vector2(50,47),40,INK)
 			_disc(Vector2(50,47),36,GOLD)

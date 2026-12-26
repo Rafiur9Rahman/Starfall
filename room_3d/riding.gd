@@ -290,7 +290,7 @@ func travel(body, dt: float, axis: Vector3, fast: bool) -> float:
 	if grace>0:
 		actor.velocity = Vector3.ZERO
 		return 0
-	var move := axis*(GALLOP if fast else TROT)
+	var move:Vector3 = axis*(GALLOP if fast else body.match_pace(axis,TROT))
 	if not axis.is_zero_approx():
 		var forward := actor.basis.z
 		var angle := forward.signed_angle_to(axis.normalized(),Vector3.UP)

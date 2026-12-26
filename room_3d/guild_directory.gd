@@ -5,7 +5,7 @@ const Offers := preload("res://room_3d/guild_offers.gd")
 const Orders := Offers.Orders
 const Art := preload("res://room_3d/guild_art.gd")
 const Icon := preload("res://room_3d/goods_icon.gd")
-const TABS := ["Requests"]
+const TABS := ["Requests","Escorts"]
 const BUTTON := Rect2(974,17,224,66)
 const TOP := Rect2(636,51,386,42)
 const WINDOW := Rect2(90,31,1100,658)
@@ -55,7 +55,9 @@ func open(c,branch:String) -> void:
 func _select(c,index:int,load_rows:=false) -> void:
 	if load_rows:
 		first = 0
-		rows = Offers.request_rows(c.room,city)
+		match tab:
+			0: rows = Offers.request_rows(c.room,city)
+			1: rows = Offers.escort_rows(c.room,city)
 	current = clampi(index,0,rows.size()-1)
 	first = clampi(first,maxi(0,current-VISIBLE+1),current)
 	pending = ""
