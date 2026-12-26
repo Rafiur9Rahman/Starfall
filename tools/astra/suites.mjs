@@ -15,6 +15,7 @@ export const suites = {
   counter: ['room_3d/counter_check', 'COUNTER failures: 0'],
   standing: ['room_3d/standing_check', 'STANDING failures: 0'],
   guard: ['tools/starfall/controller_guard.gd', 'CONTROLLER START failures: 0'],
+  wardjob: ['tools/starfall/controller_ward.gd', 'CONTROLLER START failures: 0'],
   delivery: ['tools/starfall/controller_guild.gd', 'CONTROLLER START failures: 0'],
   needs: ['room_3d/needs_check', 'NEEDS failures: 0'],
   dining: ['room_3d/dining_check', 'DINING failures: 0'],

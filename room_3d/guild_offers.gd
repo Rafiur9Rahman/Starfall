@@ -44,9 +44,19 @@ static func result(game,city:String,id:String) -> Dictionary:
 	var mine := book.work==id
 	if item:
 		r = make(id,job.title,Orders.kind(id),job.item,job.maker,job.text)
-		r.tip = "Bring to "+Orders.pin(job.city)+"   ·   Source near "+job.find
-		ready = Goods.available(s,job.item)>=job.qty and job.city==city
-		mark(r,Orders.pin(job.city) if Goods.available(s,job.item)>=job.qty else job.find)
+		var stocked_up:bool = Goods.available(s,job.item)>=job.qty
+		ready = stocked_up and job.city==city
+		var target := Orders.pin(job.city)
+		r.tip = "Bring to "+target
+		if stocked_up:
+			mark(r,target)
+		elif job.item in Goods.GATHERABLE:
+			var point:Vector2 = game.forage.picking_point(job.item,game.atlas.places[job.find],game.atlas.routes)
+			mark(r,Goods.ITEMS[job.item].name,point)
+			r.tip = "%s   ·   Gather again after %d s.\nBring to %s."%[job.find,game.forage.COOLDOWN_SECONDS,target]
+		else:
+			mark(r,job.find)
+			r.tip += "   ·   Buy at "+job.find
 	else:
 		var note:Array = Orders.LETTERS[id]
 		r = make(id,note[0],Orders.kind(id),"journal",note[1]+"  /  "+job.to,note[2])

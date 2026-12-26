@@ -42,6 +42,7 @@ var spots: Array[Dictionary] = [
 ]
 var _local: Traveller
 var _stars: Dictionary = {}
+var _directions: Dictionary = {}
 var _kit: Kit
 
 func reserve_banks(town) -> void:
@@ -96,6 +97,47 @@ func build(room: Traveller) -> ArrayMesh:
 		# Stream the meshes in the same 32-m cells as trees and stalls.
 		room.town.stream.prepare(_kit,prototype,poses)
 	return glint
+
+# The map rounds pins to clear metre cells. Resolve the closest clear
+# one inside the actual pickup radius, accounting for the hill at Suncrest.
+# Gather spots and the walking grid are fixed for the lifetime of the room.
+func _approach(spot:Dictionary,routes) -> Vector2:
+	var origin:Vector2 = routes.flat(spot.position)
+	var aim:Vector2 = routes.flat(spot.stand)
+	var low := (origin-Vector2.ONE*Traveller.REACH).ceil()
+	var high := (origin+Vector2.ONE*Traveller.REACH).floor()
+	var best := Vector2.INF
+	var score := INF
+	for x in range(int(low.x),int(high.x)+1):
+		for y in range(int(low.y),int(high.y)+1):
+			var cell := Vector2(x,y)
+			var distance := aim.distance_squared_to(cell)
+			if distance>=score or routes.Layout.base(cell).distance_squared_to(spot.position)>REACH_SQ:
+				continue
+			if routes.nearest(cell)==cell:
+				score = distance
+				best = cell
+	return best
+
+func picking_point(item:String,district:Vector2,routes) -> Vector2:
+	var known:Dictionary = _directions.get(item,{})
+	if known.has(district):
+		return known[district]
+	var best := Vector2.INF
+	var score := INF
+	for spot in spots:
+		if spot.item!=item:
+			continue
+		var distance:float = routes.flat(spot.stand).distance_squared_to(district)
+		if distance>=score:
+			continue
+		var point := _approach(spot,routes)
+		if point.is_finite():
+			best = point
+			score = distance
+	known[district] = best
+	_directions[item] = known
+	return best
 
 func nearest(body: Traveller) -> String:
 	if not body.outside or body.occupied or body.sitting or body.passage.crossing:

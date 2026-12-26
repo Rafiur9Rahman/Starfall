@@ -28,6 +28,12 @@ left to your Guild card to pick up the trail.
     towns pay the first person to finish. Check tomorrow for more.
     A filled gathering order puts supper on that town’s desk.
 
+    First job to try? Choose A gentler morning in Starfall. Reopen
+    the desk and use X or M to mark the lavender. The trail ends at
+    the plant. Pick a sprig, wait 20 seconds and pick another. In
+    your Item Box, open the Guild card and mark Guild Hall on the
+    right. Hand over both sprigs. Look for supper under Requests.
+
 2   ESCORTS
     In Starfall try Walk with Rue. Mark the departure point near Ink &
     Quill. His morning mail run starts around 08:15. Weather can delay

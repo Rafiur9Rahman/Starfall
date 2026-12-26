@@ -208,6 +208,7 @@ def build(root, args):
             if args.guild:
                 play_twice(root / ("tin-" + name), command, "controller_guild.gd", "CONTROLLER START", frames=POST_FRAMES)
                 play_twice(root / ("guard-" + name), command, "controller_guard.gd", "CONTROLLER START", frames=POST_FRAMES)
+                play_twice(root / ("ward-" + name), command, "controller_ward.gd", "CONTROLLER START", frames=POST_FRAMES)
         else:
             play_twice(root / name, command, "playtest_check.gd", "COMBAT", scripts[0])
         play_twice(root / ("pad-" + name), command, "controller_start.gd", "CONTROLLER START")

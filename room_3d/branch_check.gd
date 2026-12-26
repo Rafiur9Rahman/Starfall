@@ -10,6 +10,7 @@ func _ready() -> void:
 	add_child(room)
 	await frames(FOCUS_TICKS)
 	room._travel(true,false)
+	_gather_pins()
 	await _branches()
 	await _shortage()
 	await _reports()
@@ -17,6 +18,33 @@ func _ready() -> void:
 	await finish_audio_check()
 	print("BRANCH failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+func _gather_pins() -> void:
+	# Follow the actual end of the route after the map has snapped to its
+	# walkable grid. The district centre alone is too far from the produce.
+	var origin:Vector3 = room.actor.position
+	var story = room.story
+	var routes = room.atlas.routes
+	for id in R.NOTES:
+		var job:Dictionary = R.NOTES[id]
+		if job.item not in R.Goods.GATHERABLE:
+			continue
+		room.actor.position = origin
+		var r := Desk.result(room,job.city,id)
+		if not Desk.pin(room,r):
+			verify(false,"route missing for "+id)
+			continue
+		var point:Vector2 = routes.goal
+		room.actor.position = Town.Layout.base(point)
+		verify(room._free(room.actor.position) and room.forage.nearest(room)==job.item and
+				room.town.nearest()=="" and not room.passage.in_reach(room),"follow "+id+" to a usable "+job.item+" at "+str(point))
+		story.bag[job.item] = job.qty
+		var next := Desk.result(room,job.other,id)
+		verify(next.pin==R.pin(job.city) and not next.at.is_finite(),"complete supply points to "+job.city)
+		story.bag.erase(job.item)
+	routes.clear()
+	room.actor.position = origin
+	room.actor.reset_physics_interpolation()
 
 func _walk_to_branch(city:String) -> void:
 	var p := R.stand(city)+R.STEP
