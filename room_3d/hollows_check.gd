@@ -43,6 +43,10 @@ func _ready() -> void:
 
 func _snap(name:String) -> void:
 	if capture:
+		for tick in 25:
+			if not room.hud.fade.visible:
+				break
+			await frames(1)
 		await frames(7)
 		await shot(name)
 

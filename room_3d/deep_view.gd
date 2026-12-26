@@ -33,10 +33,16 @@ const LID_TIME := .46
 const HIDE := -1
 const ECHO_H := .096
 const ABYSS_LIGHT := .53
+enum Step { ARCH, PAVING, RAIL, GATE, HOME, WEST, EAST, CHEST, CHAIN, LEFT, RIGHT, KEEPER, READY }
+const REVEAL := .16
+var step := Step.READY
+var batch_us := 0
+var heaviest_us := 0
 var key := HIDE
 var game
 var floor_view:Floor
 var root:Node3D
+var mason:Stone
 var deck:Node3D
 var gates:Node3D
 var cage:Node3D
@@ -214,53 +220,84 @@ func _pulse() -> void:
 	root.add_child(echo)
 
 func _in(level:Floor) -> void:
-	var start_us := Time.get_ticks_usec()
 	key = level.map.key
 	floor_view = level
-	root = game.kit.group(level.root,"Underways")
-	game.town.visible = false
-	previous_environment = game.orbit.lens.environment
-	_environment()
-	forge.paint(game,level.map.site)
-	deck = game.kit.group(root,"Basalt")
-	Stone.new().build(game,level.map,deck)
-	gates = forge.gate(root)
-	cage = gates.get_node("Bars")
-	markers.append(forge.lift(root,Map.HOME,true))
-	if level.map.level>1:
-		markers.append(forge.lift(root,game.depths.UP,true,true))
-	for i in Map.GUARD:
-		var bell := forge.bell(root,level.map.bells[i],i)
-		bell.rotation.y = PI*.5 if i==0 else -PI*.5
-		bells.append(bell)
-		sources.append([level.map.bells[i],forge.hue,2.25])
-	cache = forge.chest(root)
-	escape = forge.lift(root,Map.HOIST,true)
-	stairs = forge.lift(root,Map.DOWN,false)
-	sources.append_array([[Map.ENTRY,LANTERN,2.95],[Map.CACHE,LANTERN,1.9],[Map.DOWN,forge.hue,2.8],
-		[Vector2(0,14),forge.hue,3.35],[Vector2(0,1),LANTERN,3.02],[Vector2(0,Map.DOOR_Z+1.),LANTERN,2.55]])
-	for i in Map.FOES:
-		_altar(level.map.nests[i],i)
-		_foe(i)
-	_pulse()
-	previous_lit = game.depths.book.lit(key)
-	last_clear = not game.depths.book.at_front(key)
-	gate_weight = 1. if previous_lit==Map.SEALS else 0.
-	lid_weight = 0.
-	swings.fill(0.)
-	root.reset_physics_interpolation()
+	batch_us = 0
+	heaviest_us = 0
+	step = Step.ARCH
+	game.hud.cover()
 	_signal(AUDIO,.8)
-	root.set_meta("build_us",Time.get_ticks_usec()-start_us)
+	previous_environment = game.orbit.lens.environment
+	root = game.kit.group(level.root,"Underways")
 
-func _out() -> void:
+func ready() -> bool:
+	return key>=0 and step==Step.READY
+
+# Build one visible set per presentation tick. Physics and input never await
+# the fade. The only spawn is the safe landing, away from the gate and wings.
+# Changing floors can cancel this sequence at any point.
+func _assemble() -> void:
+	var m := floor_view.map
+	match step:
+		Step.ARCH:
+			game.town.visible = false
+			_environment()
+			forge.paint(game,m.site)
+		Step.PAVING:
+			deck = game.kit.group(root,"Basalt")
+			mason = Stone.new()
+			mason.begin(game,m,deck)
+		Step.RAIL:
+			mason.finish()
+			mason = null
+		Step.GATE:
+			gates = forge.gate(root)
+			cage = gates.get_node("Bars")
+		Step.HOME:
+			markers.append(forge.lift(root,Map.HOME,true))
+			if m.level>1:
+				markers.append(forge.lift(root,game.depths.UP,true,true))
+		Step.WEST,Step.EAST:
+			var i := step-Step.WEST
+			var bell := forge.bell(root,m.bells[i],i)
+			bell.rotation.y = PI*.5 if i==0 else -PI*.5
+			bells.append(bell)
+			sources.append([m.bells[i],forge.hue,2.25])
+		Step.CHEST:
+			cache = forge.chest(root)
+			escape = forge.lift(root,Map.HOIST,true)
+		Step.CHAIN:
+			stairs = forge.lift(root,Map.DOWN,false)
+			sources.append_array([[Map.ENTRY,LANTERN,2.95],[Map.CACHE,LANTERN,1.9],[Map.DOWN,forge.hue,2.8],
+				[Vector2(0,14),forge.hue,3.35],[Vector2(0,1),LANTERN,3.02],[Vector2(0,Map.DOOR_Z+1.),LANTERN,2.55]])
+			_pulse()
+		Step.LEFT,Step.RIGHT,Step.KEEPER:
+			var i := step-Step.LEFT
+			_altar(m.nests[i],i)
+			_foe(i)
+	step += 1
+	if ready():
+		previous_lit = game.depths.book.lit(key)
+		last_clear = not game.depths.book.at_front(key)
+		gate_weight = 1. if previous_lit==Map.SEALS else 0.
+		lid_weight = 0.
+		swings.fill(0.)
+		root.reset_physics_interpolation()
+		game.hud.reveal(REVEAL)
+
+func _out(next:int) -> void:
+	if next<0:
+		game.hud.reveal(REVEAL)
 	visitors.clear()
 	if is_instance_valid(root):
 		root.queue_free()
 	if game.orbit.lens.environment==wash:
 		game.orbit.lens.environment = previous_environment
-	game.town.visible = game.outside
+	game.town.visible = game.outside and next<0
 	key = HIDE
 	floor_view = null
+	mason = null
+	step = Step.READY
 	root = null
 	bells.clear()
 	poses.clear()
@@ -364,7 +401,7 @@ func frame(room,dt:float) -> void:
 		game = room
 	var address:int = game.depths.local()
 	if key>=0 and (key!=address or not is_instance_valid(root) or game.depths.active.get(key)!=floor_view):
-		_out()
+		_out(address)
 	notice.frame(room,dt,address<0 and game.outside)
 	if address<0 and game.outside:
 		var p := Map.feet(game.actor.position)
@@ -380,6 +417,16 @@ func frame(room,dt:float) -> void:
 		_in(game.depths.active[address])
 	if key<0:
 		return
+	if not ready():
+		var start_us := Time.get_ticks_usec()
+		_assemble()
+		var spent := Time.get_ticks_usec()-start_us
+		batch_us += spent
+		heaviest_us = maxi(heaviest_us,spent)
+		if not ready():
+			return
+		root.set_meta("build_us",batch_us)
+		root.set_meta("peak_us",heaviest_us)
 	var reduced:bool = Settings.reduced_motion
 	time += dt
 	var here := floor_view.map.from_here(game.actor.position)

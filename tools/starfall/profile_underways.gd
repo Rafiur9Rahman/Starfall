@@ -2,11 +2,12 @@ extends "controller_mine.gd"
 ## Time the same exact sticks used by the gameplay test. Run at a fixed 60 Hz
 ## of simulation with presentation uncapped, or at the monitor's normal pace.
 ## No movie encoding here. Do not time a headless process as a GPU run.
-const HEAD := "frame,place,floor,wall_us,build_us,draws,nodes,x,z"
+const HEAD := "frame,place,floor,step,wall_us,peak_batch_us,draws,nodes,x,z"
 const CSV := "user://underways-frames.csv"
 var rows := PackedStringArray()
 var last_tick := 0
 var last_floor := Map.NONE
+var last_part := Map.NONE
 var section := "title"
 
 func _play(resume:bool) -> void:
@@ -41,10 +42,12 @@ func _frame_cost() -> void:
 	var view = scene.deep_view
 	var code:int = view.key
 	var changed := code!=last_floor
-	var cost:int = view.root.get_meta("build_us",0) if changed and code>=0 else 0
+	var part:int = view.step if code>=0 else Map.NONE
+	var cost:int = view.heaviest_us if last_part!=part and code>=0 else 0
 	last_floor = code
-	rows.append("%d,%s,%d,%d,%d,%d,%d,%.2f,%.2f"%[Engine.get_process_frames()-start_frame,section,code,elapsed,cost,
-			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
-			scene.actor.position.x,scene.actor.position.z])
+	last_part = part
+	rows.append("%d,%s,%d,%d,%d,%d,%d,%d,%.2f,%.2f"%[Engine.get_process_frames()-start_frame,section,code,part,elapsed,cost,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		scene.actor.position.x,scene.actor.position.z])
 	if changed:
-		print("PASSAGE ",code," after ",Engine.get_process_frames()-start_frame," frames, ",cost," us building")
+		print("PASSAGE ",code," after ",Engine.get_process_frames()-start_frame," frames, ",cost," us initial batch")

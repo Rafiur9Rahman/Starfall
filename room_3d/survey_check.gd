@@ -3,6 +3,8 @@ extends Node
 ## is insufficient. Both chimes must be reachable with it closed.
 const Map := preload("res://room_3d/deep_survey.gd")
 const ROLLS := 256
+const ATLAS_SEED := 7143
+const SECTION := 4096
 const MODULUS := 2147483647
 var errors := 0
 
@@ -57,6 +59,9 @@ func _map_ok(m:Map) -> bool:
 	return length==0
 
 func _ready() -> void:
+	if "--atlas" in OS.get_cmdline_user_args():
+		await _entire_region()
+		return
 	var signature := 0
 	var ids := {}
 	var smallest := 9999
@@ -98,5 +103,32 @@ func _ready() -> void:
 			var enemy := Map.foe(code,i)
 			intact = intact and Map.is_foe(enemy) and Map.arena(enemy)==code and Map.index(enemy)==i and not Map.Sites.wild(enemy)
 	check(intact,"all addresses and hostile IDs round trip")
+	print("SURVEY failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+# Optional broad check. The default suite samples many different worlds.
+# This pass walks every address of a single world without keeping old rooms.
+func _entire_region() -> void:
+	var count := 0
+	var signature := 0
+	for code in Map.MAX_ROOMS:
+		var m := Map.new(ATLAS_SEED,code)
+		if not _map_ok(m):
+			check(false,"unreachable gate or station at address "+str(code))
+			break
+		for i in Map.GUARD:
+			var approach := m.bells[i]+Vector2.RIGHT*(1.95 if i==0 else -1.95)
+			if m.zone(approach)!=i or not m.passable(approach):
+				check(false,"unreachable pull for bell %d at %d"%[i,code])
+				break
+		if m.level>1 and not m.passable(Map.BACK_LIFT):
+			check(false,"no return lift at "+str(code))
+			break
+		signature = (signature*257+hash([m.rooms,m.bells,m.links])+m.decor)%MODULUS
+		count += 1
+		if count%SECTION==0:
+			print("SURVEY ",count," / ",Map.MAX_ROOMS,"   signature ",signature)
+			await get_tree().process_frame
+	check(count==Map.MAX_ROOMS,"every address in seed "+str(ATLAS_SEED)+" is navigable")
 	print("SURVEY failures: ",errors)
 	get_tree().quit(int(errors>0))

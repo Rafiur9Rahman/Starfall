@@ -146,7 +146,14 @@ func _mark() -> void:
 func _move(slot:int,body,key:int) -> void:
 	floor_at(key)
 	_place(body,slot,Map.spawn(key,slot))
-	_note(slot,"%s   ·   Floor %d   ·   "%[Map.TITLES[key%Map.COUNT],Map.depth(key)]+(READY if book.at_front(key) else "Cleared"))
+	var objective := READY
+	if not book.at_front(key):
+		objective = "Cleared"
+	elif book.lit(key)==Map.SEALS:
+		objective = "Vault open. Head north."
+	elif book.lit(key):
+		objective = ("West" if book.lit(key)==2 else "East")+" bell remaining."
+	_note(slot,"%s   ·   Floor %d   ·   "%[Map.TITLES[key%Map.COUNT],Map.depth(key)]+objective)
 	_mark()
 
 func _action(body) -> int:

@@ -63,6 +63,8 @@ var links:Array[Rect2i] = []
 var species:Array[int] = []
 var decor:int
 var reward:String
+# Physics, rendering and the chart share the exact same immutable outline.
+var _edges:Array = []
 var _rng:int
 
 static func id(area:int,depth:int) -> int:
@@ -221,6 +223,8 @@ func next_goal(p:Vector2,foes:Array,lit:int) -> Vector2:
 
 # Ordered, merged wall runs. Drawing and collision use exactly the same edges.
 func walls() -> Array:
+	if _edges:
+		return _edges
 	var runs := []
 	for step in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
 		var along := Vector2i(absi(step.y),absi(step.x))
@@ -232,4 +236,5 @@ func walls() -> Array:
 				length += 1
 			var middle := Vector2(cell*TILE)+Vector2.ONE+Vector2(step)+Vector2(along)*(length-1)
 			runs.append([middle,Vector2(step),length*TILE])
-	return runs
+	_edges = runs
+	return _edges

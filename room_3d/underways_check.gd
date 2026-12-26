@@ -20,6 +20,7 @@ func _ready() -> void:
 	await _finds()
 	await _supper_check()
 	await _waypoints()
+	await _early_return()
 	await finish_audio_check()
 	print("UNDERWAYS failures: ",errors)
 	get_tree().quit(int(errors>0))
@@ -188,19 +189,25 @@ func _waypoints() -> void:
 		if d.local()!=address:
 			continue
 		var view = room.deep_view
+		for tick in view.Step.READY+2:
+			if view.ready():
+				break
+			await frames(1)
+		verify(view.ready() and view.poses.size()==Map.FOES,"completed the lift at "+label)
 		var m:Map = view.floor_view.map
 		var marks:Array = view.deck.get_meta("displays",[])
 		var clearance := marks.size()>=8
 		for mark:Vector2 in marks:
 			clearance = clearance and not m.passable(mark)
 		verify(clearance,"displays beyond the rail at "+label)
-		print("UNDERWAYS art ",label," meshes ",view.deck.get_child_count()," stone_us ",view.deck.get_meta("stones_us")," build_us ",view.root.get_meta("build_us"))
+		print("UNDERWAYS art ",label," meshes ",view.deck.get_child_count()," stone_us ",view.deck.get_meta("stones_us")," build_us ",view.root.get_meta("build_us")," peak_us ",view.root.get_meta("peak_us"))
 		if capture:
 			room.actor.position = Map.world(address,Vector2(-2.,25.))
 			room.actor.reset_physics_interpolation()
 			room.orbit.yaw = PI*.5
 			room.orbit.pitch = deg_to_rad(11.)
 			room.orbit._frame(1.)
+			await frames(9)
 			await _picture("work"+str(i))
 			room.orbit.pitch = deg_to_rad(room.STREET_PITCH)
 		room.actor.position = Map.world(address,Map.HOME+Vector2.UP*1.55)
@@ -210,3 +217,27 @@ func _waypoints() -> void:
 		await _pad(PAD_A)
 		verify(d.local()<0 and d.active.is_empty() and Sites.zone(room.actor.position)==i and room._free(room.actor.position),"safe exit "+label)
 	verify(data.log.shafts==d.book.shafts,"visits alone never grow a shaft")
+
+func _early_return() -> void:
+	var d = room.depths
+	var view = room.deep_view
+	var prior := Settings.reduced_motion
+	for reduced in [true,false]:
+		Settings.reduced_motion = reduced
+		verify(d.resume(room,Map.spawn(0,0),0),"lift into an explored level")
+		await frames(3)
+		verify(view.key==0 and not view.ready() and room.hud.fade.visible,"partial build under cover")
+		var first:Node3D = view.root
+		verify(d.resume(room,Map.spawn(1,0),0),"change of floor during assembly")
+		await frames(view.Step.READY+3)
+		verify(not is_instance_valid(first) and d.active.size()==1 and view.ready() and view.key==1 and view.poses.size()==Map.FOES,"only the latest landing remains")
+		if reduced:
+			verify(not room.hud.fade.visible,"reduced motion skips lift animation")
+		room.actor.position = Map.world(1,Map.HOME+Vector2.UP*1.55)
+		room.actor.reset_physics_interpolation()
+		await frames(3)
+		d._repeat.clear()
+		await _pad(PAD_A)
+		await frames(18)
+		verify(d.local()<0 and not view.ready() and d.active.is_empty() and not room.hud.fade.visible and room.town.visible,"town restored without a stale screen cover")
+	Settings.reduced_motion = prior

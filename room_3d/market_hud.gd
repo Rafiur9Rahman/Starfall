@@ -75,6 +75,7 @@ var weather_label := Label.new()
 var weather_icon := Control.new()
 var _night := false
 var fade := ColorRect.new()
+var reveal_tween:Tween
 
 func _frame(bg: Color, border: Color, margin: int, height: int, radius := 10) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -652,11 +653,17 @@ func _process(delta: float) -> void:
 		if toast_time <= 0:
 			toast.hide()
 
-func reveal() -> void:
-	if Settings.reduced_motion:
-		return
+func cover() -> void:
+	if reveal_tween and reveal_tween.is_valid():
+		reveal_tween.kill()
 	fade.show()
 	fade.modulate.a = 1
-	var tween := create_tween()
-	tween.tween_property(fade,"modulate:a",0.,.3)
-	tween.tween_callback(fade.hide)
+
+func reveal(duration:=.3) -> void:
+	cover()
+	if Settings.reduced_motion:
+		fade.hide()
+		return
+	reveal_tween = create_tween()
+	reveal_tween.tween_property(fade,"modulate:a",0.,duration)
+	reveal_tween.tween_callback(fade.hide)

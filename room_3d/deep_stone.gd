@@ -35,7 +35,7 @@ const SHADES := [Color("323651"),Color("403653"),Color("303353")]
 var kit:Kit
 var accent:Color
 var map:Map
-var room
+var paving_us := 0
 var random := RandomNumberGenerator.new()
 var chunks := {}
 var shape := {}
@@ -44,8 +44,7 @@ var reserved:Array[Vector2] = []
 var pale:StandardMaterial3D
 var hot:StandardMaterial3D
 
-func build(game,m:Map,parent:Node3D) -> void:
-	room = game
+func begin(game,m:Map,parent:Node3D) -> void:
 	map = m
 	ground = parent
 	kit = game.kit
@@ -65,12 +64,16 @@ func build(game,m:Map,parent:Node3D) -> void:
 	shape.plinth = kit._chamfer(Vector3(1.,1.,1.),.075)
 	var ms := Time.get_ticks_usec()
 	_deck()
+	paving_us = Time.get_ticks_usec()-ms
+
+func finish() -> void:
+	var ms := Time.get_ticks_usec()
 	reserved = Relics.new().dress(self,map)
 	ground.set_meta("displays",reserved)
 	_rail()
 	_chasm()
 	_commit()
-	ground.set_meta("stones_us",Time.get_ticks_usec()-ms)
+	ground.set_meta("stones_us",Time.get_ticks_usec()-ms+paving_us)
 
 func _paint(power:float) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
