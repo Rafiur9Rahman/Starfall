@@ -81,6 +81,16 @@ func _round_trip() -> void:
 			fresh.world.seed == Clock.MAX_SEED and absf(fresh.world.seconds-store.world.seconds)<0.000001,
 			"forecast and time just before midnight")
 	var original := FileAccess.get_file_as_string(SLOT)
+	var damaged:Dictionary = JSON.parse_string(original)
+	verify(store._check(damaged)==OK,"baseline before checking the vault records")
+	damaged.depths = {}
+	verify(store._check(damaged)==ERR_FILE_CORRUPT,"an empty present-day dungeon log cannot reroll a host")
+	damaged = JSON.parse_string(original)
+	damaged.players[guest].story.finds = {held={glowcap=1},best=1,cleared=1}
+	verify(store._check(damaged)==ERR_FILE_CORRUPT,"a guest cannot have a chest share before any world clear")
+	damaged = JSON.parse_string(original)
+	damaged.depths.shafts[0].bells = 3
+	verify(store._check(damaged)==ERR_FILE_CORRUPT,"a sealed mine cannot have two ringing bells")
 	var before_road: Dictionary = JSON.parse_string(original)
 	before_road.version = 19
 	for story in [before_road.shared,before_road.players.host.story,before_road.players[guest].story]:

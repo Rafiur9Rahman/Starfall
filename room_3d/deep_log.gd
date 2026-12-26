@@ -2,6 +2,7 @@ extends RefCounted
 ## Public part of one world. Each shaft stores only its deepest unfinished
 ## gallery. The lift can reconstruct every lower-numbered landing by address.
 const Map := preload("res://room_3d/deep_survey.gd")
+const Habitat := preload("res://room_3d/wild_pack.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Sites := Map.Sites
 const Clock := preload("res://room_3d/world_time.gd")
@@ -78,12 +79,33 @@ static func _crew(c:Variant,states:Array,finished:bool) -> bool:
 		return false
 	return true
 
+static func from_trails(habitats:Variant,world:Variant) -> Dictionary:
+	# Only called by the previous writer's migration. A damaged current
+	# record must never silently replace surveyed levels with a fresh one.
+	var ledger = new()
+	var now := 0.
+	if Clock.valid(world):
+		now = (float(world.day)-1.)*DAY+float(world.seconds)/Clock.SPEED
+	if habitats is Array and habitats.size()==Map.COUNT:
+		for site in Map.COUNT:
+			var group = habitats[site]
+			if group is Dictionary and Goods.valid_count(group.get("toll"),Habitat.MAX_TOLL):
+				ledger.open(site,int(group.toll),now)
+	return ledger.snapshot()
+
+static func backed(record:Dictionary,awards:Dictionary) -> bool:
+	# Enforce bounds even if one visitor joins deep into an existing world.
+	var total := 0
+	var best := 0
+	for shaft in record.shafts:
+		var cleared := maxi(0,int(shaft.floor)-int(shaft.hp[Map.GUARD]>0))
+		best = maxi(best,cleared)
+		total += cleared
+	return awards.cleared<=total and awards.best<=best
+
 static func valid(data:Variant,habitats:Variant=null) -> bool:
 	if not data is Dictionary:
 		return false
-	if not data:
-		# Only uninitialised and legacy worlds can have no survey.
-		return true
 	if data.size()!=FIELDS.size() or not data.has_all(FIELDS) or data.edition!=VERSION:
 		return false
 	if not data.shafts is Array or data.shafts.size()!=Map.COUNT or not _time(data.next):

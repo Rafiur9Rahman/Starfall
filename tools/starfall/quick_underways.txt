@@ -1,0 +1,75 @@
+STARFALL    /    THE UNDERWAYS
+Phase 7    •    {version}    •    Protocol {protocol}
+
+Extract the entire ZIP to a fresh folder.
+{launch}
+{signing}
+
+This build uses its own “Starfall Underways playtest” save folder.
+Leave your usual Starfall and previous Guild saves where they are.
+
+YOUR FIRST DESCENT
+
+1   Leave the Sleeping Stag
+    Choose New Game, pick a character and choose your origin. Take the
+    brass key, open the bedroom door, walk downstairs and check out.
+    Open the map with View or M. Pin Bellhorn Glade and close the map.
+    Follow the dots north of the capital, then west off the main road.
+
+2   Wake the mine
+    Choose a free field kit at the verge. Step inside the ring of flowers
+    to fight. Aim the camera at a Bellhorn. Hold RT for the staff circle
+    or the bow draw, then release. The third local defeat opens Orchard
+    Mine. You can leave between fights. No Guild card or fee is required.
+    Look for the turquoise arch near the trail or pin Orchard Mine.
+    Walk up to it on foot and press A or E.
+
+3   Ring the two bells
+    Open the floor plan with View or M. Walk down the middle and take
+    either side passage. Defeat its sentry, then stand by the hanging
+    bell and press A or E. Return to the middle and do the other side.
+    The north gate opens. The lift behind the starting point is always
+    available if you want to restock.
+
+4   Open another floor
+    Fight the crowned keeper. Avoid the marked strike or guard while
+    facing the keeper. When it falls, everyone standing in the vault
+    earns one find. Open the chest on the left. The east lift returns
+    to daylight. The north arch takes you deeper. Lost your footing?
+    The lift brings you to safety. You keep your finds and progress.
+
+5   Claim and sell
+    Any Guild desk can return outstanding finds if the chest or Item
+    Box was full. From Requests, press LB once for Underways. The desk
+    shows entrances, other companies and your receipts. Use the Monster
+    desk to sell your materials once you have a Guild card.
+    A successful crew pays for one bowl per member at its home branch.
+    Find that branch’s supper under Requests before midnight.
+
+CONTROLS
+
+    Move and look       Left and right sticks       WASD and mouse
+    Map                 View                        M
+    Interact            A                           E
+    Confirm / back      A / B                       Enter / Esc
+    Sword or shield     D-pad up                    1
+    Bow or carry        D-pad right                 2
+    Staff               D-pad down                  3
+    Attack              RT                          Left mouse
+    Guard               LT with shield              Right mouse
+    Item Box            Y                           I
+    Change desk tab     LB / RB                     PgUp / Tab
+    Pin a desk report   X                           M
+
+PLAY TOGETHER
+
+One person hosts. Up to three friends on the same reachable network
+join that host’s address. Use this same build on every device. Keep
+the same host when you continue. Their saved world keeps its floors
+and each visitor’s progress. Solo and hosted play are separate.
+
+Friends can stay in different towns or take different lifts. A team
+can split the two bells. Meet in the vault before the keeper falls.
+For a break, return to the main menu. The world clock pauses when
+the host closes the game. Rejoining underground starts you at that
+floor’s safe landing. A reopened arch goes to the deepest floor.

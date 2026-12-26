@@ -65,7 +65,7 @@ func _axis(id:JoyAxis,value:float) -> void:
 func _profile() -> String:
 	if "--trails" in OS.get_cmdline_user_args():
 		return "/Oracle Inc"
-	for folder in ["/Starfall Living World playtest","/Starfall Eight Guilds playtest"]:
+	for folder in ["/Starfall Living World playtest","/Starfall Eight Guilds playtest","/Starfall Underways playtest"]:
 		if OS.get_user_data_dir().replace("\\","/").ends_with(folder):
 			return folder
 	return "/Starfall North Bridge playtest"

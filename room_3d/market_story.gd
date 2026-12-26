@@ -100,7 +100,7 @@ var recovered := false
 # Optional in solo checkpoints. Party clocks travel separately from wallets.
 var saved_time := {}
 var saved_habitats := []
-var saved_depths := {}
+var saved_depths := DepthLog.new().snapshot()
 var finds := Share.new()
 var saved_living := {}
 
@@ -553,8 +553,8 @@ static func upgrade(data: Dictionary) -> void:
 		data.version = 27
 	if data.get("version")==27:
 		data.finds = Share.new().snapshot()
-		if data.has("world"):
-			data.depths = {}
+		if data.has("habitats") or data.has("world"):
+			data.depths = DepthLog.from_trails(data.get("habitats"),data.get("world"))
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
@@ -673,7 +673,10 @@ func restore(path: String) -> String:
 			continue
 		if not Wildlife.valid(data.get("habitats",[])):
 			continue
-		if not DepthLog.valid(data.get("depths",{}),data.get("habitats",[])):
+		if not data.has("world") and not data.has("habitats") and not data.has("depths"):
+			# Early personal-only saves predate the world clock.
+			data.depths = DepthLog.new().snapshot()
+		if not DepthLog.valid(data.get("depths"),data.get("habitats",[])) or not DepthLog.backed(data.depths,data.finds):
 			continue
 		if data.has("world") and not WorldTime.valid(data.world):
 			continue
@@ -688,7 +691,7 @@ func restore(path: String) -> String:
 		traveller = Looks.from_checkpoint(data.get("traveller"))
 		saved_time = data.get("world",{})
 		saved_habitats = data.get("habitats",[])
-		saved_depths = data.get("depths",{})
+		saved_depths = data.depths
 		saved_living = data.get("living",{})
 		var shape := snapshot()
 		for key in shape:
@@ -712,7 +715,7 @@ func save(path: String) -> Error:
 		return ERR_INVALID_DATA
 	if not Wildlife.valid(saved_habitats) or not Lives.valid(saved_living,saved_time) or not Memories.valid(memories.snapshot()):
 		return ERR_INVALID_DATA
-	if not DepthLog.valid(saved_depths,saved_habitats):
+	if not DepthLog.valid(saved_depths,saved_habitats) or not DepthLog.backed(saved_depths,finds.snapshot()):
 		return ERR_INVALID_DATA
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file:

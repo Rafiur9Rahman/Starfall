@@ -1,5 +1,6 @@
 // Keep the isolated CLI and project tools on one list of check names.
 export const suites = {
+  mine: ['tools/starfall/controller_mine.gd', 'CONTROLLER START failures: 0'],
   company: ['room_3d/company_check', 'COMPANY failures: 0'],
   underways: ['room_3d/underways_check', 'UNDERWAYS failures: 0'],
   hollows: ['room_3d/hollows_check', 'HOLLOWS failures: 0'],

@@ -20,7 +20,7 @@ var players: Dictionary = {}
 var shared: Dictionary = {}
 var world: Dictionary = {}
 var habitats := []
-var depths := {}
+var depths := Market.DepthLog.new().snapshot()
 var living := {}
 var warning := ""
 var _loaded_path := ""
@@ -91,6 +91,8 @@ func _check(data: Dictionary) -> Error:
 			return ERR_FILE_UNRECOGNIZED
 		if story.size() != story_fields or not _market._valid(story):
 			return ERR_FILE_CORRUPT
+		if not Market.DepthLog.backed(data.depths,story.finds):
+			return ERR_FILE_CORRUPT
 	var manifests := []
 	for record in data.players.values():
 		manifests.append(record.story.guild.tin)
@@ -116,7 +118,7 @@ func load_game() -> Error:
 	shared = {}
 	world = {}
 	habitats = []
-	depths = {}
+	depths = Market.DepthLog.new().snapshot()
 	living = {}
 	if path.is_empty():
 		warning = "No co-op save location."
@@ -146,7 +148,7 @@ func load_game() -> Error:
 				data.habitats = []
 			if data.version<FIRST_LIVING:
 				data.living = {}
-			data.depths = {}
+			data.depths = Market.DepthLog.from_trails(data.get("habitats"),data.get("world"))
 			Market.upgrade(data.shared)
 			for record in data.players.values():
 				if record is Dictionary and record.get("story") is Dictionary:
