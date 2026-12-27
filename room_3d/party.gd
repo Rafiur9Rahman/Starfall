@@ -421,8 +421,8 @@ func _disconnected(id: int) -> void:
 	var number: int = _slots[id]
 	trades.departed(number)
 	room.desk.pending.erase(number)
+	_slots.erase(id) # A save-status change may notify the remaining party.
 	progress.departed(self,number)
-	_slots.erase(id)
 	_roster(number,false)
 	for other in _slots:
 		if other != SERVER:
