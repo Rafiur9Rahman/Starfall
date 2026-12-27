@@ -243,3 +243,47 @@ func _returning() -> void:
 	await _button(ACT)
 	_test(_at_home("Continue Game") and scene.menu._welcome and FileAccess.get_file_as_bytes(path)==bytes,
 			"welcome beside Continue, byte-identical save")
+	await _protected(path,bytes)
+
+func _protected(path:String,original:PackedByteArray) -> void:
+	# Only seed files that were absent in this disposable test directory.
+	# A solo slot can be rejected in the list. A host file is checked by
+	# the actual admission flow, after the opening releases its choices.
+	const LOCKED := '{"version":999}'
+	var solo:String = scene.Menu.Slots.path(2)
+	var shared:String = scene.Menu.Slots.HOSTED
+	for file:String in [solo,shared]:
+		if not _test(not FileAccess.file_exists(file),"absent test file "+file):
+			return
+		var saved := FileAccess.open(file,FileAccess.WRITE)
+		if not _test(saved and saved.store_string(LOCKED),"seed a future version"):
+			return
+		saved.close()
+	await _fresh()
+	await _button(ACT)
+	menu = scene.menu
+	if not _test(_at_home("Continue Game") and menu._home_rows[2].text=="Continue hosting",
+			"both existing worlds appear before validation"):
+		return
+	await _button(ACT)
+	if not _test(menu._page==menu.Page.SAVES and menu._preview_money.text=="Cannot play this save",
+			"later solo version is reserved and labelled"):
+		return
+	await _button(ACT)
+	if not _test(current_scene==scene and _at_home("Continue Game"),"locked selection stays in the menu"):
+		return
+	var previous:int = scene.get_instance_id()
+	for key in [DOWN,DOWN,ACT]:
+		await _button(key)
+	await _tick(MENU_TICKS)
+	if not _test(_at_home("Continue Game") and current_scene.get_instance_id()!=previous and
+			not current_scene.card.visible and not current_scene.video,"release the failed host and return without film"):
+		return
+	var message := false
+	for label:Label in current_scene.menu._column.find_children("*","Label",true,false):
+		if "newer version" in label.text and label.is_visible_in_tree():
+			message = true
+	_test(message and not has_meta(current_scene.Entry.CHOICE),"explain the refused save, consume the request")
+	_test(FileAccess.get_file_as_string(solo)==LOCKED and FileAccess.get_file_as_string(shared)==LOCKED and
+			FileAccess.get_file_as_bytes(path)==original and not FileAccess.file_exists(shared+".bak"),
+			"leave all three files untouched")

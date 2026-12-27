@@ -48,6 +48,7 @@ var k: Kit
 var route := ""
 var stops: Array = []
 var index := 0
+var meters := 0.
 
 func directions(action: String) -> String:
 	index = 0
@@ -98,7 +99,15 @@ func waypoint(at: Vector3) -> Vector2:
 		if here.distance_to(near)<LANE and near.distance_to(stops[i-1])>REACHED:
 			index = i
 			break
-	return stops[index]
+	return _turn(here,stops,index)
+
+# The compass points to this turn. The HUD quotes the distance to the
+# named destination, using the same short chain of turns as the compass.
+func _turn(here:Vector2,path:Array,step:int) -> Vector2:
+	meters = here.distance_to(path[step])
+	for i in range(step+1,path.size()):
+		meters += path[i-1].distance_to(path[i])
+	return path[step]
 
 func _at(point: Vector2) -> Vector3:
 	return Vector3(point.x,0,point.y)
@@ -138,7 +147,7 @@ func evening_turn(position: Vector3, goal: String) -> Vector2:
 	if here.distance_to(path[next])<=REACHED:
 		next += 1
 	# In the final stretch use the destination's exact interaction point.
-	return path[next] if next<path.size()-1 else Vector2.INF
+	return _turn(here,path,next) if next<path.size()-1 else Vector2.INF
 
 func build(town) -> void:
 	k = town.kit

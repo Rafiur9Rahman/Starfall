@@ -495,7 +495,7 @@ func guide(story, p: Vector3) -> Array:
 	if id>=0:
 		place += "   ·   "+_name(id)
 		if story.room_key == KEY.ON_DESK:
-			return [place,"Take the key from the writing desk",house.keys[id].global_position]
+			return [place,"Take your room key",house.keys[id].global_position]
 		return [place,"Head downstairs",house.doors[id]]
 	if upstairs(p):
 		if game.orbit.lodge_camera.returning and story.room_key!=KEY.RETURNED:
@@ -508,11 +508,11 @@ func guide(story, p: Vector3) -> Array:
 			return [place,"Upstairs to the guest rooms",Vector3(Inn.STAIR_X,Inn.RISE,Inn.HALL_Z)]
 		return [place,"Downstairs to reception",STAIR_END]
 	if story.flour.carrying():
-		return [place,"Give the flour to the innkeeper",Inn.DESK]
+		return [place,"Deliver the flour",Inn.DESK]
 	if needs_checkout(game,story):
 		if Story.Meals.guest_morning(story,game.world_time):
-			return [place,"Free breakfast until 11   ·   Sit by the fire",SERVING_POINT]
-		return [place,"Check out at reception or the exit",Inn.DESK]
+			return [place,"Free breakfast until 11",SERVING_POINT]
+		return [place,"Check out at desk or exit",Inn.DESK]
 	if game.town.north.route=="guild":
 		return [place,"Leave for Central Square",game.Passage.INSIDE]
 	if story.evening.ready_to_serve(story.bag):
@@ -520,7 +520,8 @@ func guide(story, p: Vector3) -> Array:
 	if story.evening.pinned:
 		return [place,"Leave through the market door",game.Passage.INSIDE]
 	if story.apron.waiting(story)>=0 and not game.passage.opening:
-		return [place,"Note at the table   ·   Check-out optional",SERVING_POINT]
+		var note := "Table note  ·  Check-out optional" if story.room_key==KEY.CARRIED else "A note at the table"
+		return [place,note,SERVING_POINT]
 	if story.room_key==KEY.CARRIED and not game.passage.opening:
 		return [place,"Room %s   ·   Check-out is optional"%Inn.DOOR_NAMES[story.room_id],Inn.DESK]
 	return [place,"Walk to Lantern Market",game.Passage.INSIDE]
@@ -573,7 +574,7 @@ func update_view(delta: float) -> void:
 	var speaking: bool = focus=="desk" and game.hud.panel.visible
 	if speaking:
 		var offset := COUNTER_VIEW
-		if p.x>Inn.DESK.x:
+		if p.x>=Inn.DESK.x:
 			offset.x = -offset.x
 		orbit.lens.position = Inn.DESK+offset
 		orbit.lens.look_at(Inn.DESK+COUNTER_AIM)

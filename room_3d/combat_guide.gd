@@ -12,6 +12,7 @@ const MINT := Color("90e4d0")
 const ROSE := Color("ff968c")
 const INK := Color("19132af1")
 const CARD := Vector2(750,84)
+const INSET := 14.
 const CONTACT_TIME := .82
 const LOCK_MIN := 23.
 const LOCK_MAX := 56.
@@ -38,6 +39,10 @@ func build(game) -> void:
 	panel.border_color = Color("b98856")
 	panel.set_border_width_all(1)
 	hide()
+	visibility_changed.connect(_notice_area)
+
+func _notice_area() -> void:
+	host.room.hud.reserve_notice(CARD.y+INSET*2. if is_visible_in_tree() else 0.)
 
 func inventory_line() -> String:
 	if host.room.depths.local()>=0:
@@ -178,7 +183,9 @@ func _text(words:String,at:Vector2,width:float,colour:Color,pt:=17,align:=HORIZO
 
 func _draw() -> void:
 	var width := minf(CARD.x,size.x-40.)
-	var left := Vector2((size.x-width)*.5,size.y-CARD.y-14.)
+	# Only present at a training yard, in a habitat or underground.
+	# The lower edge belongs to directions, needs and interactions.
+	var left := Vector2((size.x-width)*.5,INSET)
 	draw_style_box(panel,Rect2(left,Vector2(width,CARD.y)))
 	var first := _gear(f) if f else "Choose a free loaner"
 	var keys := "Up  Sword / Shield      Right  Bow / Carry      Down  Staff" if pad else "1  Sword / Shield      2  Bow / Carry      3  Staff"

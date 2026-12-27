@@ -2,8 +2,8 @@
 **Starfall 3D** is the main game in Godot 4.7.2. We are building **Part 1,
 Town 1 (A Living Capital)** for real solo and four-player play. Treat this
 as the first playable release of the game. Project Manager Run and F5
-launch `room_3d/room.tscn`. F6 on that scene and `Starfall.exe`
-also work. Solo and co-op use separate saves in the existing profile folder.
+launch `room_3d/opening.tscn`. F6 on `room_3d/room.tscn` is a direct
+development entry. Use F5 or the matching build for the full title and menu. Solo and co-op use separate saves in the existing profile folder.
 
 # Building Part 1
 - Use the file map in `room_3d/README.md` for the affected system.
@@ -37,6 +37,7 @@ also work. Solo and co-op use separate saves in the existing profile folder.
   pushback is welcome.
 
 # Where things are
+- `docs/STARFALL_OPENING.md` — title film, welcome, C3 interface and checks.
 - `HANDOFF.md` — current status, what's done, what's open, key commands.
 - `docs/STARFALL_ROADMAP.md` — Starfall design direction and milestones.
 - `docs/STARFALL_DEV_LOG.md` — decisions, test results and benchmarks.

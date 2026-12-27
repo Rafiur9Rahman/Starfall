@@ -262,7 +262,7 @@ func begin_solo(slot: int = 0) -> void:
 	var message := story.restore(save_path)
 	if slot > 0 and story.save_locked:
 		save_path = ""
-		party.menu.show_home("Couldn’t open that save. Its files are untouched.")
+		party.entry_error("Couldn’t open that save. Its files are untouched.")
 		return
 	_solo_running = true
 	if not story.traveller.is_empty():

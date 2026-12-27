@@ -181,12 +181,20 @@ func _oven_pair() -> void:
 		await _pad(JOY_BUTTON_B)
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting==Plan.POST,"A meets the closer courier at the oven pin")
+	_check_badge(Plan.POST,"letter")
 	await _pad(JOY_BUTTON_B)
 	var miller:Vector3 = room.town.marker("bess")
 	await _place(16.84,Vector2(miller.x+.25,miller.z+1.25))
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting=="bess" and "Rue’s brought" in room.hud.speech.text,"Bess speaks from her side of the oven")
 	await _pad(JOY_BUTTON_B)
+
+func _check_badge(who:String,expected:String) -> void:
+	var card = room.hud.hearth.bubble
+	var speaker:Node3D = room.hud.hearth._speaker(room)
+	verify(speaker==room.living.actors[who].npc and card._icon.is_visible_in_tree() and
+			card._icon.symbol==expected and Plan.JOBS[who].role in card._badge.accessibility_name,
+			"speaker, role and visible mark for "+who)
 
 func _counter() -> void:
 	var here:Vector2 = Book.K.MOSS+Plan.JOBS.fenn.work+Vector2.DOWN*1.32
@@ -197,6 +205,10 @@ func _counter() -> void:
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting=="fenn" and "Bryn" in room.hud.speech.text and "11:30" in room.hud.speech.text,
 			"the keeper knows the posted time and who brings the pans")
+	_check_badge(Plan.BELL,"bell")
+	var offers := room.hud.answers.scroll.get_global_rect().grow(1.) as Rect2
+	verify(room.hud.choices.size()>=2 and "back at the stall" in room.hud.choices[1].text and
+			offers.encloses(room.hud.choices[1].get_global_rect()),"Fenn’s promise is readable before moving focus")
 	await _image("counter_empty")
 	await _pad(JOY_BUTTON_B)
 	await _place(31.8,here)
@@ -207,6 +219,7 @@ func _counter() -> void:
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting==Plan.BELL and "3 left" in room.hud.choices[0].text and "pans are here" in room.hud.speech.text,
 			"delivery changes the keeper’s story and the count on the pad")
+	_check_badge(Plan.BELL,"bell")
 	await _image("counter_full")
 	await _pad(JOY_BUTTON_A)
 	await frames(WAIT)

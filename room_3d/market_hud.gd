@@ -10,37 +10,25 @@ const GOLD := Color("ffcf78")
 const MINT := Color("90e4d0")
 const INK := Color("19132af5")
 const BORDER := Color("ad7448")
-const EDGE := 19
+const EDGE := 20
+const FieldPanels := preload("res://room_3d/field_panels.gd")
 const Hints := preload("res://room_3d/hints.gd")
 const TEXT_SIZE := 17
-const SPEECH_SIZE := 23
-const REPLY_SIZE := 20
-const REPLY_RADIUS := 20
-const CHOICE_GUTTER := 54
-const BADGE_SIZE := 27
-const COMPACT_VIEW := 1080
-const PLACE_SIZE := 21
-const COMPACT_PLACE := 17
-const WALLET_GAP := 9
 const NOTICE_TIME := 3.4
+const DESK_HEIGHT := 720. # Fixed map and board canvases leave a small safe strip at the foot.
 const SAVE_LAYER := 10 # Just above the map and payment sheets.
 const SUNRISE_HOUR := 6.0
 const SUNSET_HOUR := 18.0
 const MINUTES_PER_HOUR := 60
 const MINUTE_ROUNDOFF := 1e-9
-const WEATHER_ICON_SIZE := 26
-const CLOCK_WIDTH := 52
-const WEATHER_WIDTH := 54
-
 signal chosen(action: String)
 signal shop_requested
+var corners := FieldPanels.new()
+# The historical field name remains in use by the camera and test drivers.
 var location := Label.new()
 var top := PanelContainer.new()
 var goal := Label.new()
 var _guide := RoadGuide.new()
-const NORMAL_BALANCE := 20
-const LONG_BALANCE := 15
-const WIDE_MONEY := 100000000
 var balance := Label.new()
 var compass := Control.new()
 var minimap := Minimap.new()
@@ -54,15 +42,17 @@ var replies := VBoxContainer.new()
 var hearth := preload("res://room_3d/hearthside.gd").new()
 var nameplate := Label.new()
 var role := Label.new()
-var speech := Label.new()
+var speech := preload("res://room_3d/dialogue_words.gd").new()
+var answers := preload("res://room_3d/reply_list.gd").new()
 var options := VBoxContainer.new()
 var wallet := PanelContainer.new()
-var bag_hint := Label.new()
 var coin_rule := ColorRect.new()
 var _pad := false
 var _cancel_label := ""
 var save_warning := Label.new()
+var notices := CenterContainer.new()
 var toast := Label.new()
+var _pending_toast := false
 var toast_time := 0.0
 var direction := 0.0
 var guiding := false
@@ -94,12 +84,7 @@ func _frame(bg: Color, border: Color, margin: int, height: int, radius := 10) ->
 	box.shadow_offset = Vector2(0,3)
 	return box
 
-func _panel(parent: Node, node: PanelContainer, horizontal: int, vertical: int) -> void:
-	parent.add_child(node)
-	node.add_theme_stylebox_override("panel",_frame(INK,BORDER,horizontal,vertical))
-	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-func _label(parent: Control, node: Label, size: int, tint: Color, serif := false) -> void:
+func _label(parent: Node, node: Label, size: int, tint: Color, serif := false) -> void:
 	parent.add_child(node)
 	node.add_theme_color_override("font_color",tint)
 	node.add_theme_font_size_override("font_size",size)
@@ -109,64 +94,17 @@ func _label(parent: Control, node: Label, size: int, tint: Color, serif := false
 
 func build() -> void:
 	layer = 4
-	_panel(self,top,14,9)
-	top.position = Vector2(EDGE,EDGE)
-	var row := HBoxContainer.new()
-	top.add_child(row)
-	row.add_theme_constant_override("separation",12)
-	row.add_child(compass)
-	compass.custom_minimum_size = Vector2(43,44)
-	compass.draw.connect(_compass)
-	var stack := VBoxContainer.new()
-	row.add_child(stack)
-	stack.add_theme_constant_override("separation",0)
-	_label(stack,location,PLACE_SIZE,GOLD,true)
-	_label(stack,goal,TEXT_SIZE,PAPER)
-	_label(row,distance,TEXT_SIZE,MINT)
 	add_child(minimap)
 	minimap.build(EDGE)
 	add_child(floorplan)
 	floorplan.build(get_parent())
-	var right := HBoxContainer.new()
-	add_child(right)
-	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	right.offset_right = -EDGE
-	right.offset_top = EDGE
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right.alignment = BoxContainer.ALIGNMENT_END
-	_panel(right,wallet,15,9)
-	var money := HBoxContainer.new()
-	wallet.add_child(money)
-	money.add_theme_constant_override("separation",WALLET_GAP)
-	_label(money,day_label,TEXT_SIZE,MINT)
-	_label(money,clock_label,17,PAPER)
-	# Keep the day and clock still when Cloudy changes to Rain.
-	clock_label.custom_minimum_size.x = CLOCK_WIDTH
-	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	money.add_child(weather_icon)
-	weather_icon.custom_minimum_size = Vector2.ONE*WEATHER_ICON_SIZE
-	weather_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	weather_icon.draw.connect(_weather_symbol)
-	_label(money,weather_label,TEXT_SIZE,PAPER)
-	weather_label.custom_minimum_size.x = WEATHER_WIDTH
-	money.add_child(coin_rule)
-	coin_rule.custom_minimum_size = Vector2(1,20)
-	coin_rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	coin_rule.color = BORDER
-	coin_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	money.add_child(coin_icon)
-	coin_icon.custom_minimum_size = Vector2(28,28)
-	coin_icon.draw.connect(_coin)
-	_label(money,balance,NORMAL_BALANCE,GOLD,true)
-	_label(money,bag_hint,TEXT_SIZE,MINT)
-	add_child(food)
-	food.build(EDGE)
-	var notices := CenterContainer.new()
+	corners.build(self)
+	Settings.high_contrast_changed.connect(_contrast)
+	_contrast(Settings.high_contrast)
 	add_child(notices)
-	notices.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	notices.offset_bottom = -95
-	notices.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	notices.offset_top = -144
+	notices.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	notices.offset_top = EDGE
+	notices.offset_bottom = EDGE
 	notices.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label(notices,toast,TEXT_SIZE,PAPER)
 	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -178,11 +116,8 @@ func build() -> void:
 	var hints: Hints = get_parent().hints
 	hints.device_changed.connect(_device)
 	_device(hints.using_pad)
-	# A container expands on its own but does not shrink after switching
-	# to a shorter name or the compact type size.
-	top.minimum_size_changed.connect(top.reset_size)
-	top.minimum_size_changed.connect(_fit_day)
-	wallet.minimum_size_changed.connect(_fit_day)
+	# Special pages share the input gate but own their entire canvas.
+	replies.visibility_changed.connect(_coverage)
 	get_viewport().size_changed.connect(_resize)
 	_resize()
 	fade.color = Color("130d22")
@@ -191,65 +126,69 @@ func build() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.hide()
 
+func _contrast(enabled:bool) -> void:
+	for frame:PanelContainer in [top,wallet]:
+		var style := frame.get_theme_stylebox("panel") as StyleBoxFlat
+		style.bg_color = Color(INK,1.) if enabled else INK
+		style.border_color = GOLD if enabled else BORDER
+		style.set_border_width_all(2 if enabled else 1)
+	coin_rule.color = GOLD if enabled else Color(BORDER,.8)
+
 # A sale or lease can finish in memory while the disk write fails.
 # Keep this visible across new receipts, menus and subsequent toasts.
 func _save_strip() -> void:
 	var alerts := CanvasLayer.new()
 	alerts.layer = SAVE_LAYER
-	add_child(alerts)
-	var edge := CenterContainer.new()
-	alerts.add_child(edge)
-	edge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	edge.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label(edge,save_warning,TEXT_SIZE,PAPER)
+	# Its own layer remains visible when maps, ledgers or inventory
+	# replace the entire field HUD.
+	get_parent().add_child(alerts)
+	_label(alerts,save_warning,TEXT_SIZE,PAPER)
 	save_warning.add_theme_stylebox_override("normal",_frame(Color("721e35"),DANGER,14,3))
 	save_warning.hide()
 
+func _place_alert() -> void:
+	var view := get_viewport().get_visible_rect().size
+	save_warning.reset_size()
+	# Full-page controls occupy the centre up to y=683 on the atlas.
+	# Reserve the same edge independently of the text scale in the field.
+	save_warning.scale = Vector2.ONE*minf(view.y/DESK_HEIGHT,1.)
+	var span := save_warning.size*save_warning.scale
+	save_warning.position = Vector2((view.x-span.x)*.5,view.y-span.y).floor()
+
+func alert_height() -> float:
+	return ceilf(save_warning.size.y*save_warning.scale.y) if save_warning.visible else 0.
+
 func save_status(failed: bool, guest := false) -> void:
 	save_warning.text = "Host couldn’t save   ·   Progress in memory only" if guest else "Save failed   ·   Progress in memory only"
-	save_warning.visible = failed
+	if failed:
+		_place_alert()
+	if save_warning.visible!=failed:
+		save_warning.visible = failed
+		corners.layout()
 
 func _resize() -> void:
+	if save_warning.visible:
+		_place_alert()
 	if cloth.visible:
 		cloth.resize_to_fit()
 	if sky_dial.visible:
 		sky_dial.resize_to_fit()
 	if papers.visible:
 		papers.resize_to_fit()
-	var compact := get_viewport().get_visible_rect().size.x < COMPACT_VIEW
-	# Wider fallback serif fonts (notably DejaVu) need room for both the
-	# lodge name and the room number beside the full Copper balance.
-	var place_size := COMPACT_PLACE if compact else PLACE_SIZE
-	if location.get_theme_font_size("font_size")!=place_size:
-		location.add_theme_font_size_override("font_size",place_size)
-	# Keep one stable price reference across exploration and conversations.
-	# Only the wallet survives the switch to a dialogue or a checkout.
-	var exploring := not panel.visible
-	food.visible = exploring
-	clock_label.visible = exploring
-	weather_icon.visible = exploring
-	coin_rule.visible = exploring
-	weather_label.visible = exploring and not compact
-	bag_hint.visible = exploring and not compact
-	_fit_day()
+	corners.layout()
 	if toast.visible:
 		Hints.fit_line(toast,42)
 
 func set_wallet(copper: int) -> void:
 	balance.text = Story.Money.wallet(copper)
-	balance.add_theme_font_size_override("font_size",LONG_BALANCE if copper>=WIDE_MONEY else NORMAL_BALANCE)
 	balance.tooltip_text = Story.Money.amount(copper)+"\n"+Story.Money.RULE
-	_resize()
+	balance.accessibility_name = Story.Money.amount(copper)
+	corners.layout(false)
 
-func _fit_day() -> void:
-	# Always budget for the day, even when hidden. Otherwise the row can
-	# repeatedly expand and contract when the wallet has ten digits.
-	var width := wallet.get_combined_minimum_size().x + top.get_combined_minimum_size().x
-	if not day_label.visible:
-		width += day_label.get_combined_minimum_size().x + WALLET_GAP
-	# One inset at each edge and a matching gap between panels.
-	day_label.visible = not panel.visible and width+3*EDGE <= get_viewport().get_visible_rect().size.x
+func _coverage() -> void:
+	var free := not panel.visible or replies.visible and not (papers.visible or sky_dial.visible or cloth.visible)
+	top.visible = free
+	wallet.visible = free
 
 func set_world_time(day: int, hour: float, weather: String) -> void:
 	day_label.text = "Day %d"%day
@@ -260,8 +199,10 @@ func set_world_time(day: int, hour: float, weather: String) -> void:
 	var at_night := hour < SUNRISE_HOUR or hour >= SUNSET_HOUR
 	if weather_label.text != weather or _night != at_night:
 		weather_label.text = weather
+		weather_icon.accessibility_name = weather
 		_night = at_night
 		weather_icon.queue_redraw()
+	corners.layout(false)
 
 func _weather_symbol() -> void:
 	var icon := weather_icon
@@ -294,11 +235,10 @@ func _spark(icon: Control, centre: Vector2, radius: float, shade: Color) -> void
 
 func _coin() -> void:
 	var c := coin_icon.size*.5
-	coin_icon.draw_circle(c+Vector2.DOWN,13,Color("a34f27"))
-	coin_icon.draw_circle(c,12.5,Color("ffe792"))
-	coin_icon.draw_circle(c,10.5,Color("c36a21"))
-	coin_icon.draw_circle(c,8.5,Color("ef9c29"))
-	_spark(coin_icon,c,8,Color("fff4b7"))
+	coin_icon.draw_circle(c+Vector2.DOWN,7.,Color("a34f27"),true,-1,true)
+	coin_icon.draw_circle(c,7.,Color("ffe792"),true,-1,true)
+	coin_icon.draw_circle(c,5.5,Color("cc741f"),true,-1,true)
+	_spark(coin_icon,c,5.,Color("fff4b7"))
 
 func _compass() -> void:
 	var c := compass.size*.5
@@ -314,54 +254,14 @@ func _compass() -> void:
 	var wing := tip.orthogonal()
 	compass.draw_colored_polygon(PackedVector2Array([c+tip*14,c-tip*9-wing*7,c-tip*5,c-tip*9+wing*7]),MINT)
 
-func _button(button: Button, msg: String, small := false) -> void:
-	button.text = msg
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size",TEXT_SIZE if small else REPLY_SIZE)
-	button.add_theme_color_override("font_color",PAPER)
-	button.add_theme_color_override("font_focus_color",INK)
-	button.add_theme_color_override("font_hover_color",INK)
-	button.add_theme_color_override("font_pressed_color",INK)
-	button.add_theme_color_override("font_disabled_color",Color("bdb4cc"))
-	if not small:
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.custom_minimum_size.y = 48
-	for state in ["normal","hover","pressed","focus","disabled"]:
-		var lit: bool = state in ["hover","focus","pressed"]
-		var bg := Color("ffe5ab") if lit else Color("291b34f5")
-		if state=="disabled":
-			bg = Color("211c31")
-		var box := _frame(bg,Color("fff3d4") if lit else BORDER,18,8 if small else 9,REPLY_RADIUS)
-		box.shadow_size = 4
-		if not small:
-			box.content_margin_left = CHOICE_GUTTER
-		if state=="focus":
-			box.set_border_width_all(2)
-		button.add_theme_stylebox_override(state,box)
-
 func _dialogue() -> void:
 	hearth.build(self)
 	add_child(panel)
 	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	var rows := replies
-	panel.add_child(rows)
+	answers.build(self)
 	papers.build(self)
 	sky_dial.build(self)
 	cloth.build(self)
-	wallet.z_index = 1
-	rows.add_theme_constant_override("separation",10)
-	rows.add_child(options)
-	options.add_theme_constant_override("separation",7)
-	var actions := HBoxContainer.new()
-	rows.add_child(actions)
-	actions.add_theme_constant_override("separation",12)
-	actions.add_child(cancel)
-	_button(cancel,"",true)
-	cancel.pressed.connect(func(): chosen.emit(""))
-	actions.add_child(shop)
-	_button(shop,"",true)
-	shop.pressed.connect(shop_requested.emit)
 	panel.hide()
 	panel.visibility_changed.connect(_dialogue_visibility)
 
@@ -371,12 +271,16 @@ func _dialogue_visibility() -> void:
 		sky_dial.put_away()
 		cloth.put_away()
 		replies.show()
-	top.visible = not panel.visible
+		if _pending_toast:
+			toast.show()
+			_pending_toast = false
+	_coverage()
 	hearth.hide()
 	_resize()
 	if panel.visible:
 		toast.hide()
 		minimap.hide()
+		floorplan.hide()
 
 # Button contents and focus stay in place when the input device changes.
 func _device(gamepad: bool) -> void:
@@ -384,47 +288,12 @@ func _device(gamepad: bool) -> void:
 	papers.device(_pad)
 	sky_dial.device(_pad)
 	cloth.device(_pad)
-	bag_hint.text = "   Y  Item Box   View  Map" if _pad else "   I  Item Box   M  Map"
 	shop.text = "Y   Shop" if _pad else "I   Shop"
 	cancel.text = ("B" if _pad else "Esc")+"   "+(_cancel_label if _cancel_label else "Leave" if options.visible else "Close")
+	hearth.bubble.device(_pad)
+	hearth.invalidate()
 	for i in choices.size():
-		_update_badge(choices[i],i)
-
-func _update_badge(button: Button, index: int) -> void:
-	var badge := button.get_node("Shortcut") as Label
-	badge.text = "A" if _pad else str(index+1)
-	badge.visible = not _pad or button.has_focus()
-	var circle: StyleBoxFlat = badge.get_theme_stylebox("normal")
-	circle.bg_color = Color("15554e") if button.has_focus() else Color("523852")
-	badge.add_theme_color_override("font_color",PAPER)
-	badge.modulate.a = 1.0 if button.has_focus() else .86
-
-func _add_choice(choice: Array) -> void:
-	var button := Button.new()
-	options.add_child(button)
-	_button(button,choice[1])
-	button.disabled = choice.size()>=3 and not choice[2]
-	button.set_meta("action",choice[0])
-	button.pressed.connect(chosen.emit.bind(choice[0]))
-	var mark := Label.new()
-	mark.name = "Shortcut"
-	_label(button,mark,TEXT_SIZE,INK)
-	mark.anchor_top = .5
-	mark.anchor_bottom = .5
-	mark.offset_left = (CHOICE_GUTTER-BADGE_SIZE)*.5
-	mark.offset_right = mark.offset_left+BADGE_SIZE
-	mark.offset_top = -BADGE_SIZE*.5
-	mark.offset_bottom = BADGE_SIZE*.5
-	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var circle := StyleBoxFlat.new()
-	circle.bg_color = PAPER
-	circle.set_corner_radius_all(14)
-	circle.corner_detail = 8
-	mark.add_theme_stylebox_override("normal",circle)
-	button.focus_entered.connect(_update_badge.bind(button,choices.size()))
-	button.focus_exited.connect(_update_badge.bind(button,choices.size()))
-	choices.append(button)
+		answers.badge(choices[i],i)
 
 func show_board(guild: bool, suncrest:=false) -> void:
 	choices.clear()
@@ -437,25 +306,8 @@ func show_page(who: String, page: Dictionary) -> void:
 	shop.visible = who in [Story.MARA,Story.TOMA]
 	_cancel_label = page.get("cancel","")
 	speech.text = page.line
-	choices.clear()
-	for child in options.get_children():
-		options.remove_child(child)
-		child.queue_free()
-	for choice in page.options:
-		_add_choice(choice)
-	options.visible = not choices.is_empty()
-	panel.show()
+	answers.set_options(page.options)
 	_device(_pad)
-	var enabled := choices.filter(func(button: Button): return not button.disabled)
-	if enabled.is_empty():
-		cancel.grab_focus()
-		return
-	# Keep the reply list navigable when a purchase is unavailable.
-	for i in enabled.size():
-		var button: Button = enabled[i]
-		button.focus_neighbor_top = button.get_path_to(enabled[i-1])
-		button.focus_neighbor_bottom = button.get_path_to(enabled[(i+1)%enabled.size()])
-	enabled[0].grab_focus()
 
 func key(event: InputEvent) -> void:
 	if cloth.visible:
@@ -467,6 +319,13 @@ func key(event: InputEvent) -> void:
 	if papers.visible:
 		papers.handle(event)
 		return
+	if speech.pages>1 and event.is_pressed() and not event.is_echo():
+		if event is InputEventKey and event.keycode in [KEY_PAGEUP,KEY_PAGEDOWN]:
+			hearth.bubble.turn(-1 if event.keycode==KEY_PAGEUP else 1)
+			return
+		if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+			hearth.bubble.turn(-1 if event.button_index==JOY_BUTTON_LEFT_SHOULDER else 1)
+			return
 	if event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B):
 		chosen.emit("")
 	elif event is InputEventKey and event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_9:
@@ -523,7 +382,6 @@ func _underground(room,key:int) -> void:
 	if location.text!=place or goal.text!=text:
 		location.text = place
 		goal.text = text
-		top.reset_size()
 	if location.get_theme_color("font_color")!=tone:
 		location.add_theme_color_override("font_color",tone)
 	var toward := (objective-p).rotated(room.orbit.yaw)
@@ -532,6 +390,7 @@ func _underground(room,key:int) -> void:
 	distance.text = "%d m"%ceili(toward.length())
 	direction = atan2(toward.x,-toward.y)
 	compass.queue_redraw()
+	corners.layout(false)
 
 func guide(room) -> void:
 	var outside: bool = room.outside
@@ -630,7 +489,6 @@ func guide(room) -> void:
 	if location.text != place or goal.text != mission:
 		location.text = place
 		goal.text = mission
-		top.reset_size()
 	var destination: String = town.target if outside else "door"
 	if following:
 		destination = "escort"
@@ -658,16 +516,29 @@ func guide(room) -> void:
 		else:
 			point = town.marker(destination) if outside else indoor[2]
 		var delta: Vector3 = (point-room.actor.position).rotated(Vector3.UP,-room.orbit.yaw)
-		distance.text = "%d m"%ceili(route.meters if destination=="pin" else delta.length())
+		var remaining := delta.length()
+		if destination=="pin":
+			remaining = route.meters
+		elif waypoint.is_finite() and not following:
+			remaining = town.north.meters
+		distance.text = "%d m"%ceili(remaining)
 		direction = atan2(delta.x,-delta.z)
 	compass.queue_redraw()
+	corners.layout(false)
 
 func notify(message: String) -> void:
 	toast.text = message
 	Hints.fit_line(toast,42)
 	toast.reset_size()
-	toast.show()
+	# Co-op updates may arrive halfway through a reply. Show the latest
+	# one as soon as the player closes the page, away from the speaker.
+	_pending_toast = panel.visible
+	toast.visible = not _pending_toast
 	toast_time = NOTICE_TIME
+
+func reserve_notice(y:float) -> void:
+	notices.offset_top = maxf(EDGE,y)
+	notices.offset_bottom = notices.offset_top
 
 func _process(delta: float) -> void:
 	if toast.visible:

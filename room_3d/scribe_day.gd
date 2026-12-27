@@ -167,6 +167,11 @@ func update(delta: float, player: CharacterBody3D, held: bool) -> void:
 	walker.model.pose(delta,0,speaking() and ((at(Stop.BAKER) and not replying()) or (lunch and replying())))
 
 func present() -> void:
+	# Toma takes his own route outside the local walker list. Apply the
+	# same per-view conversation clearance when he passes the bakery.
+	# Keep his host motion and collision layer intact.
+	walker.npc.visible = not indoors and (town.chatting.is_empty() or town.chatting=="toma" or
+			walker.npc.position.distance_to(town.player.position)>town.TALK_CLEARANCE)
 	var label: Label3D = town.signs.toma
 	walker.model.show_bread(at(Stop.FOUNTAIN))
 	label.position.x = walker.npc.position.x

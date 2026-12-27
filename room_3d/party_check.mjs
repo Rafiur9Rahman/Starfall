@@ -33,7 +33,7 @@ const keeper = process.argv[2] === '--keeper';
 const test = welcome ? 'welcome' : trades ? 'quay' : homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
-const timeoutMs = !test ? 1_320_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
+const timeoutMs = !test ? 1_320_000 : welcome ? 1_080_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
 const hostProfile = join(sandbox, 'host');
@@ -241,11 +241,14 @@ async function welcomeParty() {
   for (const save of [first,last]) {
     const origins = Object.values(save.players).map(p => p.story.evening.origin).sort();
     if (origins.join(',') !== 'adventurer,citizen,later,later' ||
-        JSON.stringify(save).includes('hide_welcome')) throw Error('Expected four origins and no local setting in the shared world');
+        /"(hide_welcome|interface_scale|high_contrast|reduced_motion)":/.test(JSON.stringify(save)))
+      throw Error('Expected four origins and no local setting in the shared world');
   }
   for (const [id,p] of Object.entries(first.players)) {
-    if (last.players[id]?.story.evening.origin !== p.story.evening.origin)
-      throw Error('Guest identity did not survive a seat change');
+    const restored = last.players[id]?.story;
+    if (!restored || restored.evening.origin !== p.story.evening.origin ||
+        ['room_id','room_key','coins'].some(field => restored[field] !== p.story[field]))
+      throw Error('Guest identity, booking or purse did not survive a seat change');
   }
   console.log('PASS four production menus, private address on F2 and Start, local About, host save, Rejoin and seat swap');
 }

@@ -40,7 +40,9 @@ const SEAT_TURN_RATE := 5.0
 const TALK_RANGE := 3.95
 const TALK_PITCH := 13.0
 const TALK_YAW := .94
-const TALK_HEIGHT := .62
+# Leave room above a two-shot for the speaker’s words. Only conversation
+# framing changes. Collision tests and the player's walking zoom still apply.
+const TALK_HEIGHT := 1.02
 const TALK_CENTRE := .32
 
 var lodge_camera := preload("res://room_3d/lodge_camera.gd").new()

@@ -1,4 +1,4 @@
-"""Make isolated Starfall playtests through Quay Stores. No upload or game profile access."""
+"""Make isolated Starfall playtests through Welcome. No upload or game profile access."""
 import argparse
 import hashlib
 import os
@@ -21,7 +21,7 @@ SOURCE = "Starfall-Combat-source.zip"
 MAX_SECONDS = 420
 LIMIT = 12000
 POST_FRAMES = 48000
-PEER_TIMEOUT = 900
+PEER_TIMEOUT = 1200
 LIVING_PROFILE = PROFILE.with_name("Starfall Living World playtest")
 LIVING_SOURCE = "Starfall-Living-World-source.zip"
 LIVING_WIN = "Starfall-Living-World-Windows-x64.zip"
@@ -41,6 +41,10 @@ TRADE_PROFILE = PROFILE.with_name("Starfall Quay Stores playtest")
 TRADE_SOURCE = "Starfall-Quay-Stores-source.zip"
 TRADE_WIN = "Starfall-Quay-Stores-Windows-x64.zip"
 TRADE_MAC = "Starfall-Quay-Stores-macOS-Universal.zip"
+REVIEW_PROFILE = PROFILE.with_name("Starfall Welcome playtest")
+REVIEW_SOURCE = "Starfall-Welcome-source.zip"
+REVIEW_WIN = "Starfall-Welcome-Windows-x64.zip"
+REVIEW_MAC = "Starfall-Welcome-macOS-Universal.zip"
 LINUX_PLAYER = "linux_release.x86_64"
 
 
@@ -68,6 +72,31 @@ def play_twice(where, command, script, marker, checks=None, frames=LIMIT):
         require(marker + " failures: 0" in out, "Missing " + marker + " result\n" + out[-1500:])
         total += sum(line.startswith("PASS ") for line in out.splitlines())
     print("PASS extracted", where.name, total, marker.lower(), "assertions over two runs", flush=True)
+
+
+def check_welcome(where, command, film):
+    # These external SceneTree drivers enter through the actual main scene.
+    # No inspector tools or scripted positions are shipped with the player.
+    play_twice(where / "title", command, "opening_check.gd", "OPENING")
+    play_twice(where / "note", command, "welcome_check.gd", "WELCOME")
+    env, _ = isolated(where / "interface")
+    out = run([*command, "--headless", "--fixed-fps", "60", "--quit-after", str(LIMIT),
+               "--script", HERE / "interface_check.gd"], where / "interface", env)
+    require("INTERFACE failures: 0" in out, "Missing interface check\n" + out[-1500:])
+    print("PASS extracted", where.name, out.count("PASS "), "interface assertions", flush=True)
+    if film:
+        # Headless Godot does not draw the movie. Use a real graphics
+        # context with a dummy audio sink, including on a virtual display.
+        env, _ = isolated(where / "film")
+        out = run([*command, "--windowed", "--resolution", "1280x720", "--audio-driver", "Dummy",
+                   "--rendering-method", "gl_compatibility", "--fixed-fps", "60",
+                   "--disable-render-loop", "--quit-after", str(LIMIT),
+                   "--script", HERE / "opening_check.gd", "--", "--film"], where / "film", env)
+        require("OPENING failures: 0" in out and "WRAP 2 " in out, "No second loop\n" + out[-1500:])
+        for line in out.splitlines():
+            if line.startswith(("Decoder ms ", "WRAP ")):
+                print(where.name, line)
+        print("PASS extracted", where.name, out.count("PASS "), "movie assertions", flush=True)
 
 
 def check_scripts(root, args):
@@ -117,20 +146,23 @@ def build(root, args):
     env, _ = isolated(root / "editor")
     data = Path(env["APPDATA"]) / "Godot" if os.name == "nt" else Path(env["XDG_DATA_HOME"]) / "godot"
     templates = data / "export_templates" / TEMPLATE_DIR
-    both = args.trades or args.homes or args.underways or args.guild
+    both = args.welcome or args.trades or args.homes or args.underways or args.guild
     binaries = [name for name in TEMPLATES if both or name != "macos.zip"]
     linux = platform.system() == "Linux" and platform.machine() == "x86_64"
     if linux:
         binaries.append(LINUX_PLAYER)
     game = root / "game"
     version = stage_game(game)
-    mode = "trades" if args.trades else "homes" if args.homes else None
+    mode = "welcome" if args.welcome else "trades" if args.trades else "homes" if args.homes else None
     protocol = check_playtest(game, version, mode)
     install_templates(args.templates, templates, binaries)
     config = game / "project.godot"
     text = config.read_text(encoding="utf-8")
     require(PROFILE.as_posix() in text, "Unexpected production profile")
-    if args.trades:
+    if args.welcome:
+        user_dir, name, guide_file, source_name, win_name = (
+            REVIEW_PROFILE, "Welcome", "quick_welcome.txt", REVIEW_SOURCE, REVIEW_WIN)
+    elif args.trades:
         user_dir, name, guide_file, source_name, win_name = (
             TRADE_PROFILE, "Make a living", "quick_trades.txt", TRADE_SOURCE, TRADE_WIN)
     elif args.homes:
@@ -156,7 +188,7 @@ def build(root, args):
         original = presets.read_text(encoding="utf-8")
         bundle_id = f'application/bundle_identifier="{BUNDLE_ID}"'
         require(bundle_id in original, "Expected Starfall bundle identifier")
-        suffix = ".trades22" if args.trades else ".homes21" if args.homes else ".underways20" if args.underways else ".guild19"
+        suffix = ".welcome23" if args.welcome else ".trades22" if args.trades else ".homes21" if args.homes else ".underways20" if args.underways else ".guild19"
         presets.write_text(original.replace(bundle_id, bundle_id[:-1] + suffix + '"'), encoding="utf-8")
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain", "--", *("room_3d", "project.godot",
@@ -204,7 +236,7 @@ def build(root, args):
 
     outputs = [binary, sources]
     if both:
-        mac = root / (TRADE_MAC if args.trades else HOME_MAC if args.homes else DEEP_MAC if args.underways else GUILD_MAC)
+        mac = root / (REVIEW_MAC if args.welcome else TRADE_MAC if args.trades else HOME_MAC if args.homes else DEEP_MAC if args.underways else GUILD_MAC)
         run([editor, "--headless", "--path", game, "--export-release", "Starfall macOS", mac], root, env)
         launch, signing = GUIDES["macOS"]
         # Leave the signed app bundle and its Unix executable flag intact.
@@ -223,7 +255,7 @@ def build(root, args):
         require(names == {GUIDE, notices.name, START, *(item.relative_to(root).as_posix() for item in runtime)},
                 "Source playtest contains unexpected files")
         bundle.extractall(extracted / "source")
-    scripts = check_scripts(root, args)
+    scripts = [] if args.welcome else check_scripts(root, args)
     source = extracted / "source/game"
     source_command = [editor, "--path", source]
     run([*source_command, "--headless", "--import"], root, env)
@@ -236,7 +268,9 @@ def build(root, args):
         checks.append(("macOS-PCK", [editor, "--main-pack", mac_pack]))
     for name, command in checks:
         smoke(root / ("boot-" + name), command, name, user_dir)
-        if args.living or both:
+        if args.welcome:
+            check_welcome(root / name, command, args.film)
+        elif args.living or both:
             scene_checks(root / name, command, scripts)
             if args.living:
                 play_twice(root / ("post-" + name), command, "controller_post.gd", "CONTROLLER START", frames=POST_FRAMES)
@@ -266,8 +300,18 @@ def build(root, args):
         print("Windows game data verified on Linux. The PE and CMD still need native Windows testing.")
     if args.party:
         peers = ROOT / "room_3d/party_check.mjs"
-        modes = ("--trades-packs", "--homes-packs", "--depths-packs", "--branches-packs") if args.trades else ("--homes-packs",) if args.homes else ("--depths-packs",) if args.underways else ("--guild-packs", "--branches-packs") if args.guild else (
-            "--living-pack" if args.living else "--combat-pack",)
+        if args.welcome:
+            modes = ("--welcome-packs", "--trades-packs", "--homes-packs", "--depths-packs", "--branches-packs")
+        elif args.trades:
+            modes = ("--trades-packs", "--homes-packs", "--depths-packs", "--branches-packs")
+        elif args.homes:
+            modes = ("--homes-packs",)
+        elif args.underways:
+            modes = ("--depths-packs",)
+        elif args.guild:
+            modes = ("--guild-packs", "--branches-packs")
+        else:
+            modes = ("--living-pack" if args.living else "--combat-pack",)
         for mode in modes:
             command = ["node", peers, mode, extracted / "binary/Starfall.pck"]
             if both:
@@ -291,8 +335,12 @@ def main():
     playtest.add_argument("--underways", action="store_true", help="Build and verify Phase 7 for Windows and macOS")
     playtest.add_argument("--homes", action="store_true", help="Build and verify Clover Row for Windows and macOS")
     playtest.add_argument("--trades", action="store_true", help="Build and verify Quay Stores for Windows and macOS")
+    playtest.add_argument("--welcome", action="store_true", help="Build the Welcome review for Windows and macOS")
+    parser.add_argument("--film", action="store_true", help="Also decode two title loops per runtime. Requires a display.")
     parser.add_argument("--party", action="store_true", help="Exercise the extracted PCK with four local ENet peers")
     args = parser.parse_args()
+    if args.film and not args.welcome:
+        parser.error('--film requires --welcome')
     with tempfile.TemporaryDirectory(prefix="StarfallChecks-playtest-") as work:
         build(Path(work).resolve(), args)
 

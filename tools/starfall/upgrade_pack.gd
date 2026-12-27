@@ -6,7 +6,11 @@ const HOSTED := "user://migration-hosted.json"
 const CLOCK := {day=11,seconds=65101.75,seed=457}
 const GUESTS := 4
 const BASE_COIN := 17
-const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0"]
+const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0","0.22.0"]
+
+func _since(version: String) -> bool:
+	var release: String = ProjectSettings.get_setting("application/config/version")
+	return PREVIOUS.has(version) and PREVIOUS.find(release)>=PREVIOUS.find(version)
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -33,17 +37,23 @@ func _run() -> void:
 			quit(1)
 			return
 		_prepare(solo,0)
-		var homes: bool = ProjectSettings.get_setting("application/config/version")=="0.21.0"
+		var homes: bool = _since("0.21.0")
 		if homes:
 			solo.saved_homes = _cottage(solo,"host")
-		var wayfarers:bool = ProjectSettings.get_setting("application/config/version") in ["0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0"]
+		var shop
+		var sky
+		if _since("0.22.0"):
+			sky = load("res://room_3d/world_time.gd").new()
+			sky.restore(CLOCK)
+			solo.saved_wares = _counter(solo,"host",sky).snapshot()
+		var wayfarers:bool = _since("0.14.0")
 		if wayfarers:
 			solo.outside = true
 			solo.street_point = [42,-432,.52]
 		group.world = CLOCK.duplicate()
 		group.shared = solo.snapshot()
-		var highroads:bool = ProjectSettings.get_setting("application/config/version") in ["0.16.1","0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0"]
-		if ProjectSettings.get_setting("application/config/version") in ["0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0"]:
+		var highroads:bool = _since("0.16.1")
+		if _since("0.17.0"):
 			# Ask the old game's own residents to run the day's timetable.
 			var scene = load("res://room_3d/room.tscn").instantiate()
 			root.add_child(scene)
@@ -52,7 +62,7 @@ func _run() -> void:
 			solo.saved_living = scene.living.snapshot()
 			group.living = solo.saved_living.duplicate(true)
 			scene.queue_free()
-		if highroads or ProjectSettings.get_setting("application/config/version")=="0.16.0":
+		if _since("0.16.0"):
 			var old = load("res://room_3d/wild_pack.gd")
 			var count:int = old.Sites.COUNT if highroads else 2
 			for place in count:
@@ -61,12 +71,12 @@ func _run() -> void:
 				if highroads:
 					herd.members[0].drop = (Vector2(-26,-201) if place%2==0 else Vector2(106,-282))+old.Sites.OFFSET[place]
 				herd.hit(herd.members[2],0,herd.members[2].point,150,510.)
-				if place==0 and ProjectSettings.get_setting("application/config/version") in ["0.19.0","0.19.1","0.20.0","0.21.0"]:
+				if place==0 and _since("0.19.0"):
 					for j in 2:
 						herd.hit(herd.members[j],0,herd.members[j].point,150,511.+j)
 				solo.saved_habitats.append(herd.snapshot(520.))
 			group.habitats = solo.saved_habitats.duplicate(true)
-		if ProjectSettings.get_setting("application/config/version") in ["0.20.0","0.21.0"]:
+		if _since("0.20.0"):
 			# Ask the old writer to save a real clear and a partly solved
 			# second gallery. Rebuilding from defeat counts would lose both.
 			var shaft = load("res://room_3d/deep_log.gd").new()
@@ -92,6 +102,12 @@ func _run() -> void:
 				loc = [[42,6,-432],[-780,0,72],[606,1.25,474]][i]
 			if homes and i==1:
 				group.homes = _cottage(visitor,id)
+			if sky and i==1:
+				shop = _counter(visitor,id,sky)
+			if sky and i==2:
+				if not shop.act(id,visitor,"buy","nuts",sky):
+					push_error("Could not seed the second guest's purchase")
+				group.wares = shop.snapshot()
 			group.players[id] = {story=visitor.snapshot(),position=loc,yaw=.4,cooldowns={"apple":275}}
 	else:
 		var result: String = solo.restore(SOLO)
@@ -105,6 +121,18 @@ func _run() -> void:
 		return
 	print("MIGRATION ", "seed" if making else "read"," OK ",ProjectSettings.get_setting("application/config/version"))
 	quit()
+
+# Preserve a live shift with fruit drying, goods for sale and, on the
+# shared save, both sides of a sale and a key lent to the host.
+func _counter(story, key: String, sky):
+	var shop = load("res://room_3d/quay_store.gd").new()
+	story.bag["nuts"] = 2
+	if not shop.act(key,story,"claim","",sky) or not shop.act(key,story,"slice","",sky) or (
+			not shop.act(key,story,"stock","nuts",sky) or not shop.act(key,story,"stock","nuts",sky) or
+			(key!="host" and not shop.act(key,story,"grant","host",sky)) or
+			not shop.act(key,story,"manual","",sky)):
+		push_error("Could not seed Quay Stores")
+	return shop
 
 # Make both a solo home and a guest's home with a key lent to the host.
 # Use the earlier writer to pay, move a chair and put an item into custody.
@@ -122,7 +150,7 @@ func _cottage(story, key: String) -> Dictionary:
 func _prepare(story, index: int) -> void:
 	# Keep a 6A consignment in flight with exactly one carrier. Other
 	# members know the sender but cannot complete or collect the job.
-	if ProjectSettings.get_setting("application/config/version") in ["0.18.0","0.19.0","0.19.1","0.20.0","0.21.0"]:
+	if _since("0.18.0"):
 		var order = story.order
 		order.member = true
 		order.tin.post(CLOCK.day)
@@ -130,21 +158,20 @@ func _prepare(story, index: int) -> void:
 		order.tin.collect()
 		if index!=0:
 			order.tin.role = order.Tin.Role.NONE
-	if ProjectSettings.get_setting("application/config/version") in ["0.19.0","0.19.1","0.20.0","0.21.0"]:
+	if _since("0.19.0"):
 		story.order.book.admitted = CLOCK.day
 		story.order.book.counter.held = {"horn":1}
 		story.order.book.counter.issued = CLOCK.day
 		story.order.book.counter.office = "Suncrest"
-	if ProjectSettings.get_setting("application/config/version") in ["0.20.0","0.21.0"] and index<2:
+	if _since("0.20.0") and index<2:
 		story.finds.earn(load("res://room_3d/deep_survey.gd").new(CLOCK.seed,0))
 	story.coins = BASE_COIN+index if index!=GUESTS-1 else 0
-	var version:String = ProjectSettings.get_setting("application/config/version")
-	if version in ["0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0"]:
+	if _since("0.14.0"):
 		story.flour.choose("edge" if index%2==0 else "middle")
 		story.flour.choose(story.Flour.TAKE)
 		if index%2==1:
 			story.flour.stage = story.Flour.Stage.PAID
-	if version in ["0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0"]:
+	if _since("0.13.0"):
 		story.horse = ["Honey","Ink","Lark","Bramble"][index]
 		story.box_slots = 20
 	story.room_id = index

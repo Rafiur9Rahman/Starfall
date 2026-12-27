@@ -16,7 +16,6 @@ func open_desk(city:String) -> void:
 	room.fx.play("paper")
 	_date = room.world_time.day
 	desk.open(self,city)
-	hud.wallet.hide()
 	set_process(true)
 
 func _process(_delta:float) -> void:
@@ -86,7 +85,6 @@ func update_posting() -> void:
 
 func pin_up(in_guild: bool, suncrest:=false) -> void:
 	desk.close()
-	hud.wallet.show()
 	guild = in_guild
 	letter.active = false
 	if suncrest:
@@ -128,7 +126,6 @@ func put_away() -> void:
 		return
 	set_process(false)
 	desk.close()
-	hud.wallet.show()
 	hide()
 	hud.panel.scale = Vector2.ONE
 	hud.panel.reset_size()
@@ -145,7 +142,6 @@ func _rect(index: int) -> Rect2:
 	return Rect2(ORIGIN+STEP*slot,PAPER)
 
 func _arrange() -> void:
-	hud.wallet.visible = not desk.active
 	for icon in icons:
 		icon.queue_free()
 	icons.clear()

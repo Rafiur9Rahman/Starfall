@@ -113,8 +113,9 @@ func _wallet() -> void:
 	get_window().content_scale_factor = 1.0
 	room.lodge.show_page("desk")
 	await _wait(.05)
-	_check(hud.balance.is_visible_in_tree() and not hud.clock_label.visible and not hud.top.visible,
-			"balance remains during an unpriced innkeeper reply")
+	_check(hud.balance.is_visible_in_tree() and hud.clock_label.is_visible_in_tree() and hud.top.visible
+			and hud.food.is_visible_in_tree() and not hud.wallet.get_global_rect().intersects(hud.panel.get_global_rect()),
+			"both panels remain clear of an unpriced innkeeper reply")
 	await _press(JOY_BUTTON_B)
 	_check(hud.clock_label.visible and not hud.panel.visible,"cancel restores exploration")
 

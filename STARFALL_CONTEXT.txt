@@ -1,12 +1,27 @@
-STARFALL  |  Make a living  |  27 December 2026
+STARFALL  |  Welcome  |  27 December 2026
 
 CURRENT SOURCE
-Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
+Godot 4.7.2 project.godot, main scene room_3d/opening.tscn. Read AGENTS.md,
 HANDOFF.md and the eight phases at the top of docs/STARFALL_RELEASE_PLAN.md.
 The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
+WELCOME  |  10A, 10B AND 10C
+0.23.0 technical preview on phase10/welcome-and-interface from the
+5c9abd3 South Quay handoff. Story 30, hosted 29, protocol 41.
+See docs/STARFALL_OPENING.md for film capture, controls and tests.
+The main story is entirely optional and still in development.
+One fresh press skips the loop to the menu. New Game and Continue
+keep the existing register and saved slots. About Starfall reopens the
+welcome and co-op directions. F2 or Start also shows the host address.
+The two lower panels and the conversation over the speaker are native
+controls. Settings > Interface changes text size and high contrast locally.
+Use the separate Starfall Welcome playtest profile for this review.
+Normal F5 uses the existing game profile. Keep the full profile and keys
+together. The current work stops at 10C for review.
+
+QUAY STORES  |  MAKE A LIVING
 0.22.0 at 69e3b83 on phase8-9/homes-and-trades. This finishes both
 South Quay review steps. Story 30, hosted 29, protocol 41. One general store by
 Clover Row. Bring an apple, pin Quay Stores · Trade, then use the till
@@ -216,7 +231,7 @@ docs/STARFALL_DUNGEONS/ and docs/STARFALL_TOWN_SECRETS.txt. Do not put
 private saves, keys, Godot caches or packaged builds into Git.
 
 TOWN 1 CHANGES
-- Continue Saved Game lists solo slots. The original game is Save 1.
+- Continue Game lists solo slots. The original game is Save 1.
   New Game opens the creator, then the register. B goes back with no slot.
   Confirm an origin or select Decide later to begin. Settings > Co-op look
   manages multiplayer. Pause to edit a solo traveller.
@@ -325,7 +340,7 @@ PLAYABLE TODAY
   The host must be online. Twenty-player worlds are a longer-term goal.
 
 RUN AND SHARE
-Open this branch's project.godot in Godot 4.7.2. F5 opens room_3d/room.tscn.
+Open this branch's project.godot in Godot 4.7.2. F5 opens room_3d/opening.tscn.
 A shortcut may run an older checkout. The two private training ZIPs use
 their own profile. Running a Git checkout uses the existing game folder.
 Back up the entire folder, including the visitor key, before upgrades.

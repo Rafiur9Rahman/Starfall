@@ -1,5 +1,7 @@
 // Keep the isolated CLI and project tools on one list of check names.
 export const suites = {
+  interface: ['tools/starfall/interface_check.gd', 'INTERFACE failures: 0'],
+  dialogue: ['room_3d/dialogue_check.gd', 'Dialogue checks failed: 0'],
   welcome: ['tools/starfall/welcome_check.gd', 'WELCOME failures: 0'],
   opening: ['tools/starfall/opening_check.gd', 'OPENING failures: 0'],
   terms: ['room_3d/counter_fit_check', 'TERMS failures: 0'],

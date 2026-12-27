@@ -13,6 +13,12 @@ Each suite redirects the player profile to a temporary folder. A
 new checkout needs a Godot import first.
 
 ```sh
+node tools/astra/check.mjs opening
+node tools/astra/check.mjs welcome
+node tools/astra/check.mjs interface
+node tools/astra/check.mjs dialogue
+node tools/astra/check.mjs hearth
+node room_3d/party_check.mjs --welcome
 node tools/astra/check.mjs journey
 node tools/astra/check.mjs suncrest
 node tools/astra/check.mjs highroads
@@ -53,11 +59,35 @@ python3 -B tools/starfall/test_source_upgrade.py
 ```
 
 Use Python 3.11+ (`python` on Windows) with Git history including `1c3568f`,
-`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9`, `e14e5b6`, `7de8abd`, `1217861`, `23b2aad`, `aa211c2` and `5ba2186` for the last command. It
+`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9`, `e14e5b6`, `7de8abd`, `1217861`, `23b2aad`, `aa211c2`, `5ba2186` and `5c9abd3` for the last command. It
 stages the current runtime and reads saves made by 0.13.0, 0.14.0,
-0.15.0, 0.15.1, 0.16.0, 0.16.1, 0.17.0, 0.18.0, 0.19.0, 0.19.1, 0.20.0 and 0.21.0.
-The newest fixture uses the previous writer to lease Primrose, lend
-the host a key, move a chair and deposit a print.
+0.15.0, 0.15.1, 0.16.0, 0.16.1, 0.17.0, 0.18.0, 0.19.0, 0.19.1, 0.20.0, 0.21.0 and 0.22.0.
+The last two writers lease Primrose, lend the host a key, move a chair
+and deposit a print. The last one also opens a store, stocks nuts, leaves
+fruit drying, gives the host permission to help and takes one guest
+payment. The new reader must preserve the receipt, purse, backup,
+recorded stock and second checkpoint.
+
+### Welcome checks
+
+Use the [opening guide](../../docs/STARFALL_OPENING.md) for the film,
+controller routes, visual comparisons and the private export command.
+Use the production main scene for these checks.
+
+- `opening` covers early confirmation, held buttons and keys, click,
+  device changes, loss of focus, sound, the register, Continue and a
+  second process. The headless suite checks logic. The separate
+  `--film` run needs a display and actual Theora decoding.
+- `welcome` exercises About, Playing together, the creator's note,
+  hiding and restoring the panel, invalid guest addresses and the
+  same settings with a real save. `--welcome` on the party driver
+  starts a host and three loopback peers through the actual menus.
+  They check F2 and Start, hold four simultaneous conversations at
+  reception and rejoin in a different order.
+- `interface` exercises the two lower panels, minimap, save warning,
+  innkeeper, Mara, real quotes and shop controls. `dialogue` exercises
+  long letters, scrolling, unavailable replies and device changes.
+  `hearth` covers the conversation camera and face clearance.
 
 ### Quay Stores checks
 

@@ -1,0 +1,52 @@
+STARFALL    /    WELCOME
+Private technical preview {version}    •    Protocol {protocol}
+
+Extract the whole ZIP to a new folder.
+{launch}
+{signing}
+
+This build has its own “Starfall Welcome playtest” profile. Your usual
+game and previous playtests stay separate. Keep using the same profile
+to carry on. Leave your other saves where they are.
+
+The main story is entirely optional and still in development.
+
+1    ARRIVE
+     Watch the film or press A, Enter or Space, or click. One press
+     takes you to the menu. Check the welcome note and Playing together.
+     Tick “Don’t show this again” to hide the note on this device.
+     About Starfall always brings it back. Try reduced motion and check
+     the still image next time you start the game.
+
+2    DOWN TO BREAKFAST
+     Choose New Game, make a traveller and pick any origin. Left stick
+     or WASD moves. Look with right stick or mouse. Use A or E at the
+     desk in your bedroom to take the key. Go downstairs, walk up to
+     the innkeeper and talk. Ask for directions or keep your room.
+     When you’re ready to leave after your first night, check out
+     here or return the key at the market door.
+
+3    INTO THE MARKET
+     Walk through the front door and look for Mara at Honey Loaf.
+     Use up and down, A or the number keys to answer, B or Esc to leave.
+     Use Y or I for the shop. On long pages, turn with LB and RB,
+     Page Up and Page Down, the wheel or the arrows in the bubble.
+     Check the compass, minimap, purse and needs. Open the map with
+     View or M. Pin a destination and see how the distance changes.
+     Return to the menu, then try Continue Game and your saved slot.
+
+4    A TABLE FOR FOUR
+     Use matching builds on the same LAN or an already connected
+     trusted private network. There is no public matchmaking.
+     One person picks Host a game. F2 or Start opens the game menu.
+     Share the private host address only with the joining friends.
+     If several addresses appear, use LB and RB or the arrows to find
+     the address on the network you share.
+     Up to three friends choose Join a game and enter that address.
+     The host keeps the game open and saves the shared world. When the
+     host stops, time pauses. Use Continue hosting and Rejoin last host
+     with the same profiles next time. Solo saves stay separate.
+
+Please note the screen size, interface scale, controls and where you
+were if anything overlaps, skips or takes two actions on one press.
+Keep network addresses and personal details out of shared images.

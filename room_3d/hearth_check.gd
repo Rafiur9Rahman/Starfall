@@ -61,6 +61,7 @@ func _inspect(label: String) -> void:
 		var replies: Rect2 = hud.panel.get_global_rect()
 		var price: Rect2 = hud.wallet.get_global_rect()
 		var note := "%s x%.1f %s %s"%[label,scale_factor,paper,replies]
+		_two_shot(note)
 		verify(hud.hearth.bubble.is_visible_in_tree() and view.encloses(paper) and view.encloses(replies),"full dialogue on screen "+note)
 		verify(not paper.intersects(replies) and not paper.intersects(price) and not price.intersects(replies),"Coin clear "+note)
 		verify(paper.encloses(hud.speech.get_global_rect()) and view.encloses(hud.nameplate.get_global_rect()),"text visible "+note)
@@ -180,6 +181,7 @@ func _portraits() -> void:
 		for scale_factor in [1.,1.5,.8]:
 			get_window().content_scale_factor = scale_factor
 			await frames(6)
+			_two_shot("%s x%.1f"%[who,scale_factor])
 			var lens: Camera3D = room.orbit.lens
 			var eyes: Vector2 = lens.unproject_position(person.global_position+Vector3.UP*hud.hearth.EYES)
 			var radius: float = eyes.distance_to(lens.unproject_position(person.global_position+Vector3.UP*hud.hearth.EYES+lens.global_basis.x*.335))
@@ -196,3 +198,32 @@ func _portraits() -> void:
 		await pad_button(JOY_BUTTON_B,true)
 		await pad_button(JOY_BUTTON_B,false)
 		await frames(5)
+
+func _two_shot(note:String) -> void:
+	var hud = room.hud
+	var speaker:Node3D = hud.hearth._speaker(room)
+	var lens:Camera3D = room.orbit.lens
+	var tab:Rect2 = hud.hearth.bubble._badge.get_global_rect()
+	var paper:Rect2 = hud.hearth.bubble.get_global_rect()
+	var replies:Rect2 = hud.panel.get_global_rect()
+	var view := get_viewport().get_visible_rect()
+	var shown:Rect2 = tab.merge(paper)
+	var directions:Rect2 = hud.top.get_global_rect()
+	var wallet:Rect2 = hud.wallet.get_global_rect()
+	verify(view.encloses(shown) and view.encloses(directions) and hud.top.is_visible_in_tree() and (
+			hud.wallet.is_visible_in_tree() and not directions.intersects(shown)
+			and not replies.intersects(directions) and not wallet.intersects(shown)
+			and not replies.intersects(wallet) and not shown.intersects(replies)),"both corners, name tab and replies "+note)
+	verify(is_instance_valid(speaker) and speaker.is_visible_in_tree() and hud.hearth.bubble._side!=hud.hearth.bubble.FILL,
+			"points to a visible actor "+note)
+	for actor:Node3D in [speaker,room.actor]:
+		if not actor:
+			continue
+		var middle:Vector3 = actor.global_position+Vector3.UP*hud.hearth.EYES
+		var centre := lens.unproject_position(middle)
+		var radius := centre.distance_to(lens.unproject_position(middle+lens.global_basis.x*.335))
+		var face := Rect2(centre-Vector2.ONE*radius,Vector2.ONE*radius*2)
+		var ok := not shown.intersects(face) and not replies.intersects(face)
+		if not ok:
+			print("Overlap ",note," face ",face," paper ",shown," choices ",replies)
+		verify(ok,("player" if actor==room.actor else "speaker")+" clear of card and name "+note)

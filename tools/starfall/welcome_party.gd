@@ -4,7 +4,12 @@ extends "welcome_check.gd"
 const ROLES := ["host","guest","late","fourth"]
 const SEATS := ["host","fourth","guest","late"]
 const ORIGIN := {"host":"later","guest":"citizen","late":"adventurer","fourth":"later"}
-const WAIT_MS := 150000
+const WAIT_MS := 90000
+# The first peer waits for three cold Godot launches in sequence.
+const ADMISSION_MS := 420000
+const RECEPTION := Vector3(-4.26,0,2.5)
+const SIDE := [-.50,-.16,.16,.50]
+const SCALES := [1.,1.5,.8,1.25]
 const LOCAL := "127.0.0.1"
 var role:String
 var marker_dir:String
@@ -45,16 +50,19 @@ func _endpoint(node:Node) -> void:
 		node.port = port
 		node.bind_address = LOCAL
 
-func _until(ready:Callable,label:String) -> bool:
+func _until(ready:Callable,label:String,timeout:=WAIT_MS) -> bool:
 	var start := Time.get_ticks_msec()
 	while not ready.call():
-		if Time.get_ticks_msec()-start>WAIT_MS or FileAccess.file_exists(marker_dir+"/abort"):
+		if Time.get_ticks_msec()-start>timeout or FileAccess.file_exists(marker_dir+"/abort"):
 			return _test(false,"timeout "+label)
 		await process_frame
 	return true
 
 func _visit(resume:bool) -> void:
 	if not _test(scene.scene_file_path==OPENING and scene.menu==null,"production film gate"):
+		return
+	if resume and not _test(is_equal_approx(root.content_scale_factor,SCALES[ROLES.find(role)]),
+			"device text size survived restart before any seat was assigned"):
 		return
 	await _button(ACT)
 	menu = scene.menu
@@ -110,8 +118,11 @@ func _visit(resume:bool) -> void:
 		_test(session.Visitor.last_host()==LOCAL,"saved address after successful handshake")
 	print("READY ",role)
 	var stage := "return" if resume else "start"
-	if not await _until(func():return FileAccess.file_exists(marker_dir+"/"+stage) and session.play.members.size()==4,"party together"):
+	if not await _until(func():return FileAccess.file_exists(marker_dir+"/"+stage) and session.play.members.size()==4,"party together",ADMISSION_MS):
 		return
+	if not resume:
+		settings.set_interface_scale(SCALES[ROLES.find(role)])
+	await _tick(STABLE_TICKS)
 	await _keyboard(KEY_F2)
 	if not _test(_address_shown(),"F2 shows matching private address and four travellers"):
 		return
@@ -124,13 +135,21 @@ func _visit(resume:bool) -> void:
 	if not _test(menu._page==menu.Page.ABOUT and menu._welcome.opt_out.button_pressed==opt_out,
 			"About reflects only this device"):
 		return
+	# On a large-type pause page the first row is preference and Back.
+	# The co-op directions are in the lower right, next to the creator.
+	if menu._welcome.author:
+		await _button(DOWN)
 	await _button(RIGHT)
+	if not _test(_focused(menu._welcome.read),"Playing together at this scale"):
+		return
 	await _button(ACT)
 	_directions()
 	await _button(BACK)
 	await _button(BACK)
 	await _button(BACK)
 	if not _test(not menu.is_open() and session.active and scene.Slots.numbers().is_empty(),"resume party, no solo"):
+		return
+	if not await _desk_together(stage,host):
 		return
 	print("MENU four active, F2, Start, About and return to play")
 	var path := marker_dir+"/"+stage+"-"
@@ -153,5 +172,73 @@ func _visit(resume:bool) -> void:
 	_test(current_scene.Menu.Slots.has_host()==host,"only host saves shared world")
 
 func _address_shown() -> bool:
-	return menu._page==menu.Page.PAUSE and menu._party_size.text==menu._count_text(4) and (
+	return root.get_visible_rect().encloses(menu._column.get_global_rect()) and menu._page==menu.Page.PAUSE and (
+			menu._party_size.text==menu._count_text(4) and
 			menu._host_address.is_visible_in_tree() and menu._host_address.text==session.address)
+
+func _desk_together(stage:String,host:bool) -> bool:
+	# Stage only the gathering at reception. The four inputs, page
+	# choices and cancellation still make a round trip through the host.
+	var hud = scene.hud
+	var purse:int = scene.story.coins
+	var key:int = scene.story.room_key
+	var bedroom:int = scene.story.room_id
+	var here := marker_dir+"/"+stage+"-talk-"
+	if host:
+		for index:int in session.play.members:
+			var traveller = session.play.members[index]
+			scene.lodge.place(traveller.body,traveller.story,RECEPTION+Vector3.RIGHT*SIDE[index])
+	if not await _until(func():return scene.lodge.target(scene,scene.story)=="desk" and scene.actor.position.distance_to(RECEPTION)<.65,"replicated reception"):
+		return false
+	if not _test(is_equal_approx(root.content_scale_factor,SCALES[ROLES.find(role)]),
+			"size belongs to device after rejoin"):
+		return false
+	await _tick(STABLE_TICKS)
+	await _button(ACT)
+	if not await _until(func():return scene.lodge.focus=="desk" and hud.panel.visible,"personal conversation"):
+		return false
+	await _tick(STABLE_TICKS*3)
+	var chip:Rect2 = hud.corners.party_rect()
+	var speech:Rect2 = hud.hearth.bubble.get_global_rect()
+	var replies:Rect2 = hud.panel.get_global_rect()
+	var frame := root.get_visible_rect()
+	if not _test(chip.has_area() and frame.encloses(chip) and frame.encloses(speech) and frame.encloses(replies)
+			and not chip.intersects(hud.wallet.get_global_rect()) and not chip.intersects(speech)
+			and not chip.intersects(replies) and not replies.intersects(hud.wallet.get_global_rect())
+			and not replies.intersects(hud.top.get_global_rect()) and not speech.intersects(replies),
+			"player status, sheet, needs and clock stay separate"):
+		print("MENU ",frame," chip ",chip," speech ",speech," choices ",replies," wallet ",hud.wallet.get_global_rect())
+		return false
+	var title:String = scene.lodge.Inn.DOOR_NAMES[bedroom]
+	if not _test(hud.choices.size()==3 and _focused(hud.choices[0]) and title in hud.choices[0].text
+			and hud.balance.text==scene.Story.Money.wallet(purse) and hud.hearth._speaker(scene)==scene.lodge.house.keeper,
+			"own room, personal purse, one keeper"):
+		return false
+	var ready := FileAccess.open(here+role,FileAccess.WRITE)
+	if not _test(ready!=null,"mark conversation"):
+		return false
+	ready.close()
+	if host:
+		for other in ROLES:
+			if not await _until(func():return FileAccess.file_exists(here+other),"four local pages"):
+				return false
+		if not _test(session.play.members.values().all(func(m):return m.speaker=="desk"),"four active speakers"):
+			return false
+		var done := FileAccess.open(here+"done",FileAccess.WRITE)
+		if not _test(done!=null,"finish conversations"):
+			return false
+		done.close()
+	elif not await _until(func():return FileAccess.file_exists(here+"done"),"all four at desk"):
+		return false
+	if session.slot%2:
+		await _button(DOWN)
+		await _button(ACT)
+	else:
+		await _button(BACK)
+	if not await _until(func():return not hud.panel.visible,"dismiss only local page"):
+		return false
+	if host and not await _until(func():return session.play.members.values().all(func(m):return not m.speaker),"host releases all four"):
+		return false
+	print("MENU four at the desk, P",session.slot+1," scale ",root.content_scale_factor," own room and wallet")
+	return _test(scene.story.room_key==key and scene.story.room_id==bedroom and scene.story.coins==purse,
+			"no checkout or charge")

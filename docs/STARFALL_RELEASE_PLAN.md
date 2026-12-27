@@ -12,13 +12,20 @@ exteriors. North Bridge has a voluntary training yard. Eight optional
 sit beyond the stone roads.
 The previous four-release outline is preserved below as design history.
 
-**Current review · 27 December 2026.** On `phase8-9/homes-and-trades`,
+**Current review · 0.23.0 technical preview.** On `phase10/welcome-and-interface`,
+[Welcome](STARFALL_OPENING.md) covers **10A** (a skippable in-game film),
+**10B** (a welcome and co-op guide before play) and **10C** (main menu,
+two field panels and the C3 conversation layout). The main story is
+entirely optional and still in development. Everything available in the
+previous review stays open. Stop here for review.
+
+**South Quay · 27 December 2026.** On `phase8-9/homes-and-trades`,
 [South Quay](STARFALL_HOMES_AND_TRADES.md) splits part of **A world of
 your own** into two playable checkpoints. **8 · A home of your own**
 adds four cottages in 0.21.0. **9 · Make a living** includes the cottages,
 one trade and a general store in 0.22.0. These working labels leave the
 eight broad phases below intact. Wider customisation, travel, optional
-stories and polish remain ahead. Review these two steps together first.
+stories and polish remain ahead.
 
 **Earlier review · 0.20.0.** [The Underways](STARFALL_UNDERWAYS.md)
 on `phase7/growing-dungeons` connects a generated dungeon to each

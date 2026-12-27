@@ -3,16 +3,27 @@ extends RefCounted
 ## every frame, so a bubble never trails behind its speaker during a turn.
 const Card := preload("res://room_3d/speech_card.gd")
 const Shop := preload("res://room_3d/shop_catalog.gd")
-const MARGIN := 28.0
-const SAFE_TOP := 83.0
+const MARGIN := 18.
+const SAFE_TOP := Card.ABOVE_NAME+12.
 const EYES := 1.38
-const FACE_RADIUS := .415
-const REPLY_GAP := 15.0
-const MIN_REPLY_WIDTH := 385.0
+const FACE_RADIUS := .355
+const CLEARANCE := 9.
+const REPLY_GAP := 10.
 const TABLE_WIDTH := .354
 const TABLE_COMPACT_WIDTH := .433
-const CROWN := 1.98
-const SHORT_LIMIT := 217
+const GREETING_HEIGHT := 1.91
+const GREETING_HOURS := [6.,12.,18.]
+const GREETING_RANGE := 3.3
+const WIDTH := .497
+const WIDE := 836.
+const MIN_COLUMN := 235.
+const BREAKPOINT := 1024.
+const TYPE := 18
+const SMALL := 16
+const TARGET_FOOT := 84.
+const CARD_LIMIT := .35
+const COMPACT_CARD_LIMIT := .38
+const JITTER := 2.
 const WELCOME_TIME := 5.1
 const FADE := .31
 const WELCOME := {
@@ -34,15 +45,29 @@ var greeting := Card.new()
 var _zone := ""
 var _time := 0.0
 var _greeting_actor: Node3D
+var _desk_day := -1
+var _stale := true
+var _view := Vector2.ZERO
+var _person := Rect2()
+var _player := Rect2()
+var _directions := Rect2()
+var _needs := Rect2()
+var _party := Rect2()
+var _source:Node3D
+var _hello_size := Vector2.ZERO
 
 func build(hud) -> void:
 	hud.add_child(greeting)
-	greeting.build(hud,Label.new(),Label.new(),Label.new(),true)
+	greeting.build(hud,Label.new(),Label.new(),Card.Words.new(),true)
 	hud.add_child(bubble)
 	bubble.build(hud,hud.nameplate,hud.role,hud.speech)
 
+func invalidate() -> void:
+	_stale = true
+
 func hide() -> void:
 	bubble.hide()
+	invalidate()
 
 func _host(room) -> Node3D:
 	if room.in_guild:
@@ -97,8 +122,6 @@ func _speaker(room) -> Node3D:
 			return town.life.actors[who].npc
 		if who in town.locals:
 			return town.locals[who].npc
-		if who=="toma":
-			return town.schedule.walker.npc
 	return null
 
 func welcome(actor: Node3D, title: String, words: String, duration := WELCOME_TIME) -> void:
@@ -106,126 +129,242 @@ func welcome(actor: Node3D, title: String, words: String, duration := WELCOME_TI
 	_time = duration
 	greeting.nameplate.text = title
 	greeting.speech.text = words
+	_hello_size = Vector2.ZERO
 	greeting.hide()
 
-func _entry(room, hud, delta: float, view: Vector2) -> void:
-	var zone: String = room.shop_id
+func _reception(room) -> void:
+	var day:int = room.world_time.day
+	if _desk_day==day or room.occupied or room.actor.position.distance_to(room.lodge.Inn.KEEPER)>GREETING_RANGE:
+		return
+	if room.lodge.target(room,room.story)!="desk":
+		return
+	_desk_day = day
+	var h:float = room.world_time.hour()
+	var line := "Evening. Come in and get warm."
+	if h>=GREETING_HOURS[0] and h<GREETING_HOURS[1]:
+		line = "Morning! Sleep well?" if room.story.room_key==room.lodge.KEY.CARRIED else "Morning! Tea’s on."
+	elif h>=GREETING_HOURS[1] and h<GREETING_HOURS[2]:
+		line = "Hello! How’s your day going?"
+	welcome(room.lodge.house.keeper,"Innkeeper",line)
+
+func _entry(room,hud,delta:float,view:Vector2) -> void:
+	var zone:String = room.shop_id
 	if zone.is_empty():
 		zone = "street" if room.outside else "guild" if room.in_guild else "starling" if room.in_tavern else "lodging"
 	if zone!=_zone:
 		var entering := not _zone.is_empty() and zone in WELCOME
 		_zone = zone
-		_time = 0.0
+		_time = 0.
 		if entering:
-			var line: Array = WELCOME[zone]
+			var line:Array = WELCOME[zone]
 			welcome(_host(room),line[0],line[1])
-	if hud.panel.visible or room.bag.is_open() or room.desk.panel.is_open() or (room.party and room.party.menu.is_open()):
-		_time = 0.0
-	if _time<=0.0 or not is_instance_valid(_greeting_actor) or not _greeting_actor.is_visible_in_tree():
+	var busy:bool = hud.panel.visible or room.bag.is_open() or room.atlas.visible or room.desk.panel.is_open() or (
+			room.party and room.party.menu.is_open())
+	if busy:
+		_time = 0.
+	elif zone=="lodging":
+		_reception(room)
+	if _time<=0. or not is_instance_valid(_greeting_actor) or not _greeting_actor.is_visible_in_tree():
 		greeting.hide()
 		return
 	_time -= delta
-	var lens: Camera3D = room.orbit.lens
-	var point := _greeting_actor.global_position+Vector3.UP*CROWN
+	var lens:Camera3D = room.orbit.lens
+	var point := _greeting_actor.global_position+Vector3.UP*GREETING_HEIGHT
 	var anchor := lens.unproject_position(point)
 	if lens.is_position_behind(point) or not Rect2(Vector2.ZERO,view).has_point(anchor):
 		greeting.hide()
 		return
-	var width := clampf(view.x*.34,310.,430.)
-	greeting.measure(width,18 if view.x<1024 else 20)
+	if _hello_size!=view:
+		_hello_size = view
+		var px := SMALL if view.x<BREAKPOINT else TYPE
+		var words := greeting.get_theme_default_font().get_string_size(greeting.speech.text,
+				HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+		greeting.measure(clampf(ceilf(words+2.*Card.INSET+1.),166.,minf(view.x*.4,430.)),px)
 	greeting.modulate.a = 1.0 if Settings.reduced_motion else smoothstep(0,FADE,_time)
-	if anchor.y>SAFE_TOP+greeting.size.y+Card.TAIL:
+	if anchor.y>MARGIN+greeting.size.y+Card.TAIL:
 		greeting.above(anchor,view)
 	else:
-		var after := anchor.x<view.x*.5
-		var x := anchor.x+54 if after else anchor.x-width-54
-		if x<MARGIN or x+width>view.x-MARGIN:
+		var x := anchor.x+64. if anchor.x<view.x*.5 else anchor.x-greeting.size.x-64.
+		if x<MARGIN or x+greeting.size.x>view.x-MARGIN:
 			greeting.hide()
 			return
-		greeting.point_from(anchor,Vector2(x,clampf(anchor.y,SAFE_TOP+10,view.y-greeting.size.y-MARGIN)))
+		greeting.point_from(anchor,Vector2(x,maxf(anchor.y,MARGIN)))
+	var rect := greeting.get_global_rect()
+	if rect.end.y>=minf(hud.top.position.y,hud.wallet.position.y) or (
+			hud.minimap.visible and rect.intersects(hud.minimap.get_global_rect())) or (
+			hud.toast.visible and rect.intersects(hud.toast.get_global_rect())) or rect.intersects(_face(lens,room.actor)):
+		greeting.hide()
 
-func update(room, hud, delta: float) -> void:
-	var view: Vector2 = hud.get_viewport().get_visible_rect().size
+func _face(lens:Camera3D,actor:Node3D) -> Rect2:
+	if not is_instance_valid(actor) or not actor.is_visible_in_tree():
+		return Rect2()
+	var eyes := actor.global_position+Vector3.UP*EYES
+	if lens.is_position_behind(eyes):
+		return Rect2()
+	var point := lens.unproject_position(eyes)
+	var edge := lens.unproject_position(eyes+lens.global_basis.x*FACE_RADIUS)
+	var radius := maxf(15.,point.distance_to(edge))+CLEARANCE
+	return Rect2(point-Vector2.ONE*radius,Vector2.ONE*radius*2.)
+
+func _moved(now:Rect2,last:Rect2) -> bool:
+	return now.position.distance_to(last.position)>JITTER or absf(now.size.x-last.size.x)>JITTER
+
+func update(room,hud,delta:float) -> void:
+	var view:Vector2 = hud.get_viewport().get_visible_rect().size.floor()
 	_entry(room,hud,delta,view)
 	if not hud.panel.visible or hud.papers.visible or hud.sky_dial.visible or hud.cloth.visible:
 		return
 	var actor := _speaker(room)
-	var lens: Camera3D = room.orbit.lens
-	var eyes := Vector2.INF
-	var head := Vector2.INF
-	if actor and not lens.is_position_behind(actor.global_position):
-		eyes = lens.unproject_position(actor.global_position+Vector3.UP*EYES)
-		head = lens.unproject_position(actor.global_position+Vector3.UP*CROWN)
-	var player := lens.unproject_position(room.actor.position+Vector3.UP*EYES)
-	var spoken: bool = eyes.is_finite() and hud.speech.text.length()<=SHORT_LIMIT
-	var left := not spoken or eyes.x>view.x*.5
-	# Keep the replies on the emptier side when both faces are near centre.
-	if spoken and absf(eyes.x-view.x*.5)<view.x*.105:
-		left = player.x>=eyes.x
-	var width := clampf(view.x*.356,335.,505.)
-	var compact := view.y<600 or view.x<1024
-	var panel: PanelContainer = hud.panel
-	if room.town.chatting==room.Story.After.TABLE and spoken:
-		_supper(panel,view,eyes,head,room.town.supper.table==0,compact)
+	var lens:Camera3D = room.orbit.lens
+	var person := _face(lens,actor)
+	var player := _face(lens,room.actor)
+	var directions:Rect2 = hud.top.get_global_rect()
+	var needs:Rect2 = hud.wallet.get_global_rect()
+	var party:Rect2 = hud.corners.party_rect()
+	if not _stale and _source==actor and _view==view and directions==_directions and (
+			needs==_needs and party==_party and not _moved(person,_person) and not _moved(player,_player)):
 		return
-	var single: bool = hud.choices.is_empty() and not hud.shop.visible
-	var actions_width := 0. if single else minf(width,view.x*.445)
-	var gap := 0.
-	var room_on_side := 0.
-	if spoken:
-		# Reserve the actual on-screen half-width of this speaker's head.
-		# In a close shot the tail can otherwise end over their cheek or eye.
-		var cheek := lens.unproject_position(actor.global_position+Vector3.UP*EYES+lens.global_basis.x*FACE_RADIUS)
-		gap = maxf(Card.TAIL+absf(cheek.x-eyes.x),clampf(view.x*.053,49.,88.))
-		room_on_side = (eyes.x if left else view.x-eyes.x)-gap-MARGIN
-		if room_on_side>=MIN_REPLY_WIDTH:
-			actions_width = minf(actions_width,room_on_side)
-	panel.size = Vector2(actions_width,0)
-	panel.position = Vector2(MARGIN if left else view.x-MARGIN-panel.size.x,view.y-MARGIN-panel.size.y).round()
-	if not spoken:
-		_reading(panel,view,compact)
+	_stale = false
+	_source = actor
+	_person = person
+	_player = player
+	_directions = directions
+	_needs = needs
+	_party = party
+	_view = view
+	var visible_person := person.has_area() and Rect2(Vector2.ZERO,view).has_point(person.get_center())
+	var compact := view.y<600. or view.x<BREAKPOINT
+	var px := SMALL if compact else TYPE
+	var width:float = hud.answers.preferred(view)
+	if visible_person and room.town.chatting==room.Story.After.TABLE:
+		_supper(hud,room.town.supper.table==0,compact,px)
 		return
-	var font := 19 if compact else 23
-	var available := panel.position.y-MARGIN-SAFE_TOP
-	bubble.measure(clampf(room_on_side,view.x*.29,width),font)
-	# Above a small figure in a wide shot, beside a close-up. The tail has
-	# a fixed length so a character walking off screen cannot point elsewhere.
-	if head.y-bubble.size.y-Card.TAIL>SAFE_TOP and head.y<panel.position.y:
-		bubble.above(head,view)
-	elif room_on_side>=bubble.size.x-1.0 and bubble.size.y<=available:
-		var x := eyes.x-gap-bubble.size.x if left else eyes.x+gap
-		var y := clampf(eyes.y-bubble.size.y*.61,SAFE_TOP,panel.position.y-MARGIN-bubble.size.y)
-		bubble.point_from(eyes,Vector2(x,y))
-		# Keep short replies and the close prompt just under the speaker's
-		# words. Leave a wide list at the foot of the view if space is tight.
-		if room_on_side>=panel.size.x:
-			panel.position = Vector2(clampf(x,MARGIN,view.x-MARGIN-panel.size.x),
-					bubble.position.y+bubble.size.y+REPLY_GAP).round()
+	var centre := person.get_center() if visible_person else view*.5
+	var column := lerpf(centre.x,player.get_center().x,.02) if visible_person and player.has_area() else centre.x
+	_replies(hud,column,width)
+	if not visible_person:
+		_reading(hud,px)
+		return
+	if not _above(hud,px) and not _beside(hud,px):
+		_reading(hud,px,true)
+
+
+func _limits(hud,x:float,width:float) -> float:
+	var lower:float = _view.y-hud.corners.bottom
+	for zone:Rect2 in [_directions,_needs,_party]:
+		if zone.has_area() and x+width+REPLY_GAP>zone.position.x and x-REPLY_GAP<zone.end.x:
+			lower = minf(lower,zone.position.y-REPLY_GAP)
+	return lower
+
+func _replies(hud,column:float,width:float) -> void:
+	var panel:PanelContainer = hud.panel
+	# Leave all three ordinary rows in view at the largest text size.
+	var preferred := _view.y*(COMPACT_CARD_LIMIT if _view.y<600. else CARD_LIMIT)
+	hud.answers.fit(width,preferred)
+	var anchor := _place_options(hud,column)
+	if not anchor.is_finite() and _player.has_area():
+		# A wide price or a long reply can straddle the player's head.
+		# Try wrapping in the larger side column before reducing height.
+		var column_width := floorf(maxf(_player.position.x,_view.x-_player.end.x)-MARGIN-CLEARANCE)
+		if column_width>=MIN_COLUMN and column_width<width:
+			hud.answers.fit(column_width,preferred)
+			anchor = _place_options(hud,column)
+	if not anchor.is_finite():
+		var x := clampf(column-width*.5,MARGIN,_view.x-MARGIN-width)
+		var limit := _limits(hud,x,width)
+		var headroom := maxf(_player.end.y,_person.end.y)
+		hud.answers.fit(width,limit-headroom-REPLY_GAP)
+		anchor = Vector2(x,limit-panel.size.y)
+	panel.position = anchor.round()
+
+func _place_options(hud,column:float) -> Vector2:
+	var panel:PanelContainer = hud.panel
+	var bottom := _view.y-minf(TARGET_FOOT,_view.y*.117)
+	var at := column-panel.size.x*.5
+	var positions := [at,_player.position.x-panel.size.x,_player.end.x,
+			(_view.x-panel.size.x)*.5,MARGIN,_view.x-MARGIN-panel.size.x]
+	var best := INF
+	var anchor := Vector2.INF
+	for candidate:float in positions:
+		var x := clampf(candidate,MARGIN,_view.x-MARGIN-panel.size.x)
+		var end := _limits(hud,x,panel.size.x)
+		var y := minf(bottom,end)-panel.size.y
+		var rect := Rect2(x,y,panel.size.x,panel.size.y)
+		for face in [_player,_person]:
+			if face.has_area() and rect.intersects(face):
+				rect.position.y = maxf(rect.position.y,face.end.y+1.)
+		if rect.end.y>end:
+			continue
+		var cost := absf(x-at)+absf(rect.end.y-bottom)*1.4
+		if cost<best:
+			anchor = rect.position
+			best = cost
+	return anchor
+
+func _above(hud,px:int) -> bool:
+	var point := Vector2(_person.get_center().x,_person.position.y)
+	var width := floorf(minf(_view.x-2.*MARGIN,clampf(_view.x*WIDTH,512.,758.)))
+	for trial in [width,minf(WIDE,_view.x-2.*MARGIN)]:
+		var x := clampf(point.x-trial*.5,MARGIN,_view.x-trial-MARGIN)
+		var lowest := minf(point.y-Card.TAIL,hud.panel.position.y-REPLY_GAP)
+		if _player.has_area() and _player.position.x<x+trial and _player.end.x>x:
+			lowest = minf(lowest,_player.position.y)
+		var height := bubble.natural(trial,px)
+		if lowest-height<SAFE_TOP or point.y-lowest>Card.TAIL*2.:
+			continue
+		bubble.measure(trial,px)
+		bubble.above(Vector2(point.x,lowest+Card.TAIL),_view)
+		return true
+	return false
+
+func _beside(hud,px:int) -> bool:
+	var point := _person.get_center()
+	var left := point.x>_view.x*.5 if not _player.has_area() else _player.get_center().x>point.x
+	for side in [left,not left]:
+		var x := _person.end.x+Card.TAIL
+		var width := _person.position.x-Card.TAIL-MARGIN if side else _view.x-x-MARGIN
+		width = floorf(minf(width,620.))
+		if width<MIN_COLUMN:
+			continue
+		if side:
+			x = _person.position.x-Card.TAIL-width
+		var limit := _limits(hud,x,width)
+		var replies:Rect2 = hud.panel.get_global_rect()
+		if replies.end.x>x and replies.position.x<x+width:
+			limit = minf(limit,replies.position.y-REPLY_GAP)
+		if limit-SAFE_TOP<125.:
+			continue
+		bubble.measure(width,px,limit-SAFE_TOP)
+		var top := clampf(point.y-bubble.size.y*.5,SAFE_TOP,limit-bubble.size.y)
+		var rect := Rect2(x,top,width,bubble.size.y).grow_side(SIDE_TOP,Card.ABOVE_NAME)
+		if _player.has_area() and rect.intersects(_player):
+			continue
+		bubble.point_from(point,Vector2(x,top))
+		return true
+	return false
+
+func _reading(hud,px:int,person:=false) -> void:
+	# A book, a chest, a quoted purchase or an off-camera service gets a
+	# centred reading area, with no pointer aimed at the wrong character.
+	var width := minf(_view.x-2.*MARGIN,706.)
+	var limit:float = hud.panel.position.y-REPLY_GAP-SAFE_TOP
+	bubble.measure(width,px,limit,person)
+	var y := maxf(SAFE_TOP,SAFE_TOP+(limit-bubble.size.y)*.48)
+	var at := Vector2((_view.x-width)*.5,y)
+	if person:
+		at.y = SAFE_TOP
+		bubble.at_table(Vector2(_person.get_center().x,_person.position.y),at)
 	else:
-		_reading(panel,view,compact)
+		bubble.set_place(at)
 
-func _reading(panel: PanelContainer, view: Vector2, compact: bool) -> void:
-	# At enlarged UI scale use two separate columns. The reader can see
-	# the whole text, every price and the balance without scrolling.
-	var gap := 21.0
-	if view.y<610 or panel.size.y>view.y*.42:
-		panel.position.x = view.x-panel.size.x-MARGIN
-		bubble.measure(view.x-panel.size.x-MARGIN*2-gap,18 if compact else 21)
-		bubble.set_place(Vector2(MARGIN,maxf(SAFE_TOP,view.y-bubble.size.y-MARGIN)))
-		return
-	bubble.measure(minf(view.x-2*MARGIN,704.),20 if compact else 23)
-	var available := view.y-panel.size.y-MARGIN*2-gap
-	panel.position.x = (view.x-panel.size.x)*.5
-	bubble.set_place(Vector2((view.x-bubble.size.x)*.5,maxf(SAFE_TOP,available-bubble.size.y)))
-
-# At the evening table two people share the same conversation.
-# Leave both faces open as the speaker changes, even with enlarged text.
-func _supper(panel: PanelContainer, view: Vector2, eyes: Vector2, head: Vector2, left: bool, compact: bool) -> void:
-	var width := minf(view.x*(TABLE_COMPACT_WIDTH if compact else TABLE_WIDTH),505.)
-	var x := MARGIN if left else view.x-MARGIN-width
-	panel.size = Vector2(width,0)
-	bubble.measure(width,18 if compact else 23)
-	var total := bubble.size.y+REPLY_GAP+panel.size.y
-	var y := clampf(eyes.y-bubble.size.y*.57,SAFE_TOP,maxf(SAFE_TOP,view.y-total-MARGIN))
-	bubble.at_table(Vector2(eyes.x,head.y),Vector2(x,y))
-	panel.position = Vector2(x,y+bubble.size.y+REPLY_GAP).round()
+func _supper(hud,left:bool,compact:bool,px:int) -> void:
+	var width := floorf(minf(_view.x*(TABLE_COMPACT_WIDTH if compact else TABLE_WIDTH),505.))
+	var x := MARGIN if left else _view.x-MARGIN-width
+	var max_y := _limits(hud,x,width)
+	hud.answers.fit(width,minf(_view.y*CARD_LIMIT,max_y*.44))
+	var limit:float = max_y-hud.panel.size.y-REPLY_GAP
+	bubble.measure(width,px,limit-SAFE_TOP)
+	var eyes := _person.get_center()
+	var y := clampf(eyes.y-bubble.size.y*.57,SAFE_TOP,limit-bubble.size.y)
+	bubble.at_table(Vector2(eyes.x,_person.position.y),Vector2(x,y))
+	hud.panel.position = Vector2(x,y+bubble.size.y+REPLY_GAP).round()

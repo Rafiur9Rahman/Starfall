@@ -68,6 +68,12 @@ func _ready() -> void:
 	field = room.training.field
 	f = room.training.mine()
 	verify(room.outside and f!=null and room.training.panel.visible,"live traveller and controller guide in the yard")
+	var guide = room.training.panel
+	room.hud.notify("Training yard")
+	await frames(2)
+	verify(room.hud.toast.is_visible_in_tree() and room.hud.toast.get_global_rect().position.y>guide.CARD.y+guide.INSET,
+			"a yard notice leaves the combat controls readable")
+	room.hud.toast.hide()
 	var saved := JSON.parse_string(FileAccess.get_file_as_string(room.save_path)) as Dictionary
 	verify(room.story.room_key==Story.KeyState.RETURNED and saved.room_key==Story.KeyState.RETURNED and saved.outside,"shortcut checks out the first stay without stranding the key")
 	if f and field:

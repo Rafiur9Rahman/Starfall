@@ -1,4 +1,11 @@
-# Starfall 3D · Make a living
+# Starfall 3D · Welcome
+
+**0.23.0 technical preview.** [The opening and C3 interface](../docs/STARFALL_OPENING.md)
+bring the film, welcome and new conversation layout to the existing
+world. The main story is entirely optional and still in development.
+The private Windows and Mac builds use **Starfall Welcome playtest**.
+The profile contains its own solo slots, co-op key and shared world.
+To play together, choose matching builds on a trusted network.
 
 **0.22.0 review.** [Work at Quay Stores](../docs/STARFALL_HOMES_AND_TRADES.md#9--make-a-living--0220).
 Bring an apple. **View / M** to pin **Quay Stores · Trade**, then
@@ -24,9 +31,17 @@ In **0.17.0** you can reach all eight towns on stone roads. Branch off on a sign
 
 From a release ZIP, extract the entire archive and follow **START HERE.txt**. Windows players open **Starfall.exe** with **Starfall.pck** beside it. Mac players open **Starfall.app**. The game includes its own runtime.
 
-From source, use Project Manager **Run** or **F5** in Godot 4.7.2. Starfall opens at `room_3d/room.tscn`. You can also press **F6** with that scene open or use the **Starfall** desktop shortcut on the development PC. Use the separate game window for unrestricted mouse movement and fullscreen.
+From source, use Project Manager **Run** or **F5** in Godot 4.7.2.
+The full game starts at `room_3d/opening.tscn`. **F6** on
+`room_3d/room.tscn` still gives developers a direct entry. Use the
+separate game window for unrestricted mouse movement and fullscreen.
 
-The title shows your character by the fire. It leaves the clock and the room you last visited alone. Choose **Settings** on the title or pause menu for **Fullscreen**, **Reduce motion**, view distance and sound. Those choices stay on this device. **Quit** is available from the title after leaving a session.
+Press **A**, **Enter** or **Space**, or click to open the menu. The film
+can loop without starting a visit. **About Starfall** brings back the
+welcome and **Playing together**, including during a pause. In **Settings**,
+choose **Interface** for size and contrast. **Reduce motion** or **Low**
+view distance uses a still at the title. Music and ambience have separate
+controls. All these preferences stay on this device.
 
 ## The Road book
 
@@ -58,7 +73,7 @@ Under **Settings**, **Assisted** moves the outdoor camera in when scenery blocks
 
 ### Your first morning
 
-A fresh character begins with 5 Gold at the lodge. Existing characters keep their balance. The upper-right balance stays visible while you choose a reply.
+A fresh character begins with 5 Gold at the lodge. Existing characters keep their balance. Both lower panels stay visible while you choose a reply. Your exact balance sits beside the time and day, above the bowl and moon.
 
 At the register, preview a background with the D-pad or arrows and confirm with **A / Enter** or the mouse. **Decide later** begins without a background. **F2 / Start → Journal** reopens the register or lets you switch jobs. You keep your progress and receive each starting grant once. You can do both jobs.
 
@@ -349,7 +364,9 @@ Talk to neighbours along the way. Their lines change with the hour and weather. 
 | R3 (click the right stick) | Centre behind the character and restore the usual tilt. Keep the selected zoom |
 | Wheel or + and − | Zoom from a close view (2.4 m) to an overview (22 m) |
 | A, E, Enter or Space | Use the door, talk, inspect a stall or board, sit down or stand up |
-| D-pad and A, click, 1–3, or arrows and Enter | Pick a dialogue option |
+| D-pad and A, click, 1–9, or arrows and Enter | Pick a dialogue option |
+| LB / RB, Page Up / Page Down, wheel or page arrows | Read a long speech without choosing |
+| Y / I in a conversation with Mara or Toma | Open the shop |
 | M / View or Select | Open or close the town map |
 | F / X | Read a note, order at a table, join supper or return a horse |
 | Tab / LB or RB | Change pages on the market board |
@@ -612,6 +629,14 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --capture
 & $godot --path . --fixed-fps 60 --disable-vsync --scene res://room_3d/town_check.tscn -- --visibility
 ```
+
+## Welcome file map
+
+- `opening.gd`, `title_input.gd` and `title_card.gd` handle playback, input through release and the native logo. Runtime media is under `opening/`. Keep raw frames outside the project.
+- `local_view.gd` reads the device's sound, view and camera options. `save_index.gd` finds occupied slots without loading the town. `game_entry.gd` carries one selection to `party.gd`. The world still validates saves and owns admission.
+- `party_menu.gd` and `welcome_note.gd` provide the main and pause menus, About and local preferences.
+- `field_panels.gd`, `food_meter.gd`, `hints.gd` and `market_hud.gd` share the available space with the map, group status, notices and warnings.
+- `hearthside.gd` finds the speaker and projects faces. `speech_card.gd` places the tab and pointer. `speaker_mark.gd` draws the role icon. `dialogue_words.gd` wraps the current text and tracks the reading position. `reply_list.gd` owns focus and scrolling. Game systems supply words, prices, conditions and callbacks.
 
 ## Quay Stores file map
 

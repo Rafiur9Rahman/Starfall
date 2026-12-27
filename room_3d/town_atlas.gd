@@ -49,6 +49,8 @@ var zoom := 0
 var selected := -1
 var first := 0
 var hover := -1
+var _had_hud := true
+var _had_hints := true
 var _old_mouse := Input.MOUSE_MODE_CAPTURED
 var _refresh := 0.0
 var _need_release := true
@@ -144,6 +146,14 @@ func _set_open(open:bool) -> void:
 	# Hiding a CanvasLayer discards the map's thousands of static drawing
 	# commands. Keep their vector detail at every zoom. A transparent root
 	# culls the sheet at render time while its controls ignore mouse hits.
+	# The persistent save warning has its own canvas. The sheet owns the
+	# rest of the screen until the local player returns to the street.
+	if open!=visible:
+		if open:
+			_had_hud = room.hud.visible
+			_had_hints = room.hints.visible
+		room.hud.visible = _had_hud and not open
+		room.hints.visible = _had_hints and not open
 	visible = open
 	if not open:
 		descent.forget()

@@ -232,6 +232,11 @@ func _bake() -> void:
 	verify(room.lodge.answer(s,"breakfast",Evening.SERVE)=="" and s.coins==LEGACY_BALANCE+Evening.PAY,"supper pays once")
 	verify(s.page("nia").line.contains("regular") and room.lodge.page(s,"desk").line.contains("thank-you"),"baker and innkeeper remember the cook")
 	verify("optional" in room.lodge.guide(s,room.actor.position)[1],"returning a key stays optional")
+	var key := s.room_key
+	s.room_key = Story.KeyState.RETURNED
+	var note:String = room.lodge.guide(s,room.actor.position)[1]
+	verify("note" in note and not "Check-out" in note,"the table note remains after handing in a key")
+	s.room_key = key
 	await shot("supper")
 
 func _light() -> void:

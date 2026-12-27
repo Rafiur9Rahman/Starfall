@@ -55,7 +55,7 @@ func build(scene) -> void:
 	room = scene
 	trades.session = self
 	add_child(menu)
-	menu.build(room.kit,room.hud.food)
+	menu.build(room.kit,room.hud.corners)
 	var has_solo := not Menu.Slots.numbers().is_empty()
 	menu.set_saved_world(progress.exists(),Visitor.last_host(),has_solo)
 	menu.display_requested.connect(room.orbit.fullscreen)
@@ -145,10 +145,18 @@ func _start_journey(look: Dictionary, origin: String) -> void:
 	menu.character = look.duplicate()
 	_close_journal(origin)
 
+# A failed admission must also release the room it just loaded. In a
+# direct room test there is no opening scene to return to.
+func entry_error(message: String) -> void:
+	if _from_title:
+		leave(message)
+	else:
+		menu.show_home(message)
+
 func _solo(number: int = 0) -> void:
 	# Continue and the command-line shortcut keep their existing slots.
 	if number > 0 and not Menu.Slots.occupied(number):
-		menu.show_home("That save has moved. Choose another journey.")
+		entry_error("That save has moved. Choose another journey.")
 		return
 	room.begin_solo(number)
 	if not room._solo_running:
@@ -238,7 +246,7 @@ func _lan_address() -> String:
 		if ip.begins_with("192.168.") or ip.begins_with("10.") or (
 				ip.begins_with("172.") and second >= 16 and second <= 31):
 			networks.append(ip)
-	return "  /  ".join(networks) if not networks.is_empty() else "127.0.0.1  (this device)"
+	return Menu.ADDRESS_DIVIDER.join(networks) if not networks.is_empty() else "127.0.0.1  (this device)"
 
 func _attach() -> void:
 	# Route every gameplay message through the host, including guest-to-guest updates.
@@ -249,7 +257,7 @@ func host(bind_ip:String = bind_address) -> void:
 	if _peer or active:
 		return
 	if progress.open(room) != OK:
-		menu.show_home(progress.store.warning)
+		entry_error(progress.store.warning)
 		return
 	_peer = ENetMultiplayerPeer.new()
 	_peer.set_bind_ip(bind_ip)
@@ -258,7 +266,7 @@ func host(bind_ip:String = bind_address) -> void:
 	var err := _peer.create_server(port,Menu.CAPACITY)
 	if err != OK:
 		_peer = null
-		menu.show_home("Couldn’t host. Check whether a game is already running.")
+		entry_error("Couldn’t host. Check whether a game is already running.")
 		return
 	hosting = true
 	address = _lan_address() if bind_ip == "*" else bind_ip
@@ -276,17 +284,17 @@ func join(ip: String) -> void:
 	if _peer or active:
 		return
 	if not ip.is_valid_ip_address() or ip.contains(":"):
-		menu.show_home("Enter the host’s IPv4 address.")
+		entry_error("Enter the host’s IPv4 address.")
 		return
 	if not visitor.prepare():
-		menu.show_home("Couldn’t open your player key. Check the Starfall profile folder.")
+		entry_error("Couldn’t open your player key. Check the Starfall profile folder.")
 		return
 	failure = ""
 	address = ip
 	_peer = ENetMultiplayerPeer.new()
 	if _peer.create_client(address,port) != OK:
 		_peer = null
-		menu.show_home(FAILED)
+		entry_error(FAILED)
 		return
 	_waiting = JOIN_TIMEOUT
 	menu.show_connecting("Looking for the host at "+address)
@@ -816,7 +824,7 @@ func _failed(message := FAILED) -> void:
 
 func _cancel() -> void:
 	shutdown()
-	menu.show_home(failure)
+	entry_error(failure)
 
 func _lost_host() -> void:
 	if not active:

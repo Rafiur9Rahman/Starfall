@@ -40,6 +40,8 @@ const MINT := COLOURS[1]
 const INK := Color("19132af5")
 const MUTED := Color("cec4dc")
 const PARTY_GAP := 10
+const ADDRESS_DIVIDER := "  /  "
+const ADDRESS_STEP := 36.
 const MENU_WIDTH := 400
 const LEFT_INSET := .085
 const HOME_INSET := .065
@@ -53,6 +55,8 @@ const SHADE := Color("110e24fb")
 const HOME_BRAND := "TECHNICAL PREVIEW   ·   "
 const ROW_GAP := 12
 const COMPACT_HEIGHT := 610
+const READING_WIDTH := 566
+const INTERFACE_STEPS := [.8,1.,1.25,1.5]
 const COMPACT_ROW_GAP := 4
 const WARNING_ROW_GAP := 2
 const IP_MAX_LENGTH := 15
@@ -70,7 +74,7 @@ var _effects: Button
 var _music: Button
 var music_level := DEFAULT_AMBIENCE
 var effects := DEFAULT_AMBIENCE
-enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS, ABOUT }
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS, ABOUT, INTERFACE }
 
 var character: Dictionary
 var creator
@@ -78,6 +82,7 @@ var journal
 var _page := Page.HOME
 var _veil := MarginContainer.new()
 var _chip := Label.new()
+var _field_hud
 var _column: VBoxContainer
 var _welcome:Note
 var _about:Button
@@ -86,6 +91,9 @@ var _rejoin:Button
 var _return_focus:Button
 var _party_size: Label
 var _host_address:Label
+var _address_caption:Label
+var _adapters := PackedStringArray()
+var _adapter := 0
 var _count := 0
 var _settings_return: Callable
 var _distance := DEFAULT_DISTANCE
@@ -105,24 +113,33 @@ var _guidance: Button
 var _preview_money: Label
 var _camera: Button
 var _motion: Button
+var _interface: Button
+var _reading_return: Callable
+var _contrast_button: Button
+var _sizes:Array[Button] = []
 var _last_host := ""
 var _address := LOOPBACK
 var _field: LineEdit
 var _error: Label
 var _fresh_address := true
 
-func build(kit: Kit, needs: Control = null) -> void:
+func build(kit: Kit, corners = null) -> void:
 	# Reuse the game’s immutable meshes and dyes for the live traveller.
 	_preview_kit = kit
 	layer = 6
-	# Share the needs meter's top edge and visibility. Longer party
-	# labels grow left, away from hunger warnings and the rest bar.
-	(needs if needs else self).add_child(_chip)
+	# Keep the party count just above the shared needs and wallet panel.
+	if corners:
+		corners.add_party_chip(_chip)
+		_field_hud = corners.hud
+		_field_hud.save_warning.visibility_changed.connect(_alert_margin)
+	else:
+		add_child(_chip)
 	_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chip.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_chip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_chip.offset_right = -PARTY_GAP
-	_chip.offset_left = -PARTY_GAP
+	_chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_chip.offset_bottom = -PARTY_GAP
+	_chip.offset_top = _chip.offset_bottom
 	_chip.add_theme_font_size_override("font_size",15)
 	_chip.add_theme_stylebox_override("normal",_box(INK,Color("ad7448"),13,7))
 	clear_party()
@@ -132,8 +149,14 @@ func build(kit: Kit, needs: Control = null) -> void:
 	_veil.draw.connect(_backdrop)
 	_veil.resized.connect(_resize)
 	get_window().size_changed.connect(_sync_display)
+	get_window().size_changed.connect(_alert_margin)
+	_alert_margin()
 	_resize()
 	_veil.hide()
+
+func _alert_margin() -> void:
+	if is_instance_valid(_field_hud) and _veil.is_inside_tree():
+		_veil.add_theme_constant_override("margin_bottom",ceili(_field_hud.alert_height()))
 
 func _left() -> int:
 	if _page!=Page.HOME:
@@ -152,7 +175,8 @@ func _backdrop() -> void:
 	if _page==Page.ABOUT or _column and not _column.visible:
 		_veil.draw_rect(Rect2(Vector2.ZERO,size),Color("110e24bd"))
 		return
-	var edge := minf(_left()+MENU_WIDTH,size.x)
+	var widest:float = maxf(MENU_WIDTH,_column.size.x) if _column else MENU_WIDTH
+	var edge := minf(_left()+widest,size.x)
 	_veil.draw_rect(Rect2(0,0,edge,size.y),SHADE)
 	if edge >= size.x:
 		return
@@ -217,8 +241,12 @@ func _screen(page: Page, caption: String, title: String, warning := false) -> vo
 	_column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_column.custom_minimum_size.x = MENU_WIDTH
+	_column.resized.connect(_veil.queue_redraw)
 	# Leave room for a two-line connection error above the home buttons.
 	var compact := get_viewport().get_visible_rect().size.y < COMPACT_HEIGHT
+	if compact and page==Page.ROADS:
+		# Give the longer personal margin notes room to wrap even at 150%.
+		_column.custom_minimum_size.x = READING_WIDTH
 	var gap := WARNING_ROW_GAP if warning else COMPACT_ROW_GAP
 	_column.add_theme_constant_override("separation",gap if compact else ROW_GAP)
 	var brand := _label(caption,14,MINT)
@@ -229,7 +257,7 @@ func _screen(page: Page, caption: String, title: String, warning := false) -> vo
 	brand.add_theme_stylebox_override("normal",mark)
 	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	brand.draw.connect(_crest.bind(brand))
-	brand.visible = not compact or (not warning and page not in [Page.SETTINGS,Page.JOIN,Page.SAVES])
+	brand.visible = not compact or (not warning and page not in [Page.SETTINGS,Page.JOIN,Page.SAVES,Page.PAUSE])
 	var heading := _label(title,61 if page == Page.HOME and not compact else 39,PAPER)
 	heading.add_theme_font_override("font",SERIF)
 
@@ -253,7 +281,7 @@ func _button(parent: Container, words: String, action: Callable, detail := "") -
 		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sub.text = detail
 		sub.clip_text = true
-		sub.add_theme_color_override("font_color",MUTED)
+		sub.add_theme_color_override("font_color",PAPER if Settings.high_contrast else MUTED)
 		sub.add_theme_font_size_override("font_size",15)
 		sub.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		sub.offset_right = -44
@@ -269,7 +297,8 @@ func _button(parent: Container, words: String, action: Callable, detail := "") -
 			box.content_margin_bottom = 35
 		if state == "focus":
 			box.draw_center = false
-			box.set_border_width_all(2)
+			box.set_border_width_all(3 if Settings.high_contrast else 2)
+			box.border_color = Color.WHITE if Settings.high_contrast else GOLD
 		button.add_theme_stylebox_override(state,box)
 	return button
 
@@ -575,16 +604,52 @@ func show_connecting(message: String) -> void:
 	_label(message,18,MUTED)
 	_button(_column,"Cancel",cancel_requested.emit).grab_focus()
 
+# One row even with a LAN, private network and several virtual adapters.
+# The shoulder and page keys don't change focus on the pause buttons.
+func _private_address() -> void:
+	_address_caption = _label("Private host address   ·   Share only with friends",15,MUTED)
+	_host_address = _label(_adapters[0],21,GOLD)
+	if _adapters.size()==1:
+		return
+	var row := HBoxContainer.new()
+	_column.add_child(row)
+	_arrow(row,-1)
+	_host_address.reparent(row,false)
+	_host_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_host_address.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_arrow(row,1)
+	_adapter = 0
+	_address_page(0)
+
+func _arrow(row:HBoxContainer,direction:int) -> void:
+	var step := Button.new()
+	row.add_child(step)
+	step.focus_mode = Control.FOCUS_NONE
+	step.custom_minimum_size.x = ADDRESS_STEP
+	step.text = "‹" if direction<0 else "›"
+	step.accessibility_name = "Previous private address" if direction<0 else "Next private address"
+	step.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	step.add_theme_font_size_override("font_size",19)
+	step.add_theme_stylebox_override("normal",_box(INK,MUTED,1,0))
+	step.add_theme_stylebox_override("hover",_box(INK,GOLD,1,0))
+	step.add_theme_stylebox_override("pressed",_box(INK,MINT,1,0))
+	step.pressed.connect(_address_page.bind(direction))
+
+func _address_page(step:int) -> void:
+	_adapter = posmod(_adapter+step,_adapters.size())
+	_address_caption.text = "Private host address   %d / %d   ·   LB / RB or PgUp / PgDn"%[_adapter+1,_adapters.size()]
+	_host_address.text = _adapters[_adapter]
+
 func show_pause(is_host: bool, address: String, count: int) -> void:
 	_count = count
 	var solo := count == 0
 	_screen(Page.PAUSE,"S T A R F A L L","Solo game" if solo else "Your party")
 	_party_size = null
+	_adapters = address.split(ADDRESS_DIVIDER,false) if not solo else PackedStringArray()
 	if not solo:
 		_party_size = _label(_count_text(count),18,MINT)
-		if not address.is_empty():
-			_label("Private host address   ·   Share only with friends",15,MUTED)
-			_host_address = _label(address,21,GOLD)
+		if not _adapters.is_empty():
+			_private_address()
 		_label("The town keeps moving while this menu is open.",16,MUTED)
 		_label("When you stop hosting, the town saves and pauses for everyone." if is_host
 				else "The host saves your progress. Rejoin while they’re hosting.",16,MUTED)
@@ -613,18 +678,19 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 	_button(_column,"Check out & visit the training yard" if visit_checks_out else visit,training_requested.emit)
 
 func turn_page(event:InputEvent) -> void:
-	if _page!=Page.ROADS or not event.is_pressed() or event.is_echo():
+	if not event.is_pressed() or event.is_echo():
 		return
+	var step := 0
 	if event is InputEventJoypadButton:
-		if event.button_index==JOY_BUTTON_LEFT_SHOULDER:
-			_show_roads(_road_page-1)
-		elif event.button_index==JOY_BUTTON_RIGHT_SHOULDER:
-			_show_roads(_road_page+1)
+		step = int(event.button_index==JOY_BUTTON_RIGHT_SHOULDER)-int(event.button_index==JOY_BUTTON_LEFT_SHOULDER)
 	elif event is InputEventKey:
-		if event.keycode==KEY_PAGEUP:
-			_show_roads(_road_page-1)
-		elif event.keycode==KEY_PAGEDOWN:
-			_show_roads(_road_page+1)
+		step = int(event.keycode==KEY_PAGEDOWN)-int(event.keycode==KEY_PAGEUP)
+	if step==0:
+		return
+	if _page==Page.ROADS:
+		_show_roads(_road_page+step)
+	elif _page==Page.PAUSE and _adapters.size()>1:
+		_address_page(step)
 
 func _show_roads(index:int) -> void:
 	var book = load("res://room_3d/life_book.gd")
@@ -650,8 +716,8 @@ func _show_roads(index:int) -> void:
 	_button(strip,"RB   Next",_show_roads.bind(n+1))
 	_button(strip,"Back",back)
 
-func _show_settings(return_to: Callable) -> void:
-	var from_home := _page == Page.HOME
+func _show_settings(return_to: Callable,from_title:=false) -> void:
+	var from_home := from_title or _page==Page.HOME
 	_settings_return = return_to
 	_screen(Page.SETTINGS,"S E T T I N G S","View & sound")
 	var camera_row := HBoxContainer.new()
@@ -679,10 +745,54 @@ func _show_settings(return_to: Callable) -> void:
 	_motion = _button(actions,_motion_label(),_toggle_motion)
 	if from_home:
 		_coop_look = _button(actions,"Co-op look",_open_character.bind(Edit.PROFILE))
+	_interface = _button(actions,"Interface",_show_interface.bind(from_home))
 	_button(actions,"Back",back)
+	_music.focus_neighbor_bottom = _music.get_path_to(_motion)
 	_effects.focus_neighbor_bottom = _effects.get_path_to(_music)
 	set_distance(_distance)
 	_distance_buttons[_distance].grab_focus()
+
+func _show_interface(from_home:bool) -> void:
+	# Keep the same settings return path, even in another player's town.
+	_reading_return = func():
+		_show_settings(_settings_return,from_home)
+		_interface.grab_focus()
+	_screen(Page.INTERFACE,"S E T T I N G S","Interface")
+	_label("Menu and conversation size",18,GOLD)
+	var sizes := HBoxContainer.new()
+	_column.add_child(sizes)
+	_sizes.clear()
+	var nearest := 0
+	for i in INTERFACE_STEPS.size():
+		var value:float = INTERFACE_STEPS[i]
+		_sizes.append(_button(sizes,"",_set_size.bind(value)))
+		if absf(value-Settings.interface_scale)<absf(INTERFACE_STEPS[nearest]-Settings.interface_scale):
+			nearest = i
+	_contrast_button = _button(_column,"",_toggle_contrast)
+	_label("These choices stay on this device. The map keeps its own scale.",16,MUTED)
+	_button(_column,"Back",back)
+	_refresh_interface()
+	_sizes[nearest].grab_focus()
+
+func _refresh_interface() -> void:
+	for i in _sizes.size():
+		var scale_factor:float = INTERFACE_STEPS[i]
+		var active := is_equal_approx(Settings.interface_scale,scale_factor)
+		_sizes[i].text = ("•  " if active else "")+str(roundi(scale_factor*100.))+"%"
+		_sizes[i].accessibility_name = str(roundi(scale_factor*100.))+" percent"+(", selected" if active else "")
+	for control:Button in _column.find_children("*","Button",true,false):
+		var focus := control.get_theme_stylebox("focus") as StyleBoxFlat
+		focus.set_border_width_all(3 if Settings.high_contrast else 2)
+		focus.border_color = Color.WHITE if Settings.high_contrast else GOLD
+	_contrast_button.text = "High contrast   ·   "+("On" if Settings.high_contrast else "Off")
+
+func _set_size(value:float) -> void:
+	Settings.set_interface_scale(value)
+	_refresh_interface()
+
+func _toggle_contrast() -> void:
+	Settings.set_high_contrast(not Settings.high_contrast)
+	_refresh_interface()
 
 func _sync_display() -> void:
 	if _page == Page.SETTINGS and is_instance_valid(_display):
@@ -805,5 +915,6 @@ func back() -> void:
 		Page.CONNECTING: cancel_requested.emit()
 		Page.PAUSE: resume_requested.emit()
 		Page.SETTINGS, Page.ROADS: _settings_return.call()
+		Page.INTERFACE: _reading_return.call()
 		Page.CHARACTER: creator.back()
 		Page.JOURNAL: journal.back()
