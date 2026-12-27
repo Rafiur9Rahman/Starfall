@@ -41,8 +41,7 @@ const GOLD := COLOURS[0]
 const MINT := COLOURS[1]
 const INK := Color("19132af5")
 const MUTED := Color("cec4dc")
-const EDGE := 19
-const BELOW_WALLET := 78
+const PARTY_GAP := 10
 const MENU_WIDTH := 400
 const LEFT_INSET := .085
 const GRADIENT_END := .635
@@ -102,17 +101,18 @@ var _field: LineEdit
 var _error: Label
 var _fresh_address := true
 
-func build(kit: Kit) -> void:
+func build(kit: Kit, needs: Control) -> void:
 	# Reuse the game’s immutable meshes and dyes for the live traveller.
 	_preview_kit = kit
 	layer = 6
-	add_child(_chip)
+	# Share the needs meter's top edge and visibility. Longer party
+	# labels grow left, away from hunger warnings and the rest bar.
+	needs.add_child(_chip)
 	_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_chip.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_chip.offset_right = -EDGE
-	_chip.offset_left = -EDGE
-	_chip.offset_top = BELOW_WALLET
+	_chip.offset_right = -PARTY_GAP
+	_chip.offset_left = -PARTY_GAP
 	_chip.add_theme_font_size_override("font_size",15)
 	_chip.add_theme_stylebox_override("normal",_box(INK,Color("ad7448"),13,7))
 	clear_party()

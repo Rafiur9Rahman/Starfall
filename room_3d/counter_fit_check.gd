@@ -47,6 +47,7 @@ func _ready() -> void:
 	room.setup_menu(false)
 	screen = room.desk.panel
 	desk.panel = screen
+	await _party_hud()
 	var nameplate := "W".repeat(Look.MAX_NAME)
 	for n in NAMES.size():
 		var body := {outside=true,look={name=nameplate}}
@@ -58,6 +59,30 @@ func _ready() -> void:
 	print("Checked ",total," sheets at 1280x720, max terms height ",tallest,", widest button ",widest)
 	print("TERMS failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+func _party_hud() -> void:
+	# The old online indicator sat directly over Fullness and the hunger
+	# countdown. Check live canvas rectangles, including the four-seat case.
+	var menu = room.party.menu
+	var hud = room.hud
+	var satiety: int = room.story.satiety
+	room.party._resume()
+	for seat in menu.CAPACITY:
+		menu.set_party(seat,menu.CAPACITY,seat==0)
+		room.story.satiety = 0 if seat%2 else Story.Meals.CAP
+		hud.set_wallet(Money.MAXIMUM if seat>=2 else Money.START)
+		await frames(3)
+		var chip: Rect2 = menu._chip.get_global_rect()
+		var meter: Rect2 = hud.food.get_global_rect()
+		var wallet: Rect2 = hud.wallet.get_global_rect()
+		verify(menu._chip.is_visible_in_tree() and hud.food.is_visible_in_tree() and hud.wallet.is_visible_in_tree()
+			and get_viewport().get_visible_rect().encloses(chip) and not chip.intersects(wallet)
+			and not chip.intersects(meter) and not chip.intersects(hud.top.get_global_rect()),
+			"party badge clear of directions, wallet and needs for P%d"%(seat+1))
+	menu.clear_party()
+	verify(not menu._chip.is_visible_in_tree(),"no party badge after leaving")
+	room.story.satiety = satiety
+	hud.set_wallet(room.story.coins)
 
 func _cottages() -> void:
 	var home := {game=room,desk=desk,book=Doors.Book.new(),ROLE=room.housing.ROLE}
@@ -125,6 +150,14 @@ func _shop() -> void:
 			await _card(shop,user,["shelf",""])
 			for item in Ledger.TAGS:
 				await _card(shop,user,["quote",item])
+	# A traveller pays directly. Willa can pay in person or at the
+	# honesty bell. Check the wording for each kind of sale.
+	for item in Ledger.TAGS:
+		await _receipt(shop,owner,Ledger.BUYER,Ledger.HAND,item,"traveller")
+	var service := {Ledger.HAND:"You served",Ledger.AIDE:"helper",Ledger.BELL:"honesty bell"}
+	for clerk in service:
+		await _receipt(shop,owner,Ledger.CUSTOMER,clerk,Ledger.RINGS,service[clerk])
+	store.accounts[owner.key] = rec
 	owner.story.coins = 0
 	rec.sales = Ledger.LIMIT
 	rec.earned = Money.MAXIMUM
@@ -135,6 +168,21 @@ func _shop() -> void:
 		await _card(shop,owner,args)
 	rec.taken = 0
 	await _card(shop,owner,["transfer",""])
+
+func _receipt(shop: Dictionary, owner: Dictionary, buyer: String, clerk: String, item: String, service: String) -> void:
+	var till := Ledger.fresh()
+	shop.book.accounts[owner.key] = till
+	till.stock[item] = 1
+	var amount: int = till.prices[item]
+	Ledger.sale(till,Store.BREAK,buyer,clerk,item,amount)
+	await _card(shop,owner,["receipt","0"])
+	var line := ""
+	for node in screen.page.get_children():
+		if node is Label:
+			line += node.text
+	verify(service in line and Ledger.Goods.ITEMS[item].name in line and "× 1" in line
+			and Money.amount(amount) in line and Money.short(amount) in line,
+			"receipt, service and payment for "+item+" · "+service)
 
 func _card(provider: Dictionary, user: Dictionary, args: Array) -> void:
 	room.story.coins = user.story.coins

@@ -285,10 +285,18 @@ func _receipt(index: int) -> void:
 		page.line = "You collected "+Money.amount(row.amount)+" from the till."
 		page.icon = "coin"
 	else:
-		page.line = row.source+" bought one bag of apple rings." if row.source==Ledger.CUSTOMER else "A traveller bought one "+Goods.ITEMS[row.item].name.to_lower()+"."
-		page.line += "\nPaid   "+Money.amount(row.amount)+"\nServed by   "+row.clerk
+		if row.source==Ledger.BUYER:
+			page.line = "A traveller paid at the counter."
+		elif row.clerk==Ledger.BELL:
+			page.line = "Willa paid at the honesty bell."
+		elif row.clerk==Ledger.AIDE:
+			page.line = "Your helper served Willa."
+		else:
+			page.line = "You served Willa."
+		page.line += "\n\n"+Goods.ITEMS[row.item].name+"   × 1\nPaid   "+Money.amount(row.amount)
 		page.icon = row.item
 	page.line += "\n\nTill after   "+Money.short(row.left)
+	page.foot = "In my till now   ·   "+Money.short(Ledger.till(record))
 
 func _transfer() -> void:
 	back = "till"

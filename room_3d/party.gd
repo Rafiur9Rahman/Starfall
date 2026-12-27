@@ -50,7 +50,7 @@ func build(scene) -> void:
 	room = scene
 	trades.session = self
 	add_child(menu)
-	menu.build(room.kit)
+	menu.build(room.kit,room.hud.food)
 	var has_solo := not Menu.Slots.numbers().is_empty()
 	menu.set_saved_world(progress.exists(),Visitor.last_host(),has_solo)
 	menu.display_requested.connect(room.orbit.fullscreen)

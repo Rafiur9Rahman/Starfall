@@ -49,6 +49,25 @@ func _quay_captions(atlas) -> void:
 		verify(hit>=0 and atlas.places[atlas.titles[hit]]==point,"pick the door of "+atlas.Shops.NAMES[id])
 	atlas._recenter()
 
+func _bookshop_lane(atlas) -> void:
+	# Selling shells is a way to pay rent. Check both directions when
+	# Toma is working at his street desk. The static sweeps skip people.
+	var routes = atlas.routes
+	var mat: Vector2 = atlas.places["Ink & Quill"]
+	var harbour: Vector2 = atlas.places["Starfall Harbour"]
+	var shells: Vector2 = room.forage.picking_point("shell",harbour,routes)
+	var pitch: Vector2 = routes.flat(Town.TOMA)
+	var clearance: float = room.FOOT_RADIUS+Town.Pedestrian.RADIUS
+	for point in [shells,harbour,atlas.places["Clover Row  ·  Homes"],atlas.places[atlas.Shops.Stores.PIN]]:
+		for outward in [true,false]:
+			var path: PackedVector2Array = routes.route(mat,point) if outward else routes.route(point,mat)
+			var nearest := INF
+			for i in range(1,path.size()):
+				var on_path := Geometry2D.get_closest_point_to_segment(pitch,path[i-1],path[i])
+				nearest = minf(nearest,pitch.distance_to(on_path))
+			verify(path.size()>1 and nearest>clearance,"Ink & Quill %s %s passes %.2f m from Toma"%[
+				"to" if outward else "from",point,nearest])
+
 func _world_pages(capture:bool) -> void:
 	var atlas = room.atlas
 	var close_order:Array = atlas.titles.duplicate()
@@ -128,6 +147,7 @@ func _ready() -> void:
 	if capture:
 		await shot("atlas")
 	_quay_captions(atlas)
+	_bookshop_lane(atlas)
 	await press(KEY_ESCAPE)
 	room._travel(true,false)
 	await frames(8)

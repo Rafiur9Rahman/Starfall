@@ -89,6 +89,9 @@ func build(town) -> void:
 	_reserve_approach(flat(town.DOOR),Vector2.DOWN)
 	for id in town.Shops.DOORS:
 		_reserve_approach(flat(town.Shops.DOORS[id]),flat(town.Shops.landing(id)).normalized())
+	# The turn from the shell bank to Ink & Quill used to cross Toma's
+	# standing spot. Prefer the open side of the mat even before his shift.
+	prefer_clear_lane(flat(town.TOMA))
 	# Prepare both small walking grids together while the town loads.
 	# A first waypoint outside the gate then needs only a path search.
 	_build_road(town)
@@ -137,8 +140,8 @@ func _build_road(town) -> void:
 	_obstacles(town,road_grid)
 
 func prefer_clear_lane(at:Vector2) -> void:
-	# The courier stands between the shop mat and a lamp. Allow a pin on
-	# the courier himself, but keep through traffic out of that narrow gap.
+	# Keep through traffic clear of a resident's usual pitch. A direct
+	# pin on them should still work, even in a narrow lane.
 	var low := Vector2i((at-Vector2.ONE*COUNTER_CLEARANCE).ceil())
 	var high := Vector2i((at+Vector2.ONE*COUNTER_CLEARANCE).floor())
 	for x in range(low.x,high.x+1):
