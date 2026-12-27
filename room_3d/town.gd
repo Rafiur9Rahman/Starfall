@@ -501,6 +501,9 @@ func _market() -> void:
 		_block(stall,COUNTER)
 		sight.box(self,stall.position+Vector3.UP*2.88,(stall.basis*Vector3(3.95,.86,2.56)).abs())
 		_footprint(stall,COUNTER)
+	# Same fruit and bread models on the waterfront. Prepare each mesh
+	# once, preserving the existing per-cell distance and release rules.
+	promenade.register_stalls(self,stall_poses)
 	for kind in stall_poses:
 		var model := kit.group(self,"Stall model")
 		props.stall(kit,model,kind)
@@ -787,6 +790,11 @@ func _process(delta: float) -> void:
 		approach = door.crossing or (door.opening and door.in_reach(room))
 		if approach:
 			focus = door.landing(player.position.x,true)
+		elif room.portal.opening and entries.outside.has(room.portal.id):
+			# Public interiors have separate coordinates. Only our own
+			# latch warms the single-cell radius at the street threshold.
+			approach = true
+			focus = entries.outside[room.portal.id].at
 	stream.tick(self,focus,delta,approach)
 	var here := Vector2(player.position.x,player.position.z)
 	for node: Node in animators:

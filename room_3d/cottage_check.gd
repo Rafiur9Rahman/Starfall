@@ -45,6 +45,8 @@ func _ready() -> void:
 		await _checkout()
 		await _recovery()
 		await _four_sills()
+		room.guild.place(room,story,true,Story.Shops.ORIGINS.quill+Story.Shops.EXIT+Vector3.FORWARD*1.6,false,"quill")
+		await street_preview("quill",1)
 		_together()
 	room.queue_free()
 	await frames(SETTLE_TICKS)
@@ -372,6 +374,9 @@ func _inside() -> void:
 	verify(story.room_key==Story.KeyState.CARRIED and story.last_breakfast==1 and story.chest.apple==7 and not story.checkout_due,"independent luggage, breakfast and inn key")
 	await frames(164)
 	verify(room.town.stream.active.is_empty() and not room._free(INSIDE+Floor.BED),"outdoor art unloaded, indoor bed still solid")
+	await _position(INSIDE+Vector3.BACK*3.48)
+	for distance in room.town.stream.FAR_METRES.size():
+		await street_preview(ID,distance)
 
 func _checkout() -> void:
 	var old := Story.new()

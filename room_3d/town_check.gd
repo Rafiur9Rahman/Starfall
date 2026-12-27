@@ -1873,6 +1873,28 @@ func town_visuals() -> void:
 	await doorway(true)
 	print("TOWN draw calls ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 
+# A visitor can be indoors for minutes. Warm only a local patch while
+# their own door swings and release it if they change their mind.
+func street_preview(id: String, distance: int) -> void:
+	const LONG_STAY_TICKS := 240
+	var stream = room.town.stream
+	room.set_view_distance(distance,false)
+	await frames(LONG_STAY_TICKS)
+	var entry: Vector3 = room.town.entries.outside[id].at
+	var at := Vector2(entry.x,entry.z)
+	var context := id+" view "+str(distance)
+	verify(stream.active.is_empty() and room.shop_id==id,"street unloaded after a long stay at "+context)
+	await press(KEY_E)
+	await frames(DOOR_TICKS)
+	var local: bool = stream._preview and stream._anchor.is_equal_approx(at) and stream.settled()
+	for key in stream.active:
+		local = local and stream._distance_sq(key)<=stream.CELL_METRES*stream.CELL_METRES
+	verify(not room.outside and room.portal.opening and local and not stream.active.is_empty(),
+		"street ready before crossing "+context+"   "+str(stream.active.size())+" cells")
+	await press(KEY_E)
+	await frames(LONG_STAY_TICKS)
+	verify(not room.portal.opening and not room.outside and stream.active.is_empty(),"cancel and retire preview "+context)
+
 func through_public_door() -> void:
 	var street: bool = room.outside
 	var start: Vector3 = room.actor.position

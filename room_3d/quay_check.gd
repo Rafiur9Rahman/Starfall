@@ -504,6 +504,8 @@ func _tour() -> void:
 	room.set_entry_guidance(true,false)
 	room.set_view_distance(2,false)
 	await _pose(Walk.ORIGIN+Walk.EXIT+Vector3.FORWARD*1.69,PI,26.,5.43)
+	if not render:
+		await street_preview(Walk.ID,2)
 	await through_public_door()
 	verify(room.outside and room._free(room.actor.position) and is_equal_approx(room.orbit.desired_distance,5.43),"high detail, assisted return at original zoom")
 

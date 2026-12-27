@@ -63,7 +63,6 @@ func build(town) -> void:
 	town.stream.detail(SIGNAL,"Port signals",_signal)
 	_houses(town)
 	_plant(town)
-	_market(town)
 	_moor(town)
 
 func _houses(town) -> void:
@@ -158,7 +157,7 @@ func _signal(root:Node3D) -> void:
 		k.box(root,Vector3(.31+.62*i,12.56+.088*sin(i),0),Vector3(.63,1.1-.12*i,.079),SAIL if i==1 else JADE)
 	k.batch_town(root)
 
-func _market(town) -> void:
+func register_stalls(town, poses: Dictionary) -> void:
 	var stalls := [Vector2(46,162),Vector2(56,162),Vector2(66,162),Vector2(-116,130),Vector2(-104,130)]
 	for i in stalls.size():
 		var p:Vector2 = stalls[i]
@@ -167,12 +166,7 @@ func _market(town) -> void:
 		body.position = Plan.base(p)
 		body.rotation.y = yaw
 		var loadout := "fruit" if i%2==0 else "bread"
-		town.stream.detail(p,"Quay stall",_canopy.bind(town,body.transform,loadout))
-
-func _canopy(root:Node3D,town,pose:Transform3D,kind:String) -> void:
-	root.transform = pose
-	town.props.stall(k,root,kind)
-	k.batch_town(root)
+		poses[loadout].append(body.transform)
 
 func _moor(town) -> void:
 	for i in 4:
