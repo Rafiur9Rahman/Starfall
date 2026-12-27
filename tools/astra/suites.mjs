@@ -2,6 +2,7 @@
 export const suites = {
   terms: ['room_3d/counter_fit_check', 'TERMS failures: 0'],
   wares: ['room_3d/quay_check', 'QUAY failures: 0'],
+  quayshift: ['room_3d/quay_scale_check', 'QUAY AWAY complete'],
   tradewalk: ['tools/starfall/controller_trade.gd', 'CONTROLLER START failures: 0'],
   cottages: ['room_3d/cottage_check', 'COTTAGE failures: 0'],
   homewalk: ['tools/starfall/controller_home.gd', 'CONTROLLER START failures: 0'],

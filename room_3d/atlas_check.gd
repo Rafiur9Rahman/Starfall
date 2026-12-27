@@ -17,6 +17,38 @@ func _check_milestones(routes) -> void:
 				"distance from %s to %s reads %d m"%[stops[i],goal,ceili(routes.meters)])
 	routes.clear()
 
+func _quay_captions(atlas) -> void:
+	# Reserve even the door pins that happen to be hidden at this scale.
+	# The two South Quay labels sat under the fourth star and the title.
+	for title in ["Clover Row  ·  Homes",atlas.Shops.Stores.PIN,"Poppy Cottage"]:
+		var index: int = atlas.titles.find(title)
+		if index<0:
+			verify(false,"missing address "+title)
+			continue
+		atlas._step(index)
+		var sheet = atlas.sheet
+		var pins := PackedVector2Array()
+		for key in atlas.titles:
+			pins.append(atlas.at(atlas.places[key]))
+		var cursor: Vector2 = atlas.at(atlas.cursor)
+		var loc: Vector2 = atlas.at(atlas.location(room))
+		var sign: Rect2 = sheet._destination_box(title,cursor)
+		var boxes: Dictionary = sheet._district_boxes(pins,loc,cursor,sign)
+		var clear := boxes.has_all(["South Quay","Larkspur Gardens"])
+		for box: Rect2 in boxes.values():
+			clear = clear and not box.grow(2).intersects(sign)
+			for pin in pins:
+				clear = clear and not box.grow(10).has_point(pin)
+		verify(clear,"captions clear the doors and selected sign at "+title)
+		if boxes.has("South Quay"):
+			pins.append(boxes["South Quay"].get_center())
+			verify(not sheet._district_boxes(pins,loc,cursor,sign).has("South Quay"),"a visiting friend has priority over the quay caption")
+	for id in atlas.Shops.Row.IDS:
+		var point: Vector2 = atlas.places[atlas.Shops.NAMES[id]]
+		var hit: int = atlas._pin(point)
+		verify(hit>=0 and atlas.places[atlas.titles[hit]]==point,"pick the door of "+atlas.Shops.NAMES[id])
+	atlas._recenter()
+
 func _world_pages(capture:bool) -> void:
 	var atlas = room.atlas
 	var close_order:Array = atlas.titles.duplicate()
@@ -95,6 +127,7 @@ func _ready() -> void:
 	print("MEASURE open and draw over 4 ticks (ms) ",(Time.get_ticks_usec()-time)*.001)
 	if capture:
 		await shot("atlas")
+	_quay_captions(atlas)
 	await press(KEY_ESCAPE)
 	room._travel(true,false)
 	await frames(8)

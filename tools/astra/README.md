@@ -34,6 +34,7 @@ node tools/astra/check.mjs cottages
 node tools/astra/check.mjs homewalk
 node tools/astra/check.mjs terms
 node tools/astra/check.mjs wares
+node tools/astra/check.mjs quayshift
 node tools/astra/check.mjs tradewalk
 node room_3d/party_check.mjs --trades
 node room_3d/party_check.mjs --homes
@@ -68,6 +69,14 @@ the host a key, move a chair and deposit a print.
   partial collection, old tickets, JSON, a corrupted file, camera and
   both sides of the sill. `--capture` as a scene user argument in
   rendered Godot selects the posed South Quay walkthrough.
+- `quayshift` leaves one bag on the honesty bell and a print on a cottage
+  mantel. Four host-side visitors are in different districts with 512
+  additional journeys offscreen. The check counts every phase of Willa’s
+  visit, public state size and frames with local shop detail. It restores
+  the shop through JSON and tries to draw the proceeds twice. Run the
+  scene with `-- --population 1024` in a disposable profile for the
+  larger case. These are simulated visitors. The separate `--trades`
+  check uses four actual ENet processes.
 - `tradewalk` drives two launches by controller input alone. The first
   gathers, follows a map pin, dries fruit, changes a tag and waits at
   the real till for Willa. The second reads the saved receipt, cancels

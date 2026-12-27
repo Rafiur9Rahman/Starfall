@@ -628,7 +628,12 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
   `party_save.gd`. Sales and the players’ bags share a checkpoint.
 - `quay_walk.gd` measures the local path and the reverse from any point.
   `quay_view.gd` presents it from either side of the door using the host
-  clock and a single visible resident. See [checks](../tools/astra/README.md#quay-stores-checks).
+  clock and a single visible resident.
+- `atlas_sheet.gd` reserves space around the actual pins and selected
+  destination before printing local district names. Pick a door with a
+  snapped marker or use the free cursor for a custom waypoint.
+- `quay_scale_check.gd` exercises an unattended shift alongside the
+  Living World stress fixture. See [checks](../tools/astra/README.md#quay-stores-checks).
 
 ## Clover Row file map
 

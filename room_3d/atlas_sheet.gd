@@ -22,12 +22,29 @@ const LIST_FONT := 19
 const LIST_MIN := 15
 const PIN_TEXT := 280
 const PIN_FONT := 18
+# Rectangles and gaps here are in chart pixels at the 1280 × 720 desk.
+const SIGN_HEIGHT := 34.
+const SIGN_INSET := 27.
+const FLAG_HEIGHT := 31.
+const FLAG_WIDTH := 23.
+const FLAG_POLE := 2.
+const SELECTED_RADIUS := 10.
+const SELECTED_RIM := 11.5
+const SIGN_OFFSET := 46.
+const SIGN_EDGE := 3.
+const SIGN_ABOVE := 72.
+const DISTRICT_HEIGHT := 26.
+const LABEL_GAP := 3.
+const BADGE_RADIUS := 13.
+const CURSOR_RADIUS := 24.
+const LOC_RADIUS := 14.
 const DISTRICTS := {
-	"Windmill Farm":Vector2(-98,-68), "Observatory":Vector2(0,-74),
+	"Windmill Farm":Vector2(-98,-68), "Observatory":Vector2(-11,-74),
 	"Artisan Row":Vector2(91,-36), "Willowbank":Vector2(-98,47),
 	"Festival Green":Vector2(-9,100), "Starfall Harbour":Vector2(70,108),
 	"Lantern Market":Vector2(-37,-35),
-	"Larkspur Gardens":Vector2(-54,126),"South Quay":Vector2(69,137),
+	# The district names sit south of the doors and their destination stars.
+	"Larkspur Gardens":Vector2(-54,168),"South Quay":Vector2(60,168),
 	"Suncrest":Vector2(5,-982), "Sheep Gate":Vector2(8,-159),
 	"Quiet Bank":Vector2(-15,-287), "Cart Lane":Vector2(87,-279),
 	"Watering Trough":Vector2(91,-328)
@@ -58,6 +75,7 @@ const CITIES := {
 const CITY_SIZE := Vector2(149,51)
 const WINDS := 16
 const ROSE := Vector2(48,61)
+const ROSE_RADIUS := 37.
 var atlas
 var window := Control.new()
 var ink := Ink.new()
@@ -297,6 +315,58 @@ func _milestones() -> bool:
 		_title(marks,area.position+Vector2.DOWN*20,heading,16,PAPER if chosen else SEA,area.size.x,true,HORIZONTAL_ALIGNMENT_CENTER)
 	return marked or atlas.selected<0
 
+func _destination_box(text: String, point: Vector2) -> Rect2:
+	if text.is_empty():
+		return Rect2()
+	var width := ceilf(SERIF.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,PIN_FONT).x+SIGN_INSET)
+	var x := clampf(point.x-width*.5,SIGN_EDGE,window.size.x-width-SIGN_EDGE)
+	var y := point.y+(-SIGN_OFFSET if point.y>SIGN_ABOVE else SIGN_OFFSET)
+	return Rect2(x,y-SIGN_HEIGHT*.5,width,SIGN_HEIGHT)
+
+# Local captions are secondary to the actual doors, party members and
+# chosen destination. Reserve the measured signs, including a long Home
+# or Trade title. Keep the road key and kingdom page on their own layouts.
+func _district_boxes(used: PackedVector2Array, loc: Vector2, cursor: Vector2, sign: Rect2) -> Dictionary:
+	var labels := {}
+	if atlas.on_route_map() or atlas.zoom==atlas.KINGDOM:
+		return labels
+	var bounds := Rect2(Vector2.ZERO,window.size).grow(-1)
+	var reserved: Array[Rect2] = [
+		Rect2(loc,Vector2.ZERO).grow(LOC_RADIUS),
+		Rect2(cursor,Vector2.ZERO).grow(CURSOR_RADIUS),
+		Rect2(ROSE,Vector2.ZERO).grow(ROSE_RADIUS)]
+	for rect: Rect2 in [atlas.PLUS,atlas.MINUS,atlas.HOME]:
+		reserved.append(Rect2(rect.position-atlas.WINDOW.position,rect.size))
+	if sign.has_area():
+		reserved.append(sign)
+	if atlas.routes.goal.is_finite():
+		reserved.append(Rect2(atlas.at(atlas.routes.goal)+Vector2.UP*FLAG_HEIGHT,Vector2(FLAG_WIDTH,FLAG_HEIGHT)).grow(FLAG_POLE))
+	for title in DISTRICTS:
+		if atlas.selected>=0 and atlas.titles[atlas.selected]==title:
+			continue
+		var p: Vector2 = atlas.at(DISTRICTS[title])
+		if not bounds.has_point(p):
+			continue
+		var width := ceilf(SERIF.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+18)
+		var size_px := Vector2(width,DISTRICT_HEIGHT)
+		var box := Rect2(p-size_px*.5,size_px)
+		var padded := box.grow(LABEL_GAP)
+		if not bounds.encloses(box) or not _room_for_caption(padded,reserved,used):
+			continue
+		labels[title] = box
+		reserved.append(box)
+	return labels
+
+static func _room_for_caption(box: Rect2, reserved: Array[Rect2], used: PackedVector2Array) -> bool:
+	for other in reserved:
+		if box.intersects(other):
+			return false
+	var clear := box.grow(BADGE_RADIUS)
+	for spot in used:
+		if clear.has_point(spot):
+			return false
+	return true
+
 func _draw_marks() -> void:
 	var room = atlas.room
 	var route = atlas.routes
@@ -323,25 +393,10 @@ func _draw_marks() -> void:
 	if route.goal.is_finite():
 		var pin: Vector2 = atlas.at(route.goal)
 		used.append(pin)
-		marks.draw_line(pin,pin+Vector2.UP*30,VIOLET,4.0,true)
-		marks.draw_colored_polygon(PackedVector2Array([pin+Vector2(0,-31),pin+Vector2(23,-23),pin+Vector2(0,-14)]),PIN)
+		marks.draw_line(pin,pin+Vector2.UP*(FLAG_HEIGHT-1),VIOLET,FLAG_POLE*2.,true)
+		marks.draw_colored_polygon(PackedVector2Array([pin+Vector2(0,-FLAG_HEIGHT),pin+Vector2(FLAG_WIDTH,-23),pin+Vector2(0,-14)]),PIN)
 		marks.draw_circle(pin,5,PAPER)
 		marks.draw_circle(pin,3,PIN)
-	for title in DISTRICTS:
-		if atlas.on_route_map() or world:
-			continue
-		var p: Vector2 = atlas.at(DISTRICTS[title])
-		if (area.has_point(p) and p.distance_to(target)>45 and p.distance_to(loc)>36
-				and (atlas.selected<0 or atlas.titles[atlas.selected]!=title)):
-			var width: float = ceilf(SERIF.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+18)
-			if p.x-width*.5<1 or p.x+width*.5>window.size.x-1 or p.y<14 or p.y>window.size.y-14:
-				continue
-			if (p.y<99 and p.x-width*.5<85) or (p.y>470 and p.x-width*.5<152):
-				continue
-			if absf(p.x-point.x)<width*.5+75 and absf(p.y-(point.y-46))<34 and (atlas.selected>=0 or loc.distance_to(target)<3):
-				continue
-			_box(marks,Rect2(p-Vector2(width*.5,13),Vector2(width,26)),Color("fef0c9e9"),Color("77654b"),8)
-			_title(marks,p+Vector2(-width*.5,6),title,16,SEA,width,true,HORIZONTAL_ALIGNMENT_CENTER)
 	for i in atlas.titles.size():
 		if world:
 			break
@@ -381,32 +436,42 @@ func _draw_marks() -> void:
 					break
 				badge = actual+Vector2.RIGHT.rotated(i*PI*.25)*(25 if i<8 else 48)
 			marks.draw_line(actual,badge,SEA,2)
-			marks.draw_circle(badge,13,VIOLET)
+			marks.draw_circle(badge,BADGE_RADIUS,VIOLET)
 			marks.draw_circle(badge,11,COLOURS[number])
 			_title(marks,badge+Vector2(-12,5),str(number+1),15,SEA,24,true,HORIZONTAL_ALIGNMENT_CENTER)
 			used.append(badge)
-	marks.draw_circle(loc,14,PAPER,true,-1,true)
+	marks.draw_circle(loc,LOC_RADIUS,PAPER,true,-1,true)
 	marks.draw_circle(loc,12,SEA,true,-1,true)
 	var dir: Vector2 = Vector2.DOWN.rotated(-room.actor.rotation.y) if room.outside else Vector2.UP
 	var wing := dir.orthogonal()*7.0
 	marks.draw_colored_polygon(PackedVector2Array([loc+dir*10,loc-dir*7+wing,loc-dir*4,loc-dir*7-wing]),AQUA)
-	for i in 4:
-		var ray := Vector2.UP.rotated(i*PI*.5)
-		marks.draw_line(target+ray*13,target+ray*24,VIOLET,4,true)
-		marks.draw_line(target+ray*13,target+ray*22,PAPER,1.7,true)
-	if atlas.selected>=0 and point.distance_to(loc)>14:
-		marks.draw_circle(point,10,VIOLET,true,-1,true)
+	# A lodge-to-quay overview puts adjacent doors only 21 px apart.
+	# A rim keeps the next doorway visible while the cursor is snapped.
+	var selected: bool = atlas.selected>=0 and point.distance_to(loc)>LOC_RADIUS
+	if selected and atlas.zoom>=0 and target.is_equal_approx(point):
+		marks.draw_circle(point,SELECTED_RIM,PAPER,true,-1,true)
+	else:
+		for i in 4:
+			var ray := Vector2.UP.rotated(i*PI*.5)
+			marks.draw_line(target+ray*13,target+ray*CURSOR_RADIUS,VIOLET,4,true)
+			marks.draw_line(target+ray*13,target+ray*22,PAPER,1.7,true)
+	if selected:
+		marks.draw_circle(point,SELECTED_RADIUS,VIOLET,true,-1,true)
 		_star(marks,point,8.5,GOLD)
 	var nameplate := ""
 	if atlas.selected>=0:
 		nameplate = atlas.titles[atlas.selected]
 	elif loc.distance_to(target)<3.0:
 		nameplate = "You are here"
-	if nameplate and not named:
-		var w: float = ceilf(SERIF.get_string_size(nameplate,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+27)
-		var label := Vector2(clampf(point.x,w*.5+3,window.size.x-w*.5-3),point.y+(-46 if point.y>72 else 46))
-		_box(marks,Rect2(label-Vector2(w*.5,17),Vector2(w,34)),VIOLET,GOLD)
-		_title(marks,label+Vector2(-w*.5,6),nameplate,18,PAPER,w,true,HORIZONTAL_ALIGNMENT_CENTER)
+	var sign := _destination_box("" if named else nameplate,point)
+	if sign.has_area():
+		_box(marks,sign,VIOLET,GOLD)
+		_title(marks,Vector2(sign.position.x,sign.get_center().y+6),nameplate,PIN_FONT,PAPER,sign.size.x,true,HORIZONTAL_ALIGNMENT_CENTER)
+	var labels := _district_boxes(used,loc,target,sign)
+	for title in labels:
+		var rect: Rect2 = labels[title]
+		_box(marks,rect,Color("fef0c9e9"),Color("77654b"),8)
+		_title(marks,Vector2(rect.position.x,rect.get_center().y+6),title,16,SEA,rect.size.x,true,HORIZONTAL_ALIGNMENT_CENTER)
 	_rose()
 	for key: String in ["+","−","Find me"]:
 		var rect: Rect2 = {"+":atlas.PLUS,"−":atlas.MINUS,"Find me":atlas.HOME}[key]
