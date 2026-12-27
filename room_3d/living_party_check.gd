@@ -4,6 +4,8 @@ extends "party_check.gd"
 const Table := preload("res://room_3d/life_timetable.gd")
 const Talk := preload("res://room_3d/life_talk.gd")
 const Watch := preload("res://room_3d/life_watch.gd")
+# The title menu defers this dependency until the player opens a page.
+const RoadBook := preload("res://room_3d/life_book.gd")
 const Plan := Table.Plan
 const Diary := Table.Diary
 const Paths := Table.Paths
@@ -229,7 +231,7 @@ func _morning() -> void:
 
 func _verify_owner() -> void:
 	var r := _memory()
-	var note:String = party.menu.Book.margin(0,party.menu.road_reader.call())
+	var note:String = RoadBook.margin(0,party.menu.road_reader.call())
 	if role=="guest":
 		verify(("promised" in note if scene_id=="oven" else "soft middle" in note),
 				"the road book stays with its owner across both swaps")
@@ -340,7 +342,7 @@ func _afternoon() -> void:
 	if role!="guest":
 		return
 	await until(func(): return marker("later") and _can_talk(Plan.SHEPHERD),"Kip on a later day",GROUP_WAIT)
-	verify("promised" in party.menu.Book.margin(party.menu.Book.TIN_PAGE,room.story.memories),
+	verify("promised" in RoadBook.margin(RoadBook.TIN_PAGE,party.menu.road_reader.call()),
 			"the book reminds this guest about lunch after settling the tin")
 	await choose(Plan.SHEPHERD,Talk.KEEP)
 	await until(func(): return room.story.memories.get_contact(Plan.SHEPHERD).kept,"keep the invitation")

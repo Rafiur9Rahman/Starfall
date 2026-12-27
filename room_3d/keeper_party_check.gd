@@ -117,7 +117,7 @@ func _first_aid() -> void:
 	_signal("read-"+role)
 
 func _my_note() -> bool:
-	return "helped Fenn" in party.menu.Book.margin(party.menu.Book.PAGES.size()-1,room.story.memories)
+	return "helped Fenn" in RoadBook.margin(RoadBook.PAGES.size()-1,party.menu.road_reader.call())
 
 func _resumed() -> void:
 	var d:Diary = life.table.people[FENN]

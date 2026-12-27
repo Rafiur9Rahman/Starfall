@@ -197,7 +197,7 @@ func _checkpoint() -> void:
 		return
 	await _button(ACT)
 	await _tick(FINISH_TICKS)
-	# Main menu reloads the room. The previous scene has been freed.
+	# The menu is a new scene. The previous room has been freed.
 	_test(_returned() and "Continue Game" in _focus(),
 			"saved on the hillside")
 
@@ -215,7 +215,13 @@ func _oven() -> void:
 	_report("arrival")
 	if not _test(rue.wages==1 and life.public_life.letters() and life.actors.has(RUE),"one delivery at the oven"):
 		return
-	if not _test(scene.hints.text.text=="Talk to Rue","the oven prompt offers the courier before confirming"):
+	# The compact Talk prompt leaves the name above the selected resident.
+	var label:Label3D = scene.town.signs.get(RUE)
+	if not _test(scene.hints.bar.is_visible_in_tree() and scene.hints.keycap.text=="A" and scene.hints.text.text=="Talk",
+			"controller Talk prompt after delivery"):
+		return
+	if not _test(scene.town.contact_name==RUE and label and label.is_visible_in_tree() and label.text=="Rue",
+			"the courier has the selected name beside Bess before confirming"):
 		return
 	print("POST oven speakers ",life.actors.rue.npc.position," / ",scene.town.marker("bess"))
 	await _button(ACT)
