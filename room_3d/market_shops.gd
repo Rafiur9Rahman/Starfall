@@ -375,8 +375,14 @@ func target(body) -> String:
 	# reach. Leave the centre of the aisle for the latch in every layout.
 	if focus=="street" and id in Plan.Row.IDS and absf(p.x)>Plan.Row.STEP*.5:
 		var chair: Node3D = body.nearest_chair()
-		if chair and body.actor.position.distance_to(chair.global_position)<closest:
-			return "seat"
+		if chair:
+			var from_seat := chair.to_local(body.actor.position)
+			if from_seat.length()<closest:
+				return "seat"
+			# An arm can land nearer to the latch than the chair's centre.
+			for step: Vector3 in chair.get_meta(&"cottage_exits",[]):
+				if from_seat.distance_to(step)<Plan.Row.STEP*.5:
+					return "seat"
 	if focus:
 		return focus
 	return "seat" if body.nearest_chair() else ""

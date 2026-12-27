@@ -289,6 +289,15 @@ func _seat_access() -> void:
 	verify(not room.portal.opening and room.sit_amount==1.,"chair beside the mat gets the sit prompt and button")
 	await press(KEY_E)
 	await frames(SETTLE)
+	for side in [-1,1]:
+		var layout := {"rush":[side*3,8,0],"table":[side*7,8,2]}
+		await _furnish(layout,Vector3(side*.435,0,4.18))
+		await press(KEY_E)
+		await frames(SETTLE)
+		verify(room.sit_amount==1. and not room.portal.opening,"arm beside the door "+str(side))
+		await press(KEY_E)
+		await frames(SETTLE)
+		verify(room.shops.target(room)=="seat" and not room.occupied,"same chair has priority after standing "+str(side))
 	await _position(INSIDE+Vector3.BACK*3.6)
 	await press(KEY_E)
 	verify(room.portal.opening and not room.occupied,"the middle of the mat keeps the latch")
