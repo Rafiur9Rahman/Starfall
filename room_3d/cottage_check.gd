@@ -9,6 +9,8 @@ const AT := Story.Shops.DOORS.clover
 const INSIDE := Story.Shops.ORIGINS.clover
 const WAY := "Clover Row  ·  Homes"
 const BOX := ["apple","shell","lavender","print","nuts","posy","biscuit","pear","orange","loaf","satchel","pin"]
+const ENCLOSED := {"table":[6,0,0],"books":[9,2,0],"rush":[3,0,0],"linen":[3,5,0],"light":[3,3,0],"fern":[3,8,0]}
+const CORNER := Vector2(4.5,3.5)
 const EXIT_POINT := INSIDE+Floor.ENTRY
 const DAY := 12
 var book: Title
@@ -136,9 +138,8 @@ func _visitors() -> void:
 func _paths() -> void:
 	# Standing on the far side of this barrier fits physically. The only
 	# corridor out goes through the last piece, which must be refused.
-	var barrier := {"table":[6,0,0],"books":[9,2,0],"rush":[3,0,0],"linen":[3,5,0],"light":[3,3,0],"fern":[3,8,0]}
-	var blocked := Floor.obstruction(barrier,[Vector2(4.5,3.5)])
-	verify(blocked=="Keep a path open for everyone" and not Floor.obstruction(barrier),"do not surround a visitor with furniture")
+	var blocked := Floor.obstruction(ENCLOSED,[CORNER])
+	verify(blocked=="Keep a path open for everyone" and not Floor.obstruction(ENCLOSED),"do not surround a visitor with furniture")
 	var suggestions := Floor.FIRST.merged(Floor.SUGGEST,true)
 	verify(not Floor.obstruction(suggestions),"all six suggested places can be used together")
 	var boxes := {}
@@ -227,6 +228,8 @@ func _inside() -> void:
 		verify(interior.models[item].is_visible_in_tree() and not interior.anchors.mallow[item].node.is_visible_in_tree(),"one rendered chair "+item)
 	await _position(INSIDE+Vector3(0,0,.42))
 	await press(KEY_F)
+	var headings := desk.panel.page.find_children("*","Label",true,false) as Array
+	verify(headings.any(func(l): return l.text.begins_with("Your lease")),"distinguish a lease from a permanent deed in the book")
 	await press(KEY_E)
 	await press(KEY_E)
 	verify(desk.panel.item=="rush" and interior.ghost.visible,"F opens the cottage book and E reaches the editor")
@@ -314,6 +317,24 @@ func _checkout() -> void:
 	var label := "Home  ·  Mallow"
 	verify(room.atlas.visible and room.atlas.titles.front()==label and room.atlas.places[label].is_equal_approx(Vector2(66,140.85)),"personal home pin follows a change of address")
 	await press(KEY_ESCAPE)
+	# A helper can move furniture while a guest is offline. A collision
+	# test alone would allow that guest to resume behind a row of pieces.
+	var origin: Vector3 = Story.Shops.ORIGINS.mallow
+	var guest_spot := origin+Vector3(CORNER.x,0,CORNER.y)
+	var open_spot := origin+Vector3.FORWARD
+	var before := book.records.duplicate(true)
+	var owner: Dictionary = book.records.host
+	owner.pieces = Floor.PIECES.keys()
+	owner.layout = ENCLOSED.duplicate(true)
+	verify(book.invite("host","mallow","guest",Title.VISIT),"lend a visitor key before rejoining")
+	room.housing._publish("mallow")
+	await frames(2)
+	verify(room._free(guest_spot),"the returning guest fits beyond the barrier")
+	room.housing.resume(room,story,"guest",guest_spot,false,"mallow")
+	verify(room.actor.position==origin+Floor.ENTRY,"a visitor resumes by the door if the old route out is closed")
+	room.housing.resume(room,story,"guest",open_spot,false,"mallow")
+	verify(room.actor.position==open_spot,"a still reachable indoor checkpoint stays exact")
+	room.housing.restore(before)
 
 func _recovery() -> void:
 	var buyer := Story.new()

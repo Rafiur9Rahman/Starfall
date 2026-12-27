@@ -2583,3 +2583,13 @@ cover 2.4 and 22 m, close and far scenery, guided and manual entries,
 right-stick turns, which address owns the rendered chair, B while
 holding LB, and changing zoom indoors. The 241 checks on the separate
 controller trip from the title and the 175 public-door checks passed.
+
+### Returning after a room changes
+
+A helper can build a barrier while a visitor is away. A clear space
+behind the barrier passed the old collision check. A new test reproduced
+that trap. Check the route out with the furniture planner on rejoin.
+Keep the exact saved position if it still works and use the entrance
+otherwise. The cottage book now calls a rental "Your lease" until the
+last payment. All 166 `cottages` checks passed including the blocked
+corner, an unchanged safe spot and the rental heading.

@@ -84,7 +84,9 @@ func _latch() -> void:
 func _book() -> void:
 	var lease: bool = record.until!=0
 	var owner := role==Book.OWNER
-	page.sub = "Your cottage" if owner and not lease else home.ROLE[role]+"   ·   Clover Row"
+	page.sub = home.ROLE[role]+"   ·   Clover Row"
+	if owner:
+		page.sub = "Your lease   ·   Clover Row" if lease else "Your cottage"
 	page.line = "Rented until 11 am on Day %d.\nRent credit   %s"%[record.until,Money.short(record.credit)] if lease else "Owned outright. The fire is yours to keep lit."
 	if not owner:
 		page.line = "Your key lets you visit and use a chair."
@@ -112,7 +114,7 @@ func _quote(arg: String) -> void:
 		"rent":
 			cost = Book.RENT
 			page.sub = "Rent until "+_deadline()
-			terms = "All rent counts towards purchase. At expiry, your things pack safely. No recurring charge."
+			terms = "All rent counts towards purchase. Your things go into storage at checkout. No automatic renewal."
 		"buy":
 			cost = home.book.price(user.key)
 			page.sub = "Buy outright"

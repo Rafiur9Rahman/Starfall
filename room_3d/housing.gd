@@ -75,9 +75,10 @@ func resume(body, story, key: String, saved: Vector3, pub: bool, id: String) -> 
 		var local: Vector3 = saved-Shops.ORIGINS[id]
 		var at := Vector2(local.x,local.z)
 		var layout: Dictionary = book.records[book.tenants[id]].layout
-		for item in layout:
-			if Plan.footprint(item,layout[item]).grow(Plan.WALK).has_point(at):
-				saved = Vector3.INF
+		# Other key holders may have closed a passage behind a saved
+		# visitor. Use the same reachability test as a live placement.
+		if Plan.obstruction(layout,[at]):
+			saved = Vector3.INF
 	game.guild.place(body,story,admitted,saved,pub,id)
 
 func people(id: String) -> Array:
