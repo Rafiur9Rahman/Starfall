@@ -198,7 +198,7 @@ func _checkpoint() -> void:
 	await _button(ACT)
 	await _tick(FINISH_TICKS)
 	# Main menu reloads the room. The previous scene has been freed.
-	_test(current_scene!=null and not current_scene._solo_running and "Continue Saved Game" in _focus(),
+	_test(_returned() and "Continue Game" in _focus(),
 			"saved on the hillside")
 
 func _oven() -> void:

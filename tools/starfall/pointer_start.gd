@@ -24,22 +24,27 @@ func _mouse(id:MouseButton,pressed:bool) -> void:
 	await _tick(BUTTON_TICKS)
 
 func _play(_resume:bool) -> void:
-	if not _test(DisplayServer.get_name()!="headless" and scene.scene_file_path=="res://room_3d/room.tscn",
+	if not _test(DisplayServer.get_name()!="headless" and scene.scene_file_path==OPENING and scene.menu==null,
 			"graphical main scene in extracted game data"):
+		return
+	await _mouse(MOUSE_BUTTON_LEFT,true)
+	await _mouse(MOUSE_BUTTON_LEFT,false)
+	if not _test(scene.menu!=null and scene.menu.creator==null,"click dismisses only the film"):
 		return
 	await _key(KEY_ENTER)
 	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _key(KEY_ESCAPE)
-	if not _test(scene.party.menu.creator!=null and not scene._solo_running,"Escape returns to the character"):
+	if not _test(scene.menu.creator!=null,"Escape returns to the character"):
 		return
 	await _key(KEY_DOWN)
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _key(KEY_ENTER)
 	await _key(KEY_ENTER)
-	await _tick(MENU_TICKS)
+	if not await _await_room():
+		return
 	if not _test(scene._solo_running and not scene.hud.panel.visible,"keyboard confirms origin"):
 		return
 	await _key(KEY_F2)

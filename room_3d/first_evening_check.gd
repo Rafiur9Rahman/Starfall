@@ -37,7 +37,7 @@ func _ready() -> void:
 	add_child(room)
 	room.setup_menu()
 	await get_tree().process_frame
-	await pad(JOY_BUTTON_A) # Continue Saved Game
+	await pad(JOY_BUTTON_A) # Continue Game
 	await pad(JOY_BUTTON_A)
 	if resume:
 		await _report()

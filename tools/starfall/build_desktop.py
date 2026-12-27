@@ -24,7 +24,7 @@ SHARED = (
     "project.godot", "export_presets.cfg", "autoload/event_bus.gd", "autoload/settings.gd",
     "data/theme/oracle_theme.tres", "data/theme/shop_serif.tres", "default_bus_layout.tres",
 )
-GAME = ("room.tscn", "road_mask.res", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res", "starfall.svg")
+GAME = ("opening.tscn", "room.tscn", "road_mask.res", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res", "starfall.svg")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 PLAYER_GUIDES = {
     "Windows": ROOT / "docs/players/Starfall-Windows.docx",
@@ -67,8 +67,12 @@ def stage_game(stage):
         dest = stage / path.relative_to(ROOT)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest)
+    shots = game / "opening"
+    shots.mkdir()
+    for name in ("first.jpg", "dawn.jpg", "morning.ogv", "music.ogg", "ambience.ogg"):
+        shutil.copyfile(ROOT / "room_3d/opening" / name, shots / name)
     config = (stage / "project.godot").read_text(encoding="utf-8")
-    if 'run/main_scene="res://room_3d/room.tscn"' not in config:
+    if 'run/main_scene="res://room_3d/opening.tscn"' not in config:
         raise RuntimeError("Unexpected main scene")
     return stamp_presets(stage)
 

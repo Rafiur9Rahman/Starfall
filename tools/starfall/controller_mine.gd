@@ -199,7 +199,7 @@ func _descend() -> void:
 		return
 	await _button(ACT)
 	await _tick(FINISH_TICKS)
-	_test(current_scene!=null and not current_scene._solo_running and "Continue Saved Game" in _focus(),"saved on F2")
+	_test(_returned() and "Continue Game" in _focus(),"saved on F2")
 	print("PAD7 sticks alone after glade arrival ",snappedf(travelled,.1)," m, ",shots," casts")
 
 func _surface() -> void:

@@ -37,6 +37,8 @@ COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
 MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
+    "opening.tscn", "opening.gd", "title_input.gd", "title_card.gd", "game_entry.gd", "local_view.gd", "save_index.gd",
+    *(f"opening/{asset}" for asset in ("first.jpg", "dawn.jpg", "morning.ogv", "music.ogg", "ambience.ogg")),
     *(f"deep_{name}.gd" for name in ("survey", "log", "share", "world", "view", "floor", "fixtures",
                                       "stone", "company", "troupe", "chart", "bulletin", "notice", "relic")),
     *(f"quay_{name}.gd" for name in ("walk", "front", "shop", "trade", "store", "ledger", "view", "cards")),

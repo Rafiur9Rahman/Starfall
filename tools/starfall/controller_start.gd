@@ -27,6 +27,10 @@ const BUTTON_TICKS := 2
 const DRAW_TICKS := 112
 const RELEASE_TICKS := 120
 const FINISH_TICKS := 180
+const LOAD_TICKS := 360
+const OPENING := "res://room_3d/opening.tscn"
+const ROOM := "res://room_3d/room.tscn"
+const REVIEW := "/Starfall Welcome playtest"
 var failures := 0
 var scene
 
@@ -73,7 +77,7 @@ func _profile() -> String:
 func _start() -> void:
 	var data := OS.get_user_data_dir().replace("\\","/")
 	var profile := _profile()
-	if not data.contains("/StarfallChecks-") or not data.ends_with(profile):
+	if not data.contains("/StarfallChecks-") or not (data.ends_with(profile) or data.ends_with(REVIEW)):
 		push_error("Use a temporary private playtest profile.")
 		quit(2)
 		return
@@ -89,26 +93,47 @@ func _start() -> void:
 	print("CONTROLLER START failures: ",failures)
 	quit(int(failures!=0))
 
-func _solo(resume:bool) -> void:
+func _returned() -> bool:
+	return current_scene!=null and current_scene.scene_file_path==OPENING and current_scene.menu!=null
+
+func _await_room() -> bool:
+	for tick in LOAD_TICKS:
+		if current_scene!=null and current_scene.scene_file_path==ROOM:
+			scene = current_scene
+			await _tick(MENU_TICKS)
+			return true
+		await process_frame
+	return _test(false,"enter the room")
+
+func _solo(resume:bool,citizen:=false) -> void:
+	if not _test(scene.scene_file_path==OPENING and scene.menu==null and scene.card.visible,
+			"native title before the world"):
+		return
+	await _button(JOY_BUTTON_A)
 	var home := root.gui_get_focus_owner()
-	var title := "Continue Saved Game" if resume else "New Game"
-	if not _test(scene.scene_file_path=="res://room_3d/room.tscn" and home is Button and title in home.text,
+	var title := "Continue Game" if resume else "New Game"
+	if not _test(scene.menu!=null and scene.menu.creator==null and home is Button and title in home.text,
 			"actual main scene focused "+title):
 		return
 	await _button(JOY_BUTTON_A)
 	if resume:
+		if not _test(scene.menu._page==scene.menu.Page.SAVES,"Continue opens slots first"):
+			return
 		await _button(JOY_BUTTON_A)
 	else:
-		if not _test(scene.party.menu.creator!=null and not scene._solo_running,"New Game opens character"):
+		if not _test(scene.menu.creator!=null and current_scene==scene,"New Game opens character"):
 			return
 		await _button(JOY_BUTTON_DPAD_DOWN)
 		await _button(JOY_BUTTON_DPAD_DOWN)
 		await _button(JOY_BUTTON_A)
-		if not _test(scene.party.menu.journal!=null and not scene._solo_running,"origin preview"):
+		if not _test(scene.menu.journal!=null and current_scene==scene,"origin preview"):
 			return
+		if citizen:
+			await _button(JOY_BUTTON_DPAD_DOWN)
 		await _button(JOY_BUTTON_A)
 		await _button(JOY_BUTTON_A)
-	await _tick(MENU_TICKS)
+	if not await _await_room():
+		return
 	if not _test(scene._solo_running and not scene.party.menu.is_open(),"controller reaches solo play"):
 		return
 

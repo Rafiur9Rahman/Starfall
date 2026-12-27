@@ -1,4 +1,4 @@
-extends SceneTree
+extends "controller_start.gd"
 ## Run with a fresh StarfallChecks- profile and a real renderer. The simulated
 ## player is the main scene. No editor viewport or live save is involved.
 ## Default run uses the same path and clock on the 0.15.0 baseline.
@@ -53,6 +53,15 @@ func _start() -> void:
 		quit(2)
 		return
 	await scene_changed
+	var opening := current_scene.scene_file_path==OPENING
+	if opening:
+		scene = current_scene
+		await _tick(FRAMES_HZ)
+		print("OPENING ",(Time.get_ticks_usec()-started)*.001," ms to ",FRAMES_HZ," frames")
+		await _solo(false,true)
+		if failures:
+			quit(1)
+			return
 	room = current_scene
 	print("START ",(Time.get_ticks_usec()-started)*.001," ms ",root.size," ",RenderingServer.get_video_adapter_name())
 	view = root.get_viewport_rid()
@@ -64,12 +73,13 @@ func _start() -> void:
 	room.set_camera_assist(false,false)
 	room.world_time.weather_seed = STAGE_SEED
 	room.set_entry_guidance(morning,false)
-	await _sample("title",FRAMES_HZ)
-	if morning and room.party.has_method("_start_journey"):
-		room.party._start_journey(room.look.duplicate(),"citizen")
-	else:
-		room.party._solo()
-		room.party._close_journal("citizen")
+	if not opening:
+		await _sample("title",FRAMES_HZ)
+		if morning and room.party.has_method("_start_journey"):
+			room.party._start_journey(room.look.duplicate(),"citizen")
+		else:
+			room.party._solo()
+			room.party._close_journal("citizen")
 	await _sample("begin",FRAMES_HZ)
 	if not shortcut:
 		# Stand in for a player who took the key and handed it back.

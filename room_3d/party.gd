@@ -17,7 +17,9 @@ const UNASSIGNED := -1
 const JOIN_TIMEOUT := 9.0
 const HANDSHAKE_TIMEOUT := 4.0
 const UPDATE_HZ := 30.0
-const RETURN_MESSAGE := &"starfall_return_message"
+const Entry := preload("res://room_3d/game_entry.gd")
+const RETURN_MESSAGE := Entry.RETURN_MESSAGE
+var _from_title := false
 const FULL := "This game is full. All four places are taken."
 const INVALID_LOOK := "Couldn’t join. Choose a valid character and try again."
 const FAILED := "Couldn’t join. Check the host’s address and network."
@@ -75,6 +77,18 @@ func build(scene) -> void:
 	multiplayer.connection_failed.connect(_failed)
 	multiplayer.server_disconnected.connect(_lost_host)
 	_overlay(true)
+	# The opening holds one uncommitted choice. Only this session can
+	# create a slot, replace a story or authenticate a guest.
+	if get_tree().has_meta(Entry.CHOICE):
+		_from_title = true
+		var request:Dictionary = get_tree().get_meta(Entry.CHOICE)
+		get_tree().remove_meta(Entry.CHOICE)
+		match request.kind:
+			Entry.NEW: _start_journey(request.look,request.origin)
+			Entry.SAVED: _solo(request.number)
+			Entry.HOST: host()
+			Entry.JOIN: join(request.address)
+		return
 	var returning := get_tree().has_meta(RETURN_MESSAGE)
 	var message: String = get_tree().get_meta(RETURN_MESSAGE,"")
 	get_tree().remove_meta(RETURN_MESSAGE)
@@ -117,7 +131,7 @@ func _training_visit() -> void:
 
 func _preview_register(look: Dictionary) -> void:
 	# The register is a preview. No game, timer, save slot or profile is live.
-	var arrival := Menu.Slots.Story.new()
+	var arrival = room.Story.new()
 	menu.show_journal(look,arrival,room.lodge._name(arrival.room_id),true)
 
 func _start_journey(look: Dictionary, origin: String) -> void:
@@ -820,7 +834,10 @@ func leave(message := "") -> void:
 func _return_home() -> void:
 	shutdown()
 	if get_tree().current_scene == room:
-		get_tree().reload_current_scene()
+		if _from_title:
+			get_tree().change_scene_to_file(Entry.TITLE)
+		else:
+			get_tree().reload_current_scene()
 
 func shutdown() -> void:
 	if hosting and active and progress.save(self) != OK:

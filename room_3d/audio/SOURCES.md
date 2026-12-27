@@ -107,3 +107,19 @@ two bow carries, staff and seamless hold. Offline baking separates swings
 from contacts so the game can choose a hit, a shield or a miss in real time.
 The game reads only the 15 bundled AudioStreamWAV resources in `combat/`.
 Reproduction steps are in `tools/attack_studio_v3/README.md` in the repository.
+
+## Opening film
+
+The game plays the silent Theora picture with two independently controlled
+Vorbis loops. The music is a 45-second arrangement of RandomMind’s **Medieval
+— Harvest Season** (CC0, linked above). The title edit uses the phrase beginning
+at 152.55 s, an overlap between matching bars, a slight change of speed and
+an envelope. Gameplay still uses the original recording.
+
+The ambience edit is made from this project's existing CC0 recordings.
+It uses the leaves, blackbird and robin at dawn, the village crowd at the
+market, both river recordings, wind on the road, voices and a fire in the inn
+and the light rain at night. The sources and recordists are listed above.
+The separate viewing copy mixes these same stems. No recorded player voices,
+outside footage or live profiles were used. See `docs/STARFALL_OPENING.md`
+for the camera route and rebuild instructions.

@@ -131,7 +131,7 @@ func _checkpoint_home() -> void:
 		return
 	await _button(ACT)
 	await _tick(FINISH_TICKS)
-	_test(current_scene!=null and not current_scene._solo_running and "Continue Saved Game" in _focus(),"second process can continue")
+	_test(_returned() and "Continue Game" in _focus(),"second process can continue")
 
 func _play(resume:bool) -> void:
 	await _solo(resume)

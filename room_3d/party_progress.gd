@@ -10,7 +10,7 @@ var _save_in := SAVE_INTERVAL
 var _offline_since := {}
 
 func exists() -> bool:
-	return FileAccess.file_exists(store.path) or FileAccess.file_exists(store.path+".bak")
+	return Store.Index.has_host(store.path)
 
 func open(room) -> Error:
 	var result := store.load_game()

@@ -27,6 +27,8 @@ var reduced_motion: bool = false
 var high_contrast: bool = false
 var interface_scale: float = 1.0     ## 0.8 .. 1.5
 var fullscreen: bool = false
+var _previous_mode := Window.MODE_WINDOWED
+var _last_window := Rect2i()
 
 signal high_contrast_changed(enabled: bool)
 
@@ -77,6 +79,20 @@ func set_interface_scale(v: float) -> void:
 	interface_scale = clampf(v, 0.8, 1.5)
 	save_to_disk()
 	_apply_scale()
+
+func toggle_fullscreen() -> void:
+	var window := get_window()
+	if window.mode in [Window.MODE_FULLSCREEN,Window.MODE_EXCLUSIVE_FULLSCREEN]:
+		set_fullscreen(false)
+		if _previous_mode!=Window.MODE_WINDOWED:
+			window.mode = _previous_mode
+		elif _last_window.has_area():
+			window.size = _last_window.size
+			window.position = _last_window.position
+	else:
+		_previous_mode = window.mode
+		_last_window = Rect2i(window.position,window.size)
+		set_fullscreen(true)
 
 func set_fullscreen(v: bool) -> void:
 	fullscreen = v

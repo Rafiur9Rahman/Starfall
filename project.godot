@@ -16,12 +16,12 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Starfall"
 config/description="The road to Suncrest. Make a life in Starfall, solo or with up to three friends."
-config/version="0.22.0"
+config/version="0.23.0"
 config/icon="res://room_3d/starfall.svg"
 ; Keep the pre-release save and guest key location across the rename.
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/Oracle Inc"
-run/main_scene="res://room_3d/room.tscn"
+run/main_scene="res://room_3d/opening.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]

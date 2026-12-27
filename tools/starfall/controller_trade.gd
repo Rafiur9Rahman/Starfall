@@ -57,7 +57,7 @@ func _play(resume: bool) -> void:
 		return
 	await _button(ACT)
 	await _tick(FINISH_TICKS)
-	_test(current_scene!=null and not current_scene._solo_running and "Continue Saved Game" in _focus(),"reopen at the shop on launch two")
+	_test(_returned() and "Continue Game" in _focus(),"reopen at the shop on launch two")
 
 func _learn(shop: Shop, before: int) -> bool:
 	await _button(ACT)

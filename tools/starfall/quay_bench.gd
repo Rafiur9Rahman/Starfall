@@ -1,4 +1,4 @@
-extends SceneTree
+extends "controller_start.gd"
 ## A repeatable CPU comparison, including old builds with no open houses.
 ## Sample a scripted camera and feet every 1/60 s. This excludes GPU costs
 ## and steering. See homewalk for actual input and collision coverage.
@@ -36,6 +36,14 @@ func _run() -> void:
 		quit(2)
 		return
 	await scene_changed
+	var opening := current_scene.scene_file_path==OPENING
+	if opening:
+		scene = current_scene
+		await _tick(STARTUP_TICKS)
+		await _solo(false,true)
+		if failures:
+			quit(1)
+			return
 	print("QUAY startup ms ",(Time.get_ticks_usec()-begin)*.001," ",ProjectSettings.get_setting("application/config/version"))
 	game = current_scene
 	stream = game.town.stream
@@ -44,8 +52,9 @@ func _run() -> void:
 	game.set_view_distance(2 if "--high" in args else 1 if "--medium" in args else 0,false)
 	game.set_camera_assist(false,false)
 	game.set_entry_guidance(false,false)
-	game.party._solo()
-	game.party._close_journal("citizen")
+	if not opening:
+		game.party._solo()
+		game.party._close_journal("citizen")
 	game.lodge.use(game,game.story,"key")
 	game.lodge.answer(game.story,"desk","return")
 	game.world_time.weather_seed = SEED

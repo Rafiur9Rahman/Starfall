@@ -55,9 +55,6 @@ var distance := START_DISTANCE
 var desired_distance := START_DISTANCE
 var focus: Vector3
 var faded := {}
-var last_size := Vector2i.ZERO
-var last_pos := Vector2i.ZERO
-var previous_mode := Window.MODE_WINDOWED
 var reveal := false
 var seat_yaw := 0.0
 var bench_arm := INF
@@ -396,16 +393,4 @@ func _ghost(paint: StandardMaterial3D) -> StandardMaterial3D:
 	return ghost
 
 func fullscreen() -> void:
-	var window := get_window()
-	if window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]:
-		Settings.set_fullscreen(false)
-		if previous_mode != Window.MODE_WINDOWED:
-			window.mode = previous_mode
-		if last_size != Vector2i.ZERO and previous_mode == Window.MODE_WINDOWED:
-			window.size = last_size
-			window.position = last_pos
-	else:
-		previous_mode = window.mode
-		last_size = window.size
-		last_pos = window.position
-		Settings.set_fullscreen(true)
+	Settings.toggle_fullscreen()

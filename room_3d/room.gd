@@ -16,8 +16,10 @@ const WorldTime := preload("res://room_3d/world_time.gd")
 const Chat := preload("res://room_3d/neighbour_chat.gd")
 const Slots := preload("res://room_3d/solo_slots.gd")
 const SOLO_SAVE_INTERVAL := 30.0
-const VIEW_SETTINGS := "user://starfall_view.cfg"
-const AUDIO_GAIN := [0.0,.48,.75,1.0]
+const View := preload("res://room_3d/local_view.gd")
+const VIEW_SETTINGS := View.FILE
+const AUDIO_GAIN := View.LEVELS
+var preferences := View.new()
 var ambience := Party.Menu.DEFAULT_AMBIENCE
 var effects := Party.Menu.DEFAULT_AMBIENCE
 var music_level := Party.Menu.DEFAULT_AMBIENCE
@@ -124,22 +126,15 @@ func _ready() -> void:
 	training.build(self)
 	living.build(self)
 	depths.build(self)
-	var config := ConfigFile.new()
-	if get_tree().current_scene == self and FileAccess.file_exists(VIEW_SETTINGS):
-		config.load(VIEW_SETTINGS)
-	training.load_preferences(config)
-	var quality = config.get_value("graphics","distance",Town.Stream.DEFAULT)
-	set_view_distance(quality if quality is int else Town.Stream.DEFAULT,false)
-	var assist = config.get_value("camera","assist_outdoors",true)
-	set_camera_assist(assist if assist is bool else true,false)
-	var guide = config.get_value("camera","guide_entries",true)
-	set_entry_guidance(guide if guide is bool else true,false)
-	var level = config.get_value("audio","ambience",Party.Menu.DEFAULT_AMBIENCE)
-	set_ambience(level if level is int else Party.Menu.DEFAULT_AMBIENCE,false)
-	var sfx = config.get_value("audio","effects",Party.Menu.DEFAULT_AMBIENCE)
-	set_effects(sfx if sfx is int else Party.Menu.DEFAULT_AMBIENCE,false)
-	var music = config.get_value("audio","music",Party.Menu.DEFAULT_AMBIENCE)
-	set_music(music if music is int else Party.Menu.DEFAULT_AMBIENCE,false)
+	if get_tree().current_scene == self:
+		preferences.read()
+	training.load_preferences(preferences.config)
+	set_view_distance(preferences.distance,false)
+	set_camera_assist(preferences.assist,false)
+	set_entry_guidance(preferences.guide,false)
+	set_ambience(preferences.ambience,false)
+	set_effects(preferences.effects,false)
+	set_music(preferences.music,false)
 	# Update rain, water and panes immediately, including on the paused title.
 	EventBus.reduced_motion_changed.connect(refresh_weather.unbind(1))
 	refresh_weather()
@@ -201,29 +196,22 @@ func _edited_look(appearance: Dictionary) -> void:
 		_save()
 
 func set_ambience(level: int, persist := true) -> void:
-	ambience = level if level >= 0 and level < AUDIO_GAIN.size() else Party.Menu.DEFAULT_AMBIENCE
-	_set_bus_gain(&"Ambience",ambience)
+	ambience = View.sound(level)
+	View.gain(&"Ambience",ambience)
 	if persist:
 		_save_preferences()
 
 func set_effects(level: int, persist := true) -> void:
-	effects = level if level >= 0 and level < AUDIO_GAIN.size() else Party.Menu.DEFAULT_AMBIENCE
-	_set_bus_gain(&"SFX",effects)
+	effects = View.sound(level)
+	View.gain(&"SFX",effects)
 	if persist:
 		_save_preferences()
 
 func set_music(level: int, persist := true) -> void:
-	music_level = level if level >= 0 and level < AUDIO_GAIN.size() else Party.Menu.DEFAULT_AMBIENCE
-	_set_bus_gain(&"Music",music_level)
+	music_level = View.sound(level)
+	View.gain(&"Music",music_level)
 	if persist:
 		_save_preferences()
-
-func _set_bus_gain(bus_name: StringName, level: int) -> void:
-	var bus := AudioServer.get_bus_index(bus_name)
-	if bus >= 0:
-		AudioServer.set_bus_mute(bus,level==0)
-		if level>0:
-			AudioServer.set_bus_volume_linear(bus,AUDIO_GAIN[level]**2)
 
 func set_view_distance(index: int, persist := true) -> void:
 	if index < 0 or index >= Town.Stream.FAR_METRES.size():
@@ -254,15 +242,14 @@ func set_camera_assist(enabled: bool, persist := true) -> void:
 
 # These controls belong to this device and never travel with a co-op save.
 func _save_preferences() -> void:
-	var config := ConfigFile.new()
-	config.set_value("training","bow_from_box",training.prefer_box)
-	config.set_value("camera","guide_entries",orbit.guide_entries)
-	config.set_value("camera","assist_outdoors",orbit.assist_outdoors)
-	config.set_value("graphics","distance",town.stream.distance)
-	config.set_value("audio","ambience",ambience)
-	config.set_value("audio","effects",effects)
-	config.set_value("audio","music",music_level)
-	if config.save(VIEW_SETTINGS) != OK:
+	preferences.config.set_value("training","bow_from_box",training.prefer_box)
+	preferences.guide = orbit.guide_entries
+	preferences.assist = orbit.assist_outdoors
+	preferences.distance = town.stream.distance
+	preferences.ambience = ambience
+	preferences.effects = effects
+	preferences.music = music_level
+	if preferences.write()!=OK:
 		hud.notify("Could not save settings. Applied for this visit.")
 
 func begin_solo(slot: int = 0) -> void:

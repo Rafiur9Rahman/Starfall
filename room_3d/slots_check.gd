@@ -84,7 +84,7 @@ func _new() -> void:
 	var original := FileAccess.get_file_as_bytes(Story.SAVE)
 	verify(Looks.save(Looks.preset(1))==OK,"save the new character choice")
 	await _boot()
-	verify(get_viewport().gui_get_focus_owner().text=="Continue Saved Game","resume stays first")
+	verify(get_viewport().gui_get_focus_owner().text=="Continue Game","resume stays first")
 	if capture:
 		await shot("continue")
 	await _pad(JOY_BUTTON_A)

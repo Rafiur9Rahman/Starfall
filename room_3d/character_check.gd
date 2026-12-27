@@ -163,7 +163,7 @@ func _title() -> void:
 	menu.show_home("Couldn't read the co-op world or its backup. Both files have been preserved.")
 	await _settle_menu()
 	solo = get_viewport().gui_get_focus_owner() as Button
-	verify(solo.text=="Continue Saved Game" and "Choose" in solo.get_child(0).text,
+	verify(solo.text=="Continue Game" and "Choose" in solo.get_child(0).text,
 			"returning solo sees Continue even with a hosting warning")
 	_menu_fits("return and connection message")
 	await shot("return-large")

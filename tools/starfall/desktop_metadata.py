@@ -8,6 +8,7 @@ BUNDLE_ID = "com.rafiur9rahman.starfall"
 PLAYTESTS = {
     "homes": ("0.21.0", 40, 29, 28),
     "trades": ("0.22.0", 41, 30, 29),
+    "welcome": ("0.23.0", 41, 30, 29),
 }
 
 

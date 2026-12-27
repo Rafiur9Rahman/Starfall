@@ -23,15 +23,12 @@ signal character_saved(look: Dictionary)
 signal journal_requested
 signal journal_decided(action: String)
 
-const Book := preload("res://room_3d/life_book.gd")
 var road_day
 var road_reader:Callable
 var _road_page := 0
 const Money := preload("res://room_3d/money.gd")
-const Slots := preload("res://room_3d/solo_slots.gd")
+const Slots := preload("res://room_3d/save_index.gd")
 const Kit := preload("res://room_3d/kit.gd")
-const Creator := preload("res://room_3d/character_creator.gd")
-const Journal := preload("res://room_3d/first_evening_view.gd")
 const PORT := 24736
 const CAPACITY := 4
 const COLOURS := [Color("ffcf78"),Color("78f0d6"),Color("ff9aab"),Color("a4caff")]
@@ -55,11 +52,12 @@ const WARNING_ROW_GAP := 2
 const IP_MAX_LENGTH := 15
 const LOOPBACK := "127.0.0.1"
 const PAD_KEYS := ["1","2","3","4","5","6","7","8","9",".","0","Del"]
-const DISTANCES := ["Low","Medium","High"]
+const Preferences := preload("res://room_3d/local_view.gd")
+const DISTANCES := Preferences.DISTANCES
 const DISTANCE_DETAILS := ["64 m   ·   Keep nearby scenery","104 m   ·   Balance detail and performance","220 m   ·   See farther across town"]
-const DEFAULT_DISTANCE := 1
+const DEFAULT_DISTANCE := Preferences.DEFAULT_DISTANCE
 const AMBIENCE := ["Off","Soft","Normal","Loud"]
-const DEFAULT_AMBIENCE := 2
+const DEFAULT_AMBIENCE := Preferences.DEFAULT_SOUND
 var ambience := DEFAULT_AMBIENCE
 var _sound: Button
 var _effects: Button
@@ -69,8 +67,8 @@ var effects := DEFAULT_AMBIENCE
 enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS }
 
 var character: Dictionary
-var creator: Creator
-var journal: Journal
+var creator
+var journal
 var _page := Page.HOME
 var _veil := MarginContainer.new()
 var _chip := Label.new()
@@ -101,13 +99,13 @@ var _field: LineEdit
 var _error: Label
 var _fresh_address := true
 
-func build(kit: Kit, needs: Control) -> void:
+func build(kit: Kit, needs: Control = null) -> void:
 	# Reuse the game’s immutable meshes and dyes for the live traveller.
 	_preview_kit = kit
 	layer = 6
 	# Share the needs meter's top edge and visibility. Longer party
 	# labels grow left, away from hunger warnings and the rest bar.
-	needs.add_child(_chip)
+	(needs if needs else self).add_child(_chip)
 	_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chip.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -267,7 +265,7 @@ func show_home(message: String = "") -> void:
 		_label(message,16,COLOURS[2])
 	var solo: Button
 	if _has_solo:
-		solo = _button(_column,"Continue Saved Game",_show_saves,"Choose a solo save")
+		solo = _button(_column,"Continue Game",_show_saves,"Choose a solo save")
 		_button(_column,"New Game",_new_game)
 	else:
 		solo = _button(_column,"New Game",_new_game,"Create a character and wake up at the lodge")
@@ -306,11 +304,12 @@ func _show_saves(page: int = 0, select: int = 0) -> void:
 	page = clampi(page,0,pages-1)
 	var heading := "S O L O    ·    %d  /  %d" % [page+1,pages] if pages>1 else "S O L O"
 	_screen(Page.SAVES,heading,"Saved games")
+	var descriptions = load("res://room_3d/solo_slots.gd")
 	var first := page * Slots.PER_PAGE
 	var focus: Button
 	for i in range(first,mini(ids.size(),first+Slots.PER_PAGE)):
 		var id := ids[i]
-		var info := Slots.describe(id,character)
+		var info:Dictionary = descriptions.describe(id,character)
 		var open := solo_requested.emit.bind(id)
 		if info.locked:
 			open = show_home.bind("Save %d is unavailable. Its files are untouched." % id)
@@ -351,7 +350,7 @@ func _open_character(mode: Edit) -> void:
 	_edit = mode
 	_page = Page.CHARACTER
 	_veil.hide()
-	creator = Creator.new()
+	creator = load("res://room_3d/character_creator.gd").new()
 	creator.stage.kit = _preview_kit
 	add_child(creator)
 	creator.saved.connect(_save_character)
@@ -497,16 +496,17 @@ func turn_page(event:InputEvent) -> void:
 			_show_roads(_road_page+1)
 
 func _show_roads(index:int) -> void:
-	var n := posmod(index,Book.PAGES.size())
+	var book = load("res://room_3d/life_book.gd")
+	var n := posmod(index,book.PAGES.size())
 	_road_page = n
-	var entry:Array = Book.PAGES[n]
-	_screen(Page.ROADS,Book.heading(road_day)+"      %d / %d"%[n+1,Book.PAGES.size()],entry[0])
+	var entry:Array = book.PAGES[n]
+	_screen(Page.ROADS,book.heading(road_day)+"      %d / %d"%[n+1,book.PAGES.size()],entry[0])
 	_label(entry[1],18,GOLD)
 	_label(entry[2],18,PAPER)
 	_label(entry[3],17,MINT)
-	_label(Book.notice(road_day),15,MUTED)
+	_label(book.notice(road_day),15,MUTED)
 	if road_reader.is_valid():
-		var note := Book.margin(n,road_reader.call())
+		var note:String = book.margin(n,road_reader.call())
 		if note:
 			_label(note,16,GOLD)
 	for mark in entry[4]:
@@ -634,7 +634,7 @@ func show_journal(look: Dictionary, story, bedroom: String, starting := false) -
 	_veil.hide()
 	_chip.hide()
 	_page = Page.JOURNAL
-	journal = Journal.new()
+	journal = load("res://room_3d/first_evening_view.gd").new()
 	journal.stage.kit = _preview_kit
 	add_child(journal)
 	if starting:

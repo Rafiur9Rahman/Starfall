@@ -46,7 +46,7 @@ Tess's night walk, the lantern fitting and the hollow bell.
 
 ## The Sleeping Stag
 
-**Continue Saved Game** lists existing journeys by character, day, location and wallet. **New Game** opens the character editor. Choose a look, name and outfit. **Next** opens the register. **B** returns to the previous screen without writing a save. A slot is created when you confirm a background or explicitly select **Decide later**. Pause a solo game to edit that traveller. Use **Settings → Co-op look** at the title for your multiplayer appearance.
+**Continue Game** lists existing journeys by character, day, location and wallet. **New Game** opens the character editor. Choose a look, name and outfit. **Next** opens the register. **B** returns to the previous screen without writing a save. A slot is created when you confirm a background or explicitly select **Decide later**. Pause a solo game to edit that traveller. Use **Settings → Co-op look** at the title for your multiplayer appearance.
 
 Under **Settings**, **Assisted** moves the outdoor camera in when scenery blocks the player. **Manual** holds your chosen angle and zoom. Turn **Doors & stairs** on or off separately. Place a waypoint, compare another and replace it without closing the map. **X** clears the pin. **B**, **Esc** or **Map** returns to play. The default is Nightfall. Use a fresh desktop export for the current lodge and shop interiors.
 

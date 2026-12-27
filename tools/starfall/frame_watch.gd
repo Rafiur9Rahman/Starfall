@@ -53,6 +53,8 @@ func _record() -> void:
 
 func _context() -> String:
 	var game = current_scene
+	if game and game.scene_file_path=="res://room_3d/opening.tscn":
+		return ("menu" if game.menu else "film")+",none,,"
 	if not game or not game.is_node_ready() or not game.party:
 		return "loading,none,,"
 	var view := "lodge"
