@@ -78,3 +78,37 @@ path to `opening_check.gd`. The driver samples the real renderer at marked
 frames, including matching frames a loop apart. The test checks video
 decoding, input and scene lifetime. It cannot establish native frame
 pacing, physical hotplug behaviour or how the mix sounds on speakers.
+
+## The welcome and co-op
+
+The menu starts with **New Game** on a fresh device or **Continue Game**
+when the solo index contains a file. Opening a slot still uses the old
+validation, backups and locked-save page. **Host a game** changes to
+**Continue hosting** for a hosted save. **Rejoin last host** and
+**Other host** appear after a successful connection.
+
+The first panel states that the main story is entirely optional and still
+in development. The compact panel moves the creator's note to its own
+button. Press Right from a game choice, or choose **About Starfall** at
+home or in the F2 / Start menu. **Playing together** explains setup,
+rejoining and privacy. Back returns to the control that opened the page.
+**Don’t show this again** is reversible and only writes to the device's
+`settings.cfg` alongside accessibility options. It doesn't select an
+origin, track a job, enter a save, name a traveller or start a host.
+
+One player hosts on a trusted network. Share the displayed address only
+with the group. Everyone needs the same build and LAN or a private network
+they already share. There is no public matchmaking. The host keeps the
+shared checkpoint, and the town pauses when closed. Keep all four profiles
+to rejoin. Each person's solo files stay separate.
+
+`node tools/astra/check.mjs welcome` checks the production flow over two
+processes. Use the same isolated graphical setup as above with
+`--script res://tools/starfall/welcome_check.gd -- --pictures` for
+before-play layout samples. The menu driver avoids capturing addresses.
+`node room_3d/party_check.mjs --welcome` starts four real loopback peers
+through the production main scene, then runs four more on the same
+temporary profiles. It uses a reserved port and loopback instead of
+announcing a game on a LAN. It exercises the keypad, F2 and Start, separate
+device preferences, origin choices, shutdown, rejoin and changed guest
+order. For the private builds use `--welcome-packs WINDOWS_PCK MAC_PCK`.

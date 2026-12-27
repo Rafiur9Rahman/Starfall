@@ -25,6 +25,7 @@ const GAME_ACTIONS := {
 
 var reduced_motion: bool = false
 var high_contrast: bool = false
+var welcome_hidden := false
 var interface_scale: float = 1.0     ## 0.8 .. 1.5
 var fullscreen: bool = false
 var _previous_mode := Window.MODE_WINDOWED
@@ -68,6 +69,14 @@ func set_reduced_motion(v: bool) -> void:
 	reduced_motion = v
 	save_to_disk()
 	EventBus.reduced_motion_changed.emit(v)
+
+func set_welcome_hidden(hidden:bool) -> Error:
+	var previous := welcome_hidden
+	welcome_hidden = hidden
+	var error := save_to_disk()
+	if error!=OK:
+		welcome_hidden = previous
+	return error
 
 func set_high_contrast(v: bool) -> void:
 	high_contrast = v
@@ -123,6 +132,7 @@ func load_from_disk() -> void:
 	var cfg := ConfigFile.new()
 	var loaded := cfg.load(PATH) == OK
 	reduced_motion = cfg.get_value("accessibility", "reduced_motion", false)
+	welcome_hidden = cfg.get_value("opening","hide_welcome",false)==true
 	high_contrast = cfg.get_value("accessibility", "high_contrast", false)
 	interface_scale = float(cfg.get_value("display", "interface_scale", 1.0))
 	fullscreen = cfg.get_value("display", "fullscreen", false)
@@ -132,15 +142,16 @@ func load_from_disk() -> void:
 	if not loaded:
 		save_to_disk()
 
-func save_to_disk() -> void:
+func save_to_disk() -> Error:
 	var cfg := ConfigFile.new()
+	cfg.set_value("opening","hide_welcome",welcome_hidden)
 	cfg.set_value("accessibility", "reduced_motion", reduced_motion)
 	cfg.set_value("accessibility", "high_contrast", high_contrast)
 	cfg.set_value("display", "interface_scale", interface_scale)
 	cfg.set_value("display", "fullscreen", fullscreen)
 	for action in DEFAULT_KEYS:
 		cfg.set_value("input", String(action), key_for(action))
-	cfg.save(PATH)
+	return cfg.save(PATH)
 
 func apply() -> void:
 	_apply_scale()

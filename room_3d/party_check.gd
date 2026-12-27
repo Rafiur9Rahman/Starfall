@@ -276,6 +276,8 @@ func menu_flow(port: int) -> void:
 	party.play._change_zone(room,true)
 	await pad(JOY_BUTTON_START)
 	verify(party.menu.is_open(),"controller opened session menu")
+	verify(party.menu._host_address.is_visible_in_tree() and party.menu._host_address.text==party.address,
+			"Start shows the private host address")
 	await pad(JOY_BUTTON_DPAD_DOWN)
 	await pad(JOY_BUTTON_DPAD_DOWN)
 	await pad(JOY_BUTTON_A)
@@ -1147,6 +1149,7 @@ func preview() -> void:
 	await shot("settings")
 	party.menu.back()
 	party.menu._join_screen()
+	party.menu._field.clear()
 	await shot("join")
 	party.menu.back()
 	party.port = 0
@@ -1161,6 +1164,8 @@ func preview() -> void:
 	key.keycode = KEY_F2
 	room._unhandled_input(key)
 	verify(party.menu.is_open(),"F2 opens party menu")
+	verify(party.menu._host_address.text==party.address,"F2 shows the private address")
+	party.menu._host_address.text = "Private address hidden for capture"
 	await shot("pause")
 	room._unhandled_input(key)
 	verify(not party.menu.is_open(),"F2 resumes")

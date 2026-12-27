@@ -29,6 +29,7 @@ var _road_page := 0
 const Money := preload("res://room_3d/money.gd")
 const Slots := preload("res://room_3d/save_index.gd")
 const Kit := preload("res://room_3d/kit.gd")
+const Note := preload("res://room_3d/welcome_note.gd")
 const PORT := 24736
 const CAPACITY := 4
 const COLOURS := [Color("ffcf78"),Color("78f0d6"),Color("ff9aab"),Color("a4caff")]
@@ -41,10 +42,15 @@ const MUTED := Color("cec4dc")
 const PARTY_GAP := 10
 const MENU_WIDTH := 400
 const LEFT_INSET := .085
+const HOME_INSET := .065
+const PAGE_MARGIN := 28.
+const PAGE_GAP := 48.
+const TIGHT_INSET := 18.
+const SMALL_LAYOUT := 1100.
 const GRADIENT_END := .635
 const GRADIENT_MIN_WIDTH := 90.
 const SHADE := Color("110e24fb")
-const HOME_BRAND := "P A R T   1   ·   A   L I V I N G   C A P I T A L"
+const HOME_BRAND := "TECHNICAL PREVIEW   ·   "
 const ROW_GAP := 12
 const COMPACT_HEIGHT := 610
 const COMPACT_ROW_GAP := 4
@@ -64,7 +70,7 @@ var _effects: Button
 var _music: Button
 var music_level := DEFAULT_AMBIENCE
 var effects := DEFAULT_AMBIENCE
-enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS }
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS, ABOUT }
 
 var character: Dictionary
 var creator
@@ -73,7 +79,13 @@ var _page := Page.HOME
 var _veil := MarginContainer.new()
 var _chip := Label.new()
 var _column: VBoxContainer
+var _welcome:Note
+var _about:Button
+var _home_rows:Array[Button] = []
+var _rejoin:Button
+var _return_focus:Button
 var _party_size: Label
+var _host_address:Label
 var _count := 0
 var _settings_return: Callable
 var _distance := DEFAULT_DISTANCE
@@ -123,14 +135,24 @@ func build(kit: Kit, needs: Control = null) -> void:
 	_resize()
 	_veil.hide()
 
+func _left() -> int:
+	if _page!=Page.HOME:
+		return roundi(_veil.size.x*LEFT_INSET)
+	return roundi(_veil.size.x*HOME_INSET if _veil.size.x>=SMALL_LAYOUT else TIGHT_INSET)
+
 func _resize() -> void:
-	_veil.add_theme_constant_override("margin_left",roundi(_veil.size.x*LEFT_INSET))
+	_veil.add_theme_constant_override("margin_left",_left())
 	_veil.queue_redraw()
+	if _welcome:
+		_layout_note.call_deferred()
 
 func _backdrop() -> void:
 	# The left side stays legible while the room remains visible on the right.
 	var size := _veil.size
-	var edge := minf(size.x*LEFT_INSET+MENU_WIDTH,size.x)
+	if _page==Page.ABOUT or _column and not _column.visible:
+		_veil.draw_rect(Rect2(Vector2.ZERO,size),Color("110e24bd"))
+		return
+	var edge := minf(_left()+MENU_WIDTH,size.x)
 	_veil.draw_rect(Rect2(0,0,edge,size.y),SHADE)
 	if edge >= size.x:
 		return
@@ -179,7 +201,11 @@ func _crest(canvas: Control) -> void:
 	_spark(canvas,star+Vector2(52,1),4,PAPER)
 
 func _screen(page: Page, caption: String, title: String, warning := false) -> void:
+	_dismiss_note()
+	_home_rows.clear()
+	_rejoin = null
 	_page = page
+	_resize()
 	_distance_buttons.clear()
 	_chip.hide()
 	_veil.show()
@@ -198,10 +224,13 @@ func _screen(page: Page, caption: String, title: String, warning := false) -> vo
 	var brand := _label(caption,14,MINT)
 	brand.autowrap_mode = TextServer.AUTOWRAP_OFF
 	brand.custom_minimum_size.y = 38
-	brand.add_theme_stylebox_override("normal",_box(Color.TRANSPARENT,Color.TRANSPARENT,97,0))
+	var mark := _box(Color.TRANSPARENT,Color.TRANSPARENT,97,0)
+	mark.content_margin_right = 0.
+	brand.add_theme_stylebox_override("normal",mark)
+	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	brand.draw.connect(_crest.bind(brand))
 	brand.visible = not compact or (not warning and page not in [Page.SETTINGS,Page.JOIN,Page.SAVES])
-	var heading := _label(title,66 if page == Page.HOME and not compact else 39,PAPER)
+	var heading := _label(title,61 if page == Page.HOME and not compact else 39,PAPER)
 	heading.add_theme_font_override("font",SERIF)
 
 func _button(parent: Container, words: String, action: Callable, detail := "") -> Button:
@@ -235,7 +264,7 @@ func _button(parent: Container, words: String, action: Callable, detail := "") -
 	for state in ["normal","hover","pressed","focus"]:
 		var lit: bool = state != "normal"
 		var bg := Color("423353") if lit else Color("2a213de8")
-		var box := _box(bg,GOLD if lit else Color("705369"),20,8)
+		var box := _box(bg,GOLD if lit else Color("705369"),14 if detail.is_empty() else 20,8)
 		if not detail.is_empty():
 			box.content_margin_bottom = 35
 		if state == "focus":
@@ -260,39 +289,136 @@ func set_saved_world(has_world: bool, last_address: String, has_solo: bool) -> v
 func show_home(message: String = "") -> void:
 	if _page == Page.SAVES:
 		preview_requested.emit(character)
-	_screen(Page.HOME,HOME_BRAND,"Starfall",not message.is_empty())
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	_screen(Page.HOME,HOME_BRAND+version,"Starfall",not message.is_empty())
 	if not message.is_empty():
 		_label(message,16,COLOURS[2])
-	var solo: Button
 	if _has_solo:
-		solo = _button(_column,"Continue Game",_show_saves,"Choose a solo save")
-		_button(_column,"New Game",_new_game)
+		_home_rows.append(_button(_column,"Continue Game",_show_saves,"Choose a solo save"))
+		_home_rows.append(_button(_column,"New Game",_new_game))
 	else:
-		solo = _button(_column,"New Game",_new_game,"Create a character and wake up at the lodge")
+		_home_rows.append(_button(_column,"New Game",_new_game,"Create a character and wake up at the lodge"))
 	var host_detail := "Resume your town" if _has_world else "Start a shared town"
-	_button(_column,"Continue hosting" if _has_world else "Host a game",host_requested.emit,
+	var host := _button(_column,"Continue hosting" if _has_world else "Host a game",host_requested.emit,
 			host_detail+"   ·   Up to %d players"%CAPACITY)
-	var actions := HBoxContainer.new()
+	_home_rows.append(host)
 	var join: Button
+	var other: Button
 	if _last_host.is_empty():
-		join = _button(_column,"Join a game",_join_screen,"Connect with the host’s IP address")
+		join = _button(_column,"Join a game",_join_screen,"Enter the host’s private address")
 	else:
-		join = _button(_column,"Rejoin last host",join_requested.emit.bind(_last_host),
-				"Connect to "+_last_host)
+		var hosts := HBoxContainer.new()
+		_column.add_child(hosts)
+		join = _button(hosts,"Rejoin last host",join_requested.emit.bind(_last_host),"Use the saved address")
+		_rejoin = join
+		join.size_flags_stretch_ratio = 2.
+		other = _button(hosts,"Other host",_join_screen)
+		join.focus_neighbor_right = join.get_path_to(other)
+	_home_rows.append(join)
+	var actions := HBoxContainer.new()
 	_column.add_child(actions)
-	if not _last_host.is_empty():
-		_button(actions,"Other host",_join_screen)
 	var settings := _button(actions,"Settings",_show_settings.bind(show_home.bind(message)))
+	_about = _button(actions,"About Starfall",_home_about)
 	var leave := _button(actions,"Quit",_quit)
-	# Down from Join always lands on Settings, clear of Quit.
-	join.focus_neighbor_bottom = join.get_path_to(settings)
+	# Preserve the vertical path to Settings. Quit always requires a turn.
+	for i in _home_rows.size():
+		var row := _home_rows[i]
+		var next := _home_rows[i+1] if i+1<_home_rows.size() else settings
+		row.focus_neighbor_bottom = row.get_path_to(next)
+		next.focus_neighbor_top = next.get_path_to(row)
+		row.focus_entered.connect(_remember.bind(row))
+	if other:
+		_home_rows.append(other)
+		other.focus_neighbor_bottom = other.get_path_to(_about)
+		other.focus_entered.connect(_remember.bind(other))
+	_about.focus_neighbor_top = _about.get_path_to(join)
 	leave.focus_neighbor_top = leave.get_path_to(join)
-	settings.focus_neighbor_right = settings.get_path_to(leave)
-	leave.focus_neighbor_left = leave.get_path_to(settings)
-	_label("Co-op saves on the host’s PC. Trusted network only.",15,MUTED)
-	if message.is_empty() or get_viewport().get_visible_rect().size.y>=COMPACT_HEIGHT:
-		_label("F2  /  Start    ·    Game menu        v"+str(ProjectSettings.get_setting("application/config/version")),15,MUTED)
-	solo.grab_focus()
+	leave.focus_neighbor_right = leave.get_path_to(leave)
+	leave.focus_neighbor_left = leave.get_path_to(_about)
+	settings.focus_neighbor_right = settings.get_path_to(_about)
+	_about.focus_neighbor_left = _about.get_path_to(settings)
+	_about.focus_neighbor_right = _about.get_path_to(leave)
+	_label("Co-op   ·   Trusted network only. The host saves.",15,MUTED)
+	if get_viewport().get_visible_rect().size.y>=COMPACT_HEIGHT:
+		_label("F2  /  Start    ·    Game menu",15,MUTED)
+	else:
+		_label("Technical preview   ·   "+version,15,MINT).visible = not _column.get_child(0).visible
+	_return_focus = _home_rows.front()
+	_column.resized.connect(_layout_note)
+	_return_focus.grab_focus()
+	if not Settings.welcome_hidden:
+		_open_note()
+
+func _remember(row:Button) -> void:
+	_return_focus = row
+	if _welcome:
+		_link_note()
+
+func _pause_about(reopen:Callable) -> void:
+	_settings_return = reopen
+	_screen(Page.ABOUT,"","")
+	_column.hide()
+	_open_note()
+	_welcome.opt_out.grab_focus()
+
+func _home_about() -> void:
+	if not _welcome:
+		_open_note()
+	_return_focus = _about
+	if _welcome.leaf!=Note.Leaf.WELCOME:
+		_welcome.back()
+	_link_note()
+	_welcome.opt_out.grab_focus()
+
+func _open_note() -> void:
+	_welcome = Note.new()
+	add_child(_welcome)
+	_welcome.closed.connect(_close_note)
+	_welcome.navigation_changed.connect(_layout_note)
+	_layout_note()
+
+func _close_note() -> void:
+	if _page==Page.ABOUT:
+		_settings_return.call()
+		_about.grab_focus()
+	else:
+		if Settings.welcome_hidden:
+			_dismiss_note()
+		_return_focus.grab_focus()
+
+func _dismiss_note() -> void:
+	if not _welcome:
+		return
+	_welcome.hide()
+	_welcome.queue_free()
+	_welcome = null
+	for row in _home_rows:
+		if row!=_rejoin:
+			row.focus_neighbor_right = NodePath()
+
+func _layout_note() -> void:
+	if not _welcome:
+		return
+	var area := get_viewport().get_visible_rect()
+	var tight := area.size.x<SMALL_LAYOUT or area.size.y<COMPACT_HEIGHT
+	var modal := _page==Page.ABOUT or tight and _welcome.leaf!=Note.Leaf.WELCOME
+	_column.visible = not modal
+	_veil.queue_redraw()
+	var space := area.grow(-TIGHT_INSET if tight else -PAGE_MARGIN)
+	if not modal:
+		var left := _left()+maxf(_column.size.x,MENU_WIDTH)+(TIGHT_INSET if tight else PAGE_GAP)
+		space = Rect2(Vector2(left,space.position.y),Vector2(space.end.x-left,space.size.y))
+	_welcome.locate(space,modal)
+	_link_note()
+
+func _link_note() -> void:
+	if _welcome._modal or _welcome.items.is_empty():
+		return
+	var first := _welcome.items.front() as Button
+	for row in _home_rows:
+		if row!=_rejoin:
+			row.focus_neighbor_right = row.get_path_to(first)
+	first.focus_neighbor_left = first.get_path_to(_return_focus)
 
 func _show_saves(page: int = 0, select: int = 0) -> void:
 	var ids := Slots.numbers()
@@ -347,6 +473,7 @@ func _new_game() -> void:
 	_open_character(Edit.NEW)
 
 func _open_character(mode: Edit) -> void:
+	_dismiss_note()
 	_edit = mode
 	_page = Page.CHARACTER
 	_veil.hide()
@@ -386,11 +513,11 @@ func _finish_character() -> void:
 func _join_screen() -> void:
 	_screen(Page.JOIN,"S T A R F A L L","Join a game")
 	_label("Join friends on a trusted network only.",16,MINT)
-	_label("Host IPv4 address     ·     UDP %d"%PORT,16,MUTED)
+	_label("Host’s private IPv4 address   ·   F2 / Start on host",16,MUTED)
 	_field = LineEdit.new()
 	_column.add_child(_field)
-	_field.text = _address
-	_field.placeholder_text = "192.168.1.10"
+	_field.text = "" if _last_host.is_empty() and _address==LOOPBACK else _address
+	_field.placeholder_text = "Host’s private address"
 	_field.max_length = IP_MAX_LENGTH
 	_field.clear_button_enabled = true
 	_field.add_theme_font_size_override("font_size",21)
@@ -409,7 +536,7 @@ func _join_screen() -> void:
 	for key in PAD_KEYS:
 		_button(pad,key,_key.bind(key))
 	_field.focus_neighbor_bottom = _field.get_path_to(pad.get_child(0))
-	_error = _label("Enter an IPv4 address like 192.168.1.10.",15,COLOURS[2])
+	_error = _label("Enter the four numbers separated by dots.",15,COLOURS[2])
 	_error.hide()
 	var row := HBoxContainer.new()
 	_column.add_child(row)
@@ -456,8 +583,8 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 	if not solo:
 		_party_size = _label(_count_text(count),18,MINT)
 		if not address.is_empty():
-			_label("Host address     ·     UDP %d"%PORT,15,MUTED)
-			_label(address,21,GOLD)
+			_label("Private host address   ·   Share only with friends",15,MUTED)
+			_host_address = _label(address,21,GOLD)
 		_label("The town keeps moving while this menu is open.",16,MUTED)
 		_label("When you stop hosting, the town saves and pauses for everyone." if is_host
 				else "The host saves your progress. Rejoin while they’re hosting.",16,MUTED)
@@ -472,10 +599,14 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 		_show_roads(0)
 	_button(books,"Road book",browse)
 	var leave := "Main menu" if solo else "Leave game"
-	_button(_column,"Save and stop hosting" if is_host else leave,leave_requested.emit)
+	var exit := _button(_column,"Save and stop hosting" if is_host else leave,leave_requested.emit)
 	# Friends can arrive or leave while Settings is open. Read the live count on return.
 	var reopen := func(): show_pause(is_host,address,_count)
-	_button(_column,"Settings",_show_settings.bind(reopen))
+	var options := HBoxContainer.new()
+	_column.add_child(options)
+	var settings := _button(options,"Settings",_show_settings.bind(reopen))
+	_about = _button(options,"About Starfall",_pause_about.bind(reopen))
+	exit.focus_neighbor_bottom = exit.get_path_to(settings)
 	if solo:
 		_button(_column,"Character   ·   "+character.name,_open_character.bind(Edit.SLOT)).clip_text = true
 	var visit := "Visit North Bridge training yard"
@@ -631,6 +762,7 @@ func clear_party() -> void:
 func show_journal(look: Dictionary, story, bedroom: String, starting := false) -> void:
 	if journal:
 		return
+	_dismiss_note()
 	_veil.hide()
 	_chip.hide()
 	_page = Page.JOURNAL
@@ -653,6 +785,7 @@ func _start_or_back(origin: String) -> void:
 	start_requested.emit(traveller,origin)
 
 func close_menu() -> void:
+	_dismiss_note()
 	if journal:
 		journal.hide()
 		journal.queue_free()
@@ -664,6 +797,9 @@ func is_open() -> bool:
 	return _veil.visible or creator != null or journal != null
 
 func back() -> void:
+	if _welcome and (_page==Page.ABOUT or _welcome.leaf!=Note.Leaf.WELCOME or _welcome.items.has(get_viewport().gui_get_focus_owner())):
+		_welcome.back()
+		return
 	match _page:
 		Page.JOIN, Page.SAVES: show_home()
 		Page.CONNECTING: cancel_requested.emit()

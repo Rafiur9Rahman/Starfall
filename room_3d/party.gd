@@ -34,7 +34,10 @@ var trades := Trades.new()
 var progress := Progress.new()
 var visitor := Visitor.new()
 var _sync_in := WorldTime.SYNC_INTERVAL
+# The four-window check sets these on node_added, before any socket
+# opens. Normal play uses the same LAN listener and port as before.
 var port := Menu.PORT
+var bind_address := "*"
 var slot := UNASSIGNED
 var active := false
 var hosting := false
@@ -242,7 +245,7 @@ func _attach() -> void:
 	multiplayer.server_relay = false
 	multiplayer.multiplayer_peer = _peer
 
-func host(bind_ip := "*") -> void:
+func host(bind_ip:String = bind_address) -> void:
 	if _peer or active:
 		return
 	if progress.open(room) != OK:
@@ -255,7 +258,7 @@ func host(bind_ip := "*") -> void:
 	var err := _peer.create_server(port,Menu.CAPACITY)
 	if err != OK:
 		_peer = null
-		menu.show_home("Couldn’t host on UDP %d. Is another game running?"%port)
+		menu.show_home("Couldn’t host. Check whether a game is already running.")
 		return
 	hosting = true
 	address = _lan_address() if bind_ip == "*" else bind_ip

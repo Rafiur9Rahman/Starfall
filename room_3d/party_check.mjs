@@ -14,11 +14,12 @@ import { stripVTControlCharacters } from 'node:util';
 const project = resolve(import.meta.dirname, '..');
 // Pass --packs from the desktop checker to use the two verified release
 // packs in a clean working directory, with the test itself kept external.
-const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--depths-packs','--homes-packs','--trades-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
+const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--depths-packs','--homes-packs','--trades-packs','--welcome-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
 const privatePack = ['--living-pack', '--combat-pack', '--guild-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const welcome = ['--welcome','--welcome-packs'].includes(process.argv[2]);
 const trades = ['--trades','--trades-packs'].includes(process.argv[2]);
 const homes = ['--homes','--homes-packs'].includes(process.argv[2]);
 const depths = ['--depths','--depths-packs'].includes(process.argv[2]);
@@ -29,7 +30,7 @@ const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
-const test = trades ? 'quay' : homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const test = welcome ? 'welcome' : trades ? 'quay' : homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
 const timeoutMs = !test ? 1_320_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
@@ -72,6 +73,12 @@ function launch(role, port, resume = false) {
     env.STARFALL_PACK_CHECK = join(project, 'room_3d/'+(test ? test+'_' : '')+'party_check.gd');
     if (role === 'host') console.log('Host pack ' + (useMac ? 'macOS' : 'Windows') + ' on ' + process.platform + ' Godot');
   }
+  if (welcome) {
+    // Use the actual main scene from each project and keep the driver outside the PCK.
+    const driver = join(project, 'tools/starfall/welcome_party.gd');
+    entry = packs ? ['--main-pack', entry[1], '--script', driver] : ['--script', driver];
+    delete env.STARFALL_PACK_CHECK;
+  }
   const child = spawn(godot, [
     '--headless', '--path', cwd, '--max-fps', String(maxFps), ...entry,
     '--', role, String(port), hostProfile.replaceAll('\\', '/'),
@@ -89,6 +96,7 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
+      if (welcome && line.startsWith('MENU ')) console.log(role, line);
       if (trades && line.startsWith('STORE ')) console.log(line);
       if (homes && line.startsWith('HOME ')) console.log(line);
       if (depths && line.startsWith('SHAFT ')) console.log(line);
@@ -159,7 +167,7 @@ async function cleanup() {
 function hostSave() {
   const names = ['Oracle Inc'];
   if (privatePack || packs) {
-    for (const build of ['North Bridge', 'Living World', 'Eight Guilds', 'Underways', 'Clover Row', 'Quay Stores'])
+    for (const build of ['North Bridge', 'Living World', 'Eight Guilds', 'Underways', 'Clover Row', 'Quay Stores', 'Welcome'])
       names.push('Starfall ' + build + ' playtest');
   }
   const files = names.map(name => join(hostProfile,'Godot/app_userdata',name,'starfall_coop.json')).filter(existsSync);
@@ -225,6 +233,21 @@ async function stage(name,order,resume) {
   }
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
   return JSON.parse(readFileSync(hostSave(),'utf8'));
+}
+
+async function welcomeParty() {
+  const first = await stage('start',['host','guest','late','fourth'],false);
+  const last = await stage('return',['host','fourth','guest','late'],'return');
+  for (const save of [first,last]) {
+    const origins = Object.values(save.players).map(p => p.story.evening.origin).sort();
+    if (origins.join(',') !== 'adventurer,citizen,later,later' ||
+        JSON.stringify(save).includes('hide_welcome')) throw Error('Expected four origins and no local setting in the shared world');
+  }
+  for (const [id,p] of Object.entries(first.players)) {
+    if (last.players[id]?.story.evening.origin !== p.story.evening.origin)
+      throw Error('Guest identity did not survive a seat change');
+  }
+  console.log('PASS four production menus, private address on F2 and Start, local About, host save, Rejoin and seat swap');
 }
 
 async function stores() {
@@ -572,7 +595,8 @@ async function market() {
 }
 
 try {
-  if (trades) await stores();
+  if (welcome) await welcomeParty();
+  else if (trades) await stores();
   else if (homes) await cottages();
   else if (depths) await underways();
   else if (branches) await branchOffices();

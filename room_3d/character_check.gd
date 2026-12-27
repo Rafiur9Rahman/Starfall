@@ -189,7 +189,10 @@ func _title_options() -> void:
 	var focus := get_viewport().gui_get_focus_owner() as Button
 	verify(focus.text=="Settings","D-pad down keeps Quit out of the join path")
 	await pad(JOY_BUTTON_DPAD_RIGHT)
+	verify(get_viewport().gui_get_focus_owner().text=="About Starfall","right reaches About on the title")
+	await pad(JOY_BUTTON_DPAD_RIGHT)
 	verify(get_viewport().gui_get_focus_owner().text=="Quit","right selects Quit on the title")
+	await pad(JOY_BUTTON_DPAD_LEFT)
 	await pad(JOY_BUTTON_DPAD_LEFT)
 	await pad(JOY_BUTTON_A)
 	await _settle_menu()
