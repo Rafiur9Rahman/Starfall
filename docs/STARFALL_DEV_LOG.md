@@ -3285,3 +3285,175 @@ manual camera can look into a stall canopy near the carousel.
 Check those views on a real display along with the first outdoor
 turn, audio and stick response. These renders were separate from
 all performance trials.
+
+## 27 December 2026 · Welcome · 0.23.0 technical preview
+
+**10A, 10B and 10C** are ready for a private look on
+`phase10/welcome-and-interface`. Work began at the reviewed Quay Stores
+handoff `5c9abd3`. No story starts, no new requirement was placed on an
+existing activity and the save schemas and network protocol are unchanged.
+See the [opening and controls](STARFALL_OPENING.md) for reproduction steps.
+
+### A morning in Starfall · `1a1adc0`
+
+The start prompt, crest and title are native controls over a
+45-second film. A lightweight scene uses the directory index to decide
+whether to offer Continue. Only the game can validate a save, open a
+host, register a guest or commit a new character. The title accepts the
+first fresh confirm and holds the gesture until release. Return from play
+goes directly to the menu. The same prompt works on the in-game still.
+
+Recorded the real town, bridge, Suncrest ride, Orchard Mine, cast,
+Sleeping Stag supper and evening rain, including one continuous sky
+take across the seam. The camera, mine entrance and starting places
+are staged. The four rigs around the table are posed for this shot.
+The separate co-op results below use live peers. The edit uses the
+game's credited Harvest Season music and nine environmental sounds.
+
+* The full shoot wrote 1,510 1280 × 720 frames with handles. A second
+  capture reproduced 114 sampled marks and all ten audio inputs.
+  Water, rain, sky and background movement vary between shoots.
+* Both review MP4 and Theora decode to 1,350 frames at 30 fps.
+  At 160 × 90, the RMS pixel difference from the last Theora frame
+  to the first measured 6.42 against a median of 8.31 for consecutive
+  frames. Both stereo Vorbis loops contain 2,160,000 samples per
+  channel at 48 kHz. The measured combined peak was −8.86 dBFS.
+* Godot wrapped from 44.983 s to 0 s twice on each of the three
+  extracted games. The title kept 15 nodes with no world running or
+  save created. Enter worked at 0.65 s and 23.5 s. Tests also confirmed
+  a click before loading, A on the wrap, held inputs, focus changes,
+  simulated pad replacement, reduced motion, Low quality, a missing
+  film and a simulated decoder stall.
+* At 1280 × 720 the median first readable screen took 1.945 s for
+  Welcome and 69.559 s for Quay Stores over three runs each. Enter to the
+  new menu took 59 ms including pixel readback. The game loads the
+  town when you start playing. These are software rendering times.
+* Under real-time playback the film wrapped twice in 89.99 s. On
+  the Dummy driver both tracks were 1.49 s behind the video at the
+  second wrap. A separate 44.1 kHz recording of Godot's output buses
+  found no silent gaps at either join. Music and ambience wrapped on
+  the same samples. The default master peaked at −13.87 dBFS. Please
+  listen across several loops on actual speakers.
+
+### Before play · `ea8a594`
+
+The first menu says **The main story is entirely optional.** It explains
+that the story is still in development. The note, creator details,
+About and Playing together remain available before entering a slot.
+The opt-out is local to the device. F2 or Start shows a host's private
+address. Players with several adapters can page through the available
+addresses. The test uses loopback and synthetic extra addresses.
+There is no new matchmaking or remote hosting service.
+
+### A room, a road and a conversation · `76d5321`
+
+Paired corner panels reserve space for directions, the purse and
+needs. The walking map sits above the compass. A conversation clears
+the map while leaving the corners visible. A short greeting and talk
+prompt give way to a speech bubble, a role mark and a separate sheet
+of answers. The page controls read long text without committing an
+answer. The check at reception compares live controls against the
+agreed [C3 measurements](STARFALL_OPENING.md#how-the-composition-works).
+
+* In Mossbell a scrollbar left the second reply a few pixels too
+  narrow, so it wrapped into a clipped line. Sizing the list against
+  the full available width fixed it. Checked before and after Bryn's
+  handover, with the price and the promise in the same list.
+* The compass once quoted the walk to the next turn against the name
+  of the final objective. At the bakery the arrow still points to the
+  turn in 6.4 m and the readout now rounds the full 127.5 m walk to
+  128 m. The evening test also caught a shortened line that lost the
+  optional checkout reminder. The table note and key status now agree.
+* At the closest bakery angle, Toma can cross in front of Mara.
+  This camera temporarily hides the passing model and restores it
+  when the conversation closes. The timetable and collisions continue.
+* Each of four window sizes passed 156 checks and ten readbacks.
+  The game drew native 1280 × 720 and 1920 × 1080 images. The 1024 × 768
+  and 1680 × 720 windows used the existing fitted 16:9 areas of 1024 ×
+  576 and 1280 × 720. Tested 80%, 100%, 125% and 150% sizes, extreme day
+  and purse values, camera changes, a long letter, nineteen replies,
+  disabled offers and a save warning across the map and pause menu.
+
+### Reproduction and limits
+
+The 10A and 10B checks each used an export of the staged Git tree
+before the next milestone. 10A passed the two-wrap windowed film,
+49 opening, 85 character and 53 slot checks. 10B repeated the film
+and opening checks and passed its 65 welcome checks. The final welcome
+suite also protects a newer solo file and a damaged hosted game. They
+are refused without changing them.
+
+Two assumptions in the old test drivers surfaced during regression
+checks. The Road book now loads when opened. The living and keeper
+checks now use each guest’s menu reader and load the Road book
+script directly. The oven check used to look for the words “Talk to Rue”
+on the button. It now requires the **A Talk** pill and Rue's selected
+name in view before it confirms, then checks the reply and promise
+as before. `b04265c` updates only these external drivers.
+
+* Both passes covered 75 test groups and 92 Godot launches each.
+  They matched at 8,179 passing output lines per pass. A disconnect
+  interrupted the combined repeat. The first 32 completed groups
+  had exit checks and a following launch. We ran the interrupted
+  delivery group again in full and finished the remaining groups
+  individually at `b04265c`. The processes in each restart test
+  share only that group's disposable profile.
+* Thirteen source ENet scenarios ran on loopback, including the full
+  welcome flow and changed seats. Three restarts are particularly
+  useful here. One test preserves the first helper at Fern Hollow.
+  Another follows the same guest through P2 → P4 → P2 across three
+  days of introductions, promises, a receipt and a confidence.
+  The third follows Tess across the High Pass and midnight.
+  See [the measured walks and costs](performance/2026-12-27-welcome.md).
+* The controller post route followed Rue from Ink & Quill without
+  moving the player by script or editing the clock. It saved on the
+  hill, restarted through Continue, reached the oven ahead of Rue
+  and watched the 17:45 coach on the return. The closure matrix
+  passed all 672 cases. The stock and shift checks include a late
+  load from the forge and an alternative counter attendant.
+* Four observers more than 600 m apart kept four travellers in physics
+  and one in view on the host. At 17, 529 and 1,041 travel records the
+  host dispatched 23, 1,234 and 2,439 events in 1,800 ticks. Timed host
+  p95 was 3.200, 3.525 and 4.492 ms. The scheduler alone took 0.021,
+  0.070 and 0.147 ms at p95 over the next interval. The larger trials
+  used synthetic journeys. None triggered a new route search during
+  sampling. Four separate paired rounds against Quay Stores showed
+  substantial variation in both builds.
+* During 10C, thirteen earlier source builds from 0.13.0 through
+  0.22.0 wrote solo and four-person saves for the upgrade tests.
+  These ran before the last presentation changes. The final Quay
+  Stores data packs wrote new examples for both Welcome packs.
+  All four pairings passed, including old backups and the second load.
+  The three playtest ZIPs share a dedicated profile name.
+* Extracted source, Windows and Mac data each passed menu, solo,
+  resume, 49 opening, 75 welcome, 156 interface, 69 graphical film
+  and 19 controller checks. Each desktop pack passed another
+  16 keyboard and mouse checks in a Godot window. A fresh source
+  extraction deliberately omitted the OGV. The High setting fell
+  back to the still, honoured music mute and a separate ambience
+  level, and accepted held A without creating a save.
+* Eleven additional four-player sessions ran on extracted data.
+  Eight mixed Windows and Mac data and switched the host pack at
+  restart. The others covered the courier with each pack and combat
+  with Windows data. Seven longer input-only controller routes switched
+  packs between New Game and Continue. They passed 1,112 checks over
+  14 launches for the tin delivery, escort, gathering, mine, home,
+  shop and post.
+* The private Windows x64 player is unsigned. The Mac app has an
+  ad hoc signature and no notarization. The archive tests checked
+  Windows version resources, Mac executable permissions, both Mac
+  architectures and the dedicated identifiers. Both PCKs contain
+  identical game data. A Linux release template ran the Windows
+  pack through menu, solo and resume. Cloud disconnects interrupted
+  the first suite and export runs. We verified the stored archive
+  hashes and repeated unfinished tests. Only completed runs count.
+
+All measurements used Godot 4.7.2 in Linux Cloud with disposable
+profiles. Graphical checks used Mesa software OpenGL and a virtual
+display. Controller, keyboard and mouse inputs were injected. Test
+routes may set up speakers, time or player positions unless labelled
+input-only. The Dummy audio driver allows checking buses and playback
+positions. These checks leave native Windows and Mac startup, real
+controllers, hotplug, scaling, first outdoor frame times, listening to
+the mix and co-op between separate devices for personal review.
+There was no publication, protocol change or additional story work.

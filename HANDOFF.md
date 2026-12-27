@@ -1,5 +1,71 @@
 # Starfall 3D handoff
 
+_27 December 2026 · Godot 4.7.2 · 0.23.0 technical preview · Story 30 · hosted 29 · protocol 41_
+
+## Welcome · 10A through 10C
+
+[Controls and capture](docs/STARFALL_OPENING.md) ·
+[Opening, travel and timings](docs/performance/2026-12-27-welcome.md) ·
+[Source checks](tools/astra/README.md) ·
+[File map](room_3d/README.md)
+
+The playable revision is `76d5321` on `phase10/welcome-and-interface` from
+`5c9abd3`. The title is `1a1adc0` and the welcome is `ea8a594`.
+`b04265c` updates the multiplayer and courier check scripts only.
+This checkpoint stops at 10C. **The main story is entirely optional
+and still in development.** The current activities and all origins are
+available without taking on a job or tracking an objective.
+
+Use the private **Starfall Welcome playtest** for this visit. Extract
+the whole ZIP into a new folder. The desktop editions use a
+separate Welcome profile. The playtest source ZIP uses the same profile
+name. Its Windows launcher keeps test data in the extracted folder. The full
+development checkout uses the ordinary game profile. Keep the whole profile with
+its keys and backups if you plan to update an existing save.
+
+1. Let the morning play past 45 seconds. Try a single press, or hold
+   **A** through the cut. You should reach the menu with no save selected.
+   Try **Enter**, **Space** or click on another launch. Under **Settings**,
+   choose reduced motion or Low view distance and relaunch for the still.
+2. Read the welcome and **Playing together**. Hide the welcome, leave
+   and reopen it with **About Starfall**. Check the same setting from
+   **F2 / Start** while playing. Try a favourite text size and high
+   contrast in **Settings → Interface**.
+3. Choose **New Game**, dress a traveller and pick an origin. Take
+   the key from the desk. Walk downstairs to reception. Use **A / E**,
+   try **Keep my room**, then talk again. Check out of Oak and ask
+   about booking a room. Back out of the price with **B / Esc**.
+   Walk out to Honey Loaf. Talk to Mara, try the
+   replies and use **Y / I** to shop. Check that a purchase updates
+   your balance once. Pin a place on the map with **View / M**.
+4. For a travelling speaker, try Rue outside Ink & Quill before 08:15.
+   Away from the capital, try Fenn at Bell Landing. When Bryn’s tools
+   arrive, the supplier notice becomes a price and the shelf fills.
+   Check both the offer and the promise with large text. On a long
+   page, turn with **LB / RB**, **Page Up / Down** or the speech arrows.
+5. Leave for the menu. The next choice should be **Continue Game**.
+   Check your slot, origin, purse, house keys and any shop receipts.
+   The film returns on a new launch.
+6. Use matching builds on a trusted network. The host shares the
+   private address shown on **F2 / Start**. If several addresses are
+   listed, page to the one on your shared network. Friends use
+   **Join a game**. Talk at reception with different text sizes.
+   Close and **Continue hosting**. Friends choose **Rejoin last host**
+   with their original profiles. Join in another order and check
+   each room, purse, welcome setting and interface size.
+
+Cloud checks use Linux, disposable profiles, virtual controls and
+software rendering. Native Windows and macOS launches, real sticks,
+hotplug, monitor scaling, speaker balance at the loop, live frame pacing
+and separate households still need human review. The private film shows
+a staged supper with four traveller rigs. For actual multiplayer results
+see the [development log](docs/STARFALL_DEV_LOG.md). On the Dummy audio
+driver both tracks stayed together but trailed the picture by 1.49 s
+at the second wrap. Please listen as night turns to morning over
+several loops.
+
+---
+
 _27 December 2026 · Godot 4.7.2 · 0.22.0 preview · Story 30 · hosted 29 · protocol 41_
 
 ## 9 · Make a living
