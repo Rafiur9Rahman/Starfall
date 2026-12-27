@@ -26,6 +26,9 @@ const BROWSE := Vector3(1.87,0,.74)
 const SPACE := 1.10
 const BROWSE_STEPS := [0.,SPACE,-SPACE,SPACE*2.,-SPACE*2.]
 const PASS_STEPS := [0.,-SIDE*2.]
+const AISLE := ENTRY+Vector3.RIGHT
+const AISLE_STEPS := [0.,-1.5*SPACE,1.5*SPACE]
+const AISLE_TURN := 2.5 # Metres along SHOP, level with the entry mat.
 const SHED_SILL := 1.48
 const STREET := [LOFT+Vector3.FORWARD*SHED_SILL,Vector3(LOFT.x,0,SIDEWALK-1.35),
 	Vector3(LOFT.x+1.35,0,SIDEWALK),Vector3(MAT.x-1.34,0,SIDEWALK),
@@ -92,7 +95,7 @@ static func seen(m: float, inside: bool) -> Vector3:
 static func depth(m: float, inside: bool) -> float:
 	return outside_metres-m if inside else maxf(SHED_SILL-m,m-outside_metres)
 
-# Lateral room for a caller at either end of the entrance lane.
+# Lateral room at the sill, along the aisle and by the shelf.
 # These small presentation offsets never change the host clock or sale.
 static func _step(clear: Vector3, steps: Array, people: PackedVector3Array) -> float:
 	var best := -1.
@@ -114,7 +117,11 @@ static func room_to_pass(m: float, people: PackedVector3Array) -> float:
 	var hinge := _step(LANDING,PASS_STEPS,people)
 	if inward<=0:
 		return hinge*(1.-smoothstep(SILL,SWING,-inward))
-	return lerpf(hinge,_step(BROWSE,BROWSE_STEPS,people),smoothstep(SILL,distance-outside_metres,inward))
+	var turn := _step(AISLE,AISLE_STEPS,people)
+	if inward<AISLE_TURN:
+		return lerpf(hinge,turn,smoothstep(FADE_START,AISLE_TURN,inward))
+	var shelf := _step(BROWSE,BROWSE_STEPS,people)
+	return lerpf(turn,shelf,smoothstep(AISLE_TURN,distance-outside_metres,inward))
 
 static func facing(m: float, back: bool) -> float:
 	var other := m+.05 if m<distance-.05 else m-.05

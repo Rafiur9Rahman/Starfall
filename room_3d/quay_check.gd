@@ -518,6 +518,25 @@ func _share_aisle() -> void:
 		Walk.room_to_pass(Walk.outside_metres-Walk.SWING,blocked)==0.,"pass on the free side of the sill")
 	for dx: float in Walk.BROWSE_STEPS:
 		verify(room._free(at+Vector3.RIGHT*dx),"free landing at shelf "+str(dx))
+	# Stop at the spot between sill and counter where the straight
+	# approach used to pass through a reader. Probe both directions.
+	room.actor.position = Walk.ORIGIN+Walk.AISLE
+	var trip := shop.order.duplicate()
+	var end := Walk.arrival(trip)
+	var stride := Walk.distance/Walk.duration(trip.wet)
+	var count := ceili((Walk.distance-Walk.outside_metres)/stride)
+	for back in [false,true]:
+		trip.stage = Walk.BACK if back else Walk.WALK
+		trip.back = end if back else 0
+		var nearest := INF
+		for i in count+1:
+			var t := end+i if back else end-count+i
+			view._show(trip,true,t,1./Clock.SPEED)
+			nearest = minf(nearest,view.willa.position.distance_to(room.actor.position))
+		verify(nearest>2.*room.FOOT_RADIUS,"pass a reader in the aisle   ·   %.2f m"%nearest)
+	view._hide()
+	room.actor.position = STAND
+	view.present(0.)
 	room.actor.position = at
 	var longest := 0.
 	for i in 60:
