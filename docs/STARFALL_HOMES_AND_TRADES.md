@@ -1,6 +1,6 @@
 # South Quay · Homes and trades
 
-_26 December 2026, Godot 4.7.2. Private review checkpoints on `phase8-9/homes-and-trades`._
+_26–27 December 2026, Godot 4.7.2. Private review checkpoints on `phase8-9/homes-and-trades`._
 
 The [release plan](STARFALL_RELEASE_PLAN.md) still has eight broad phases.
 We are trying its last one, **A world of your own**, in smaller playable
@@ -58,10 +58,14 @@ uses the normal game profile. Back that up in full before an upgrade.
 One Gold is 100 Copper. The 5 Gold starting wallet covers an outright
 purchase. For a gentler start, rent, stay with friends, or keep the
 money for other plans. If you start with an empty purse, collect shells
-at the water's edge. Five shells sold at Ink & Quill earn the first
-6 Silver. There’s a short personal wait between pickups. Each of six
-two-night leases can be followed by another payment. The seventh buys
-the home. Anyone can trade without an adventurer's card.
+at the water's edge. Pin **Starfall Harbour** and look just north of the
+pin for a glint beside the railing opposite the boat with a purple
+sail. One shell comes back after 20 seconds.
+Other players can pick up their own straight away. At Ink & Quill,
+stand at the desk, press **Y / I** for the shop and **RB / PgDn** for
+**Sell**. Five shells earn the first 6 Silver. Six two-night leases
+can be followed by a final payment that buys the home.
+Anyone can trade without an adventurer's card.
 
 Each character can hold one of the four addresses. Every Copper of rent
 counts towards the next purchase, even after moving. When just 6 Silver
@@ -77,9 +81,10 @@ sign also lets you collect a packed keepsake if you have space.
   plan with the D-pad or WASD, or click a square. Hold **LB**, **Tab**
   or the **right mouse button** for an overhead view. You can still
   move and turn the piece. Release to return to your own camera and
-  the plan before placing. **X / R** turns a quarter. **A / E** places it, **Y / T** stores it and **B / Esc** leaves
-  it alone. The bright edge on the plan is the front. The red preview
-  explains what is in the way. The placement check runs again on the host.
+  the plan before placing. **X / R** turns a quarter. **A / E** places it,
+  **Y / T** stores it and **B / Esc** leaves it alone. The bright edge
+  on the plan is the front. The red preview explains what is in the way. The placement
+  check runs again on the host.
   Undo covers one layout change, including storage.
 - Hang a flower print from Skyglass Studio or put a find from the
   Underways on the mantel. One actual item leaves your Item Box.
@@ -94,6 +99,15 @@ sign also lets you collect a packed keepsake if you have space.
   brings you back to the cottage entrance instead.
 
 ### Scope and review
+
+Use the combined 0.22.0 playtest for regular sessions. The older
+0.21.0 checkpoint preserves the original housing milestone. If you
+compare that one, wait for each lease offer and dismiss it before
+opening a map or bag. A late offer can otherwise take input behind
+the map. Some chair layouts beside a cabinet or the door can trap
+the player or select the latch. The party badge can cover Fullness.
+Give Toma room on the right on the way to Ink & Quill. The combined
+build fixes these cases.
 
 These are four small homes on existing plots. Each has a fixed bed,
 fire, wall art, windows and rugs. Six movable pieces and a single mantel
@@ -114,10 +128,11 @@ view distance. Listen to rain from inside. See the
 
 _27 December 2026 · Quay Stores · Story 30 · hosted 29 · protocol 41_
 
-The private **Starfall Quay Stores playtest** includes the cottages. It
-has a separate save folder. Keep a group on the same build. Existing
-worlds in a source checkout keep their own clock, houses, wallets,
-merchandise, Guild claims and shafts. On first upgrade this counter is free.
+The playable code is `69e3b83`. The private **Starfall Quay Stores
+playtest** includes the cottages. It uses a separate save folder.
+Keep a group on the same build. Existing worlds in a source checkout keep
+their own clock, houses, wallets, merchandise, Guild claims and shafts.
+On first upgrade this counter is free.
 
 ### One shift on South Quay
 
@@ -125,7 +140,7 @@ merchandise, Guild claims and shafts. On first upgrade this counter is free.
    Gather a free orchard apple near the Stag or Clover Cottage. Pin
    **Quay Stores · Trade** with **View / M**. Follow the trail south to
    the green and cream awning just west of Clover Row. The red building
-   beside it is the packing shed.
+   beside it is the packing shed. Use the paired doors with gold stars.
 2. Use **A / E**, then walk through. The middle till has all the choices.
    Walk up to either side to go straight to the rack or the shelf.
    **A / E** selects. **B / Esc** goes back. A click works too.
@@ -157,10 +172,14 @@ merchandise, Guild claims and shafts. On first upgrade this counter is free.
 Each visible unit comes out of a player’s Item Box. Stock up to three
 per bay. Close the sign to change your tags or shelf contents. Other
 players can pay any posted tag. The keeper can’t buy their own goods.
-A customer sees the price, wallet, remaining balance or shortage, and
+Stand a step back to see all four tags or use **A / E** at the shelf.
+A customer sees the price, wallet, remaining balance or shortage and
 whether they have space. Only the keeper can draw from the till. If the
 wallet has limited room, the rest stays in the till. The five latest
-entries and lifetime totals survive a change of shift.
+entries and lifetime totals survive a change of shift. A receipt tells
+you who paid and whether the keeper, a helper or the honesty bell
+served Willa. The till after that payment and the amount still in it
+today can differ.
 
 ### Willa’s lunch break
 
@@ -168,6 +187,15 @@ Willa packs fruit at the shed. She starts with 6 Silver 4 Copper.
 Four fresh apples arrive each day. Pay her 1 Silver per apple through
 the rack. Her crate in the window shows what’s left. The day brings
 fresh fruit, and her purse grows only when someone pays her.
+The apple quote shows her balance before and after the purchase.
+From an empty purse she needs two apple sales to afford even a
+12 Copper bag. The same purse and daily order cover all four keepers.
+
+A free orchard apple sold as rings for 18 Copper earns all 18.
+If you buy the apple for 10, 8 Copper is profit. Even two top-price
+lunches from gathered fruit pay 36 of the 60 Copper needed for rent.
+This is extra income. The harbour and town stalls still work on days
+when Willa has already eaten.
 
 The counter runs **07:00–19:00**. Willa packs for four town minutes,
 then can set out from **08:00 to 18:30**. Rain at the planned departure
@@ -178,6 +206,12 @@ after nine minutes. Either way she needs a real bag and an open sign.
 A sale to a friend can take the last one first. An unsuccessful trip
 can lead to one retry after a half-hour break. Closing time ends the
 shift. Time passes while the world is open.
+
+A customer opening the shop doors leaves the latch under your control.
+Use **A / E** before crossing. If a quote arrives while your map or
+bag is open, the host discards it. Ask again at the counter.
+If a save warning stays on screen after a payment, the change is in
+memory. Restore write access and retry the save before closing the game.
 
 ### Try with friends
 

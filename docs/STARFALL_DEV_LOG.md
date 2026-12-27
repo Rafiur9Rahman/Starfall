@@ -2681,3 +2681,607 @@ and [file map](../room_3d/README.md#quay-stores-file-map).
   a visible allotment of four apples and speech beside Willa.
   A physical pad, audio, native desktop play and remote networks need
   separate review.
+
+### The quay on the map and the ground
+
+- `b71073d` added the first trade. At normal map scale the quay names
+  crowded the door markers. In `02b92ed` the labels move around the
+  current pin, home, player and visiting friends. The atlas check
+  covered the new destinations, 58,399 capsule sweeps on 77 routes and
+  2,926 pairs. All 75 home and shop screens at 1280 × 720 had an enabled
+  focus target. The tallest terms measured 251 of 266 px and the widest
+  choice 412 of 486 px.
+- In a rendered controller run a window bar cut through the walk into
+  the store. A collision test missed it. Test the actual unbatched
+  meshes against the two recesses. Five meshes intruded at each door.
+  `f61227b` fits the lower bar and wall course to the ends of the windows.
+  The counts are now 0 of 166 at Quay Stores and 0 of 157 at the shed.
+  The shop suite now passes 266 checks.
+- The full run on `b71073d` caught an outdated capital road mask on its
+  last launch. The path was showing correctly because the game was
+  repainting it at startup. Rebuild with the scenery scene's
+  `--bake-roads` option. `1a72afa` changes 1,310 of 2,115,000 R8
+  values, all between x 1–14 and z 141.4–147.6. The new survey matches
+  a fresh raster byte for byte. All 65 scenery checks passed. Ten
+  daytime and six rainy screenshots at fixed ticks matched the earlier
+  runtime fallback exactly. Keep this bake with any edited town survey.
+
+### Additional checks on the review build
+
+These are separate disposable Cloud checks. The small drivers and
+results accompany the private review. The source test suite stays in
+the repository.
+
+- **An old save at the quay.** Start the original 0.20.0 writer at
+  08:40 on the promenade. It writes a slot with a horse, a pin, an inn
+  key and chest, unfinished flour and tin deliveries, a Guild horn
+  receipt, a reserved find and one lit bell in gallery two. The starting
+  balance is 42 Copper and the box has one apple. Use controller events
+  from here. Continue, dry and sell for 18 Copper and leave the money
+  at the till. Continue again, collect and rent Clover for exactly
+  60 Copper. Read Willa’s note twice. The third Continue starts in
+  the furnished room with zero Coin. The deed is unaffordable. All
+  three disk comparisons matched the original obligations, bell,
+  gear and claim. The hosted fixture remained byte-for-byte unchanged.
+- **Two namesakes.** Make two New Games with the same name. Use
+  controller input to select the saves and revisit each over three
+  processes. One has a lease, one settled sale and a note. The other
+  has a deed, moved chair and fern at the same address with no shop
+  history. Check the other file and its backup after each intervention.
+- **A shower and a save.** Stage day two, seed 28, a camera in the
+  street and one bag at 16 Copper on the honesty bell at 18:09.
+  The real clock sent Willa out at 18:28 and she paid at 18:56.
+  Close the game at 19:00:10 and load the file in another process.
+  The world tick, rain seed and 21.740 m along the route matched.
+  Before the paired doors the longest of 2,041 comparable steps
+  was under 2.34 cm. After that change the earlier probe flagged
+  3.151 cm and expected a restart in the centre. Tracing the walk
+  showed a diagonal step towards the open leaf. The revised test
+  computes the sideways curve independently and keeps the original
+  rain speed limit along the route. At 60 Hz the maxima were
+  2.333 cm forward and 2.117 cm sideways. All 2,044 visible poses
+  matched, including the return on the correct side. One bag, one
+  payment and one withdrawal across both launches.
+- **One year of accounts.** Step the store model to its deadlines
+  with four rotating keepers, actual goods, buyers and a helper. Over
+  365 days, 5,410 successful actions and 11,420 in-memory JSON reloads,
+  reconcile every Copper, apple, bag and shell. All 130,809 checks
+  passed. Willa paid for 331 lunches (127 keeper, 94 helper, 110 bell).
+  Other players bought 365 shells and 34 of the bags before she arrived.
+  On 150 days she needed a further apple purchase to afford her lunch.
+  The model kept the last five receipts per keeper and the complete
+  totals. This exercises the accounting and weather rules without
+  live players or a year of rendered frames.
+- **Four households.** Repeat the 22 hosted file checks on the newer
+  reader and writer. All 466 assertions passed with four permanent
+  titles and four separately returned prints.
+
+### Checking the two private builds
+
+Use Godot 4.7.2 standard `ed1daf0bf` and the matching official templates.
+The [build instructions](../HANDOFF.md#private-builds) give the exact
+checkouts. The private archives use **Starfall Clover Row playtest**
+or **Starfall Quay Stores playtest** for desktop saves.
+
+- `test_source_upgrade.py` passed with the original writers from
+  0.13.0 onwards. Eleven earlier versions wrote for 0.21.0. Twelve
+  wrote for 0.22.0. Each case reads solo and hosted games with a host
+  and three guests, saves the upgrade, verifies the old backups and
+  loads again. Keep the 0.19.1 receipts, the 0.20.0 bell, clear and
+  reserved find, and the 0.21.0 paid lease, moved chair, print and
+  helper key.
+- Also used each extracted 0.21.0 desktop pack as a writer. Copy just
+  the test fixtures between separate temporary profiles. The 0.22.0
+  Windows and Mac data could each read both writers. All four
+  combinations passed in Linux Godot. Installed playtests never
+  search the other profile.
+- Compared the source ZIPs with Git after verifying the private profile
+  and bundle labels. All 340 files matched `5ba2186` and 348 matched
+  `d2e2733`. Both desktop packs for each version passed a comparison
+  of their saved road mask with their own town survey.
+- Tested the extracted source and each desktop pack on Linux. The
+  menu, solo game, restart, 16 title checks, 166 cottage checks and
+  241 controller checks passed on each. Quay Stores also passed 266
+  store checks and the 284-check two-launch trade route on all three.
+  The Linux release template ran the menu, solo game and resume with
+  each Windows pack.
+- The 1280 × 720 controller pictures and silent movies used Windows
+  game data under Linux with real Godot controller events. Mesa
+  llvmpipe drew selected frames at fixed 60 Hz simulation. The
+  excerpts sample alternate frames and omit parts of the walk and
+  waiting. The separate still tours use directed views and setups.
+  Windows x64 executable structure and both Mac slices were checked.
+  Native launch, Gatekeeper, pad feel, audio and separate computers
+  still need review.
+
+| Quay Stores archive after review | SHA-256 |
+| --- | --- |
+| Windows x64 | `e61be6ac6a330a5ee44ea5428d86a489ca7de02967a1cba48fb4681f347b0519` |
+| macOS Universal | `a580135bce2fd195dc394512525c9e86c803dd4dbf7a0722bf0dc150d6ddeba1` |
+| Source | `4cb85687d6738aa0f9e5cda098285e2ab036067c00f9d34a203ebccdb597b8a9` |
+
+### Checking the room behind each door
+
+The same six-piece physical test passed on `5ba2186`, `d2e2733`
+and `69e3b83`.
+All four owners bought a deed, lamp, fern and cabinet, leaving three
+Copper each. Leave five pieces in their suggested locations and change
+one. Try each of 357 grid points, four turns and six pieces.
+
+- Of 8,568 choices, 2,266 moved a piece. Six left it in place. The
+  other 6,296 were refused and left the layout unchanged.
+- Use the real player's capsule to check every physical block and the
+  path from the aisle to the foot of the bed and back. For each of
+  4,532 chair tests the player had a route in, a selectable chair
+  and a way back out from the standing point chosen by the game.
+  Of the layouts tested, 1,699 were outside the visible room.
+  All 2,266 undo operations restored the furniture and retained title.
+- This separate test took 489,144 capsule sweeps on each early build
+  and 485,206 after the chair changes. Fallback searches went from
+  4,624 to 4,590. It checks static clearance for one move at a time,
+  with all four rooms loaded for physics. It does not cover every
+  arrangement, animated movement or people crossing paths during a turn.
+
+### Earning a key on foot
+
+These extra controller routes use New Game and Continue in temporary
+profiles. They leave the character, world clock and inventory to the
+game, including the walk across the river.
+
+- **The Citizen’s second apple, 0.22.0.** Dry the starting apple, sell
+  it to Willa for 18 Copper and leave the money in the till. Continue,
+  collect and rent Clover. Read the note twice. Pick up an apple in
+  the flowerbed and take it to the oven at the Honey Loaf. Serve the
+  biscuit at the Stag. A third launch found the original lavender,
+  one lunch, one supper, a paid lease and 558 Copper. The sale and the
+  old supper job paid separately. No Guild card.
+- **Five shells, both versions.** Spend the starting 5 Gold on a
+  20-space Item Box, three pocket journals and a courier bag. Walk to
+  the bank just north of the harbour pin. The Adventurer had no Coin
+  for all five pickups. The eight waits between shells took 20.004 to
+  20.016 real seconds across the two checkpoint runs. Enter Ink & Quill,
+  use the ordinary counter and sell five shells at
+  12 Copper each. Cancel rent once and confirm the second time.
+  The next launch started in Clover with the lease, 0 Copper, four
+  journals, the bag and the original biscuit. Walk back outside.
+- The first harbour route stopped 0.53 m short of (26, −4). On
+  `1a72afa`, the player's slide collisions confirmed contact with
+  Toma at his street desk at 10:39. A short turn via (24, −2) got
+  through. This detour is still useful in the standalone 0.21.0 game.
+
+### A clear approach and a readable receipt
+
+- The static atlas sweeps omit pedestrians. Before `d2e2733`, the
+  route passed 0.12 m from the centre of Toma’s usual spot on the
+  way from the shore and 0.51 m on the way out. Apply the existing
+  preference for a clear lane at his desk when preparing the walking
+  grid. All eight new checks pass at 1.60 m, both ways from the shell
+  bank, harbour, Clover Row and Quay Stores. The controller trip then
+  passed by following the map, including sale, rent and Continue.
+  A second, rendered controller trip recorded 1.65 m of clearance
+  from the standing spot. The wallet went from empty to 6 Silver at
+  Ink & Quill and back to empty on getting the key at Clover.
+- A guest screenshot exposed the party badge covering Fullness, even
+  when the warning was urgent. This also affects 0.21.0. Anchor it
+  to the left of the needs display so both move together. Check all
+  four seats and the warning. A receipt also distinguishes a sale to
+  another player from a lunch the keeper, a helper or the honesty bell
+  served. Show the till just after the payment and its balance now.
+  The new layout suite passed 96 checks across 82 sheets at 1280 × 720,
+  with maximum terms height 251 of 266 px and choice width 412 of 486 px.
+
+### Full regressions from the playable commits
+
+Imported a clean Git archive for each checkpoint in Godot 4.7.2 on
+Linux. Ran `node tools/astra/check.mjs all` in disposable profiles.
+Keep the early combined run, the clean run before independent review
+and the final combined run separate. Each uses the returning visitor
+checks from Clover Row. The combined game also has the baked quay.
+
+| Version | Code | Suites passed | Godot launches | Printed passes | Failures |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 0.21.0 | `5ba2186` | 67 | 81 | 6,760 | 0 |
+| 0.22.0 | `1a72afa` | 71 | 86 | 7,441 | 0 |
+| 0.22.0 | `ac14443` | 71 | 86 | 7,469 | 0 |
+| 0.22.0 | `0e1d5f1` | 71 | 86 | 7,602 | 0 |
+| 0.22.0 | `69e3b83` | 71 | 86 | 7,605 | 0 |
+| 0.22.0 | `bdf4348` | 71 | 86 | 7,662 | 0 |
+
+Lodge reports only its failure count. These totals exclude separate
+network, upgrade, package and review checks. All runs include the
+journey, residents, keeper, traffic and living checks, all 56 ordered
+town pairs with each of 11 links closed in turn, the Guild branches
+and the Underways. They also cover the Stag, stable, maps, camera,
+shops, doors, combat, habitats, weather, slots and scenery.
+
+### A clear run at the inn
+
+The first full run of `d2e2733` stopped at launch 44 on the old
+`stable` assertion about the inn wall. An unchanged repeat passed.
+The first temporary profile had already closed, so we could not
+recover the exact collision. Two separate checks found a problem
+with what the fixture was testing.
+
+- After the cart lane and bank rides, the check placed Honey at
+  (−2.70, 1.21) in the square. With weather seed 713 on both
+  `c375a7f` and `d2e2733`, a passing resident was only 0.59 m
+  away. The horse capsule alone has a 1.22 m radius. The collision
+  slid Honey sideways and she finished at (−1.72, −3.89). The old
+  check passed without contact with the inn.
+- On 120 earlier approaches without the long ride, no final capsule
+  overlapped a street body. With a clear path, holding the gallop
+  for the original 33 ticks and then slowing reached the expected
+  position. Recording only while holding the button missed contact.
+
+The fixture now waits for the lane to clear, holds the run for 48 ticks
+and checks the building hit, mounted clearance and stop position. Seed
+713 waited 138 ticks, then hit the sill and stopped at z = −4.319 m,
+within 1 mm of the predicted −4.320 m. The fresh profile needed no
+wait and passed all 80 checks too. The game keeps the same movement,
+pedestrian traffic, walls and horse physics.
+
+### A sale, a chair and an unfinished gallery
+
+Four local Godot 4.7.2 processes on Linux ran the unmodified
+`--trades-packs` and `--homes-packs` tests with the two extracted
+0.22.0 game packs. Both passed, including a till race, the absent
+keeper, two players trying to rent one house, a helper, revocation,
+reconnects and a change of seats. The host first used Windows data
+and then Mac data while the guests used both.
+
+In a separate two-session check, the host staged an open Orchard Mine
+and a defeated sentry. Ring one bell. The first attempt pressed Use
+again during the lift’s input guard. Keep the same interval as the
+Underways test before ringing. Stage the other three at the quay
+and the long transfers between buildings. Use controller events for
+the deals and the cottage visits.
+
+- One guest buys a 10 Copper apple, dries it and lends a shop key.
+  Set the bag to 18 Copper. Rent Clover and give the fourth player
+  a visitor key. Move a chair while the helper works in the shop.
+  Keep the chair preview and the customer’s order open together.
+- The helper served Willa. Repeating the answer had no effect. The
+  original chair choice still worked. The visitor saw it move and
+  had no access to the private note. The helper had no home key.
+  The host saw no remote shop, cottage furnishings or customer
+  animation underground. The first file showed 430 Copper, 60 in
+  credit, 18 in the till and one lit bell.
+- Close the world, switch packs, rejoin in three different guest
+  seats and check the clock before it resumes. Cancel one deed and
+  buy on the second offer. Return to the shop, collect once, try the
+  answer again and hand back the shift. The second file showed
+  88 Copper, 420 paid, zero in the till and the same bell. Both
+  files had a single lunch with the original sale timestamp.
+
+### Losing a buyer at the counter
+
+The first guest picture run tried to give two windows the mouse on
+one software display. Use separate virtual displays. The next run
+forced the fourth player's first rendered frame with the offer
+already open. On llvmpipe, 53.847 seconds elapsed between the log
+lines surrounding the capture. The host lost that player. The test
+later timed out and tried to read the missing seat. Rendering the title
+before joining and reusing only the graphics caches in new profiles
+put the initial cost before the connection. The earlier successful
+run spent 10.799–13.751 seconds on two forced title draws per visible
+client. These are software capture costs. A first visit on actual
+hardware and a slow join across machines still need checking.
+
+Add a guard after a failed wait and a separate network test in
+`ac14443`. Shut down the fourth peer on the purchase screen. The
+host forgets the slip. Readmit the same customer with a fresh process
+on the same price, open a fresh offer and send the old reply. Go back
+to the shelf and read the price again on the same reliable channel.
+The host checked the original wallet and empty bag, identical seller
+ledger, unchanged stock revision and a fresh slip. The original test
+then changed the price, refused the stale answer and sold one last
+unit between two buyers. The absent keeper, helper sale, restart and
+withdrawal still passed. The two new tests and the small launcher
+change do not change the game or the exported files.
+
+### Earlier four-player routes on the combined game
+
+On the clean `1a72afa` source, 12 runs of
+`node room_3d/party_check.mjs` passed in sequence. The same computer
+ran the Linux host and guests over ENet. Each player had a disposable
+profile. Use these as separate commands, one switch at a time.
+
+| Switch | What survived |
+| --- | --- |
+| `--trades` | Two quotes for the same last unit, a helper sale with the keeper away, reconnect, restart, private balances and stock. |
+| `--homes` | Contested lease, a shared room, helper, revocation, new seats, a player in the mine and one purchase. |
+| `--depths` | Two shafts, three occupied floors, bell relay and one vault share per delver. |
+| `--branches` | Four Guild records, contention, escort and personal collection after a seat swap. |
+| `--guild` | One tin at two desks, an offline payout and one sale across two restarts. |
+| `--living` | Four views, the last observer leaving, a stopped world, a guest changing seats twice, one repayment and a private confidence. |
+| `--relay` | High Pass and Old Road, midnight on the road, reconnect at Tideglass and two claims on a single sale. |
+| `--keeper` | Actual herd contact, no witness, two rescue attempts, one rescue remembered on return. |
+| `--wild` | Guest-only terrain, a late join, separated groups, rescue and correct reward on re-entry. |
+| `--suncrest` | Guest collision, lamp, rain, a mid-road reconnect, four separate towns, a full box and one saved payment. |
+| `--combat` | Four kits, no PvP, missing packets, repeated commands, guarding through a disconnect and a clean return. |
+| No switch | Party capacity, reused seats, a renamed guest, duplicate key rejection, trade interrupted, private bags, pickup time left, four horses, the hospital, chart, supper, origins and a new morning. |
+
+Separate computers, network latency outside the local machine and
+assembly of a group with real player profiles still need playtesting.
+
+## 27 December 2026 · South Quay review
+
+The first clean review run at `ac14443` passed 71 suites over 86 launches
+with 7,469 printed passes. Its twelve separate ENet scenarios passed too.
+Those tests missed some interactions between the new systems and existing
+menus, saves and collisions. The combined checkpoint `69e3b83` includes the
+changes below. The older Clover Row runtime stays at `5ba2186`.
+
+### One decision and one checkpoint
+
+- `1c5eaac` rejects a checkpoint whose version predates fields it already
+  contains. Lowering the number on a funded character used to clear stock
+  and then the lease while retaining both charges. Solo and host now
+  recover the intact backup. The real 0.20.0 and 0.21.0 writers have no
+  later fields. Continue also restores remaining gathering waits. A second
+  free apple after a six-second reload used to beat the 20-second wait.
+- `8a79106` declines a late reply if another page already owns input.
+  Previously a 60 Copper lease could be accepted behind the map. Try
+  opening the map or Item Box immediately after a guest requests a quote.
+  The host must release the ticket. A visitor losing a key during a trade
+  now closes the offer for both parties. Replaying a signature costs
+  nothing. `3d63f84` keeps save notifications with connected peers.
+- Test all four leases expiring at 11:00. Settle all four in one
+  publication and one checkpoint. Repeated rotations had replaced the
+  pre-checkout backup. Simulate a refused write during a payment. The
+  persistent warning must remain above the receipt on solo, host and
+  guests. A successful retry clears it. An unsaved change can still be
+  lost if the game is closed before retry.
+- `0e1d5f1` also guards a synthetic capacity boundary. Seed a keeper one
+  sale below the integer receipt limit. A player buys one of two bags
+  while Willa waits for the other. The host sends her back without a
+  charge when the books fill. The last sale and remaining bag now pass
+  save validation. Older earnings must fit the number of earlier sales.
+
+### Chairs, doors and neighbours
+
+- `04baed0` checks a connected landing and sweeps the actual approach.
+  Try the rush chair at `[10,6,0]` with the cabinet at `[7,8,0]`.
+  A clear standing point had been a dead end. A rear approach between
+  objects could also go through the chair. Edits now update physics
+  transforms before another interaction in the same tick.
+- A separate seed 74246 generated 6,000 rooms with six moved pieces.
+  It caught 13 cases beside the mat at `[±3,8,0]`. `d27b482` keeps the
+  latch in the central strip and lets either arm of the chair work.
+  The repeat passed all 12,000 sit and stand actions, 23,668 landing
+  checks and 1,896,479 capsule sweeps. 4,500 layouts were outside the
+  visible room. Sampling does not cover all possible arrangements.
+- `b4366b8` shows where apple payments go, resets Willa's model between
+  visits and makes room for a reader at the shelf. `1479456` covered
+  the aisle. A player waiting at the old single doorway could still be
+  only 0.41 m away. `3692dff` gives the store a pair of doors with an
+  unbroken gate. Each player must use the latch, even with Willa walking
+  through. Only the local drawing steps to one side. Her route clock,
+  price and record stay the same.
+- At 60 fixed ticks per second a forward walk in both directions met
+  Willa on the threshold with 1.11 m between centres. Across 540 staged
+  passes in both directions and both weather speeds the smallest gap
+  was 0.953 m with one stationary reader. Two player radii total 0.94 m.
+  Several people turning together in the doorway still need playtesting.
+  The full opening remains clear of all 166 streamed shopfront meshes.
+
+### Keeping the street close
+
+- In an instrumented run, an old market stall build took 12.275 ms on
+  the eastern approach at Low and 26.023 ms going west at Medium.
+  `97a24f3` uses the existing prepared fruit and bread models. The
+  five placements and their collision shapes stay put.
+- After an indoor stay, the street behind the door had zero active
+  cells. Opening your own latch now prepares just the nearest cells.
+  The repeated probe saw 9 for Clover, 9 for Quay Stores and 8 for
+  Ink & Quill at each of Low, Medium and High. Cancelling the exit
+  retires them. A diagnostic Medium exit still had a 41.698 ms interval
+  near the carousel. These traces include instrumentation. See the
+  [separate clean measurements](performance/2026-12-27-south-quay.md).
+
+### Desktop identifiers
+
+The original ZIPs used the correct runtime, protocol and save folders.
+Windows still listed Guild and 0.19.0 in file properties. The Mac
+bundle still reported 0.19.0 build 19. `6e75827` stamps the staging copy
+from the game version. The checks read the numeric and text fields in
+the actual Windows executable and the identifier and both version
+fields in the actual Mac app. Three Python tests, both old ZIP pairs
+and a wrong-mode invocation exercised the guard.
+
+Rebuilt the historical Clover Row game with those packaging changes.
+All 341 entries other than the cover note and export preset in the
+source ZIP stayed byte-identical. The only preset changes were the
+five OS label values. Both desktop packs passed the original home
+checks and a mixed four-process session in Linux Godot.
+
+| Refreshed Clover Row archive | SHA-256 |
+| --- | --- |
+| Windows x64 | `bd058df97fcd87cd432633806127f2c65785f1841c9b92e47451a3e1d21b1159` |
+| macOS Universal | `5d537bd84c9a5289da94d7630a793a9890e90ec90b302b606ec21ea47ebc9626` |
+| Source | `24c326000d80aa9b01dcd492ce79f1c40ac89e44a5cca3f94a0afafa3c2eea11` |
+
+### First steps back into town
+
+The first 71-suite pass after the fixes on `0e1d5f1` produced 7,602
+printed passes in 86 launches in 28 minutes 58 seconds. It still made
+sense to test a longer indoor stay. We compared `ac14443` and
+`0e1d5f1` over 36 clean launches, alternating the two games, the three
+view distances and the first of three addresses.
+
+- In 108 staged exits, opening the latch prepared the expected street
+  cells and walking out saved over the correct backup. With a window
+  of 100 steps after crossing, steps over 16.67 ms fell from 53 to 27.
+  Slow crossings rose from eight to fourteen. One visit to Ink & Quill
+  had a 108 ms step 39 ticks after crossing. The cause remains open.
+- Sorting by the first room after a fresh launch exposed a pattern
+  hidden by the averages. At Clover the fourth step outside and at
+  Quay Stores the fifth exceeded 16.67 ms in 11 of the 12 first exits.
+  The same steps went over once in the 24 later exits.
+- Traced the cost of individual builders in a separate 18-launch
+  experiment. The first Clover exit was rebuilding Tide & Tea on that
+  fourth step. The first store exit was assembling six carousel horses
+  on the fifth. Both were on the far side of the green. This cost
+  arrived just as the player walked back into town.
+
+`69e3b83` prepares three meshes during loading. It still registers the
+café signs, lights and rotating platform only while their cells are
+present. Both new and old scenes had 9,534 café triangles and 8,896
+carousel triangles. A geometry check compared triangle positions to
+the nearest millimetre, normals to hundredths, vertex colours and
+emissive flags. The four labels and three glow positions also matched
+at the first visit and after unloading and returning. Checked staged
+1280 × 720 views in daylight and evening rain, the moving platform and
+reduced motion. The low manual camera can still sit behind the awning
+of a nearby stall. Turn towards the carousel from the path or raise
+the angle.
+
+In the diagnostic runs, assembling the café front on the fourth
+step at Low, Medium and High took 14.83, 13.46 and 19.93 ms before
+the change and 0.30, 0.34 and 0.31 ms afterwards. The carousel on
+the fifth took 14.34, 13.58 and 14.61 ms before and 0.17, 0.17 and
+0.24 ms afterwards. These are individual job times in fresh processes,
+one per setting at each first door. The trade-off was 1.17 MiB more
+Godot static memory at startup. Median elapsed time adding the room
+to the scene tree went from 4.15 to 4.32 seconds across nine trials
+per build. The test settings also showed occasional slow jobs at High,
+including the stable and flour wagon.
+
+The [final measurements](performance/2026-12-27-south-quay.md) use a
+separate set of quiet launches. Both room placements get the same
+outdoor settling time. Either can go first. A second test opens the
+latch and walks outside for real. The first 100 steps were sometimes
+too short to see all of High load. This test follows the next 240
+steps and checks that all requested scenery arrived.
+
+Across 54 matched pairs of exits, 37 had a lower p95. Post-crossing
+steps over 16.67 ms fell from 82 to 28. Median crossing time with
+a save went from 12.53 to 14.47 ms. The worst combined crossing
+was 60.87 ms at Clover. The slowest outdoor step in the combined
+waterfront comparison came on a Medium return, at 108.67 ms.
+One first exit from Clover at High accounted for 14 of the 28 late
+steps after crossing. Check these on a PC. There were no simultaneous renders, imports
+or other game checks during these measurements.
+
+### Counting faces on the signs
+
+The full run at `69e3b83` took 29 minutes 16 seconds, with no
+warnings or errors. The scenery check printed nine additional passes.
+Its town counterpart printed six fewer. After the change to the café,
+the three enamel signs share a parent. Godot gives duplicate siblings
+automatic names. A name prefix picked up only one of them. The same
+test had always counted just the first of five direction posts. All
+three café signs were still present and the independent geometry
+check saw them.
+
+Check the post position, board, text, side, facing and draw distance.
+For the café count the actual shop name. Require three when loaded.
+The separate scenery check visits in High and verifies the lettering
+after reloading. The new town check passed 560 assertions against
+the development game and again with both extracted desktop packs.
+At each setting the test checks the 20 post faces and three loaded
+café signs against the Low, Medium and High draw ranges. It checks
+properties immediately after changing settings. The separate
+scenery check waits for the stream. Only the test changed in
+`bdf4348`. A fresh run took 30 minutes 17 seconds across 86 launches
+with no warnings or errors. All 57 additional passes came from the
+town check. Every other suite returned the same count. The three
+archives use `69e3b83` and exclude the checks.
+
+### Four players after the review
+
+The clean source at `69e3b83` passed all twelve network runs in
+the table above. Each ran separately on one Linux machine with a
+host and three guests. The controller sequences, disconnects and
+restarts use real Godot processes. Some situations start with a
+deliberately staged time, inventory, mine or position.
+
+- `--trades` lost a buyer while the price was on screen. The old
+  reply failed after the same guest rejoined at the same price.
+  The new price and last-unit race left one sale. Three seats
+  changed. The keeper still had their earnings and spare goods.
+- `--homes` refused a write during the simultaneous leases. The
+  warning persisted until the host restored the checkpoint path.
+  Only one lease was charged. Revoking a key during a confirmed trade
+  closed it on both screens with no transfer.
+- `--living` brought P2 back as P4 and later as P2. The same
+  character kept the confidence. The shared delivery time and wages
+  stayed put. In `--relay`, four observers followed Tess between
+  11:31 on day one and 02:36 on day two. Their view settings gave
+  draw distances of 37, 49, 43 and 49 m. The largest step in those
+  four observed stretches was 0.171 m. After reconnecting, the
+  returning guest watched her walk into Tideglass at 03:46.
+- The `--keeper` injury and aid times survived the last observer
+  leaving. `--suncrest` covered the shared lamp and a split across
+  four towns. `--depths` ran three occupied floors across two
+  shafts. Guild and branch rewards stayed personal after the swap.
+
+Built the private archives on Linux with the official 4.7.2
+templates and `build_playtest.py --trades --party`. Checked the
+Windows version, both Mac architectures, bundle fields and the
+executable bit. Each extracted game, including source, ran its own
+menu, solo and resume checks, 219 cottage and 324 store assertions.
+The store, home and starting controller routes ran across two launches
+each with 284, 241 and 16 passes respectively on each game. A Linux
+release player ran with the Windows data. The four initial mixed-pack
+runs covered trades, homes, depths and branches, starting on the
+Windows pack and resuming on the Mac pack. These are Linux runs.
+The Windows executable is unsigned, the Mac app has an ad-hoc
+signature and native operating system prompts remain untested.
+
+The follow-up ran `--guild-packs`, `--wild-packs` and `--packs`
+in that order from the verified archives. All seven mixed-pack
+scenarios passed. The extra two-session mine, cottage and counter
+test also passed on these packs. Before the restart the keeper had
+430 Copper, 60 in rent credit and 18 in the till. After changing
+seats, buying the deed and withdrawing once, the balances were
+88, 420 and zero. The same bell in Orchard Mine stayed lit.
+
+### Checking the final packages against previous worlds
+
+- Ran `tools/starfall/test_source_upgrade.py` with all 12 historical
+  writers from 0.13.0 through 0.21.0. Checked the solo slot and
+  four saved characters, backups and a second load. Also ran both
+  0.21.0 desktop writers against both 0.22.0 readers on Linux. The
+  four combinations retained the previous files. The separate
+  three-launch 0.20.0 walk above passed again with 42 Copper in
+  the wallet, 18 in the till and zero in both after renting.
+- The 340 staged game files for Clover and 348 for Quay Stores matched
+  their commits after accounting for the playtest profiles and desktop
+  labels. Each of the four extracted PCKs agreed byte for byte with a
+  fresh draw of its 2,115,000-byte capital road mask.
+- Repeated the 365-day account check, the 22 household files and the
+  staged shop visit with 1,041 scheduled journeys. With four distant
+  observers the latter took 2,606 simulation steps. The visit changed
+  state four times. The largest private update was 492 bytes. No shop
+  interior or customer animation was active here. The till settled
+  exactly once, including after restoring at the same tick.
+
+### Seeing a change from the other side
+
+Repeated the mixed-pack shop and cottage sessions with live guest
+views at 1280 × 720. The renter stayed seated as the helper turned
+the other chair. Both saw the new layout. After the restart in
+changed seats the owner recalled the key while the helper was
+looking down at the floor plan. The helper returned to the street
+with the walking camera restored. At the shop a customer saw the
+bag leave the shelf while the keeper was disconnected. The keeper
+came back to 28 Copper in the till from two sales, a gain of 10
+after buying the goods. The spare shell stayed theirs.
+
+The door check replayed one pending order past a stationary reader
+at 135 positions in each direction, in rain and dry weather. All
+540 walks crossed in view. The closest centres were 0.953 m apart
+against a required 0.94 m. The host order, stock and money stayed
+unchanged during the replays. The two moving passes in the wares
+suite exercise a real player and the latch. A crowd changing
+direction on the sill under network delay still needs a live test.
+
+Reviewed the two walks, the harbour sale, the rain and the guest
+views in Godot with Mesa software rendering. The recorded shop
+walk used the Windows pack on Linux with controller events.
+The avatar can obscure two shelf labels at close range. The low
+manual camera can look into a stall canopy near the carousel.
+Check those views on a real display along with the first outdoor
+turn, audio and stick response. These renders were separate from
+all performance trials.

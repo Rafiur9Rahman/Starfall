@@ -1,11 +1,24 @@
-# Starfall · Living World
+# Starfall · South Quay
 
 A 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
 follow the white sails to Suncrest or spend the afternoon with friends in Lantern Market.
 
 [World atlas (PDF)](docs/reference/Starfall-World-Atlas.pdf) · [World map (PNG)](docs/reference/Starfall-World-Map.png) · [Town 1 playtest plan (PDF)](docs/reference/Starfall-Town-1-Playtest-Plan.pdf)
 
-## Play
+## Development preview · 0.22.0
+
+This branch includes [four homes and a general store on South Quay](docs/STARFALL_HOMES_AND_TRADES.md).
+Try both with the **Quay Stores** playtest. You can make a living,
+keep a room at the inn or take the road to the other seven settlements.
+The [Guild](docs/STARFALL_GUILD.md) and [Underways](docs/STARFALL_UNDERWAYS.md)
+remain optional. See the [handoff](HANDOFF.md) for the matching builds,
+test routes and limitations.
+
+Keep every member of the party on the same build. Private playtests
+have separate save folders. Running this checkout in Godot upgrades
+ordinary saves. Back up the whole profile before switching versions.
+
+## Regular release · Living World
 
 **Phase 5, version 0.17.0** supports solo play or a host and up to three friends.
 

@@ -7,13 +7,15 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-0.22.0 on phase8-9/homes-and-trades at the end of the two South Quay
-review steps. Story 30, hosted 29, protocol 41. One general store by
+0.22.0 at 69e3b83 on phase8-9/homes-and-trades. This finishes both
+South Quay review steps. Story 30, hosted 29, protocol 41. One general store by
 Clover Row. Bring an apple, pin Quay Stores · Trade, then use the till
 and drying rack. The shop, clock, trades, finite stock and Willa’s purse
 are host owned. Goods, trays, till and permissions belong to a stable
 identity. Keep the whole world and wallet in a single checkpoint.
-Use the Starfall Quay Stores playtest for both features. Read
+Use the Starfall Quay Stores playtest for both features. It includes
+the review fixes. Treat 0.21.0 as a comparison build. A visible save
+warning means changes are still in memory. Retry before leaving. Read
 HANDOFF.md and docs/STARFALL_HOMES_AND_TRADES.md before changing them.
 
 CLOVER ROW  |  A HOME OF YOUR OWN

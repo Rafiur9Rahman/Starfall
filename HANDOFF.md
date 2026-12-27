@@ -8,8 +8,9 @@ _27 December 2026 · Godot 4.7.2 · 0.22.0 preview · Story 30 · hosted 29 · p
 [Checks](tools/astra/README.md#quay-stores-checks) ·
 [File map](room_3d/README.md#quay-stores-file-map)
 
-This is the second South Quay checkpoint on `phase8-9/homes-and-trades`.
-Use **Starfall Quay Stores playtest** to try both milestones. The two
+The second South Quay checkpoint is `69e3b83` on
+`phase8-9/homes-and-trades`, including both milestones.
+Use **Starfall Quay Stores playtest** for this build. The two
 private builds have separate profiles. Use one matching version for a
 group. Keep a backup of the whole everyday profile before testing an
 upgrade from source, including the guest key and checkpoint backups.
@@ -26,13 +27,57 @@ upgrade from source, including the guest key and checkpoint backups.
   the earnings and hand back the shift. Rent on Clover Row and look in
   the cottage book with **X / F**. Willa leaves the keeper a note.
 - Try two friends competing for one item, let a helper cover for the
-  keeper, or try the honesty bell while adventuring. If Willa runs out
-  of Coin, buy one of her apples. The shed supplies four a day.
+  keeper, or try the honesty bell while adventuring. One shared purse
+  starts at 64 Copper. Each 10 Copper apple you buy from the shed
+  tops it up. From zero it takes two purchases to cover lunch.
+  Willa buys at most one bag per day across all keepers.
   The host clock stops with the world. Trays, tags, earnings and keys
   follow the original characters, even if the group rejoins in new seats.
+- With an empty purse, find shells just north of the Starfall Harbour
+  pin, by the railing opposite the purple sail. Wait 20 seconds between
+  pickups. Face the green door of Ink & Quill with Toma to your right.
+  At the counter, **Y / I**, then **RB / Page Down** for Sell. Five
+  shells cover two nights at Clover.
 - The shop has one counter, one craft, four goods and one local customer.
   Native Windows and Mac launch, physical pad feel, audio, door clearance
   in crowds and separate computers remain human checks.
+
+### First checks with friends
+
+1. Try crossing the shop threshold as Willa comes in. Watch both
+   doors from either side. Try the close camera and a slow turn on a
+   physical stick. Step back to read every shelf tag or open **Stock &
+   prices**. Check speech, bells and rain indoors.
+2. Put a chair beside the cottage entrance. Sit from either arm.
+   Verify the central mat still leads out. Lend a key and recall it
+   while a friend previews a move or has a trade open.
+3. Race two offers, then open the map or bag before the host replies.
+   Close the overlay and check that no Coin moved. If a save warning
+   appears, restore write access and save again before leaving.
+   The whole party sees a host write failure.
+4. Restart with a different join order. Compare the till, mantel and
+   Guild receipts, including the player who stayed in Orchard Mine.
+   Try on different machines. The automated peers share one computer.
+
+### Checkpoint tests
+
+Both milestones passed `node tools/astra/check.mjs all` on Linux
+in clean archives. Clover Row passed 67 suites across 81 launches.
+Quay Stores passed 71 across 86. The same suites passed at `bdf4348`
+with stronger sign tests. The desktop packs contain the game at
+`69e3b83`. The [timing report](docs/performance/2026-12-27-south-quay.md) covers
+three view distances, indoor stays and 1,041 simulated journeys. See the
+[development log](docs/STARFALL_DEV_LOG.md#full-regressions-from-the-playable-commits)
+and [feature notes](docs/STARFALL_HOMES_AND_TRADES.md) for the
+controller walks, earlier save writers and package checks.
+
+Watch the first trip west. Try Continue at Clover on High and stay
+inside until the street unloads. One first exit here accounted for
+14 of the 28 late steps after crossing in the revised game. Test
+leaving while another player approaches. On this Linux host there
+were fewer late steps after returning outdoors, but a save crossing
+at Clover still took 60.87 ms. A separate Medium
+return walk peaked at 108.67 ms. Both are headless measurements.
 
 ### Previous checkpoint · Clover Row
 
@@ -49,6 +94,13 @@ from the complete Underways handoff `c375a7f`. The broad
 [roadmap](docs/STARFALL_RELEASE_PLAN.md) still ends with **A world of
 your own**. The two review steps are **8 · A home of
 your own** and **9 · Make a living**. The first checkpoint covers housing.
+Use 0.22.0 for ordinary group testing. The 0.21.0 comparison build
+predates the review fixes. A late lease offer can hide behind the map
+and accept input there. Wait for the offer, then accept or decline
+before opening another menu. Some arrangements near the door and
+bookcase can obstruct a chair. Keep the starting layout when in doubt.
+The party badge can cover Fullness and the map line to Ink & Quill
+can cross Toma. Approach the door from a little to the left.
 
 - Extract the private Clover Row ZIP. Use the same version for all four
   people. These builds use **Starfall Clover Row playtest**. A Git checkout
@@ -480,14 +532,33 @@ Passenger service, new interiors, combat and dungeons stay outside this trip.
 
 ## Commands
 
-To build both isolated Living World ZIPs, use Python 3.11+, Node,
-Git, Godot 4.7.2 and the official standard export templates. Put `godot`
-on PATH or set `GODOT_BIN`. With `--party`, four players also test the
-extracted Windows data pack. Use a new output folder.
+### Private builds
+
+For Quay Stores (includes Clover Row), start from a clean checkout of
+`69e3b83` or a later compatible commit. Use Python 3.11+, Node 22+,
+Git, Godot 4.7.2 and the official standard export templates. Put
+`godot` on PATH or set `GODOT_BIN` to the executable. Use a fresh folder
+outside the checkout.
 
 ```sh
-python -B tools/starfall/build_playtest.py --living --templates path/to/templates.tpz --output path/to/playtest --party
+python -B tools/starfall/build_playtest.py --trades --templates path/to/templates.tpz --output path/to/quay --party
 ```
+
+For the first milestone, use a separate checkout of `5ba2186` with
+`--homes` in place of `--trades` and a different output folder.
+Use that version's runtime and checks. Its original preset still names
+0.19.0 in desktop properties. The refreshed comparison copies apply
+only the preset stamping and binary checks from `6e75827`. The game
+files, profile and tests are the original Clover Row versions.
+The 0.22.0 builder checks the version, both save formats and the
+protocol before exporting. It refuses an older playtest flag.
+
+Each command stages the 3D runtime and writes private Windows, universal
+Mac and source ZIPs. It checks the extracted games. The optional
+`--party` step mixes the two desktop data packs on four local peers
+and switches the host pack on restart. On Linux this runs the packs
+under Godot for Linux. Check the native executables separately.
+Keep the ZIPs and disposable profiles out of the repository.
 
 ### Existing Windows development launcher
 
@@ -503,10 +574,14 @@ For the [Godot MCP tools](tools/astra/README.md), open a fresh Codex chat
 in the trusted Starfall folder. Run `codex mcp get oracle_godot` in that
 folder to verify the configuration. Run `node tools/astra/verify.mjs` to
 check the server, local documentation, a save and a controller playtest.
-Add `--all` to run all 51 suites through the same server. The CLI
-equivalents also work in an older chat without the named tools.
+Use the standalone CLI for the full run. The server has a shorter
+timeout than the full controller routes on some machines.
 
-From the project folder on Linux or Windows, use the [portable checks](tools/astra/README.md#portable-checks) in disposable profiles. The source migration needs 1c3568f, 310f91f, d044fb6, 8d054a4, 604e2af and e5b1da9 locally.
+From the project folder on Linux or Windows, see the
+[portable checks](tools/astra/README.md#portable-checks) for setup and
+the twelve earlier source revisions needed to test upgrades. Check
+the Godot import first. The 71 suites use disposable profiles.
+Run the multiplayer cases one at a time.
 
 ```powershell
 node tools/astra/check.mjs journey
@@ -516,8 +591,19 @@ node tools/astra/check.mjs combat
 node tools/astra/check.mjs wild
 node tools/astra/check.mjs habitat
 node tools/astra/check.mjs post
+node tools/astra/check.mjs cottages
+node tools/astra/check.mjs homewalk
+node tools/astra/check.mjs terms
+node tools/astra/check.mjs wares
+node tools/astra/check.mjs quayshift
+node tools/astra/check.mjs tradewalk
 node tools/astra/check.mjs all
 node tools/starfall/measure_living.mjs
+node room_3d/party_check.mjs --trades
+node room_3d/party_check.mjs --homes
+node room_3d/party_check.mjs --depths
+node room_3d/party_check.mjs --branches
+node room_3d/party_check.mjs --guild
 node room_3d/party_check.mjs --living
 node room_3d/party_check.mjs --relay
 node room_3d/party_check.mjs --keeper
@@ -529,6 +615,9 @@ python -B tools/starfall/test_source_upgrade.py
 ```
 
 ## Desktop packages
+
+The original public desktop workflow below refers to 0.17.0. For
+the private South Quay checkpoints use [Private builds](#private-builds).
 
 Each regular ZIP includes a matching Word guide from `docs/players`.
 Keep each guide in sync with its Markdown copy. Share the complete ZIP

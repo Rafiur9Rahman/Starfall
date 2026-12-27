@@ -63,12 +63,20 @@ the host a key, move a chair and deposit a print.
 
 - `terms` measures labels, wrapped text, choices and default controller
   focus at 1280 × 720 on both the cottage and store pages. It uses the
-  actual UI with simulated customers and long names.
+  actual UI with simulated customers and long names. It also checks
+  the four party badges next to the hunger warnings, and individual
+  receipts for the keeper, helper, honesty bell and player sales.
+- `atlas` checks the quay pins and through routes in both directions
+  between Ink & Quill and each of the harbour, shell bank, store and
+  cottages. Keep the path clear of Toma even if he is elsewhere at
+  the time of the test.
 - `wares` covers the fruit crate, full bags, prices, private stock,
   cancellation, a wet walk, time away, a handoff between shifts,
   partial collection, old tickets, JSON, a corrupted file, camera and
   both sides of the sill. Check the unbatched facade meshes on both
-  plots too. A window bar in the entry recess can look like a closed
+  plots too. Two leaves share a gate. The real latch and a walk in
+  both directions have to pass Willa without authorising a purchase.
+  A window bar in the entry recess can look like a closed
   door without blocking a physics probe. `--capture` as a scene user argument in
   rendered Godot selects the posed South Quay walkthrough.
 - `quayshift` leaves one bag on the honesty bell and a print on a cottage
@@ -87,15 +95,24 @@ the host a key, move a chair and deposit a print.
 - `node room_3d/party_check.mjs --trades` places three guests at the
   register and the host in Orchard Mine. The host supplies one shell
   and pays Toma for nuts in the fixture. Guests use controller events
-  for all shop actions. Two offers compete for the last unit. A helper
-  serves Willa while the keeper is offline. The keeper reconnects and
+  for shop actions. The fourth player disconnects on a live price,
+  returns to the unchanged shelf and replays the old reply. Another
+  offer expires when the price changes. Two live buyers then compete
+  for the same last unit. A helper serves Willa while the keeper is
+  offline. The keeper reconnects and
   checks the till. After restart with different seats the keeper recalls
   an outstanding helper key, draws once and reclaims a spare shell.
   The harness also checks the host files directly.
 
 To export the combined home and trade preview to a private directory
 outside Git, use the matching 4.7.2 templates. This exercises both
-sets of controller trips and both mixed desktop pack sessions.
+sets of controller trips. Four mixed-pack sessions cover `--trades`,
+`--homes`, `--depths` and `--branches`. The test launcher finds the
+single generated host checkpoint in its own temporary profile. The
+builder checks the Windows file, product and description, the macOS
+bundle version and identifier, and each extracted game's profile.
+`python3 -B tools/starfall/test_metadata.py` checks the stamping logic
+and playtest version guard without templates.
 
 ```sh
 python3 -B tools/starfall/build_playtest.py --trades --party --templates /path/to/templates.tpz --output /path/to/private/output
@@ -116,7 +133,10 @@ sleep, exit, entry, saving, Continue, purchase and a chair.
 `node room_3d/party_check.mjs --homes` races two live lease quotes,
 brings a helper through the door, moves a chair, restarts the host,
 changes seats, takes back the key during an overhead preview, retries the old
-edit and buys with credit. A fourth player visits Orchard Mine.
+edit and buys with credit. The combined game also checks delayed
+offers arriving behind a bag or atlas, visible failures on a refused
+save, retry and both sides of a cancelled trade. A fourth player
+visits Orchard Mine.
 The host fixture places the starting group, fixes the weather seed and
 opens the shaft. Each client then uses the real controls and ENet.
 
@@ -124,13 +144,25 @@ For CPU comparisons, use a freshly imported project with a new isolated
 `StarfallChecks-` profile. From each checkout use the same absolute path
 to this revision's `tools/starfall/quay_bench.gd` after
 `godot --headless --path . --fixed-fps 60 --script`. Repeat with
-`-- --high`. It runs a fixed survey of both ends of the promenade and
-reports uncapped wall intervals, peak loaded cells and detail work.
+`-- --medium` and `-- --high`. On the combined game, add `--shop-first`
+after `--` to measure Quay Stores first. Each door gets 120 outdoor
+steps at its own address before entry. The driver reports uncapped wall
+intervals, peak loaded cells and detail jobs at both ends of the quay.
 It can be run on the original 0.20.0 tree. Threshold stages run for Clover and Quay Stores
 when the build includes them. These are headless CPU comparisons with scripted positions.
-Use `homewalk` for collision and input and a real display for frame pacing.
+The fixed path keeps periodic outdoor autosaves. The indoor probe
+uses direct placement and skips the save at a normal crossing.
+Use `homewalk` or `tradewalk` for input. Check frame pacing on a
+real display. See the [same-machine comparisons](../../docs/performance/2026-12-27-south-quay.md).
 
-For standalone ZIPs, use Python 3.11+ with official 4.7.2 export templates.
+For the 0.21.0 ZIPs, use a separate checkout of `5ba2186` with Python
+3.11+ and official 4.7.2 export templates. The switch chooses the
+profile and checks. It always builds the checkout you run it from.
+The original 0.21.0 export presets describe 0.19.0 in file properties.
+The refreshed comparison packages use the version stamping and binary
+verification from `6e75827` with the original runtime, inventory and
+tests. Use `--trades` on the 0.22.0 tree. It rejects earlier flags
+to keep the playtests separate.
 
 ```sh
 python3 -B tools/starfall/build_playtest.py --homes --party --templates /path/to/templates.tpz --output /path/to/private/output
@@ -163,7 +195,8 @@ Run `node tools/astra/check.mjs` followed by one of these scopes.
   Run party suites sequentially to keep the local port free.
 
 For a fresh export set `GODOT_BIN` to the 4.7.2 console executable.
-Use a clean branch, matching official templates and a new output folder.
+Use the matching 0.20.0 checkout at `c375a7f`, official templates
+and a new output folder.
 
 ```sh
 python3 -B tools/starfall/build_playtest.py --underways --party --templates /path/to/templates.tpz --output /path/to/new-folder
@@ -202,7 +235,8 @@ engine. Still test the application on macOS and a real mixed session.
   same order, unrelated members, the returning escort, one receipt
   and one promotion. Repeat across the two packs with the export below.
 
-For the separate [Guild preview](../../docs/STARFALL_GUILD.md), set
+For the separate [Guild preview](../../docs/STARFALL_GUILD.md),
+use the 0.19.1 checkout at `23b2aad`. Set
 `GODOT_BIN` to Godot 4.7.2 and use its official standard template archive.
 The builder checks the extracted source and both packs, runs the native
 Windows executable on Windows and exercises the mixed packs with local
@@ -499,8 +533,9 @@ over MCP. It looks up `Input.get_vector`, tests a week of play across a
 restart and runs the walking, sprint and camera route. The save test uses
 a temporary profile. Keep the pad and mouse still while the game runs.
 
-Use `node tools/astra/verify.mjs --all` to run all the registered suites
-in the same tool call. Run the four-player test separately. If the check
+`node tools/astra/verify.mjs --all` requests every suite in one tool
+call. For a complete run that can exceed the server timeout, use
+`node tools/astra/check.mjs all`. Run each four-player test separately. If the check
 passes but a chat has no Godot tools, open a new chat inside Starfall in
 the project list. The check talks to the local server and cannot change
 the tool list of a running chat.
@@ -530,12 +565,21 @@ the tool list of a running chat.
 | First evening, both jobs and restart | `godot_checks {"scope":"evening"}` | `node tools/astra/check.mjs evening` |
 | Follow the minimap on foot | `godot_checks {"scope":"routes"}` | `node tools/astra/check.mjs routes` |
 | View distance, lamps and scenery | `godot_checks {"scope":"scenery"}` | `node tools/astra/check.mjs scenery` |
+| Cottage lease, keys and placement | `godot_checks {"scope":"cottages"}` | `node tools/astra/check.mjs cottages` |
+| Player shop and customer | `godot_checks {"scope":"wares"}` | `node tools/astra/check.mjs wares` |
+| Distant customer and four observers | `godot_checks {"scope":"quayshift"}` | `node tools/astra/check.mjs quayshift` |
 | Full regression | `godot_checks {"scope":"all"}` | `node tools/astra/check.mjs all` |
 | Walk, run, turn | `godot_playtest {"route":"controller"}` | `node tools/astra/play.mjs controller` |
 | Open the lodge door and exit | `godot_playtest {"route":"door","screenshot":true}` | `node tools/astra/play.mjs door --shot` |
 | Pass pedestrians on the way to the square | `godot_playtest {"route":"market"}` | `node tools/astra/play.mjs market` |
 
-`room` and `town` are individual check scopes. `both` runs those two by default. `all` runs all 51 suites. The CLI also accepts `--all`. Each suite gets a fresh `StarfallChecks-` profile in the system temporary directory. The post, bag, slots, week, Suncrest, combat, wild and evening suites each start Godot twice to check that the second process can load the first process’s save. Run `node room_3d/party_check.mjs` separately to test four local multiplayer instances.
+The default `both` scope runs `room` and `town`. In 0.22.0, `all`
+runs 71 suites across 86 launches. The CLI also accepts `--all`.
+Each suite gets its own temporary `StarfallChecks-` profile. Fifteen
+use the same profile a second time to exercise Continue or a saved
+world. These include `homewalk`, `tradewalk` and `mine`. See
+[portable checks](#portable-checks) for the separate four-player
+sessions and historical upgrade checks.
 
 Additional Part 1 scopes work in both `godot_checks` and the CLI.
 

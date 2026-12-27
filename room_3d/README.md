@@ -254,7 +254,7 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 - Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. These shop pieces are cosmetic. North Bridge lends its own working kit.
 
 - In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, money or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build with party protocol 36.
+- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build. Quay Stores uses party protocol 41.
 
 ## Phase 7 · Choose a character
 
@@ -438,7 +438,7 @@ Juno serves inside from 06:00–10:00, 12:00–14:00, 18:00–21:00 and in rain.
 | Bridges, river and fountain | `willow_bridge.gd`, `river.gdshader`, `river_ferry.gd`, `fountain.gdshader`, `plaza_props.gd` | water |
 | Tablecloth and letters | `apron_cloth.gd`, `apron_view.gd`, `lodge_runner.gd` | apron |
 
-Run the [checks](../tools/astra/README.md) in a disposable profile. Current protocol **37**. Story **26**. Hosted checkpoint **25**.
+Run the [checks](../tools/astra/README.md) in a disposable profile. Quay Stores uses protocol **41**, Story **30** and hosted checkpoint **29**.
 
 ### Guild file map
 
@@ -511,6 +511,7 @@ Run the [checks](../tools/astra/README.md) in a disposable profile. Current prot
 - `kit.gd` combines matte colours into vertex colours while preserving separate luminous and metallic materials. Mark moving children with `animated` before merging their parent. `town.gd` limits local point lights to 50 m and animates the fountain, boats, sails and carousel within 54 m. Resident pose updates drop to about 12 per second beyond that distance. Host movement and activity checks continue for other players.
 - `oracle_model.gd` holds `BASE_RUN` and `RUN_MULTIPLIER`. The faster run uses a longer airborne stride to retain the original four steps per second. `pedestrian.gd` anticipates overtakes. A sprint into a walker already stepping aside eases briefly if the gap is too tight.
 - `gardens.gd`, `fair.gd` and `quayside.gd` place the planted areas, festival and craft displays, and café. Call `town.reserve_plot()` for tree clearance. Use `town._footprint()` for structures that also belong on the map. Outdoor seats share `town._bench()`, with local +Z pointing toward the sitter's view.
+- `quayside.gd` prepares the static café front, roof and counter in one mesh. `fair.gd` keeps separate meshes for the carousel canopy and moving horses. Load the signs, glowing lights and turntable only with their stream cells. `scenery_bench.gd` checks that the same meshes return with fresh instances.
 - `town_meadow.gd` sets gust strength, planting density and leaf counts. `breeze.gdshaderinc` sets wave speed and direction. `meadow.gdshaderinc` colours both the blades and ground. New crop beds should add a rectangle to `town.meadow.clearings`. Register deciduous crowns with `town.meadow.source()` once during the survey. Reduced Motion stops sway and hides drifting leaves.
 - Tune the pace and forecast in `world_time.gd`, the sky and lighting in `town_weather.gd`, and `PATH_LIGHTS` in `town.gd`. The host sends a snapshot on join and corrections every two seconds. Lamps register their positions before `town_ground.gd` bakes a light map at startup. `river.gdshader` projects it across the ripples using the viewing angle.
 - `pedestrian.gd` moves each neighbour on physics ticks. The original six use `Town.WAYPOINTS`. A 0.45 m radius and the player's 0.47 m radius give 0.92 m between centres at contact. `PERSONAL_SPACE` adds preferred clearance. `LOOK_AHEAD` sets how early a walker predicts a close pass. Animation follows the distance actually moved.
@@ -616,7 +617,8 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 
 - `quay_front.gd` prepares the store and packing shed on existing South
   Quay plots. The four apples and open sign stay separate from streamed
-  geometry. `quay_shop.gd` owns the counters, drying tray, visible goods
+  geometry. The two leaves share the same per-player latch and the
+  two sides of the shop share one clear width. `quay_shop.gd` owns the counters, drying tray, visible goods
   and individual tags. The public door still checks each player’s latch.
 - `quay_trade.gd` connects A / E and the host clock to the shop. It sends
   public goods, the current visit and each viewer’s own rights and rack
@@ -648,7 +650,8 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
   supplies the identity. Only the server holds a hosted book.
 - `cottage_plan.gd` checks footprints and reachable space at half-metre
   intervals on edits and validation. `furniture.gd` shares the seat
-  clearance with the physical traveller. `cottage_view.gd` builds one set
+  clearance with the physical traveller. It chooses connected arm
+  positions and checks the approach with capsule sweeps. `cottage_view.gd` builds one set
   of room art for the local camera. Seat numbers and collision bodies
   remain fixed for all four addresses.
 - `cottage_cards.gd` builds the page and permitted actions on the host.
