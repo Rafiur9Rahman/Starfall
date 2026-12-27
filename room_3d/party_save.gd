@@ -6,7 +6,8 @@ const Goods := preload("res://room_3d/goods.gd")
 const Forage := preload("res://room_3d/forage.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SAVE := "user://starfall_coop.json"
-const VERSION := 28
+const VERSION := 29
+const FIRST_HOMES := 28
 const FIRST_DEPTHS := 27
 const FIRST_LIVING := 24
 const FIRST_HABITATS := 22
@@ -14,7 +15,7 @@ const HOST := "host"
 const SHA256_LENGTH := 64
 const RECORD_KEYS := ["story","position","yaw","cooldowns"]
 const WORLD_KEYS := ["day","seconds","seed"]
-const SAVE_KEYS := ["version","world","shared","players","habitats","living","depths","homes"]
+const SAVE_KEYS := ["version","world","shared","players","habitats","living","depths","homes","wares"]
 
 var path := SAVE
 var players: Dictionary = {}
@@ -24,6 +25,7 @@ var habitats := []
 var depths := Market.DepthLog.new().snapshot()
 var living := {}
 var homes := {}
+var wares := Market.Store.new().snapshot()
 var warning := ""
 var _loaded_path := ""
 var _recovered := false
@@ -80,7 +82,7 @@ func _check(data: Dictionary) -> Error:
 		return ERR_FILE_CORRUPT
 	if not data.players is Dictionary or not data.players.has(HOST):
 		return ERR_FILE_CORRUPT
-	if not Market.Homes.valid(data.homes,data.players):
+	if not Market.Homes.valid(data.homes,data.players) or not Market.Store.valid(data.wares,data.world,data.players):
 		return ERR_FILE_CORRUPT
 	var stories := [data.shared]
 	for id in data.players:
@@ -125,6 +127,7 @@ func load_game() -> Error:
 	depths = Market.DepthLog.new().snapshot()
 	living = {}
 	homes = {}
+	wares = Market.Store.new().snapshot()
 	if path.is_empty():
 		warning = "No co-op save location."
 		return ERR_INVALID_PARAMETER
@@ -155,7 +158,9 @@ func load_game() -> Error:
 				data.living = {}
 			if data.version<FIRST_DEPTHS:
 				data.depths = Market.DepthLog.from_trails(data.get("habitats"),data.get("world"))
-			data.homes = {}
+			if data.version<FIRST_HOMES:
+				data.homes = {}
+			data.wares = Market.Store.new().snapshot()
 			Market.upgrade(data.shared)
 			for record in data.players.values():
 				if record is Dictionary and record.get("story") is Dictionary:
@@ -173,6 +178,7 @@ func load_game() -> Error:
 		habitats = data.habitats
 		depths = data.depths
 		homes = data.homes
+		wares = data.wares
 		living = data.living
 		shared = _decode_story(data.shared)
 		players = data.players
@@ -194,7 +200,7 @@ func load_game() -> Error:
 func save_game() -> Error:
 	if _loaded_path.is_empty() or path != _loaded_path:
 		return ERR_FILE_NO_PERMISSION
-	var data := {version=VERSION,world=world,shared=shared,players=players,habitats=habitats,living=living,depths=depths,homes=homes}
+	var data := {version=VERSION,world=world,shared=shared,players=players,habitats=habitats,living=living,depths=depths,homes=homes,wares=wares}
 	var err := _check(data)
 	if err != OK:
 		warning = "Invalid co-op checkpoint. Kept the previous save."

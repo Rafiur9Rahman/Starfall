@@ -264,6 +264,15 @@ func _draw() -> void:
 				var tip := Vector2(50+6*side,33)
 				_line(Vector2(50+33*side,12),tip,INK,4.)
 				_disc(tip,5,BRASS)
+		"rings":
+			for p in [Vector2(32,35),Vector2(66,46),Vector2(43,67)]:
+				_disc(p,24,INK)
+				_disc(p,21,Color("dc6543"))
+				_disc(p,18,GOLD)
+				_disc(p,9,BRASS)
+				_disc(p,6,INK)
+				draw_arc(p,14,PI,PI*1.45,14,PAPER,3,true)
+			_oval(Vector2(77,17),Vector2(13,6),GREEN,-.41)
 		"apple":
 			_line(Vector2(49,40),Vector2(55,12),BRASS,6)
 			_oval(Vector2(66,19),Vector2(15,7),GREEN,-.4)

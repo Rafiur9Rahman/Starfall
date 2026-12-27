@@ -6,7 +6,7 @@ const Plan := Book.Plan
 const Money := Book.Money
 const Goods := Book.Goods
 const Shops := preload("res://room_3d/shop_catalog.gd")
-const PAGES := ["root","pieces","quote","edit","friends","key","mantel","checkout"]
+const PAGES := ["root","pieces","quote","edit","friends","key","mantel","checkout","willa"]
 const TERMS := "No automatic charges. The inn keeps its own key and breakfast rules."
 var home
 var user: Dictionary
@@ -45,6 +45,8 @@ func show(controller, visitor: Dictionary, action: String, arg: String, note := 
 			_key(arg)
 		"mantel":
 			_mantel()
+		"willa":
+			_note()
 		"checkout":
 			page.sub = "Return your cottage key?"
 			page.line = "Your things go into storage. Visitors leave and spare keys stop working. Any rent paid still counts towards a home. There’s no cash refund."
@@ -103,9 +105,23 @@ func _book() -> void:
 			rows.append(["Friends & keys    ·    %d lent"%record.guests.size(),"friends"])
 		if lease:
 			rows.append(["End lease early","checkout"])
+		if home.game.retail.book.accounts.get(user.key,{}).get("last_lunch",0):
+			rows.append(["A note from Willa","willa"])
 		page.foot = "A / E by your bed to rest. The town clock keeps running."
 	else:
 		page.foot = "The householder keeps the bed and belongings."
+
+func _note() -> void:
+	# A private keepsake of the keeper's last real sale. Reading has
+	# no side effects, even if an old visitor tries the note again.
+	var shop = home.game.retail.book
+	var sales: Dictionary = shop.accounts.get(user.key,{})
+	if role!=Book.OWNER or user.body.outside or not sales.get("last_lunch",0):
+		return
+	page.sub = "From the packing shed   ·   Day %d"%sales.last_lunch
+	page.icon = "rings"
+	page.line = "Those rings fit in the little pocket next to my spanner. One hand on the tiller, the other on lunch. Try that with a whole apple.\n\nThanks, neighbour.\nWilla"
+	page.foot = "My till at Quay Stores   ·   "+Money.short(shop.Ledger.till(sales))
 
 func _quote(arg: String) -> void:
 	var cost: int

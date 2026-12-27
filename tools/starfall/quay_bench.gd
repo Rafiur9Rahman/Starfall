@@ -72,6 +72,12 @@ func _run() -> void:
 			return
 		home._publish("clover")
 		await _enter("clover")
+	if game.get("retail"):
+		game.guild.place(game,game.story,false,Vector3.INF,false,"clover")
+		_pose(WEST.back(),0.)
+		for i in WARMUP:
+			await process_frame
+		await _enter("quay")
 	quit()
 
 func _enter(id: String) -> void:

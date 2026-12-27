@@ -80,6 +80,7 @@ func _catalogue() -> void:
 		"Ink & Quill":_shop("quill"),
 		"Guild Hall":Routes.flat(town.North.GUILD)+Vector2.DOWN*REACH,
 		"Clover Row  ·  Homes":_shop("clover"),
+		Shops.Stores.PIN:_shop(Shops.Stores.ID),
 		Shops.NAMES.hospital:_shop("hospital"),
 		"The Starling":Routes.flat(town.PUB_DOOR)+Vector2.UP*LANDING,
 		"Stall Seven":Routes.flat(town.STALL)+Vector2.UP*LANDING,

@@ -346,7 +346,7 @@ func _grid() -> void:
 	var shop := tab == Tab.BUY
 	for id in Goods.ITEMS:
 		var item: Dictionary = Goods.ITEMS[id]
-		if (shop and item.vendor == vendor and item.buy > 0) or (not shop and (tab == Tab.GUIDE or _count(id)>0)):
+		if (shop and item.vendor == vendor and item.buy > 0) or (not shop and (tab == Tab.GUIDE or (_count(id)>0 and (tab!=Tab.SELL or item.sell>0)))):
 			stock.append(id)
 	if tab == Tab.BAG and room.story.carrying_roll:
 		stock.append("roll")
@@ -468,7 +468,9 @@ func _select(id: String) -> void:
 		var count := _count(id)
 		details = "Sells for %s at a market counter."%Money.amount(stock.sell)
 		if tab == Tab.GUIDE:
-			if id in Goods.WILD_FINDS:
+			if id=="rings":
+				details = "Dry an apple at Quay Stores on South Quay."
+			elif id in Goods.WILD_FINDS:
 				details = Goods.WILD_FINDS[id]
 			elif id in Goods.GATHERABLE:
 				details = room.forage.DIRECTIONS[id]
@@ -499,10 +501,13 @@ func _select(id: String) -> void:
 			allowed = room.story.satiety<room.story.Meals.CAP
 			details = "Fullness   ·   %d%%"%room.story.Meals.percent(room.story)
 			words = "Eat one   ·   +%d%%"%room.story.Meals.RESTORE[id] if allowed else "Already full"
-		elif count and VENDORS.has(vendor):
+		elif count and VENDORS.has(vendor) and stock.sell>0:
 			action = "sell"
 			words = "Sell one   ·   +%s"%Money.amount(stock.sell)
 			allowed = true
+		elif id=="rings":
+			details = "Sell at your own counter on South Quay."
+			words = "Visit Quay Stores"
 		elif id==Goods.WHOLE:
 			details = "A Guild pays 1 Gold or lets you keep the cuts you want."
 			words = "Visit the Monster desk"

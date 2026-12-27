@@ -14,11 +14,12 @@ import { stripVTControlCharacters } from 'node:util';
 const project = resolve(import.meta.dirname, '..');
 // Pass --packs from the desktop checker to use the two verified release
 // packs in a clean working directory, with the test itself kept external.
-const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--depths-packs','--homes-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
+const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--depths-packs','--homes-packs','--trades-packs'].includes(process.argv[2]) ? process.argv.slice(3,5).map(file => realpathSync(file)) : null;
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
 const privatePack = ['--living-pack', '--combat-pack', '--guild-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const trades = ['--trades','--trades-packs'].includes(process.argv[2]);
 const homes = ['--homes','--homes-packs'].includes(process.argv[2]);
 const depths = ['--depths','--depths-packs'].includes(process.argv[2]);
 const branches = ['--branches','--branches-packs'].includes(process.argv[2]);
@@ -28,7 +29,7 @@ const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
-const test = homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const test = trades ? 'quay' : homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
 const timeoutMs = !test ? 1_320_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
@@ -88,6 +89,7 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
+      if (trades && line.startsWith('STORE ')) console.log(line);
       if (homes && line.startsWith('HOME ')) console.log(line);
       if (depths && line.startsWith('SHAFT ')) console.log(line);
       if ((guild || branches) && line.startsWith('GUILD ')) console.log(line);
@@ -198,11 +200,48 @@ async function stage(name,order,resume) {
   for (const role of order) await start(role,port,resume);
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile,name),'');
+  if (trades && name === 'counter') {
+    await waitFor('Willa’s sale while the keeper is away', () =>
+      peers.find(p => p.role === 'guest').closed && existsSync(join(hostProfile,'offline-sale')));
+    const back = await start('guest',port,'join-counter');
+    back.canExit = true;
+  }
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
-  const profile = homes && packs ? 'Starfall Clover Row playtest' :
+  const tradeProfile = 'Starfall Quay Stores playtest';
+  const inQuay = trades || (homes && existsSync(join(hostProfile,'Godot/app_userdata', tradeProfile,'starfall_coop.json')));
+  const profile = packs && inQuay ? tradeProfile : homes && packs ? 'Starfall Clover Row playtest' :
     (privatePack || packs) && (guild || branches || depths)
     ? (depths ? 'Starfall Underways playtest' : 'Starfall Eight Guilds playtest') : 'Oracle Inc';
   return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
+}
+
+async function stores() {
+  const first = await stage('counter',['host','guest','late','fourth'],false);
+  const last = await stage('next-shift',['host','fourth','guest','late'],'next-shift');
+  const key = first.wares.keeper;
+  const a = first.wares.accounts[key], b = last.wares.accounts[key];
+  if (key === 'host' || Object.keys(first.players).length !== 4 ||
+      Object.keys(first.wares.accounts).length !== 1 || !a || !b ||
+      a.stock.shell !== 1 || a.helpers.length !== 1 || a.made !== 1 ||
+      a.earned !== 28 || a.taken || a.sales !== 2 || a.log.length !== 2 ||
+      a.log[0].source !== 'Willa' || a.log[0].clerk !== 'Helper' ||
+      a.log[1].source !== 'Traveller' || first.players[key].story.coins !== 482)
+    throw Error('Missing keeper, customer or unpaid sale');
+  const sales = Object.values(first.players).filter(p => p.story.bag.nuts === 1);
+  if (sales.length !== 1 || sales[0].story.coins !== 490 ||
+      first.wares.porter.spent !== 18 || first.wares.porter.supplied !== 1 ||
+      last.wares.porter.spent !== 18 || last.wares.porter.supplied !== 1)
+    throw Error('Expected one buyer at each price and one supplier payment');
+  if (last.wares.keeper || last.wares.sign || b.earned !== 28 || b.taken !== 28 ||
+      b.sales !== 2 || Object.keys(b.stock).length || b.helpers.length ||
+      b.log.length !== 3 || b.log[0].source !== 'Collected' || b.log[0].left ||
+      last.players[key].story.bag.shell !== 1 || last.depths.shafts[0].floor !== 1)
+    throw Error('Expected one withdrawal, one returned shell and a working mine');
+  for (const [id, player] of Object.entries(first.players)) {
+    if (last.players[id].story.coins !== player.story.coins + (id === key ? 28 : 0))
+      throw Error('A payment followed a seat change');
+  }
+  console.log('PASS four live players, till race, helper with absent keeper, reconnect, restart, private balances and goods');
 }
 
 async function cottages() {
@@ -523,7 +562,8 @@ async function market() {
 }
 
 try {
-  if (homes) await cottages();
+  if (trades) await stores();
+  else if (homes) await cottages();
   else if (depths) await underways();
   else if (branches) await branchOffices();
   else if (guild) await guildDelivery();

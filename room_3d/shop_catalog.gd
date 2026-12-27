@@ -3,8 +3,9 @@ extends RefCounted
 const Money := preload("res://room_3d/money.gd")
 const Quay := preload("res://room_3d/quayside.gd")
 const Row := preload("res://room_3d/cottage_plan.gd")
+const Stores := preload("res://room_3d/quay_walk.gd")
 const RETAIL := ["","loaf","quill","tea","florist","smith","tailor","studio","hospital","museum"]
-const IDS := RETAIL + Row.IDS
+const IDS := RETAIL + Row.IDS + [Stores.ID]
 const ROW := ["florist","smith","tailor","studio"]
 const NORTH_FACING := ["tea","florist","tailor"]
 const ROW_LANDING := 1.66
@@ -30,18 +31,21 @@ const TEA_LANDING := Vector3.FORWARD*1.99
 const NAMES := {"loaf":"Honey Loaf","quill":"Ink & Quill","tea":"Tide & Tea",
 	"florist":"Briar & Bloom","smith":"Cinderbell Forge","tailor":"Silk & Thimble","studio":"Skyglass Studio",
 	"hospital":"Lantern Hospital","museum":"Observatory Museum",
-	"clover":"Clover Cottage","primrose":"Primrose Cottage","mallow":"Mallow Cottage","poppy":"Poppy Cottage"}
+	"clover":"Clover Cottage","primrose":"Primrose Cottage","mallow":"Mallow Cottage","poppy":"Poppy Cottage",
+	Stores.ID:Stores.NAME}
 const DOORS := {"loaf":Vector3(8,0,-6),"quill":Vector3(24,0,-6),"tea":TEA_DOOR,
 	"florist":Vector3(82,0,6),"tailor":Vector3(94,0,7),"smith":Vector3(105,0,-12),"studio":Vector3(89,0,-17),
 	"hospital":Vector3(-33,0,-6),"museum":Vector3(0,0,-54),
-	"clover":Vector3(42,0,139.2),"primrose":Vector3(54,0,139.2),"mallow":Vector3(66,0,139.2),"poppy":Vector3(78,0,139.2)}
+	"clover":Vector3(42,0,139.2),"primrose":Vector3(54,0,139.2),"mallow":Vector3(66,0,139.2),"poppy":Vector3(78,0,139.2),
+	Stores.ID:Stores.DOOR}
 const LANDING := Vector3(0,0,1.65)
 const DOOR_DEPTH := 2.19
 const DOOR_WIDTH := 1.73
 const ORIGINS := {"loaf":Vector3(-110,0,0),"quill":Vector3(-142,0,0),"tea":Vector3(-176,0,0),
 	"florist":Vector3(-208,0,0),"smith":Vector3(-240,0,0),"tailor":Vector3(-272,0,0),"studio":Vector3(-304,0,0),
 	"hospital":Vector3(-336,0,0),"museum":Vector3(-368,0,0),
-	"clover":Vector3(-400,0,0),"primrose":Vector3(-432,0,0),"mallow":Vector3(-464,0,0),"poppy":Vector3(-496,0,0)}
+	"clover":Vector3(-400,0,0),"primrose":Vector3(-432,0,0),"mallow":Vector3(-464,0,0),"poppy":Vector3(-496,0,0),
+	Stores.ID:Stores.ORIGIN}
 const SIZE := Vector2(18,15)
 const EXIT := Vector3.BACK*SIZE.y*.5
 const ENTRY := EXIT+Vector3.FORWARD*2.24
@@ -55,6 +59,7 @@ const STAIR_LOW := -.86
 const STAIR_HIGH := -3.02
 const STAIR_COUNT := 7
 const POINTS := {
+	Stores.ID:Stores.POINTS,
 	"clover":{"street":Row.EXIT},"primrose":{"street":Row.EXIT},"mallow":{"street":Row.EXIT},"poppy":{"street":Row.EXIT},
 	"museum":{"street":EXIT,"safi":Vector3(5.01,0,1.37),"glass":Vector3(-5.16,0,1.58),
 		"wheel":Vector3(0,DECK,-5.75),"oar":Vector3(-5.62,DECK,-5.94),"north_lens":Vector3(5.62,DECK,-5.94)},

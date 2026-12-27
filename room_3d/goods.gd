@@ -79,6 +79,8 @@ const ITEMS := {
 		vendor="",wearable=false,colour=Color("efab53")},
 	"moth_silk": {name="Moth silk",detail="Cool to the touch. The thread catches the light of the vault.",buy=0,sell=53,
 		vendor="",wearable=false,colour=Color("ceacff")},
+	"rings": {name="Apple rings",detail="Slow-dried apple slices. A little sunshine for the next crossing.",buy=0,sell=0,
+		vendor="",wearable=false,colour=Color("ffb845")},
 }
 
 

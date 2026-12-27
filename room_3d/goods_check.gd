@@ -86,6 +86,13 @@ static func _inventory(verify: Callable) -> void:
 				verify.call(entry.buy==0 and entry.sell>0 and buyer.inventory_action("buy",item,vendor)=="" and
 					buyer.inventory_action("gather",item)=="" and Goods.can_add(buyer,item),"only a field pickup grants "+item)
 				buyer.bag[item] = 1
+			elif item==Story.Store.RINGS:
+				buyer.bag[item] = 1
+				var before := buyer.snapshot()
+				verify.call(entry.buy==0 and entry.sell==0 and buyer.inventory_action("gather",item)=="" and
+					buyer.inventory_action("buy",item,vendor)=="" and buyer.inventory_action("sell",item,vendor)=="" and
+					buyer.snapshot()==before,"Quay preserves stay out of "+vendor+"’s till")
+				continue
 			elif entry.vendor.is_empty():
 				var station := ""
 				for key in Story.Shops.RECIPES:

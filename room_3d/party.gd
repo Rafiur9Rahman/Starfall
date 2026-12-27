@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 40
+const PROTOCOL := 41
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -345,6 +345,7 @@ func _identify(pem: String, signature: PackedByteArray) -> void:
 	_welcome.rpc_id(id,number,existing,play.members[number].story.snapshot(),
 		room.world_time.snapshot(),cooldowns,play.pack_players())
 	_cottages.rpc_id(id,room.housing.book.view(key,false))
+	_wares.rpc_id(id,room.retail.counter(key))
 	_shaft_log.rpc_id(id,room.depths.packet())
 	send_worn(number)
 	# These reliable updates follow roster creation. Only worn items are public.
@@ -558,6 +559,18 @@ func send_impact(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,n
 func _impact(source:int,subject:int,kind:int,cut:int,damage:int,at:Vector3,normal:Vector3,guard:bool) -> void:
 	if active and not hosting:
 		room.training.show_hit(source,subject,kind,cut,damage,at,normal,guard)
+
+func send_wares(only := -1) -> void:
+	# One small projection on a stock, key or journey change. Between
+	# changes the actor walks from the shared clock, including on guests.
+	for id in _slots:
+		if id!=SERVER and (only<0 or _slots[id]==only):
+			_wares.rpc_id(id,room.retail.counter(progress.identity(_slots[id])))
+
+@rpc("authority","call_remote","reliable")
+func _wares(data: Dictionary) -> void:
+	if active and not hosting:
+		room.retail.view.refresh(data)
 
 func send_homes() -> void:
 	for id in _slots:

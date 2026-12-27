@@ -48,6 +48,8 @@ func build(room) -> void:
 		chairs[id] = []
 		if id in Plan.Row.IDS:
 			game.housing.view.build(game,root,id)
+		elif id==Plan.Stores.ID:
+			game.retail.view.build(game,root)
 		elif id=="museum":
 			museum.build(self,root)
 		elif id=="hospital":
@@ -381,6 +383,8 @@ func prompt(body) -> String:
 		return "Leave "+Plan.NAMES[body.shop_id]
 	if body.shop_id in Plan.Row.IDS:
 		return game.housing.prompt(body)
+	if body.shop_id==Plan.Stores.ID:
+		return game.retail.prompt(key)
 	if body.shop_id=="museum":
 		return museum.PROMPT.get(key,"")
 	if body.shop_id=="hospital":
@@ -398,6 +402,8 @@ func guide(body) -> Array:
 	var story = game.story
 	if id in Plan.Row.IDS:
 		return game.housing.guide()
+	if id==Plan.Stores.ID:
+		return game.retail.guide()
 	if id=="museum":
 		return museum.guide(story)
 	if id=="hospital":
@@ -458,6 +464,8 @@ func update_view(delta: float) -> void:
 	var id: String = game.shop_id
 	if id in Plan.Row.IDS:
 		game.housing.view.stove.set_hour(game.world_time.hour())
+		return
+	if id==Plan.Stores.ID:
 		return
 	if id=="museum":
 		museum.update_view(self,delta)

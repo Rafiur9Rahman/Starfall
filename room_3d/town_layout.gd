@@ -10,6 +10,8 @@ const OLD_QUAY := 120.0
 const SOUTH := Region.CAPITAL.end.y
 const GARDENS := Vector2(-53,151)
 const SOUTH_GATE := Vector2(84,151)
+# The north-south lane between the bandstand gardens and packing shed.
+const QUAY_WEST := -10.
 const BOULEVARDS := [
 	[Region.WEST,Vector2(-126,78),Vector2(-116,79),Vector2(-112,79),Vector2(-112,76)],
 	[Vector2(-141,OLD_QUAY),Vector2(-130,139),Vector2(-116,150),Vector2(-92,151),
@@ -27,7 +29,9 @@ const SOUTH_HOMES := [
 	Vector3(2,136,151),Vector3(13,136,151),Vector3(42,136,151),Vector3(54,136,151),
 	Vector3(66,136,151),Vector3(78,136,151)
 ]
+const Stores := preload("res://room_3d/quay_walk.gd")
 const GARDEN_WALKS := [
+	[Vector2(Stores.SHED.x,Stores.SIDEWALK),Vector2(Stores.ADDRESS.x,Stores.SIDEWALK)],
 	[Vector2(-53,151),Vector2(-53,138),Vector2(-53,128)],
 	[Vector2(-53,151),Vector2(-53,164),Vector2(-53,178)],
 	[Vector2(-75,151),Vector2(-68,164),Vector2(-53,164),Vector2(-35,164),Vector2(-26,151)],
@@ -279,7 +283,7 @@ func district(at: Vector2) -> String:
 	if Region.outer(at):
 		return Region.district(at)
 	if at.y>OLD_QUAY:
-		return "Larkspur Gardens" if at.x<22. else "South Quay"
+		return "Larkspur Gardens" if at.x<QUAY_WEST else "South Quay"
 	if at.y<NORTH and Suncrest.contains(at):
 		return Suncrest.district(at)
 	if at.y >= SOUTH_QUAY:

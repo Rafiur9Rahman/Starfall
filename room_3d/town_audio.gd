@@ -96,6 +96,8 @@ func advance(delta: float, here: Vector2, outdoors: bool) -> void:
 			var hearth: Vector3 = _room.Lodging.Inn.HEARTH
 			if _room.shop_id in _room.Shops.Row.IDS:
 				hearth = _room.Shops.ORIGINS[_room.shop_id]+_room.Shops.Row.STOVE
+			elif _room.shop_id==_room.Shops.Stores.ID:
+				hearth = _room.Shops.Stores.ORIGIN+_room.Shops.Stores.RACK
 			elif _room.shop_id=="loaf":
 				hearth = _room.Shops.ORIGINS.loaf+_room.Shops.WORK
 			elif _room.shop_id=="smith":

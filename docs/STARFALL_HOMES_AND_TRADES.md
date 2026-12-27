@@ -109,3 +109,95 @@ revocation while a friend is arranging. Compare entering at close and far
 view distance. Listen to rain from inside. See the
 [file map](../room_3d/README.md#clover-row-file-map) and
 [repeatable checks](../tools/astra/README.md#clover-row-checks).
+
+## 9 · Make a living · 0.22.0
+
+_27 December 2026 · Quay Stores · Story 30 · hosted 29 · protocol 41_
+
+The private **Starfall Quay Stores playtest** includes the cottages. It
+has a separate save folder. Keep a group on the same build. Existing
+worlds in a source checkout keep their own clock, houses, wallets,
+merchandise, Guild claims and shafts. On first upgrade this counter is free.
+
+### One shift on South Quay
+
+1. Any origin can work a shift. Take the Stag key and leave the inn.
+   Gather a free orchard apple near the Stag or Clover Cottage. Pin
+   **Quay Stores · Trade** with **View / M**. Follow the trail south to
+   the green and cream awning just west of Clover Row. The red building
+   beside it is the packing shed.
+2. Use **A / E**, then walk through. The middle till has all the choices.
+   Walk up to either side to go straight to the rack or the shelf.
+   **A / E** selects. **B / Esc** goes back. A click works too.
+   Select **Take this shift** and confirm. No deposit or Guild card.
+3. At the **Drying rack**, slice one apple. The tray takes six seconds
+   while the world runs. The batch stays put until you bag it or cancel.
+   Bag three batches to halve the time for the next one. Anybody can
+   use a personal tray between shifts. There is no origin requirement.
+   Apple rings also restore 24% fullness.
+4. In **My stock & prices**, pick **Apple rings**, then **Stock one**.
+   Set a tag of **1 Silver 8 Copper**. Back up twice and open the sign.
+   Try **Serve in person**. Watch the door. At the till, read Willa’s
+   order, check the price and confirm. Look for a missing bag on the
+   shelf and a matching one in her hand.
+5. Close the sign. In **My till & receipts**, read the entry and choose
+   **Take earnings**. Check the balance before confirming. Hand the shift
+   back so a friend can take over. Take unsold goods back from **My stock**
+   now or later. Inventory limits also apply to a return.
+
+### What sets the price
+
+| Goods | Tags in Copper | Source |
+| --- | --- | --- |
+| Apple rings | 12, 16, 18, 22 | Dry one orchard apple |
+| Trail nuts | 6, 8, 10, 12 | Toma |
+| Honey biscuit | 14, 18, 20, 24 | The Honey Loaf |
+| Sea shell | 10, 12, 16, 20 | A shore find |
+
+Each visible unit comes out of a player’s Item Box. Stock up to three
+per bay. Close the sign to change your tags or shelf contents. Other
+players can pay any posted tag. The keeper can’t buy their own goods.
+A customer sees the price, wallet, remaining balance or shortage, and
+whether they have space. Only the keeper can draw from the till. If the
+wallet has limited room, the rest stays in the till. The five latest
+entries and lifetime totals survive a change of shift.
+
+### Willa’s lunch break
+
+Willa packs fruit at the shed. She starts with 6 Silver 4 Copper.
+Four fresh apples arrive each day. Pay her 1 Silver per apple through
+the rack. Her crate in the window shows what’s left. The day brings
+fresh fruit, and her purse grows only when someone pays her.
+
+The counter runs **07:00–19:00**. Willa packs for four town minutes,
+then can set out from **08:00 to 18:30**. Rain at the planned departure
+adds fifteen minutes and slows the walk. She buys at most one bag a day,
+up to 1 Silver 8 Copper if her purse allows. At the counter she waits
+up to 45 town minutes. With the **Honesty bell** she can pay by herself
+after nine minutes. Either way she needs a real bag and an open sign.
+A sale to a friend can take the last one first. An unsuccessful trip
+can lead to one retry after a half-hour break. Closing time ends the
+shift. Time passes while the world is open.
+
+### Try with friends
+
+Lend a helper key, go home and let your friend serve. Helpers can operate
+your sign and serve Willa. Their key gives them no right to your till,
+tray, prices or unsold goods. Revoke one online key or recall all keys,
+including those of absent friends. A keeper who leaves early keeps the
+shift until handback or 19:00. Guests returning to a different seat keep
+their own rights, stock, experience, receipts and money.
+
+After a sale to Willa, go home to a cottage you rent or own. Use **X / F**
+and read **A note from Willa**. The date follows her last purchase from
+you. Only the keeper can read it. It never changes friendship or Coin.
+
+This first shop has a shared counter, one kind of craft, four lines of
+goods and one resident customer. Willa’s short route is a local lunch
+break. The boats, shed interior, other occupations, commercial properties
+and wider customer schedules remain future work. The homes, town vendors,
+Guild and Underways still run independently. Try leaving the sign on the
+honesty bell, going to Clover Row and checking the till on your return.
+
+See the [file map](../room_3d/README.md#quay-stores-file-map) and
+[repeatable checks](../tools/astra/README.md#quay-stores-checks).

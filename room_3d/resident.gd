@@ -695,6 +695,16 @@ func _arm(k, side: float, skin: Color, coat: Color, baker: bool, scribe: bool) -
 	_elbows.append(forearm)
 
 
+## A small takeaway rides in the right palm. Keep the left hand free
+## for a rain canopy, and release the arm when the bag is gone.
+func carry_bag(parcel: Node3D, packed: bool) -> void:
+	if parcel.get_parent()!=_elbows[1]:
+		parcel.reparent(_elbows[1],false)
+		parcel.position = Vector3(-.028,-WRIST,.084)
+		parcel.rotation = Vector3(-CARRY_SHOULDER-CARRY_ELBOW,-.15,-.16)
+	_carrying = packed
+	parcel.visible = packed
+
 func show_bread(value: bool) -> void:
 	bread.visible = value
 	if ledger:

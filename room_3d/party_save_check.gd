@@ -34,6 +34,7 @@ func _ready() -> void:
 		return
 	_round_trip()
 	_titles()
+	_wares()
 	if failures == 0:
 		_recovery()
 	verify(not FileAccess.file_exists(Market.SAVE) and not FileAccess.file_exists(Save.SAVE),
@@ -263,6 +264,20 @@ func _titles() -> void:
 	store.players[guest].story = visitor.snapshot()
 	verify(store.save_game()==OK,"tenant balance and contents together")
 	var before := FileAccess.get_file_as_string(store.path)
+	# Exercise the immediately preceding writer after JSON conversion,
+	# including every personal version. It has homes and no trade ledger.
+	var old: Dictionary = JSON.parse_string(before)
+	old.erase("wares")
+	old.version = Save.FIRST_HOMES
+	old.shared.version = Market.FIRST_HOMES
+	for entry in old.players.values():
+		entry.story.version = Market.FIRST_HOMES
+	var previous := Save.new()
+	previous.path = store.path+".previous"
+	_write(previous.path,JSON.stringify(old))
+	verify(previous.load_game()==OK and not previous.warning and previous.homes[guest].display=="print" and
+		previous.players[guest].story.coins==visitor.coins and previous.wares==Market.Store.new().snapshot(),
+		"0.21 keeps every guest’s lease and wallet with a fresh till")
 	verify(deeds.claim(guest,"primrose",visitor,store.world.day,true),"guest pays the remainder")
 	store.players[guest].story = visitor.snapshot()
 	verify(store.save_game()==OK,"owner and title checkpoint")
@@ -276,6 +291,53 @@ func _titles() -> void:
 			store.homes[guest].until and store.homes[guest].display=="print" and store.homes[guest].guests.host==Market.Homes.VISIT,
 			"recover lease, correct wallet, single print and only the real key")
 	verify(store.save_game()==OK and FileAccess.get_file_as_string(store.path+".bak")==before,"keep the prior property backup")
+
+func _wares() -> void:
+	# Reopen a busy shop. Damage only the till after a sale. The buyer,
+	# seller, supply and moving customer must go back to the same instant.
+	var store := Save.new()
+	store.path = SLOT+".wares"
+	verify(store.load_game()==OK,"empty trade fixture")
+	var host := Market.new()
+	var seller := Market.new()
+	var sky := Clock.new()
+	sky.seconds = Market.Store.BREAK
+	var shop := Market.Store.new()
+	seller.bag = {"apple":1,"nuts":1}
+	verify(shop.act(guest,seller,"slice","",sky),"guest owns an unfinished dried fruit batch")
+	sky.seconds = shop.account(guest).ready
+	verify(shop.act(guest,seller,"lift","",sky) and shop.act(guest,seller,"claim","",sky)
+		and shop.act(guest,seller,"stock","nuts",sky) and shop.act(guest,seller,"stock","rings",sky)
+		and shop.act(guest,seller,"bell","",sky),"guest opens for both customers")
+	sky.seconds = shop.due+1
+	shop.advance(sky)
+	store.world = sky.snapshot()
+	store.shared = host.snapshot()
+	store.players.host = {story=host.snapshot(),position=[0,0,2.83],yaw=0.,cooldowns={}}
+	store.players[guest] = {story=seller.snapshot(),position=[1,0,2.83],yaw=0.,cooldowns={}}
+	store.wares = shop.snapshot()
+	verify(store.save_game()==OK,"hosted shift saved while Willa walks")
+	var before := FileAccess.get_file_as_string(store.path)
+	verify(shop.act("host",host,"buy","nuts",sky),"one purchase from the guest")
+	sky.seconds = Market.Store.Walk.arrival(shop.order)+Market.Store.SELF_SERVICE
+	shop.advance(sky)
+	store.world = sky.snapshot()
+	store.shared = host.snapshot()
+	store.players.host.story = host.snapshot()
+	store.wares = shop.snapshot()
+	verify(store.save_game()==OK and store.load_game()==OK and not store.warning and
+		store.wares.accounts[guest].sales==2 and store.wares.order.paid and store.players.host.story.bag.nuts==1,
+		"real hosted file after buyer and honesty bell settle")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(store.path))
+	data.wares.accounts[guest].log[0].left += 1
+	_write(store.path,JSON.stringify(data))
+	verify(store.load_game()==OK and not store.warning.is_empty(),"recover the damaged guest till")
+	sky.restore(store.world)
+	shop.restore(store.wares,sky)
+	verify(shop.active().stock=={"nuts":1,"rings":1} and not shop.active().sales and not shop.porter.spent
+		and shop.order.stage==Market.Store.Walk.WALK and not store.players.host.story.bag
+		and store.players.host.story.coins==Market.START_COIN,"goods, customer, clock and both sides of the trade roll back")
+	verify(store.save_game()==OK and FileAccess.get_file_as_string(store.path+".bak")==before,"keep the pre-sale backup intact")
 
 func _recovery() -> void:
 	var previous := FileAccess.get_file_as_string(BACKUP)

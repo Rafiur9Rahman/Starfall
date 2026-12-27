@@ -51,6 +51,8 @@ func _source(user: Dictionary) -> Dictionary:
 	var id: String = game.public_entrance(body) if body.outside else body.shop_id
 	if id in game.Shops.Row.IDS:
 		return {id=id,provider=game.housing}
+	if not body.outside and id==game.Shops.Stores.ID and game.retail.at_counter(body):
+		return {id=id,provider=game.retail}
 	return {}
 
 func start(n: int) -> void:

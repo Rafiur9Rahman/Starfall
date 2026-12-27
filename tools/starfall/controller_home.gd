@@ -13,7 +13,7 @@ const SIT_TICKS := 85
 const NAP_TICKS := 136
 
 func _profile() -> String:
-	for dir in ["/Starfall Clover Row playtest"]:
+	for dir in ["/Starfall Clover Row playtest","/Starfall Quay Stores playtest"]:
 		if OS.get_user_data_dir().replace("\\","/").ends_with(dir):
 			return dir
 	return "/Oracle Inc"

@@ -25,7 +25,10 @@ const DELAYED := "delayed"
 const OPEN := "open"
 const METHODS := ["copy","witness","original"]
 const Homes := preload("res://room_3d/cottage_book.gd")
-const VERSION := 29
+const Store := preload("res://room_3d/quay_store.gd")
+const VERSION := 30
+const FIRST_HOMES := 29
+const FIRST_WARES := 30
 const DepthLog := preload("res://room_3d/deep_log.gd")
 const Share := preload("res://room_3d/deep_share.gd")
 const Memories := preload("res://room_3d/life_memory.gd")
@@ -103,6 +106,7 @@ var saved_time := {}
 var saved_habitats := []
 var saved_depths := DepthLog.new().snapshot()
 var saved_homes := {}
+var saved_wares := Store.new().snapshot()
 var finds := Share.new()
 var saved_living := {}
 
@@ -141,7 +145,7 @@ func inventory_action(kind: String, item: String, who: String = "") -> String:
 			bag[item] = count + 1
 			return "Bought %s   ·   −%s"%[entry.name,Money.amount(entry.buy)]
 		"sell":
-			if who not in Shops.VENDORS.values() or Goods.available(self,item) == 0 or coins > Goods.MAX_COIN - entry.sell:
+			if entry.sell<=0 or who not in Shops.VENDORS.values() or Goods.available(self,item) == 0 or coins > Goods.MAX_COIN - entry.sell:
 				return ""
 			if count == 1:
 				bag.erase(item)
@@ -558,7 +562,9 @@ static func upgrade(data: Dictionary) -> void:
 		if data.has("habitats") or data.has("world"):
 			data.depths = DepthLog.from_trails(data.get("habitats"),data.get("world"))
 		data.version = 28
-	if data.get("version")==28:
+	# JSON supplies floats. Array membership distinguishes 29.0 from 29
+	# even though numeric equality considers them the same version.
+	if data.get("version")==28 or data.get("version")==FIRST_HOMES:
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
@@ -668,9 +674,13 @@ func restore(path: String) -> String:
 			continue
 		if data.version > VERSION:
 			return "Newer 3D save found. Autosave off."
-		if data.version<29:
+		if data.version<FIRST_HOMES:
 			data.homes = {}
+		if data.version<FIRST_WARES:
+			data.wares = Store.new().snapshot()
 		upgrade(data)
+		if not Store.valid(data.get("wares"),data.get("world")):
+			continue
 		if not Homes.valid(data.get("homes")) or not _valid(data):
 			continue
 		if not Order.Tin.manifest_matches(data.guild.tin,[data.guild.tin]):
@@ -699,6 +709,7 @@ func restore(path: String) -> String:
 		saved_habitats = data.get("habitats",[])
 		saved_depths = data.depths
 		saved_homes = data.homes
+		saved_wares = data.wares
 		saved_living = data.get("living",{})
 		var shape := snapshot()
 		for key in shape:
@@ -722,7 +733,7 @@ func save(path: String) -> Error:
 		return ERR_INVALID_DATA
 	if not Wildlife.valid(saved_habitats) or not Lives.valid(saved_living,saved_time) or not Memories.valid(memories.snapshot()):
 		return ERR_INVALID_DATA
-	if not Homes.valid(saved_homes):
+	if not Homes.valid(saved_homes) or not Store.valid(saved_wares,saved_time):
 		return ERR_INVALID_DATA
 	if not DepthLog.valid(saved_depths,saved_habitats) or not DepthLog.backed(saved_depths,finds.snapshot()):
 		return ERR_INVALID_DATA
@@ -733,6 +744,7 @@ func save(path: String) -> Error:
 	checkpoint.habitats = saved_habitats
 	checkpoint.depths = saved_depths
 	checkpoint.homes = saved_homes
+	checkpoint.wares = saved_wares
 	checkpoint.living = saved_living
 	if Looks.valid(traveller):
 		checkpoint.traveller = traveller

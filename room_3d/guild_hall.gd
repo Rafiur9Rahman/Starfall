@@ -277,6 +277,9 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 		if shop in game.Shops.Row.IDS:
 			size = game.Shops.Row.SIZE
 			entry = game.Shops.Row.ENTRY
+		elif shop==game.Shops.Stores.ID:
+			size = game.Shops.Stores.SIZE
+			entry = game.Shops.Stores.ENTRY
 	body.shop_id = shop if entering else ""
 	story.shop_id = body.shop_id
 	body.in_tavern = entering and tavern
@@ -318,16 +321,16 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	game.orbit.lens.environment = null if entering else game.town.sky
 	game.orbit.reveal = false
 	game.orbit.pan_time = game.orbit.PAN_TIME
-	# A cottage cuts walls away, so there is no need for the counter
+	# South Quay rooms cut walls away, so there is no need for the counter
 	# framing used by older shops. Carry the player's chosen zoom in
 	# both directions, including a deliberate change made indoors.
-	var home: bool = shop in game.Shops.Row.IDS
-	if not home or game.orbit.guide_entries:
+	var quay: bool = shop in game.Shops.Row.IDS or shop==game.Shops.Stores.ID
+	if not quay or game.orbit.guide_entries:
 		game.orbit.yaw = 0 if entering or tavern or shop in game.Shops.NORTH_FACING else deg_to_rad(game.EXIT_YAW)
 		game.orbit.pitch = deg_to_rad(PITCH if entering else game.STREET_PITCH)
 		if not entering and _street_lens.is_finite():
 			game.orbit.pitch = _street_lens.y
-	if not home:
+	if not quay:
 		game.orbit.desired_distance = minf(VIEW,game.orbit.desired_distance) if entering else (
 				_street_lens.x if _street_lens.is_finite() else game.orbit.START_DISTANCE)
 	if not entering:

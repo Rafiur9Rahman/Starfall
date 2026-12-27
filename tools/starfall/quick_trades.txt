@@ -1,0 +1,53 @@
+STARFALL    /    MAKE A LIVING
+Phase 9    •    {version}    •    Protocol {protocol}
+
+Extract the entire ZIP into a new folder.
+{launch}
+{signing}
+
+The “Starfall Quay Stores playtest” profile is separate from the regular
+game and Clover Row playtest. This build includes the four homes too.
+Everyone joining a host needs the same version.
+
+1   Walk to work
+    Choose New Game, any character and origin. Take the brass key from
+    the desk, leave your bedroom, go downstairs and check out. Gather
+    an apple by the Sleeping Stag. Open the map with View or M, select
+    Quay Stores · Trade, pin it with A or E and return with B or Esc.
+    Follow the trail over the river. At the shop door press A or E and
+    walk in. The till is straight ahead between the rack and shelf.
+
+2   Make a batch
+    At the till, use A or E. Take this shift and confirm. It’s free.
+    Pick Drying rack, then Slice & dry one apple. No fruit? There’s
+    another basket at Clover Cottage, or buy one of Willa’s four
+    daily apples for 1 Silver. Sales there help pay for her lunch.
+    Give it six seconds. Use the rack again and bag your apple rings.
+    After three bags, each new batch takes three seconds.
+
+3   Serve Willa
+    Select My stock & prices, then Apple rings. Stock one, set a price
+    of 1 Silver 8 Copper, then back out to the main list. Open the sign
+    and choose Serve in person. Step back and watch the door. Willa
+    comes from the shed during her break. She leaves between 08:00 and
+    18:30, later in rain. Use the till again when she reaches the shelf.
+    Choose Serve Willa, check her offer, then confirm. B backs out.
+    Try the honesty bell on another day. She will pay after nine minutes
+    by the town clock. She only needs one bag a day and can run out of Coin.
+
+4   Count the till
+    Close the sign. Check My till & receipts, open Willa’s entry, then
+    go back and choose Take earnings. Check the balance and confirm.
+    Unsold goods wait in My stock & prices. Take them back when you have
+    room. End shift frees up the counter. It also closes at 19:00.
+
+5   Invite a friend
+    Let another player shop, or lend a helper key and go home to Clover
+    Row. Helpers can operate the sign and serve Willa. Your stock, prices,
+    drying tray and earnings stay yours between shifts and across saves.
+    Keys work until recalled. Try coming back in a different order.
+    After a sale to Willa, pin Clover Row · Homes, rent a cottage
+    and walk in. Press X or F and look for A note from Willa.
+
+The shop opens at 07:00. Closing the world pauses the town clock.
+1 Gold = 10 Silver = 100 Copper.

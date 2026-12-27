@@ -48,6 +48,7 @@ var interact_queued := false
 var party: Party
 var bag := Bag.new()
 var desk := preload("res://room_3d/counter_desk.gd").new()
+var retail := preload("res://room_3d/quay_trade.gd").new()
 var housing := preload("res://room_3d/housing.gd").new()
 var dining := preload("res://room_3d/table_service.gd").new()
 var living := preload("res://room_3d/living_world.gd").new()
@@ -100,6 +101,7 @@ func _ready() -> void:
 	bag.build(self)
 	desk.build(self)
 	housing.build(self)
+	retail.build(self)
 	seat_notice.connect(hud.notify)
 	add_child(town)
 	town.hide()
@@ -149,6 +151,7 @@ func _ready() -> void:
 		begin_solo()
 
 func _process(delta: float) -> void:
+	retail.present(delta)
 	if shop_id:
 		shops.update_view(delta)
 	elif in_tavern:
@@ -284,6 +287,7 @@ func begin_solo(slot: int = 0) -> void:
 	training.field.wildlife.restore(story.saved_habitats)
 	depths.restore(story.saved_depths)
 	housing.restore(story.saved_homes)
+	retail.restore(story.saved_wares)
 	refresh_weather()
 	town.schedule.update(0,null,false)
 	town.homes.settle()
@@ -352,6 +356,7 @@ func _physics_process(delta: float) -> void:
 	# Loading and the title screen must never advance a saved world.
 	if (party and party.active) or (_solo_running and not (party and party.menu.is_open())):
 		world_time.advance(delta)
+		retail.advance()
 		housing.advance()
 		if not (party and party.active):
 			dining.solo(delta)
@@ -460,6 +465,8 @@ func update_prompts() -> void:
 			prompt = "Talk to "+who.capitalize()
 		elif who in Shops.Row.IDS:
 			prompt = housing.door(who)
+		elif who==Shops.Stores.ID:
+			prompt = retail.door()
 		elif who in Shops.NAMES:
 			prompt = "Enter "+Shops.NAMES[who]
 		elif who=="starling":
@@ -518,6 +525,7 @@ func _capture_solo() -> void:
 	story.saved_habitats = training.field.wildlife.snapshot()
 	story.saved_depths = depths.book.snapshot()
 	story.saved_homes = housing.book.records.duplicate(true)
+	story.saved_wares = retail.book.snapshot()
 	story.saved_living = living.snapshot()
 	var p := lodge.checkpoint(self)
 	if outside:
@@ -902,6 +910,9 @@ func interact() -> void:
 			_talk(neighbour)
 			return
 	elif shop_id:
+		if shop_id==Shops.Stores.ID:
+			desk.start(0)
+			return
 		var spot := shops.target(self)
 		if spot!="seat":
 			if spot:

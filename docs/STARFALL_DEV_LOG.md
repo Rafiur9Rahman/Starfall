@@ -2636,3 +2636,48 @@ different machines, network delay or a physical controller.
 | Windows x64 | `2a6800881bdc5a6b35064c2ac4cada7c23d9162de3db6323a979ffd7a94f7dd4` |
 | macOS Universal | `03b261c3950a25588bcf3152af7579d6355b4ac459cf60aa5b2521d985e775e3` |
 | Source | `a6160097de690e182912513a52ee1cbbaaf2f6b8504c2e722817539ba88bf7de` |
+
+## 27 December 2026 · Make a living · 0.22.0
+
+The second South Quay step follows the verified housing checkpoint
+`5ba2186`. Keep the wider roadmap intact. See the [first shift](STARFALL_HOMES_AND_TRADES.md#9--make-a-living--0220)
+and [file map](../room_3d/README.md#quay-stores-file-map).
+
+- One public store keeps a shift from 07:00 to 19:00. Each stable
+  identity has a private crate, drying tray, tags, keys, till and recent
+  receipts. The host checks every one-use choice against the player,
+  counter, day, wallet and terms. A private batch finishing in the
+  middle of someone else's purchase leaves that buyer's quote intact.
+- Willa's lunch break uses one path in metres and one host deadline.
+  The open sign, rain, finite purse, available stock and last departure
+  matter. Both sides of the doorway show the same walk continuing into
+  the entrance recess. Outside the quay there are no pose packets.
+  Willa's spending must agree with the combined tills even after older
+  receipts drop out. One real sale unlocks a private note at home.
+- JSON reads integral versions as floats. Godot 4.7.2 treated `29.0`
+  as equal to `29` but failed array membership against integer literals.
+  A furnished 0.21.0 world caught the problem. Use numeric equality
+  when upgrading personal stories. Direct tests with both the Underways
+  and Clover Row writers passed solo, hosted, backup and repeat load.
+  Story 30 and hosted 29 add the shop once per world. Protocol 41 sends
+  the small public view and the receiver's private tray and permissions.
+- In an early ENet test the host looked for the remote packet stream
+  on its own floor. The fixture now checks the local floor directly.
+  Four Linux processes then passed stale price, two live last-item
+  quotes during private work, offline keeper, helper sale while the
+  host stayed in Orchard Mine, reconnect, seat changes, revocation,
+  one withdrawal and recovery of a shell.
+- The shop run passed 264 checks with eight trading days, two-way
+  threshold steps, early tray cancellation, physical shelf changes,
+  delivery timeouts, full bags and file recovery. The separate save
+  suite passed 64 checks including a damaged hosted receipt during
+  a shift. Both sides of a player sale, the purse and the visitor's
+  progress returned to the same pre-sale instant.
+- The two-launch controller route passed 284 checks, including taking
+  earnings, renting a cottage afterwards and reading the note twice.
+  The layout check passed 77 assertions on 75 pages, with two extra
+  privacy checks. Inspection of Linux software-rendered frames led to
+  a higher till sign, lower shelf headers, different packing shed bays,
+  a visible allotment of four apples and speech beside Willa.
+  A physical pad, audio, native desktop play and remote networks need
+  separate review.

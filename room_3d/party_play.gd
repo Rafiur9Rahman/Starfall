@@ -208,6 +208,9 @@ func _interact(number: int, m: Member) -> void:
 		elif body==room and body.portal.opening:
 			body.portal.look(room)
 		return
+	if body.shop_id==room.Shops.Stores.ID:
+		room.desk.start(number)
+		return
 	if body.outside or body.in_tavern or body.shop_id: # Visiting on foot
 		var who: String
 		if body.shop_id:

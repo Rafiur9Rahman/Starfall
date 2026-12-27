@@ -1,4 +1,10 @@
-# Starfall 3D · A home of your own
+# Starfall 3D · Make a living
+
+**0.22.0 review.** [Work at Quay Stores](../docs/STARFALL_HOMES_AND_TRADES.md#9--make-a-living--0220).
+Bring an apple. **View / M** to pin **Quay Stores · Trade**, then
+**A / E** to open the door. Walk to the middle till. Take a shift,
+dry an apple, put the bag on the shelf and turn the sign.
+The **Starfall Quay Stores playtest** profile also includes the homes.
 
 **0.21.0 review.** [Find a cottage on South Quay](../docs/STARFALL_HOMES_AND_TRADES.md).
 Look for **Clover Row · Homes** on the map. Press **A / E** at the
@@ -605,6 +611,24 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --capture
 & $godot --path . --fixed-fps 60 --disable-vsync --scene res://room_3d/town_check.tscn -- --visibility
 ```
+
+## Quay Stores file map
+
+- `quay_front.gd` prepares the store and packing shed on existing South
+  Quay plots. The four apples and open sign stay separate from streamed
+  geometry. `quay_shop.gd` owns the counters, drying tray, visible goods
+  and individual tags. The public door still checks each player’s latch.
+- `quay_trade.gd` connects A / E and the host clock to the shop. It sends
+  public goods, the current visit and each viewer’s own rights and rack
+  state. `quay_cards.gd` offers one page at a time through the same
+  `counter_desk.gd` and `counter_sheet.gd` used for cottages.
+- `quay_ledger.gd` keeps stock, helpers, till, receipts and work by stable
+  key. `quay_store.gd` handles the single shift, Willa’s budget and the
+  next due event. The world owns one copy in `market_story.gd` or
+  `party_save.gd`. Sales and the players’ bags share a checkpoint.
+- `quay_walk.gd` measures the local path and the reverse from any point.
+  `quay_view.gd` presents it from either side of the door using the host
+  clock and a single visible resident. See [checks](../tools/astra/README.md#quay-stores-checks).
 
 ## Clover Row file map
 

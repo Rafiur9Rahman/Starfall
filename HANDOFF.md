@@ -1,5 +1,41 @@
 # Starfall 3D handoff
 
+_27 December 2026 · Godot 4.7.2 · 0.22.0 preview · Story 30 · hosted 29 · protocol 41_
+
+## 9 · Make a living
+
+[First shift](docs/STARFALL_HOMES_AND_TRADES.md#9--make-a-living--0220) ·
+[Checks](tools/astra/README.md#quay-stores-checks) ·
+[File map](room_3d/README.md#quay-stores-file-map)
+
+This is the second South Quay checkpoint on `phase8-9/homes-and-trades`.
+Use **Starfall Quay Stores playtest** to try both milestones. The two
+private builds have separate profiles. Use one matching version for a
+group. Keep a backup of the whole everyday profile before testing an
+upgrade from source, including the guest key and checkpoint backups.
+
+- Check out at the Sleeping Stag and pick up an apple by the inn or
+  Clover Cottage. **View / M** to pin **Quay Stores · Trade**. Go over
+  the river. The green awning is next to the red packing shed.
+- **A / E** on the latch, walk in and use the till. Take a free shift
+  between 07:00 and 19:00. Slice one apple at the rack. Bag it after
+  six seconds and use **My stock & prices**. Set the bag to 1 Silver
+  8 Copper. Open the sign, serve in person and watch for Willa.
+  If she misses you, try again on her next break. **B / Esc** backs out.
+- Close the sign. Use **My till & receipts**, check the sale, collect
+  the earnings and hand back the shift. Rent on Clover Row and look in
+  the cottage book with **X / F**. Willa leaves the keeper a note.
+- Try two friends competing for one item, let a helper cover for the
+  keeper, or try the honesty bell while adventuring. If Willa runs out
+  of Coin, buy one of her apples. The shed supplies four a day.
+  The host clock stops with the world. Trays, tags, earnings and keys
+  follow the original characters, even if the group rejoins in new seats.
+- The shop has one counter, one craft, four goods and one local customer.
+  Native Windows and Mac launch, physical pad feel, audio, door clearance
+  in crowds and separate computers remain human checks.
+
+### Previous checkpoint · Clover Row
+
 _27 December 2026 · Godot 4.7.2 · 0.21.0 preview · Story 29 · hosted 28 · protocol 40_
 
 ## 8 · A home of your own

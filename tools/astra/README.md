@@ -32,6 +32,10 @@ node tools/astra/check.mjs standing
 node tools/astra/check.mjs mine
 node tools/astra/check.mjs cottages
 node tools/astra/check.mjs homewalk
+node tools/astra/check.mjs terms
+node tools/astra/check.mjs wares
+node tools/astra/check.mjs tradewalk
+node room_3d/party_check.mjs --trades
 node room_3d/party_check.mjs --homes
 node tools/astra/check.mjs all
 node room_3d/party_check.mjs --depths
@@ -48,9 +52,43 @@ python3 -B tools/starfall/test_source_upgrade.py
 ```
 
 Use Python 3.11+ (`python` on Windows) with Git history including `1c3568f`,
-`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9`, `e14e5b6`, `7de8abd`, `1217861`, `23b2aad` and `aa211c2` for the last command. It
+`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9`, `e14e5b6`, `7de8abd`, `1217861`, `23b2aad`, `aa211c2` and `5ba2186` for the last command. It
 stages the current runtime and reads saves made by 0.13.0, 0.14.0,
-0.15.0, 0.15.1, 0.16.0, 0.16.1, 0.17.0, 0.18.0, 0.19.0, 0.19.1 and 0.20.0.
+0.15.0, 0.15.1, 0.16.0, 0.16.1, 0.17.0, 0.18.0, 0.19.0, 0.19.1, 0.20.0 and 0.21.0.
+The newest fixture uses the previous writer to lease Primrose, lend
+the host a key, move a chair and deposit a print.
+
+### Quay Stores checks
+
+- `terms` measures labels, wrapped text, choices and default controller
+  focus at 1280 × 720 on both the cottage and store pages. It uses the
+  actual UI with simulated customers and long names.
+- `wares` covers the fruit crate, full bags, prices, private stock,
+  cancellation, a wet walk, time away, a handoff between shifts,
+  partial collection, old tickets, JSON, a corrupted file, camera and
+  both sides of the sill. `--capture` as a scene user argument in
+  rendered Godot selects the posed South Quay walkthrough.
+- `tradewalk` drives two launches by controller input alone. The first
+  gathers, follows a map pin, dries fruit, changes a tag and waits at
+  the real till for Willa. The second reads the saved receipt, cancels
+  a withdrawal, takes earnings, walks to Clover Row, rents a home
+  and reads a note twice without another payout.
+- `node room_3d/party_check.mjs --trades` places three guests at the
+  register and the host in Orchard Mine. The host supplies one shell
+  and pays Toma for nuts in the fixture. Guests use controller events
+  for all shop actions. Two offers compete for the last unit. A helper
+  serves Willa while the keeper is offline. The keeper reconnects and
+  checks the till. After restart with different seats the keeper recalls
+  an outstanding helper key, draws once and reclaims a spare shell.
+  The harness also checks the host files directly.
+
+To export the combined home and trade preview to a private directory
+outside Git, use the matching 4.7.2 templates. This exercises both
+sets of controller trips and both mixed desktop pack sessions.
+
+```sh
+python3 -B tools/starfall/build_playtest.py --trades --party --templates /path/to/templates.tpz --output /path/to/private/output
+```
 
 ### Clover Row checks
 
@@ -77,8 +115,8 @@ to this revision's `tools/starfall/quay_bench.gd` after
 `godot --headless --path . --fixed-fps 60 --script`. Repeat with
 `-- --high`. It runs a fixed survey of both ends of the promenade and
 reports uncapped wall intervals, peak loaded cells and detail work.
-It can be run on the original 0.20.0 tree. A run of the threshold stage
-needs a house. These are headless CPU comparisons with scripted positions.
+It can be run on the original 0.20.0 tree. Threshold stages run for Clover and Quay Stores
+when the build includes them. These are headless CPU comparisons with scripted positions.
 Use `homewalk` for collision and input and a real display for frame pacing.
 
 For standalone ZIPs, use Python 3.11+ with official 4.7.2 export templates.

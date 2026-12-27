@@ -29,7 +29,7 @@ PREVIOUS = {
     "361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc": ("0.12.0", [16, 15]),
     "88debc92bb8254571b2f15d21976e60c9662d2d811734fb81e74fabde5647077": ("0.13.0", [20, 19]),
 }
-SOLO_SCHEMA, HOST_SCHEMA = 29, 28
+SOLO_SCHEMA, HOST_SCHEMA = 30, 29
 NEW_ORDER = {"stage": 0, "slice": ""}
 COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
@@ -37,6 +37,7 @@ MIGRATION_SCRIPT = Path(__file__).resolve().with_name("upgrade_pack.gd")
 RUNTIME = (
     *(f"deep_{name}.gd" for name in ("survey", "log", "share", "world", "view", "floor", "fixtures",
                                       "stone", "company", "troupe", "chart", "bulletin", "notice", "relic")),
+    *(f"quay_{name}.gd" for name in ("walk", "front", "shop", "trade", "store", "ledger", "view", "cards")),
     "clover_row.gd", "counter_desk.gd", "counter_sheet.gd", "housing.gd",
     *(f"cottage_{name}.gd" for name in ("book", "plan", "view", "cards", "board")),
     "deep_echo.gdshader", "blue_tin.gd", "guild_art.gd", "guild_dispatch.gd", "guild_letter.gd", "guild_posts.gd",
@@ -307,7 +308,7 @@ def check_upgrade(root, previous, packs, release, schemas):
                     for pos in (unit["start"], unit["drop"]):
                         if pos:
                             pos[0] = 18 - pos[0] if index == 0 else 69 + pos[0]
-    if release in {"0.16.1", "0.17.0", "0.18.0", "0.19.0", "0.19.1", "0.20.0"}:
+    if release in {"0.16.1", "0.17.0", "0.18.0", "0.19.0", "0.19.1", "0.20.0", "0.21.0"}:
         for old in originals:
             require(len(old["habitats"]) == 8 and all(group["toll"] for group in old["habitats"]),
                     "Expected the full Highroads survey")
@@ -319,15 +320,27 @@ def check_upgrade(root, previous, packs, release, schemas):
             compare_fields(before, now, name, coin_scale)
             require((profile / (name + ".bak")).read_bytes() == content, "Previous checkpoint lost")
         require([data["version"] for data in upgraded] == [SOLO_SCHEMA, HOST_SCHEMA], "Unexpected save versions")
-        if release in {"0.17.0", "0.18.0", "0.19.0", "0.19.1", "0.20.0"}:
+        if release in {"0.17.0", "0.18.0", "0.19.0", "0.19.1", "0.20.0", "0.21.0"}:
             require(all(world["living"]["rue"]["last_visit"] > 0 for world in upgraded),
                     "The previous timetable should retain Rue's visit")
         else:
             require(all(world["living"] == {} for world in upgraded), "Old profiles should start with a fresh timetable")
-        guild_writer = release in {"0.19.0", "0.19.1", "0.20.0"}
-        depth_writer = release == "0.20.0"
+        guild_writer = release in {"0.19.0", "0.19.1", "0.20.0", "0.21.0"}
+        depth_writer = release in {"0.20.0", "0.21.0"}
         for realm in upgraded:
-            require(realm["homes"] == {}, "An older world should start with vacant cottages")
+            if release == "0.21.0":
+                require(len(realm["homes"]) == 1, "Expected the original lease")
+                key, lease = next(iter(realm["homes"].items()))
+                hosted = "players" in realm
+                require((key != "host") == hosted and lease["id"] == "primrose" and
+                        lease["guests"] == ({"host": 2} if hosted else {}) and lease["credit"] == 60 and
+                        lease["display"] == "print" and lease["layout"]["rush"] == [-9, 5, 2] and lease["previous"],
+                        "Expected all keys, credit, furniture, undo and escrow")
+            else:
+                require(realm["homes"] == {}, "An older world should start with vacant cottages")
+            wares = realm["wares"]
+            require(not any(wares[k] for k in ("keeper", "until", "order", "sign", "accounts")) and
+                    not any(wares["porter"].values()), "Earlier saves should start with an untouched shop")
             shafts = realm["depths"]["shafts"]
             require([s["floor"] for s in shafts] == [int(guild_writer)+int(depth_writer)] + [0] * 7,
                     "Only the habitat with three old defeats should open")
@@ -339,7 +352,7 @@ def check_upgrade(root, previous, packs, release, schemas):
                       *(record["story"] for record in upgraded[1]["players"].values())]:
             require(story["version"] == SOLO_SCHEMA, f"Wrong story version in {label}")
             tin = story["guild"]["tin"]
-            if release in {"0.18.0", "0.19.0", "0.19.1", "0.20.0"}:
+            if release in {"0.18.0", "0.19.0", "0.19.1", "0.20.0", "0.21.0"}:
                 # compare_fields already checks custody per player.
                 require(story["guild"]["member"] and tin["stage"] == 2 and tin["sender"] == "Riley",
                         "The old consignment is still on the way")
@@ -364,7 +377,7 @@ def check_upgrade(root, previous, packs, release, schemas):
             # the difference between an unpaid order and its completed delivery.
             require(story["memories"] == {"contacts": {}, "incident": {}, "tray_day": 0},
                     "A guest inherited another person's history")
-            if release in {"0.14.0", "0.15.0", "0.15.1", "0.16.0", "0.16.1", "0.17.0", "0.18.0", "0.19.0", "0.19.1", "0.20.0"}:
+            if release in {"0.14.0", "0.15.0", "0.15.1", "0.16.0", "0.16.1", "0.17.0", "0.18.0", "0.19.0", "0.19.1", "0.20.0", "0.21.0"}:
                 require(story["flour"]["stage"] in (1, 2), f"Lost an existing order in {label}")
                 continue
             require(story["flour"] == NEW_ORDER, f"Wrong initial flour state in {label}")
@@ -401,7 +414,8 @@ def smoke(root, command, label, user_dir=PROFILE):
             require(first["world"]["seed"] and first["bag"] == {} and first["evening"]["origin"] == ""
                     and first["coins"] == 5 * COPPER_PER_GOLD and first["version"] == SOLO_SCHEMA
                     and first["flour"] == NEW_ORDER and first["horse"] == "" and first["box_slots"] == 12 and first["rest"] == 1440
-                    and first["satiety"] == 900 and first["chest"] == {} and first["homes"] == {},
+                    and first["satiety"] == 900 and first["chest"] == {} and first["homes"] == {}
+                    and not first["wares"]["keeper"] and not first["wares"]["accounts"],
                     "Invalid initial register checkpoint")
             # Solo time pauses in the register. The input suite exercises the
             # button itself. Here supply its saved choice in the disposable

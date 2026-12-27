@@ -37,6 +37,8 @@ func present(game) -> void:
 		for member in players:
 			if member.body.portal.id==key:
 				amount = maxf(amount,member.body.portal.swing)
+		if key==game.Shops.Stores.ID:
+			amount = maxf(amount,game.retail.view.swing)
 		if amount==_showing[key]:
 			continue
 		_showing[key] = amount

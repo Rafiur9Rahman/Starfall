@@ -119,7 +119,7 @@ func _entry(room, hud, delta: float, view: Vector2) -> void:
 		if entering:
 			var line: Array = WELCOME[zone]
 			welcome(_host(room),line[0],line[1])
-	if hud.panel.visible or room.bag.is_open() or (room.party and room.party.menu.is_open()):
+	if hud.panel.visible or room.bag.is_open() or room.desk.panel.is_open() or (room.party and room.party.menu.is_open()):
 		_time = 0.0
 	if _time<=0.0 or not is_instance_valid(_greeting_actor) or not _greeting_actor.is_visible_in_tree():
 		greeting.hide()

@@ -27,6 +27,7 @@ func open(room) -> Error:
 		room.training.field.wildlife.restore(store.habitats)
 		room.depths.restore(store.depths)
 		room.housing.restore(store.homes)
+		room.retail.restore(store.wares)
 		if not room.living.start(store.living):
 			store.warning = "Couldn’t read the travel ledger. Both saves have been preserved."
 			return ERR_FILE_CORRUPT
@@ -159,6 +160,7 @@ func save(session) -> Error:
 	store.habitats = session.room.training.field.wildlife.snapshot()
 	store.depths = session.room.depths.book.snapshot()
 	store.homes = session.room.housing.book.records.duplicate(true)
+	store.wares = session.room.retail.book.snapshot()
 	store.living = session.room.living.snapshot()
 	store.shared = session.room.story.snapshot()
 	# The host, too, owns a private record. Never file their introductions,
