@@ -15,9 +15,11 @@ import zipfile
 
 
 if __package__:
-    from .build_desktop import PLAYER_GUIDES
+    from .build_desktop import PLAYER_GUIDES, ROOT
+    from .desktop_metadata import project_version, verify_mac_info, verify_windows_info
 else:
-    from build_desktop import PLAYER_GUIDES
+    from build_desktop import PLAYER_GUIDES, ROOT
+    from desktop_metadata import project_version, verify_mac_info, verify_windows_info
 
 PREVIOUS_NAMES = ("Starfall-0.17.0-Windows-x64.zip", "Starfall-0.16.1-Windows-x64.zip", "Starfall-0.16.0-Windows-x64.zip", "Starfall-0.15.1-Windows-x64.zip", "Starfall-0.13.0-Windows-x64.zip", "Starfall-0.12.0-Windows-x64.zip")
 PREVIOUS = {
@@ -148,13 +150,15 @@ def verify_player_guide(archive, platform):
     return {guide.name}
 
 
-def verify_mac(archive, *, desktop=True):
+def verify_mac(archive, *, version, suffix="", desktop=True):
     names = inventory(archive)
     docs = verify_player_guide(archive, "macOS") if desktop else set()
     require(all(name.startswith(MAC_ROOT) for name in names - GUIDES - docs), "Unexpected file outside Mac app")
     info = plistlib.loads(archive.read(MAC_ROOT + "Info.plist"))
     require(isinstance(info, dict) and info.get("CFBundlePackageType") == "APPL"
             and info.get("CFBundleIdentifier"), "Invalid macOS app metadata")
+    verify_mac_info(info, version, suffix)
+    print("PASS macOS bundle", info["CFBundleIdentifier"], version, "build", info["CFBundleVersion"])
     executable = info.get("CFBundleExecutable")
     require(isinstance(executable, str) and executable and "/" not in executable,
             "Invalid CFBundleExecutable")
@@ -179,7 +183,7 @@ def verify_mac(archive, *, desktop=True):
     return packs[0]
 
 
-def extract_windows(archive, target, *, desktop=False):
+def extract_windows(archive, target, *, version, desktop=False):
     names = inventory(archive)
     # The isolated controller playtest has its own plain-text instructions.
     docs = verify_player_guide(archive, "Windows") if desktop else set()
@@ -190,6 +194,8 @@ def extract_windows(archive, target, *, desktop=False):
     require(data.startswith(b"MZ"), "Invalid Windows binary")
     offset, = struct.unpack_from("<I", data, 0x3C)
     require(struct.unpack_from("<4sH", data, offset) == (b"PE\x00\x00", PE_X64), "Expected Windows x64 PE")
+    verify_windows_info(data, version)
+    print("PASS Windows file, product and description", version)
     verify_pack(archive, "Starfall.pck")
     for name in names:
         archive.extract(name, target)
@@ -454,13 +460,14 @@ def main():
     try:
         require(os.name == "nt", "Windows is required to run the extracted game")
         godot = args.godot.resolve()
+        version = project_version(ROOT)
         with tempfile.TemporaryDirectory(prefix="StarfallDesktop-") as temp:
             root = Path(temp).resolve()
             mac_pack = root / "macos.pck"
             with zipfile.ZipFile(args.macos_zip) as mac:
-                mac_pack.write_bytes(mac.read(verify_mac(mac)))
+                mac_pack.write_bytes(mac.read(verify_mac(mac, version=version)))
             with zipfile.ZipFile(args.windows_zip) as windows:
-                extract_windows(windows, root / "game", desktop=True)
+                extract_windows(windows, root / "game", version=version, desktop=True)
             smoke(root / "windows", [root / "game/Starfall.exe"], "extracted Windows build")
             smoke(root / "mac", [godot, "--main-pack", mac_pack], "macOS game data in Windows Godot")
             trails(root / "StarfallChecks-glade-win", godot, root / "game/Starfall.pck", "Windows data")

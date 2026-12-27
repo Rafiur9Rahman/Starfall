@@ -154,6 +154,19 @@ async function cleanup() {
   }
 }
 
+// Resolve the checkpoint written by this isolated host. A scenario
+// (e.g. the older Underways trip) can run on a newer pair of packs.
+function hostSave() {
+  const names = ['Oracle Inc'];
+  if (privatePack || packs) {
+    for (const build of ['North Bridge', 'Living World', 'Eight Guilds', 'Underways', 'Clover Row', 'Quay Stores'])
+      names.push('Starfall ' + build + ' playtest');
+  }
+  const files = names.map(name => join(hostProfile,'Godot/app_userdata',name,'starfall_coop.json')).filter(existsSync);
+  if (files.length !== 1) throw Error('Expected one isolated host checkpoint, found ' + files.length);
+  return files[0];
+}
+
 async function suncrest() {
   const port = await reservePort();
   const host = await start('host', port);
@@ -167,7 +180,7 @@ async function suncrest() {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile, 'restart'), '');
   await waitFor('road checkpoint', () => peers.every(peer => peer.closed));
-  const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
+  const save = hostSave();
   const before = JSON.parse(readFileSync(save, 'utf8'));
   const entries = Object.entries(before.players);
   const runner = entries.filter(([,p]) => p.story.flour.stage === 1);
@@ -211,12 +224,7 @@ async function stage(name,order,resume) {
     back.canExit = true;
   }
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
-  const tradeProfile = 'Starfall Quay Stores playtest';
-  const inQuay = trades || (homes && existsSync(join(hostProfile,'Godot/app_userdata', tradeProfile,'starfall_coop.json')));
-  const profile = packs && inQuay ? tradeProfile : homes && packs ? 'Starfall Clover Row playtest' :
-    (privatePack || packs) && (guild || branches || depths)
-    ? (depths ? 'Starfall Underways playtest' : 'Starfall Eight Guilds playtest') : 'Oracle Inc';
-  return JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
+  return JSON.parse(readFileSync(hostSave(),'utf8'));
 }
 
 async function stores() {
@@ -365,8 +373,7 @@ async function nightRoad() {
 
 async function lives() {
   const signal = name => writeFileSync(join(hostProfile,name),'');
-  const profile = privatePack ? 'Starfall Living World playtest' : 'Oracle Inc';
-  const checkpoint = () => JSON.parse(readFileSync(join(hostProfile,'Godot/app_userdata',profile,'starfall_coop.json'),'utf8'));
+  const checkpoint = () => JSON.parse(readFileSync(hostSave(),'utf8'));
   const stop = async name => {
     for (const peer of peers) peer.canExit = true;
     signal(name);
@@ -438,8 +445,7 @@ async function practice() {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile, 'checkpoint'), '');
   await waitFor('practice checkpoint', () => peers.every(peer => peer.closed));
-  const profile = privatePack ? 'Starfall North Bridge playtest' : 'Oracle Inc';
-  const save = join(hostProfile, 'Godot/app_userdata', profile, 'starfall_coop.json');
+  const save = hostSave();
   const world = JSON.parse(readFileSync(save, 'utf8'));
   const players = Object.values(world.players);
   const player = players.find(p => p.story.horse === 'Lark');
@@ -464,7 +470,7 @@ async function habitats() {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile, 'four-ready'), '');
   await waitFor('field trip and rescue', () => peers.every(peer => peer.closed));
-  const path = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
+  const path = hostSave();
   function verifySharedSave() {
     const world = JSON.parse(readFileSync(path, 'utf8'));
     const players = Object.values(world.players);
@@ -511,7 +517,7 @@ async function market() {
   // Reuse the exact profiles after terminating every Godot instance.
   // Check the timer on disk, then open the clients' menus before the
   // host's clock starts again. Keep slot order and actual time intact.
-  const save = join(hostProfile, 'Godot/app_userdata/Oracle Inc/starfall_coop.json');
+  const save = hostSave();
   const saved = JSON.parse(readFileSync(save, 'utf8'));
   const lavender = Object.values(saved.players).filter(p => p.cooldowns.lavender > 0);
   if (lavender.length !== 1 || lavender[0].story.equipped !== 'pin')

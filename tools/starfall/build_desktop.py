@@ -9,6 +9,11 @@ import subprocess
 import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED
 
+if __package__:
+    from .desktop_metadata import stamp_presets
+else:
+    from desktop_metadata import stamp_presets
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 ENGINE = "4.7.2"
@@ -65,7 +70,7 @@ def stage_game(stage):
     config = (stage / "project.godot").read_text(encoding="utf-8")
     if 'run/main_scene="res://room_3d/room.tscn"' not in config:
         raise RuntimeError("Unexpected main scene")
-    return re.search(r'^config/version="([0-9.]+)"', config, re.M).group(1)
+    return stamp_presets(stage)
 
 
 def build(root, args):

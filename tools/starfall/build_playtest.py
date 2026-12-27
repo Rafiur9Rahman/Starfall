@@ -4,13 +4,13 @@ import hashlib
 import os
 import platform
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from build_desktop import ENGINE, GUIDES, HERE, ROOT, TEMPLATE_DIR, TEMPLATES, install_templates, stage_game
+from desktop_metadata import BUNDLE_ID, check_playtest
 from test_desktop import PROFILE, RUNTIME, extract_windows, inventory, isolated, require, smoke, verify_mac
 
 USER_DIR = PROFILE.with_name("Starfall North Bridge playtest")
@@ -122,9 +122,11 @@ def build(root, args):
     linux = platform.system() == "Linux" and platform.machine() == "x86_64"
     if linux:
         binaries.append(LINUX_PLAYER)
-    install_templates(args.templates, templates, binaries)
     game = root / "game"
     version = stage_game(game)
+    mode = "trades" if args.trades else "homes" if args.homes else None
+    protocol = check_playtest(game, version, mode)
+    install_templates(args.templates, templates, binaries)
     config = game / "project.godot"
     text = config.read_text(encoding="utf-8")
     require(PROFILE.as_posix() in text, "Unexpected production profile")
@@ -152,11 +154,10 @@ def build(root, args):
         # Starfall app in Applications.
         presets = game / "export_presets.cfg"
         original = presets.read_text(encoding="utf-8")
-        bundle_id = 'application/bundle_identifier="com.rafiur9rahman.starfall"'
+        bundle_id = f'application/bundle_identifier="{BUNDLE_ID}"'
         require(bundle_id in original, "Expected Starfall bundle identifier")
         suffix = ".trades22" if args.trades else ".homes21" if args.homes else ".underways20" if args.underways else ".guild19"
         presets.write_text(original.replace(bundle_id, bundle_id[:-1] + suffix + '"'), encoding="utf-8")
-    protocol = re.search(r"^const PROTOCOL := (\d+)$", (game / "room_3d/party.gd").read_text(encoding="utf-8"), re.M)[1]
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain", "--", *("room_3d", "project.godot",
                                "export_presets.cfg", "tools/starfall", "autoload", "data/theme")], cwd=ROOT):
@@ -216,7 +217,7 @@ def build(root, args):
     # Read back the actual ZIPs, with no dependency on the editor import.
     extracted = root / "extracted"
     with ZipFile(binary) as bundle:
-        extract_windows(bundle, extracted / "binary")
+        extract_windows(bundle, extracted / "binary", version=version)
     with ZipFile(sources) as bundle:
         names = inventory(bundle)
         require(names == {GUIDE, notices.name, START, *(item.relative_to(root).as_posix() for item in runtime)},
@@ -231,7 +232,7 @@ def build(root, args):
     if both:
         mac_pack = extracted / "macOS.pck"
         with ZipFile(mac) as bundle:
-            mac_pack.write_bytes(bundle.read(verify_mac(bundle, desktop=False)))
+            mac_pack.write_bytes(bundle.read(verify_mac(bundle, version=version, suffix=suffix, desktop=False)))
         checks.append(("macOS-PCK", [editor, "--main-pack", mac_pack]))
     for name, command in checks:
         smoke(root / ("boot-" + name), command, name, user_dir)
@@ -265,7 +266,7 @@ def build(root, args):
         print("Windows game data verified on Linux. The PE and CMD still need native Windows testing.")
     if args.party:
         peers = ROOT / "room_3d/party_check.mjs"
-        modes = ("--trades-packs", "--homes-packs") if args.trades else ("--homes-packs",) if args.homes else ("--depths-packs",) if args.underways else ("--guild-packs", "--branches-packs") if args.guild else (
+        modes = ("--trades-packs", "--homes-packs", "--depths-packs", "--branches-packs") if args.trades else ("--homes-packs",) if args.homes else ("--depths-packs",) if args.underways else ("--guild-packs", "--branches-packs") if args.guild else (
             "--living-pack" if args.living else "--combat-pack",)
         for mode in modes:
             command = ["node", peers, mode, extracted / "binary/Starfall.pck"]
