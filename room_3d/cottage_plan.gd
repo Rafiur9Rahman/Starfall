@@ -18,8 +18,6 @@ const STEP := .5
 const TURNS := 4
 const LIMIT := Vector2i(10,8)
 const WALK := .50
-const ARM := Furniture.FOOT_RADIUS+Furniture.SEAT_CLEARANCE
-const STEP_OUT := Furniture.SEAT_STEP_FORWARD
 const GAP := .045
 const EDGE := .29
 # One blocked guard cell on each side means no branches at the edge
@@ -110,6 +108,34 @@ static func _connected(p: Vector2, seen: PackedByteArray) -> bool:
 				return true
 	return false
 
+static func _fixed(boxes: Dictionary) -> void:
+	for pair in [[BED,BED_SIZE],[STOVE,STOVE_SIZE]]:
+		var v := Vector2(pair[1].x,pair[1].z)
+		boxes[pair[0]] = Rect2(Vector2(pair[0].x,pair[0].z)-v*.5,v)
+
+static func _steps(id: String, cell: Array, boxes: Dictionary, seen: PackedByteArray) -> Array[Vector3]:
+	var exits: Array[Vector3] = []
+	var centre := Vector2(cell[0],cell[1])*STEP
+	for local in Furniture.seat_steps(PIECES[id].size):
+		var at := centre+Vector2(local.x,local.z).rotated(-yaw(cell))
+		if _clear(at,boxes) and _connected(at,seen):
+			exits.append(local)
+	return exits
+
+# A physically empty landing can be cut off behind another piece.
+# Cache only steps that lead back to the aisle whenever the plan changes.
+static func seat_exits(layout: Dictionary) -> Dictionary:
+	var boxes := {}
+	for id in layout:
+		boxes[id] = footprint(id,layout[id])
+	_fixed(boxes)
+	var seen := _reachable(boxes)
+	var exits := {}
+	for id in SEATS:
+		if layout.has(id):
+			exits[id] = _steps(id,layout[id],boxes,seen)
+	return exits
+
 static func obstruction(layout: Dictionary, people := []) -> String:
 	var boxes := {}
 	for id in layout:
@@ -132,26 +158,12 @@ static func obstruction(layout: Dictionary, people := []) -> String:
 		for box: Rect2 in boxes.values():
 			if box.grow(Furniture.FOOT_RADIUS).has_point(p):
 				return "Give everyone room to stand"
-	# Fixed furnishings also block routes around a chair.
-	for pair in [[BED,BED_SIZE],[STOVE,STOVE_SIZE]]:
-		var v := Vector2(pair[1].x,pair[1].z)
-		boxes[pair[0]] = Rect2(Vector2(pair[0].x,pair[0].z)-v*.5,v)
+	_fixed(boxes)
 	var seen := _reachable(boxes)
 	for p: Vector2 in people:
 		if not _connected(p,seen):
 			return "Keep a path open for everyone"
 	for id in SEATS:
-		if not layout.has(id):
-			continue
-		var cell: Array = layout[id]
-		var centre := Vector2(cell[0],cell[1])*STEP
-		var seat: Vector3 = PIECES[id].size
-		var ok := false
-		for direction in [Vector2(0,seat.z*.5+ARM),Vector2(seat.x*.5+ARM,STEP_OUT),Vector2(-seat.x*.5-ARM,STEP_OUT)]:
-			var at: Vector2 = centre+direction.rotated(-yaw(cell))
-			if _clear(at,boxes) and _connected(at,seen):
-				ok = true
-				break
-		if not ok:
+		if layout.has(id) and _steps(id,layout[id],boxes,seen).is_empty():
 			return "Leave a way out of the "+PIECES[id].name.to_lower()
 	return ""

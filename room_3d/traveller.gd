@@ -31,7 +31,6 @@ const SIT_TIME := .43
 const LIFT := .17
 const APPROACH_SPEED := 2.95
 const SEAT_CLEARANCE := Furniture.SEAT_CLEARANCE
-const SEAT_STEP_FORWARD := Furniture.SEAT_STEP_FORWARD
 const BENCH_SIZE := Vector3(2.8,1.16,1.0)
 const PERIMETER_LAYER := 2
 const FURNITURE_LAYER := 1
@@ -300,19 +299,43 @@ func _seat_floor(local:Vector3) -> Vector3:
 func _seat_exits() -> Array[Vector3]:
 	# The reading chairs face a desk. Check the actual floor at the
 	# front and either arm rather than assuming the front is clear.
-	var extents := _seat_size()*.5
-	var clearance := FOOT_RADIUS+SEAT_CLEARANCE
-	var front := extents.z+clearance
-	var side := extents.x+clearance
+	var steps: Array = occupied.get_meta(&"cottage_exits") if occupied.has_meta(&"cottage_exits") else Furniture.seat_steps(_seat_size(),true)
 	var exits: Array[Vector3] = []
-	for local in [Vector3(0,0,front),Vector3(side,0,SEAT_STEP_FORWARD),
-			Vector3(-side,0,SEAT_STEP_FORWARD),Vector3(side,0,front),Vector3(-side,0,front)]:
+	for local: Vector3 in steps:
 		var spot := _seat_floor(local)
 		if outside and not Town.Layout.can_stand(Vector2(spot.x,spot.z),FOOT_RADIUS):
 			continue
 		if _free(spot):
 			exits.append(spot)
 	return exits
+
+func _clear_step(start: Vector3, finish: Vector3) -> bool:
+	return start.is_equal_approx(finish) or not actor.test_move(Transform3D(actor.global_basis,start),finish-start)
+
+# A furnished room may have no path around the chair back. Sweep the
+# actual capsule along each candidate instead of crossing a blocked arm.
+func _approach_chair(exits: Array[Vector3]) -> bool:
+	var origin := actor.position
+	var local := occupied.to_local(origin)
+	var depth := _seat_size().z*.5+FOOT_RADIUS+SEAT_CLEARANCE
+	var best := INF
+	for end in exits:
+		var length := origin.distance_to(end)
+		if length>=best:
+			continue
+		if _clear_step(origin,end):
+			approach = PackedVector3Array([origin,end])
+			best = length
+			continue
+		var goal := occupied.to_local(end)
+		if is_zero_approx(goal.x):
+			continue
+		var corner := _seat_floor(Vector3(goal.x,0,-depth if local.z<0 else depth))
+		length = origin.distance_to(corner)+corner.distance_to(end)
+		if length<best and _free(corner) and _clear_step(origin,corner) and _clear_step(corner,end):
+			approach = PackedVector3Array([origin,corner,end])
+			best = length
+	return is_finite(best)
 
 func _plan_approach() -> void:
 	var exits := _seat_exits()
@@ -323,6 +346,12 @@ func _plan_approach() -> void:
 		return
 	approach = PackedVector3Array([actor.position])
 	path_index = 0
+	if occupied.has_meta(&"cottage_seat"):
+		if not _approach_chair(exits):
+			occupied = null
+			sitting = false
+			seat_notice.emit("Step around to the open side of the chair.")
+		return
 	var entry := exits[0]
 	for pos in exits:
 		if pos.distance_squared_to(actor.position)<entry.distance_squared_to(actor.position):

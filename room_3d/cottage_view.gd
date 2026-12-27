@@ -69,10 +69,12 @@ func build(host, root: Node3D, id: String) -> void:
 		_workshop()
 
 func refresh(data: Dictionary) -> void:
-	lots = data
 	game.town.promenade.row.refresh(data)
 	for id in anchors:
-		var layout: Dictionary = lots.get(id,{}).get("layout",{})
+		var layout: Dictionary = data.get(id,{}).get("layout",{})
+		if layout==lots.get(id,{}).get("layout",null):
+			continue
+		var steps := Plan.seat_exits(layout) if layout else {}
 		for item in anchors[id]:
 			var slot: Dictionary = anchors[id][item]
 			var present := layout.has(item)
@@ -80,9 +82,13 @@ func refresh(data: Dictionary) -> void:
 			slot.body.collision_layer = game.FURNITURE_LAYER if present else 0
 			if item in Plan.SEATS:
 				slot.node.set_meta(&"reserved",not present)
+				slot.node.set_meta(&"cottage_exits",steps.get(item,[]))
 			if present:
 				slot.node.position = Plan.point(layout[item])
 				slot.node.rotation.y = Plan.yaw(layout[item])
+				# Another member can try to sit during this same input tick.
+				slot.body.force_update_transform()
+	lots = data
 	_show_display()
 
 func visit(id: String) -> void:

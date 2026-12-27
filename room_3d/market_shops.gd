@@ -371,6 +371,12 @@ func target(body) -> String:
 		if distance<closest:
 			closest = distance
 			focus = key
+	# Beside the mat, the door and a placed seat can both be in
+	# reach. Leave the centre of the aisle for the latch in every layout.
+	if focus=="street" and id in Plan.Row.IDS and absf(p.x)>Plan.Row.STEP*.5:
+		var chair: Node3D = body.nearest_chair()
+		if chair and body.actor.position.distance_to(chair.global_position)<closest:
+			return "seat"
 	if focus:
 		return focus
 	return "seat" if body.nearest_chair() else ""

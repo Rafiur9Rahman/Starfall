@@ -39,6 +39,17 @@ const INK := Color("35304a")
 const GILT := Color("ffca60")
 
 
+# The placement check and the sit animation use the same front and
+# arm clearances. Fixed benches can also use the two front corners.
+static func seat_steps(size: Vector3, corners := false) -> Array[Vector3]:
+	var front := size.z*.5+FOOT_RADIUS+SEAT_CLEARANCE
+	var arm := size.x*.5+FOOT_RADIUS+SEAT_CLEARANCE
+	var steps: Array[Vector3] = [Vector3(0,0,front),Vector3(arm,0,SEAT_STEP_FORWARD),Vector3(-arm,0,SEAT_STEP_FORWARD)]
+	if corners:
+		steps.append(Vector3(arm,0,front))
+		steps.append(Vector3(-arm,0,front))
+	return steps
+
 func desk(k, parent: Node3D) -> void:
 	var gold: Material = k.mat(GILT, 0.38, 0.08)
 	var width := DESK_SIZE.x

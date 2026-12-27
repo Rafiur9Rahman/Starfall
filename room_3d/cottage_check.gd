@@ -11,6 +11,9 @@ const WAY := "Clover Row  ·  Homes"
 const BOX := ["apple","shell","lavender","print","nuts","posy","biscuit","pear","orange","loaf","satchel","pin"]
 const ENCLOSED := {"table":[6,0,0],"books":[9,2,0],"rush":[3,0,0],"linen":[3,5,0],"light":[3,3,0],"fern":[3,8,0]}
 const CORNER := Vector2(4.5,3.5)
+const CORNER_SEAT := {"rush":[10,6,0],"books":[7,8,0]}
+const SCREENED := {"rush":[6,6,0],"fern":[3,6,0],"light":[9,6,0]}
+const BY_DOOR := {"rush":[3,8,3],"linen":[3,5,3],"table":[6,7,1]}
 const EXIT_POINT := INSIDE+Floor.ENTRY
 const DAY := 12
 var book: Title
@@ -37,6 +40,7 @@ func _ready() -> void:
 		_paths()
 		_metrics()
 		await _street()
+		await _seat_access()
 		await _inside()
 		await _checkout()
 		await _recovery()
@@ -240,6 +244,56 @@ func _street() -> void:
 	await through_public_door()
 	verify(room.shop_id==ID and room._free(room.actor.position) and interior.room_set.visible,"enter a furnished home")
 	verify(room.atlas.location(room)==room.atlas.places[WAY],"indoor map stays on the home street")
+
+func _furnish(layout: Dictionary, point: Vector3) -> void:
+	verify(not Floor.obstruction(layout),"valid furnishing "+str(layout.rush))
+	book.records.host.layout = layout.duplicate(true)
+	room.housing._publish(ID)
+	await _position(INSIDE+point)
+	verify(room.nearest_chair()==interior.anchors[ID].rush.node and room._free(room.actor.position),
+		"beside the rush chair at "+str(point))
+
+# Use the actual interact button. Direct calls to _stand alone wouldn't
+# catch the door taking precedence or a shortcut through the chair back.
+func _seat_access() -> void:
+	const SETTLE := 65
+	var original: Dictionary = book.records.duplicate(true)
+	book.records.host.pieces = Floor.PIECES.keys()
+	await _furnish(CORNER_SEAT,Vector3(3.93,0,3))
+	await press(KEY_E)
+	await frames(SETTLE)
+	verify(room.sit_amount==1. and "Stand up" in room.housing.guide()[1],"seat from the connected side of the cabinet")
+	await press(KEY_E)
+	await frames(SETTLE)
+	var spot: Vector3 = room.actor.position-INSIDE
+	verify(not room.occupied and not Floor.obstruction(CORNER_SEAT,[Vector2(spot.x,spot.z)]),"stand on the aisle side")
+	Input.action_press(&"move_left")
+	await frames(120)
+	Input.action_release(&"move_left")
+	verify(room.actor.position.x<INSIDE.x,"walk out past the cabinet")
+	await _furnish(SCREENED,Vector3(3,0,1.9))
+	var old: Vector3 = room.actor.position
+	await press(KEY_E)
+	await frames(SETTLE)
+	verify(not room.occupied and room.actor.position.is_equal_approx(old),"never walk through a blocked chair back")
+	await _furnish(SCREENED,Vector3(3,0,4.07))
+	await press(KEY_E)
+	await frames(SETTLE)
+	verify(room.sit_amount==1.,"the free front approach still works")
+	await press(KEY_E)
+	await frames(SETTLE)
+	await _furnish(BY_DOOR,Vector3(.495,0,4))
+	await pad_button(JOY_BUTTON_A,true)
+	await pad_button(JOY_BUTTON_A,false)
+	await frames(SETTLE)
+	verify(not room.portal.opening and room.sit_amount==1.,"chair beside the mat gets the sit prompt and button")
+	await press(KEY_E)
+	await frames(SETTLE)
+	await _position(INSIDE+Vector3.BACK*3.6)
+	await press(KEY_E)
+	verify(room.portal.opening and not room.occupied,"the middle of the mat keeps the latch")
+	room.portal.reset(room)
+	room.housing.restore(original)
 
 func _inside() -> void:
 	for item in Floor.SEATS:

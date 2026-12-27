@@ -103,9 +103,15 @@ func people(id: String) -> Array:
 		var pos: Vector3 = game.lodge.checkpoint(body)-Shops.ORIGINS[id]
 		result.append(Vector2(pos.x,pos.z))
 		if body.occupied and body.sit_amount<1.0:
-			for p: Vector3 in body.approach:
-				var local: Vector3 = p-Shops.ORIGINS[id]
-				result.append(Vector2(local.x,local.z))
+			# A helper may drop a piece while a friend is still taking
+			# a step. Keep the path clear between its corners as well.
+			for i in range(1,body.approach.size()):
+				var start: Vector3 = body.approach[i-1]-Shops.ORIGINS[id]
+				var end: Vector3 = body.approach[i]-Shops.ORIGINS[id]
+				var steps := maxi(1,ceili(start.distance_to(end)/(Plan.STEP*.5)))
+				for j in steps:
+					var at := start.lerp(end,float(j)/steps)
+					result.append(Vector2(at.x,at.z))
 	return result
 
 func seats(id: String) -> Array:
