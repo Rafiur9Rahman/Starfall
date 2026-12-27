@@ -28,7 +28,9 @@ uses the normal game profile. Back that up in full before an upgrade.
 3. **A / E** reads the terms at an available door. The next page shows
    your Coin, the price, what would be left or how much is missing, and
    the checkout day for a lease. Back out with **B / Esc** to keep your
-   money. Confirm, open the latch again and walk through.
+   money. Confirm, open the latch again and walk through. Your last zoom
+   carries through the door in both directions. Switch off entrance
+   guidance for a manual turn.
 4. **X / F** opens the cottage book inside. Arrange a chair, store it,
    undo, then sit down. Try a lamp after dark. At the foot of your own
    bed use **A / E** to rest, then again to get up. The shared clock

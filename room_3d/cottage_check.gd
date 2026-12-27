@@ -38,6 +38,7 @@ func _ready() -> void:
 		await _inside()
 		await _checkout()
 		await _recovery()
+		await _four_sills()
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("COTTAGE failures: ",errors)
@@ -327,6 +328,59 @@ func _recovery() -> void:
 	var other := Story.new()
 	other.restore(path)
 	verify(other.recovered and not other.save_locked and other.saved_homes.host.display=="bell_brass","bad floor recovers the complete prior title, not empty storage")
+
+func _four_sills() -> void:
+	# Start each case on the path. Use the actual latch and walk across
+	# both sills. Try manual and assisted framing at both zoom limits.
+	room.guild.place(room,story,false,Vector3.INF,false,room.shop_id)
+	room.housing.restore({})
+	story.coins = Title.Money.START
+	for i in Floor.IDS.size():
+		var id: String = Floor.IDS[i]
+		var street: Vector3 = Story.Shops.DOORS[id]+Story.Shops.landing(id)
+		var origin: Vector3 = Story.Shops.ORIGINS[id]
+		var guided := i%2==1
+		var close := i<2
+		var zoom: float = room.orbit.MIN_DISTANCE if close else room.orbit.MAX_DISTANCE
+		room.set_camera_assist(guided,false)
+		room.set_entry_guidance(guided,false)
+		room.set_view_distance(0 if close else 2,false)
+		await _position(street,0.,24.,zoom)
+		verify(room.town.nearest()==id and room._free(room.actor.position),id+" clear front path")
+		for j in 3:
+			await press(KEY_E)
+		verify(book.access("host",id)==Title.OWNER and story.coins==Title.Money.START-(i+1)*Title.RENT,id+" one payment")
+		await through_public_door()
+		verify(room.shop_id==id and interior.shown==id and room._free(room.actor.position),id+" right interior")
+		verify(room.orbit.assist_outdoors==guided and is_equal_approx(room.orbit.desired_distance,zoom),id+" keeps the chosen zoom on entry")
+		verify(interior.models.rush.get_parent()==interior.anchors[id].rush.node and
+				interior.models.rush.is_visible_in_tree(),id+" the chair follows its own anchor")
+		var yaw: float = room.orbit.yaw
+		await right_stick(JOY_AXIS_RIGHT_X,1.)
+		await frames(26)
+		await right_stick(JOY_AXIS_RIGHT_X,0.)
+		verify(absf(angle_difference(yaw,room.orbit.yaw))>.15,id+" free look")
+		await press(KEY_F)
+		await press(KEY_E)
+		await press(KEY_E)
+		await pad_button(JOY_BUTTON_LEFT_SHOULDER,true)
+		verify(interior.overview.current and interior.overview.global_position.x==origin.x,id+" the overhead view follows the visit")
+		await pad_button(JOY_BUTTON_B,true)
+		await pad_button(JOY_BUTTON_B,false)
+		await pad_button(JOY_BUTTON_LEFT_SHOULDER,false)
+		verify(room.orbit.lens.current and book.records.host.layout==Floor.FIRST,id+" B cancels without a change")
+		await press(KEY_ESCAPE)
+		await press(KEY_ESCAPE)
+		await _position(origin+Floor.EXIT+Vector3.FORWARD*1.5,PI,24.,zoom)
+		if guided:
+			await wheel(MOUSE_BUTTON_WHEEL_DOWN if close else MOUSE_BUTTON_WHEEL_UP)
+			verify(room.orbit.desired_distance!=zoom,id+" a deliberate indoor zoom")
+			zoom = room.orbit.desired_distance
+		await through_public_door()
+		verify(room.outside and room.actor.position.distance_to(street)<1. and not interior.room_set.visible,id+" on the original mat")
+		verify(is_equal_approx(room.orbit.desired_distance,zoom) and room.orbit.assist_outdoors==guided,id+" keeps the last zoom on exit")
+		book.pack(id)
+		room.housing._publish(id)
 
 func _click(control: Control, offset := Vector2.ZERO) -> void:
 	var where: Vector2 = control.get_global_rect().get_center()+offset*desk.panel.page.scale*desk.panel.floorplan.UNIT if control==desk.panel.floorplan else control.get_global_rect().get_center()

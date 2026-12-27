@@ -57,8 +57,9 @@ stages the current runtime and reads saves made by 0.13.0, 0.14.0,
 `node tools/astra/check.mjs cottages` covers four deeds, empty wallets,
 a full Item Box, keys, fraudulent or replayed submissions, mouse and
 keyboard placement, the held overhead view, camera restoration,
-access paths, checkout, old bed and breakfast rights,
-a change of address and backup recovery. `homes` still runs the existing
+access paths, checkout, old bed and breakfast rights, a change of address
+and backup recovery. It also walks all four thresholds at the shortest
+and longest zoom, with manual and assisted camera settings. `homes` still runs the existing
 resident routines. `homewalk` uses two real Godot processes in sequence.
 It sends controller input from New Game to the map, a lease, furniture,
 sleep, exit, entry, saving, Continue, purchase and a chair.

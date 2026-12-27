@@ -2568,3 +2568,18 @@ Underways handoff. The original eight-phase roadmap still applies.
   sweeps from the start and all 2,850 pairs of 76 places. The camera
   suite passed 45 checks. Linux software renders and simulated input
   leave physical controller and hardware graphics checks open.
+
+## 27 December 2026 · All four thresholds
+
+A separate pass at the two zoom limits found the old indoor counter
+framing reduced 22 m to 11.5 m on entry. An ordinary walk out restored
+22 m, so the original return test could not see this. Carry the chosen
+zoom in both directions for cottages and respect manual heading and
+pitch. Existing counter framing is unchanged for the other venues.
+
+The 161 cottage checks now include real latch and movement input on
+both sides of all four sills. Each visit starts at a staged mat. Checks
+cover 2.4 and 22 m, close and far scenery, guided and manual entries,
+right-stick turns, which address owns the rendered chair, B while
+holding LB, and changing zoom indoors. The 241 checks on the separate
+controller trip from the title and the 175 public-door checks passed.
