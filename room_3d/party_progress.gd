@@ -39,15 +39,6 @@ func identity(number: int) -> String:
 func present(key: String) -> bool:
 	return _identities.values().has(key)
 
-func _cooldowns(body: Traveller) -> Dictionary:
-	var result := {}
-	var now := Time.get_ticks_msec()
-	for item in body.gather_until_ms:
-		var remaining: int = body.gather_until_ms[item]-now
-		if remaining > 0:
-			result[item] = remaining
-	return result
-
 func arrive(session, number: int, key: String) -> Dictionary:
 	_identities[number] = key
 	var member = session.play.members[number]
@@ -107,7 +98,7 @@ func arrive(session, number: int, key: String) -> Dictionary:
 	if member.story.order.pay(member.story) and body==session.room:
 		session.room._refresh()
 	request_save()
-	return _cooldowns(body)
+	return Store.Forage.remaining(body)
 
 func _capture(member) -> Dictionary:
 	var body: Traveller = member.body
@@ -121,7 +112,7 @@ func _capture(member) -> Dictionary:
 		point = body.street_checkpoint(point)
 	var data: Dictionary = member.story.snapshot()
 	data.outside = body.outside
-	return {story=data,position=[point.x,point.y,point.z],yaw=body.actor.rotation.y,cooldowns=_cooldowns(body)}
+	return {story=data,position=[point.x,point.y,point.z],yaw=body.actor.rotation.y,cooldowns=Store.Forage.remaining(body)}
 
 func departed(session, number: int) -> void:
 	var key: String = _identities[number]

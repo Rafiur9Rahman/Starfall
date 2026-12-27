@@ -1,6 +1,7 @@
 extends Node
 ## File-level co-op checks. Run only in a fresh StarfallChecks- profile.
 const Save := preload("res://room_3d/party_save.gd")
+const Solo := preload("res://room_3d/market_story.gd")
 const Market := preload("res://room_3d/party_market.gd")
 const Goods := preload("res://room_3d/goods.gd")
 const Clock := preload("res://room_3d/world_time.gd")
@@ -35,12 +36,19 @@ func _ready() -> void:
 	_round_trip()
 	_titles()
 	_wares()
+	_damaged_version()
 	if failures == 0:
 		_recovery()
 	verify(not FileAccess.file_exists(Market.SAVE) and not FileAccess.file_exists(Save.SAVE),
 			"neither the solo slot nor the real hosted slot was used")
 	print("PARTY SAVE failures: ",failures)
 	get_tree().quit(int(failures>0))
+
+func _before_homes(original: String) -> Dictionary:
+	var old: Dictionary = JSON.parse_string(original)
+	for field in ["homes","wares"]:
+		old.erase(field)
+	return old
 
 func _round_trip() -> void:
 	var store := _slot()
@@ -93,7 +101,7 @@ func _round_trip() -> void:
 	damaged = JSON.parse_string(original)
 	damaged.depths.shafts[0].bells = 3
 	verify(store._check(damaged)==ERR_FILE_CORRUPT,"a sealed mine cannot have two ringing bells")
-	var before_road: Dictionary = JSON.parse_string(original)
+	var before_road: Dictionary = _before_homes(original)
 	before_road.version = 19
 	for story in [before_road.shared,before_road.players.host.story,before_road.players[guest].story]:
 		story.version = 20
@@ -106,7 +114,7 @@ func _round_trip() -> void:
 	var bad_order: Dictionary = b.story.duplicate(true)
 	bad_order.flour.stage = 2.5
 	verify(not Market.new()._valid(bad_order),"reject a malformed delivery in a personal snapshot")
-	var pre_register: Dictionary = JSON.parse_string(original)
+	var pre_register: Dictionary = _before_homes(original)
 	pre_register.version = 7
 	for story in [pre_register.shared,pre_register.players.host.story,pre_register.players[guest].story]:
 		story.coins = int(story.coins/100.0)
@@ -116,7 +124,7 @@ func _round_trip() -> void:
 	var previous_town := _slot()
 	verify(previous_town.load_game()==OK and previous_town.players==fresh.players and previous_town.shared==fresh.shared,
 			"upgrade both players and the public town from the pre-register version")
-	var before_row: Dictionary = JSON.parse_string(original)
+	var before_row: Dictionary = _before_homes(original)
 	before_row.version = 6
 	for story in [before_row.shared,before_row.players.host.story,before_row.players[guest].story]:
 		story.coins = int(story.coins/100.0)
@@ -128,7 +136,7 @@ func _round_trip() -> void:
 	var bad_sign: Dictionary = b.story.duplicate(true)
 	bad_sign.bread_sign = "unknown"
 	verify(not Market.new()._valid(bad_sign),"reject unknown studio sign")
-	var before_shops: Dictionary = JSON.parse_string(original)
+	var before_shops: Dictionary = _before_homes(original)
 	before_shops.version = 5
 	for story in [before_shops.shared,before_shops.players.host.story,before_shops.players[guest].story]:
 		story.coins = int(story.coins/100.0)
@@ -145,7 +153,7 @@ func _round_trip() -> void:
 	bad_shop.outside = false
 	bad_shop.shop_id = "unknown"
 	verify(not Market.new()._valid(bad_shop),"reject unknown shop")
-	var before_pub: Dictionary = JSON.parse_string(original)
+	var before_pub: Dictionary = _before_homes(original)
 	before_pub.version = 4
 	for story in [before_pub.shared,before_pub.players.host.story,before_pub.players[guest].story]:
 		story.coins = int(story.coins/100.0)
@@ -161,7 +169,7 @@ func _round_trip() -> void:
 	invalid.outside = false
 	invalid.in_guild = true
 	verify(not Market.new()._valid(invalid),"cannot be in tavern and guild together")
-	var previous: Dictionary = JSON.parse_string(original)
+	var previous: Dictionary = _before_homes(original)
 	previous.version = 3
 	for story in [previous.shared,previous.players.host.story,previous.players[guest].story]:
 		story.coins = int(story.coins/100.0)
@@ -172,7 +180,7 @@ func _round_trip() -> void:
 	var before_friendships := _slot()
 	verify(before_friendships.load_game()==OK and before_friendships.warning.is_empty() and
 			before_friendships.players[guest].story==b.story,"upgrade existing co-op guest before friendships")
-	var old: Dictionary = JSON.parse_string(original)
+	var old: Dictionary = _before_homes(original)
 	old.version = 1
 	for story in [old.shared,old.players.host.story,old.players[guest].story]:
 		story.coins = int(story.coins/100.0)
@@ -185,7 +193,7 @@ func _round_trip() -> void:
 			not migrated.players[guest].story.outside and migrated.players[guest].story.equipped=="pin" and
 			migrated.players.host.story.coins==700 and migrated.players[guest].story.room_key==Market.KeyState.ON_DESK,
 			"pre-lodge guests keep belongings and start beside their keys")
-	var lodge: Dictionary = JSON.parse_string(original)
+	var lodge: Dictionary = _before_homes(original)
 	lodge.version = 2
 	for story in [lodge.shared,lodge.players.host.story,lodge.players[guest].story]:
 		story.coins = int(story.coins/100.0)
@@ -338,6 +346,72 @@ func _wares() -> void:
 		and shop.order.stage==Market.Store.Walk.WALK and not store.players.host.story.bag
 		and store.players.host.story.coins==Market.START_COIN,"goods, customer, clock and both sides of the trade roll back")
 	verify(store.save_game()==OK and FileAccess.get_file_as_string(store.path+".bak")==before,"keep the pre-sale backup intact")
+
+# Change only the version in a funded checkpoint. An older writer
+# could not have produced these fields. Do not erase a book while
+# keeping the corresponding debit or a bag with its stock removed.
+func _damaged_version() -> void:
+	var owner := Solo.new()
+	var leases := Solo.Homes.new()
+	var shop := Solo.Store.new()
+	var sky := Clock.new()
+	sky.seconds = Solo.Store.BREAK
+	owner.bag = {"nuts":1}
+	verify(leases.claim("host","clover",owner,sky.day,false) and shop.act("host",owner,"claim","",sky)
+		and shop.act("host",owner,"stock","nuts",sky),"one lease and one stocked unit for version recovery")
+	owner.saved_homes = leases.records.duplicate(true)
+	owner.saved_wares = shop.snapshot()
+	owner.saved_time = sky.snapshot()
+	var path := SLOT+".solo"
+	verify(owner.save(path)==OK,"make a coherent personal checkpoint")
+	var solo := FileAccess.get_file_as_string(path)
+	var world := Save.new()
+	world.path = SLOT+".party"
+	verify(world.load_game()==OK,"fresh hosted checkpoint")
+	world.shared = owner.snapshot()
+	world.world = sky.snapshot()
+	world.homes = owner.saved_homes
+	world.wares = owner.saved_wares
+	world.players.host = {story=owner.snapshot(),position=[0,0,2.83],yaw=0.,cooldowns={}}
+	verify(world.save_game()==OK,"make a matching hosted checkpoint")
+	var hosted := FileAccess.get_file_as_string(world.path)
+	for offset in [1,2]:
+		var personal: Dictionary = JSON.parse_string(solo)
+		var group: Dictionary = JSON.parse_string(hosted)
+		personal.version -= offset
+		group.version -= offset
+		for home_only in [false,true] if offset==2 else [false]:
+			if home_only:
+				personal.erase("wares")
+				group.erase("wares")
+			var sample := path+str(offset)+str(home_only)
+			var store := Save.new()
+			store.path = sample+".coop"
+			_write(sample,JSON.stringify(personal))
+			_write(store.path,JSON.stringify(group))
+			var bad := Solo.new()
+			bad.restore(sample)
+			verify(bad.save_locked and bad.save(sample)!=OK and store.load_game()==ERR_FILE_CORRUPT and store.save_game()!=OK,
+				"inconsistent ledger versions lock both primaries without backups")
+			_write(sample+".bak",solo)
+			_write(store.path+".bak",hosted)
+			var restored := Solo.new()
+			restored.restore(sample)
+			verify(restored.recovered and restored.coins==owner.coins and restored.bag.is_empty()
+				and restored.saved_homes.host.id=="clover" and restored.saved_wares.accounts.host.stock.nuts==1
+				and restored.save(sample)==OK and FileAccess.get_file_as_string(sample+".bak")==solo,
+				"restore the personal wallet, key and stock without rotating the good backup")
+			verify(store.load_game()==OK and store._recovered and store.players.host.story.coins==owner.coins
+				and store.homes.host.id=="clover" and store.wares.accounts.host.stock.nuts==1
+				and store.save_game()==OK and FileAccess.get_file_as_string(store.path+".bak")==hosted,
+				"restore the hosted wallet, key and stock without rotating the good backup")
+	for invalid in [[],{"rings":1},{"apple":-1},{"shell":.5},{"lavender":Goods.GATHER_MS+1}]:
+		var edited: Dictionary = JSON.parse_string(solo)
+		edited.cooldowns = invalid
+		_write(path,JSON.stringify(edited))
+		var damaged := Solo.new()
+		damaged.restore(path)
+		verify(damaged.save_locked,"reject invalid personal pickup timers "+str(invalid))
 
 func _recovery() -> void:
 	var previous := FileAccess.get_file_as_string(BACKUP)

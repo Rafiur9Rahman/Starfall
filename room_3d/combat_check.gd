@@ -788,7 +788,9 @@ func _old_slot() -> void:
 	verify(s.save(Slots.path(OLD_SLOT))==OK,"write a complete legacy street checkpoint")
 	var old := JSON.parse_string(FileAccess.get_file_as_string(Slots.path(OLD_SLOT))) as Dictionary
 	old.version = OLD_VERSION
-	old.erase("checkout_due")
+	const ADDED := ["checkout_due","homes","wares"]
+	for field in ADDED:
+		old.erase(field)
 	var legacy := FileAccess.open(Slots.path(OLD_SLOT),FileAccess.WRITE)
 	legacy.store_string(JSON.stringify(old))
 	legacy.close()
@@ -833,7 +835,7 @@ func _old_slot() -> void:
 	verify(not room._accessories._pieces[1].visible and room.worn=="pin","Item Box draw clears a worn back piece without unequipping it")
 	room._save()
 	var data := JSON.parse_string(FileAccess.get_file_as_string(room.save_path)) as Dictionary
-	verify(data.version==Story.VERSION and data.size()==old.size()+1 and not data.checkout_due and data.has_all(old.keys()) and not data.has("training"),"no loaner state in a solo save")
+	verify(data.version==Story.VERSION and data.size()==old.size()+ADDED.size() and data.has_all(ADDED) and not data.checkout_due and data.has_all(old.keys()) and not data.has("training"),"no loaner state in a solo save")
 	verify(other==FileAccess.get_file_as_bytes(Slots.path(1)),"old-slot training never overwrites the first journey")
 	_belongings()
 

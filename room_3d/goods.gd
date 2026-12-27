@@ -13,6 +13,8 @@ const EXPANSION := {
 	BIG_SPACE: {to=MAX_SPACE,cost=5*Money.GOLD}
 }
 const MAX_COIN := Money.MAXIMUM
+const GATHER_SECONDS := 20.0
+const GATHER_MS := int(GATHER_SECONDS*1000)
 const GATHERABLE := ["apple","lavender","shell","pear","orange"]
 const WHOLE := "bellhorn"
 const WILD_FINDS := {
@@ -98,6 +100,15 @@ static func available(story, item: String) -> int:
 # so fractional, negative and out-of-range amounts never become valid stacks.
 static func valid_count(value: Variant, limit: int) -> bool:
 	return (value is int or value is float) and value >= 0 and value <= limit and value == floor(value)
+
+
+static func valid_cooldowns(times: Variant) -> bool:
+	if not times is Dictionary:
+		return false
+	for item in times:
+		if item not in GATHERABLE or not valid_count(times[item],GATHER_MS):
+			return false
+	return true
 
 
 static func valid_bag(bag: Dictionary, equipped: String) -> bool:

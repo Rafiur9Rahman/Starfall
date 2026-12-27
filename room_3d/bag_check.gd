@@ -56,6 +56,13 @@ func _ready() -> void:
 		verify(room.outside and room.worn == "pin" and room.story.equipped == "pin" and
 				room.story.bag.get("pin") == 1 and room.story.coins == 1,"relaunch restored bag, apparel, location and Coin")
 		verify(room.story.box_slots==20,"relaunch restored paid capacity")
+		var left: int = room.gather_until_ms.get("shell",0)-Time.get_ticks_msec()
+		verify(left>0 and left<=room.forage.COOLDOWN_MS and room.forage.nearest(room)=="",
+				"Continue restores time left at the shell bank")
+		room.inventory_action("gather","shell")
+		verify(room.story.bag.get("shell")==1,"relaunch cannot harvest the same shell early")
+		room.forage.restore_local({})
+		verify(room.forage.nearest(room)=="shell","a fresh profile has no inherited pickup wait")
 		_finish()
 		return
 	DataChecks.run(verify)
@@ -155,7 +162,11 @@ func _solo() -> void:
 	verify(room.worn == "pin" and room.story.equipped == "pin","equip pin")
 	await pad(JOY_BUTTON_B)
 	await shot("worn")
+	_place(room.forage.spots[2].stand)
+	room.inventory_action("gather","shell")
+	verify(room.story.bag.get("shell")==1 and room.gather_until_ms.has("shell"),"save at the bank after one shell")
 	room.save_path = ""
+	room.story.bag.erase("shell")
 	_place(TOMA)
 	room.story.coins = 300
 	await key(KEY_I)

@@ -11,8 +11,8 @@ const DIRECTIONS := {
 	"lavender": "By the west flower stall or at Festival Green",
 	"shell": "Look for glints on the sandy banks east of Riverside Walk and beside the harbour piers.",
 }
-const COOLDOWN_SECONDS := 20.0
-const COOLDOWN_MS := int(COOLDOWN_SECONDS*1000)
+const COOLDOWN_SECONDS := Goods.GATHER_SECONDS
+const COOLDOWN_MS := Goods.GATHER_MS
 const SPARKLE_RANGE := 28.0
 const SPARKLE_HEIGHT := 1.48
 const BASKET_SIZE := Vector3(.96,.55,.96)
@@ -159,6 +159,24 @@ func take(body: Traveller, item: String) -> bool:
 		return false
 	mark(body,item)
 	return true
+
+# A checkpoint carries only time left. A process clock from a previous
+# launch has no meaning here, and the world was closed in between.
+static func remaining(body: Traveller) -> Dictionary:
+	var result := {}
+	var now := Time.get_ticks_msec()
+	for item in body.gather_until_ms:
+		var left: int = body.gather_until_ms[item]-now
+		if left>0:
+			result[item] = left
+	return result
+
+func restore_local(times: Dictionary) -> void:
+	_local.gather_until_ms.clear()
+	for item in _stars:
+		_stars[item].show()
+	for item in times:
+		mark(_local,item,int(times[item]))
 
 # Also called on the guest after a successful host response. A personal
 # cooldown applies to every source of the same item. Other players can pick

@@ -58,12 +58,7 @@ func _valid_record(record: Variant) -> bool:
 		if not _finite(value):
 			return false
 	# The host also checks floor clearance against the current town geometry.
-	if not Vector3(point[0],point[1],point[2]).is_finite() or not record.cooldowns is Dictionary:
-		return false
-	for item in record.cooldowns:
-		if item not in Goods.GATHERABLE or not Goods.valid_count(record.cooldowns[item],Forage.COOLDOWN_MS):
-			return false
-	return true
+	return Vector3(point[0],point[1],point[2]).is_finite() and Goods.valid_cooldowns(record.cooldowns)
 
 func _newer(version: Variant, supported: int) -> bool:
 	return (version is float or version is int) and version > supported
@@ -148,6 +143,10 @@ func load_game() -> Error:
 		var data: Dictionary = parser.data
 		if Goods.valid_count(data.get("version"),VERSION-1) and data.version >= 1 and (
 				data.get("players") is Dictionary and data.get("shared") is Dictionary):
+			# A damaged version number must never make us discard an existing
+			# till, lease or deed by applying the defaults for an older world.
+			if data.has("wares") or (data.version<FIRST_HOMES and data.has("homes")):
+				continue
 			# Upgrade in memory. Preserve the original backup until a verified save.
 			if data.version==FIRST_HABITATS:
 				if not Market.Wildlife.move_habitats(data.get("habitats")):

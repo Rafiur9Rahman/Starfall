@@ -288,6 +288,7 @@ func begin_solo(slot: int = 0) -> void:
 	depths.restore(story.saved_depths)
 	housing.restore(story.saved_homes)
 	retail.restore(story.saved_wares)
+	forage.restore_local(story.saved_cooldowns)
 	refresh_weather()
 	town.schedule.update(0,null,false)
 	town.homes.settle()
@@ -522,6 +523,7 @@ func _refresh() -> void:
 func _capture_solo() -> void:
 	story.traveller = look.duplicate()
 	story.saved_time = world_time.snapshot()
+	story.saved_cooldowns = Forage.remaining(self)
 	story.saved_habitats = training.field.wildlife.snapshot()
 	story.saved_depths = depths.book.snapshot()
 	story.saved_homes = housing.book.records.duplicate(true)

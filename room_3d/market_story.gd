@@ -103,6 +103,7 @@ var save_locked := false
 var recovered := false
 # Optional in solo checkpoints. Party clocks travel separately from wallets.
 var saved_time := {}
+var saved_cooldowns := {}
 var saved_habitats := []
 var saved_depths := DepthLog.new().snapshot()
 var saved_homes := {}
@@ -674,6 +675,12 @@ func restore(path: String) -> String:
 			continue
 		if data.version > VERSION:
 			return "Newer 3D save found. Autosave off."
+		# Never replace a real ledger with an empty one if only the
+		# version was damaged. Try the backup as one coherent checkpoint.
+		if (data.version<FIRST_HOMES and data.has("homes")) or (data.version<FIRST_WARES and data.has("wares")):
+			continue
+		if not Goods.valid_cooldowns(data.get("cooldowns",{})):
+			continue
 		if data.version<FIRST_HOMES:
 			data.homes = {}
 		if data.version<FIRST_WARES:
@@ -706,6 +713,9 @@ func restore(path: String) -> String:
 			street_point = street
 		traveller = Looks.from_checkpoint(data.get("traveller"))
 		saved_time = data.get("world",{})
+		saved_cooldowns = data.get("cooldowns",{})
+		for item in saved_cooldowns:
+			saved_cooldowns[item] = int(saved_cooldowns[item])
 		saved_habitats = data.get("habitats",[])
 		saved_depths = data.depths
 		saved_homes = data.homes
@@ -733,7 +743,7 @@ func save(path: String) -> Error:
 		return ERR_INVALID_DATA
 	if not Wildlife.valid(saved_habitats) or not Lives.valid(saved_living,saved_time) or not Memories.valid(memories.snapshot()):
 		return ERR_INVALID_DATA
-	if not Homes.valid(saved_homes) or not Store.valid(saved_wares,saved_time):
+	if not Goods.valid_cooldowns(saved_cooldowns) or not Homes.valid(saved_homes) or not Store.valid(saved_wares,saved_time):
 		return ERR_INVALID_DATA
 	if not DepthLog.valid(saved_depths,saved_habitats) or not DepthLog.backed(saved_depths,finds.snapshot()):
 		return ERR_INVALID_DATA
@@ -746,6 +756,8 @@ func save(path: String) -> Error:
 	checkpoint.homes = saved_homes
 	checkpoint.wares = saved_wares
 	checkpoint.living = saved_living
+	if not saved_cooldowns.is_empty():
+		checkpoint.cooldowns = saved_cooldowns
 	if Looks.valid(traveller):
 		checkpoint.traveller = traveller
 	if outside and street_point.size()==3:
