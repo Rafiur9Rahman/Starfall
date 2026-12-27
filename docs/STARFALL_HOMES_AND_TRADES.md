@@ -11,6 +11,10 @@ stay on the roadmap. No campaign, Guild card or combat is required here.
 
 ## 8 · A home of your own · 0.21.0
 
+The playable code is `5ba2186`. The private ZIPs list the full revision
+in `START HERE.txt`. The cottage book says **Your lease** until you
+hold a permanent key.
+
 Try the private Clover Row playtest. It has its own save folder. Use the
 same version on all four machines. A checkout started from Godot still
 uses the normal game profile. Back that up in full before an upgrade.
@@ -85,7 +89,9 @@ sign also lets you collect a packed keepsake if you have space.
   controls the money, bed, belongings and spare keys. Returning friends
   keep their access when they change seats. Recall one key online, or
   recall all keys including those of absent friends. Revocation and
-  checkout end the visit safely on the quay.
+  checkout end the visit safely on the quay. If someone rearranges
+  the room while you're away, a blocked spot or a cut-off passage
+  brings you back to the cottage entrance instead.
 
 ### Scope and review
 

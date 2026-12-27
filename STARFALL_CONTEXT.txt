@@ -1,4 +1,4 @@
-STARFALL  |  A home of your own  |  26 December 2026
+STARFALL  |  A home of your own  |  27 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/room.tscn. Read AGENTS.md,
@@ -7,7 +7,8 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-0.21.0 on phase8-9/homes-and-trades, from the complete c375a7f handoff.
+0.21.0 at 5ba2186 on phase8-9/homes-and-trades, from the complete
+c375a7f handoff.
 Story 29, hosted 28, protocol 40. Read docs/STARFALL_HOMES_AND_TRADES.md.
 Working milestones 8 (A home of your own) and 9 (Make a living) split
 part of the last broad phase. Keep the rest of the roadmap. The first

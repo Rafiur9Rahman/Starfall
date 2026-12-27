@@ -2593,3 +2593,46 @@ Keep the exact saved position if it still works and use the entrance
 otherwise. The cottage book now calls a rental "Your lease" until the
 last payment. All 166 `cottages` checks passed including the blocked
 corner, an unchanged safe spot and the rental heading.
+
+### Housing review · Save and interface checks
+
+- The Windows x64, macOS Universal and source archives are built from
+  `5ba2186` with the private **Starfall Clover Row playtest** directory.
+  Source and both extracted game packs passed 166 cottage checks, the
+  241 checks of the two-launch controller trip and 16 title and resume
+  checks each in Linux Godot 4.7.2. The corresponding Linux release
+  template booted the Windows game data, entered solo and continued.
+- A separate four-household fixture used the hosted file reader and
+  writer through seven payment days. Rotate all four addresses, give
+  a neighbour permission to move a lamp, pack a print, expire all four
+  leases at 11 am and buy on the last round. Check each wallet, item
+  and permission after each reload. The final pass advanced a year,
+  withdrew the four prints once and wrote the last of 22 checkpoints.
+  All 466 assertions passed. The driver loads after the project's
+  autoloads. A previous attempt printed passes alongside a Godot
+  compile error, so the runner also rejects error output.
+- At 1280 × 720 a private UI fixture opened 34 combinations of pages,
+  wallet amounts and roles, including 16-character names. Focus always
+  landed on an enabled button. The longest block of terms measured
+  251 px in a 266 px space, and the widest button needed 412 of 486 px.
+- The earlier town travel checks on this branch verified 672 shortest
+  journeys. All 56 directed pairs remained possible under each single
+  closure, with 100 longer paths. Tess spent 17,946 of 22,438 ticks
+  without a physics body. Four observation points each saw a single
+  approach with a maximum sampled step under 0.115 m. Nima delivered
+  one set of charts after the detour and two reloads. The ledger replay
+  matched 31,014 transitions across 1,125 JSON reloads.
+
+The mixed-pack ENet run passed with one host and three guests. Linux
+Godot first hosted the Windows pack, then hosted the Mac pack on restart.
+The two quotes for one door, helper, miner, changed seats, revocation
+and final purchase all passed. A normal fast-forward push of
+`5ba21865d63ff519cdd0bfb4b10b52d2d1a0f47d` was verified before the
+next milestone. These checks do not cover native Windows or Mac startup,
+different machines, network delay or a physical controller.
+
+| Clover Row archive | SHA-256 |
+| --- | --- |
+| Windows x64 | `2a6800881bdc5a6b35064c2ac4cada7c23d9162de3db6323a979ffd7a94f7dd4` |
+| macOS Universal | `03b261c3950a25588bcf3152af7579d6355b4ac459cf60aa5b2521d985e775e3` |
+| Source | `a6160097de690e182912513a52ee1cbbaaf2f6b8504c2e722817539ba88bf7de` |
