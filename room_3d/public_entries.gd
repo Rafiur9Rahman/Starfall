@@ -11,24 +11,25 @@ var outside := {}
 var inside := {}
 var _showing := {}
 
-func shop_wall(town, parent: Node3D, size: Vector3, kind: String, arch, where: Vector3) -> void:
+func shop_wall(town, parent: Node3D, size: Vector3, kind: String, arch, where: Vector3,
+		jamb := JAMB) -> void:
 	var key: String = NAMES.get(kind,kind)
-	var span := size.x*.5-JAMB
+	var span := size.x*.5-jamb
 	for side in [-1,1]:
 		var wing: StaticBody3D = town._block(parent,Vector3(span,size.y,size.z))
-		wing.position.x = side*(JAMB+span*.5)
-	var rear: StaticBody3D = town._block(parent,Vector3(JAMB*2,size.y,size.z-RECESS))
+		wing.position.x = side*(jamb+span*.5)
+	var rear: StaticBody3D = town._block(parent,Vector3(jamb*2,size.y,size.z-RECESS))
 	rear.position.z = -RECESS*.5
-	var gate: StaticBody3D = town._block(parent,Vector3(JAMB*2,Arch.INSIDE_LINTEL,Portal.GATE_DEPTH))
+	var gate: StaticBody3D = town._block(parent,Vector3(jamb*2,Arch.INSIDE_LINTEL,Portal.GATE_DEPTH))
 	gate.position.z = parent.to_local(where).z+LEAF_CLEARANCE
 	var normal := parent.global_basis.z.normalized()
-	outside[key] = {at=where,normal=normal,gate=gate,arch=arch}
+	outside[key] = {at=where,normal=normal,gate=gate,arch=arch,jamb=jamb}
 	_showing[key] = 0.0
 
-func room_door(key: String, inn, wall: Node3D, arch) -> void:
-	var gate: StaticBody3D = inn._block(wall,Vector3(2*JAMB,Arch.INSIDE_LINTEL,Portal.GATE_DEPTH),
+func room_door(key: String, inn, wall: Node3D, arch, jamb := JAMB) -> void:
+	var gate: StaticBody3D = inn._block(wall,Vector3(2*jamb,Arch.INSIDE_LINTEL,Portal.GATE_DEPTH),
 			Vector3.BACK*LEAF_CLEARANCE,true)
-	inside[key] = {at=wall.global_position,normal=Vector3.FORWARD,gate=gate,arch=arch}
+	inside[key] = {at=wall.global_position,normal=Vector3.FORWARD,gate=gate,arch=arch,jamb=jamb}
 
 func present(game) -> void:
 	var players: Array = game.party.play.members.values() if game.party and game.party.active else []

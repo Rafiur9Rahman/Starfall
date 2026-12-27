@@ -20,6 +20,7 @@ const NIGHT := Color("19132b")
 # Both sides of the threshold use the same clear width and swing in the
 # wall's local space. +Z faces the approaching player on either side.
 const DOOR_HALF_WIDTH := .93
+const JAMB_INSET := .09
 const LEAF_Z := .155
 const LEAF_THICKNESS := .13
 # Put the pivot close to the face of the panel. At full swing the panel's
@@ -199,25 +200,27 @@ func _banner(parent: Node3D, x: float) -> void:
 
 # Leave the same opening in the wall, plinth and individual mouldings. This
 # avoids stray boards running across the passage after the leaf swings in.
-static func wall_course(kit, parent: Node3D, centre: Vector3, size: Vector3, paint, opening: float, bevel := 0.0) -> void:
+static func wall_course(kit, parent: Node3D, centre: Vector3, size: Vector3, paint, opening: float, bevel := 0.0,
+		half_width := DOOR_HALF_WIDTH) -> void:
 	if opening <= 0 or centre.y-size.y*.5 >= opening:
 		kit.box(parent,centre,size,paint,bevel)
 		return
-	var wing := size.x*.5-DOOR_HALF_WIDTH
+	var wing := size.x*.5-half_width
 	for side in [-1,1]:
-		var edge: Vector3 = centre+Vector3.RIGHT*side*(DOOR_HALF_WIDTH+wing*.5)
+		var edge: Vector3 = centre+Vector3.RIGHT*side*(half_width+wing*.5)
 		kit.box(parent,edge,Vector3(wing,size.y,size.z),paint,bevel)
 	var above := centre.y+size.y*.5-opening
 	if above > 0:
-		kit.box(parent,Vector3(0,opening+above*.5,centre.z),Vector3(2*DOOR_HALF_WIDTH,above,size.z),paint,bevel)
+		kit.box(parent,Vector3(0,opening+above*.5,centre.z),Vector3(2*half_width,above,size.z),paint,bevel)
 
 # The two spaces have different floor plans. A shallow, lit entry recess
 # gives the moving door real depth up to the crossing between them.
-static func passage(kit, wall: Node3D, height: float, entering_shop: bool) -> OmniLight3D:
+static func passage(kit, wall: Node3D, height: float, entering_shop: bool,
+		half_width := DOOR_HALF_WIDTH) -> OmniLight3D:
 	var floor_tint := Color("492d68") if entering_shop else Color("56507f")
 	var light_tint := Color("ffbc70") if entering_shop else Color("9dcfff")
 	var rear_tint := Color("332044") if entering_shop else Color("2b315f")
-	var width := DOOR_HALF_WIDTH*2
+	var width := half_width*2
 	var depth := PASSAGE_DEPTH
 	var back := Vector3(0,height*.5,-depth)
 	kit.box(wall,back,Vector3(width,height,.12),kit.mat(rear_tint,0,.45))
@@ -225,7 +228,7 @@ static func passage(kit, wall: Node3D, height: float, entering_shop: bool) -> Om
 	kit.box(wall,Vector3(0,height+.03,-depth*.5),Vector3(width,.06,depth),NIGHT)
 	kit.box(wall,Vector3(0,.016,.073),Vector3(width,.038,.28),kit.BRASS,.009)
 	for side in [-1,1]:
-		var x: float = (DOOR_HALF_WIDTH+.04)*side
+		var x: float = (half_width+.04)*side
 		kit.box(wall,Vector3(x,height*.5,-depth*.5),Vector3(.09,height,depth),NIGHT)
 		kit.box(wall,Vector3(x*.79,.016,-depth*.5),Vector3(.035,.014,depth),kit.GOLD)
 		kit.box(wall,Vector3(x*.91,height*.5,.096),Vector3(.04,height,.1),kit.BRASS)

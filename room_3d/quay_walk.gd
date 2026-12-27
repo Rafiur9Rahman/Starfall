@@ -25,10 +25,11 @@ const LANDING := EXIT+Vector3.RIGHT*SIDE
 const BROWSE := Vector3(1.87,0,.74)
 const SPACE := 1.10
 const BROWSE_STEPS := [0.,SPACE,-SPACE,SPACE*2.,-SPACE*2.]
-const PASS_STEPS := [0.,-SIDE*2.]
+const LANE := SPACE
+const LANE_CLEARANCE := 1.0 # Keep right on small changes around the centre.
 const AISLE := ENTRY+Vector3.RIGHT
-const AISLE_STEPS := [0.,-1.5*SPACE,1.5*SPACE]
-const AISLE_TURN := 2.5 # Metres along SHOP, level with the entry mat.
+const AISLE_TURN := 2.50 # Metres along SHOP, level with the entry mat.
+const FAR_TURN := 3.12 # Clear the mat before crossing from the opposite leaf.
 const SHED_SILL := 1.48
 const STREET := [LOFT+Vector3.FORWARD*SHED_SILL,Vector3(LOFT.x,0,SIDEWALK-1.35),
 	Vector3(LOFT.x+1.35,0,SIDEWALK),Vector3(MAT.x-1.34,0,SIDEWALK),
@@ -112,16 +113,35 @@ static func _step(clear: Vector3, steps: Array, people: PackedVector3Array) -> f
 				break
 	return chosen
 
+# Prefer the right leaf when it is free. Score the whole length of
+# the aisle, so someone standing between samples still gets space.
+static func _lane(people: PackedVector3Array) -> float:
+	var best := -1.
+	var lane := LANE
+	for x: float in [LANE,-LANE]:
+		var space := LANE_CLEARANCE*LANE_CLEARANCE
+		for p in people:
+			var q := Vector3(x,0,clampf(p.z,ENTRY.z,EXIT.z+SILL))
+			space = minf(space,p.distance_squared_to(q))
+		if space>best:
+			lane = x
+			best = space
+			if best>=LANE_CLEARANCE*LANE_CLEARANCE:
+				break
+	return lane
+
 static func room_to_pass(m: float, people: PackedVector3Array) -> float:
 	var inward := m-outside_metres
-	var hinge := _step(LANDING,PASS_STEPS,people)
+	var lane := _lane(people)
 	if inward<=0:
-		return hinge*(1.-smoothstep(SILL,SWING,-inward))
-	var turn := _step(AISLE,AISLE_STEPS,people)
-	if inward<AISLE_TURN:
-		return lerpf(hinge,turn,smoothstep(FADE_START,AISLE_TURN,inward))
-	var shelf := _step(BROWSE,BROWSE_STEPS,people)
-	return lerpf(turn,shelf,smoothstep(AISLE_TURN,distance-outside_metres,inward))
+		return (lane-SIDE)*(1.-smoothstep(SILL,SWING,-inward))
+	# Keep the original metres and crossing time of a saved visit.
+	var x := point(m).x-ORIGIN.x
+	var turn := FAR_TURN if lane<0 else AISLE_TURN
+	if inward<turn:
+		return lane-x
+	var shelf := BROWSE.x+_step(BROWSE,BROWSE_STEPS,people)
+	return lerpf(lane,shelf,smoothstep(turn,distance-outside_metres,inward))-x
 
 static func facing(m: float, back: bool) -> float:
 	var other := m+.05 if m<distance-.05 else m-.05

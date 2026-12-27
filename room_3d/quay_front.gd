@@ -12,6 +12,9 @@ const HONEY := Color("f49b3e")
 const PAINT := Color("ffe0a0")
 const NIGHT := Color("163353")
 const SIGN_HEIGHT := 3.64
+const HALF := 1.70
+const GATE := HALF-Arch.JAMB_INSET
+const BAYS := 2.81
 const SIGN_RANGE := 36.
 const WIDTH := 7.76
 const HEIGHT := 4.95
@@ -34,12 +37,12 @@ func build(town, pos: Vector3, size: Vector3) -> bool:
 	var lot := k.group(town,title,where)
 	var at := Walk.DOOR if market else Walk.LOFT
 	var door := k.group(lot,"Quay step",at-where)
-	var arch := Arch.new()
+	var arch := StoreDoor.new() if market else Arch.new()
 	arch.k = k
 	arch._door(door,true)
 	if market:
-		town.entries.shop_wall(town,lot,size,Walk.ID,arch,at)
-		plaque = town._text(lot,"CLOSED",Vector3(2.56,1.45,LEDGE+.40),.0058,false)
+		town.entries.shop_wall(town,lot,size,Walk.ID,arch,at,GATE)
+		plaque = town._text(lot,"CLOSED",Vector3(BAYS,1.45,LEDGE+.40),.0058,false)
 		plaque.visibility_range_end = SIGN_RANGE
 	else:
 		shed_door = arch
@@ -48,7 +51,7 @@ func build(town, pos: Vector3, size: Vector3) -> bool:
 	town._fade_light(arch.door_spill)
 	town._footprint(lot,size)
 	town.sight.box(town,where+Vector3.UP*HEIGHT*.5,Vector3(WIDTH,HEIGHT,DEPTH))
-	town._pool(at+Vector3(1.49,2.27,.61),Color("ffac51"),1.57,4.96)
+	town._pool(at+Vector3(2.11 if market else 1.49,2.27,.61),Color("ffac51"),1.57,4.96)
 	var label: Label3D = town._text(lot,title.to_upper(),Vector3(0,SIGN_HEIGHT,LEDGE+FACE+.095),.0074,false)
 	label.visibility_range_end = SIGN_RANGE
 	k.batch_town(door)
@@ -63,16 +66,17 @@ func _front(root: Node3D, market: bool) -> void:
 	var style: Array = Cottage.STYLES[variant]
 	var light := k.lantern(Cottage.GLASS[variant],1.,true)
 	var shell := Cottage.new()
-	Arch.wall_course(k,root,Vector3.UP*HEIGHT*.5,Vector3(WIDTH,HEIGHT,DEPTH),style[0],Arch.INSIDE_LINTEL)
-	k.box(root,Vector3(0,1.54,-LEDGE),Vector3(2,3.1,.11),style[0])
+	var gap := HALF if market else Arch.DOOR_HALF_WIDTH
+	Arch.wall_course(k,root,Vector3.UP*HEIGHT*.5,Vector3(WIDTH,HEIGHT,DEPTH),style[0],Arch.INSIDE_LINTEL,0.,gap)
+	k.box(root,Vector3(0,1.54,-LEDGE),Vector3(gap*2.+.14,3.1,.11),style[0])
 	for band in [[.24,.48,Cottage.STONE],[.57,.18,k.WOOD],[3.17,.21,k.DARK],[HEIGHT-.16,.32,tint],[HEIGHT-.32,.05,k.BRASS]]:
-		Arch.wall_course(k,root,Vector3.UP*band[0],Vector3(WIDTH+.09,band[1],DEPTH+.12),band[2],Arch.INSIDE_LINTEL)
+		Arch.wall_course(k,root,Vector3.UP*band[0],Vector3(WIDTH+.09,band[1],DEPTH+.12),band[2],Arch.INSIDE_LINTEL,0.,gap)
 	var upper := k.group(root,"Warehouse tiles",Vector3.UP*(HEIGHT-Cottage.WALL.y))
 	upper.scale = Vector3(1.04,1.,1.09)
 	shell._roof(k,upper,style,light,variant)
 	var face := k.group(root,"Shopfront",Vector3.BACK*LEDGE)
 	for side in [-1,1]:
-		for x in [1.21,3.79]:
+		for x in [gap+.28,3.79]:
 			k.box(root,Vector3(x*side,HEIGHT*.5,0),Vector3(.17,HEIGHT,DEPTH+.17),k.DARK)
 		# A solid cottage uses one bar across the entire building.
 		# Leave the same opening as the plaster on the two working doors.
@@ -81,25 +85,26 @@ func _front(root: Node3D, market: bool) -> void:
 			for part in Cottage.window_parts(light):
 				var at := Vector3(0,level+part[0],side*1.53)
 				var span := Vector3(Cottage.WALL.x+part[3],part[2],part[1])
-				Arch.wall_course(k,upper,at,span,part[4],opening)
+				Arch.wall_course(k,upper,at,span,part[4],opening,0.,gap/upper.scale.x)
 		for y in [1.91,3.98] if market else [3.98]:
-			var centre := Vector3(2.52*side,y,.08)
+			var centre := Vector3((BAYS if market else 2.52)*side,y,.08)
+			var width := 1.66 if market else 2.19
 			var h := 2.05 if y<3. else 1.13
-			k.box(face,centre,Vector3(2.19,h,.21),k.DARK)
-			k.box(face,centre,Vector3(1.97,h-.15,.25),light)
+			k.box(face,centre,Vector3(width,h,.21),k.DARK)
+			k.box(face,centre,Vector3(width-.22,h-.15,.25),light)
 			for i in [-1,1]:
-				k.box(face,centre+Vector3.RIGHT*i*.32,Vector3(.063,h,.27),tint)
-			k.box(face,centre,Vector3(2.09,.07,.31),tint)
-		k.box(face,Vector3(side*2.55,.83,.26),Vector3(2.16,.16,.58),k.DARK)
+				k.box(face,centre+Vector3.RIGHT*i*width*.15,Vector3(.063,h,.27),tint)
+			k.box(face,centre,Vector3(width-.1,.07,.31),tint)
+		k.box(face,Vector3(side*(BAYS if market else 2.55),.83,.26),Vector3(1.79 if market else 2.16,.16,.58),k.DARK)
 		if market and side>0:
-			k.box(face,Vector3(2.56,1.45,.29),Vector3(1.86,.57,.14),NIGHT)
+			k.box(face,Vector3(BAYS,1.45,.29),Vector3(1.86,.57,.14),NIGHT)
 			for dy in [-.29,.29]:
-				k.box(face,Vector3(2.56,1.45+dy,.29),Vector3(1.88,.048,.17),k.GOLD)
+				k.box(face,Vector3(BAYS,1.45+dy,.29),Vector3(1.88,.048,.17),k.GOLD)
 		elif market:
-			_window_box(face,Vector3(side*2.5,1.0,.29))
+			_window_box(face,Vector3(side*BAYS,1.0,.29))
 		else:
 			_loading_bay(face,side)
-		var base := Vector3(side*1.29,2.84,.51)
+		var base := Vector3(side*(gap+.36),2.84,.51)
 		k.rod(face,base+Vector3.FORWARD*.48,base,.053,k.DARK)
 		k.cyl(face,base+Vector3.DOWN*.27,.13,.18,.46,k.lantern(HONEY,1.7),8)
 		for h in [.0,.51]:
@@ -119,9 +124,9 @@ func _front(root: Node3D, market: bool) -> void:
 		k.box(face,Vector3(0,4.152,1.5),Vector3(5.,.175,.15),k.DARK)
 	k.box(face,Vector3(0,SIGN_HEIGHT,FACE),Vector3(4.42,.73,.14),k.BRASS)
 	k.box(face,Vector3(0,SIGN_HEIGHT,FACE+.032),Vector3(4.32,.64,.096),tint)
-	k.box(face,Vector3(0,.02,.88),Vector3(2.2,.035,1.54),tint)
+	k.box(face,Vector3(0,.02,.88),Vector3(gap*2.+.34,.035,1.54),tint)
 	for z in [1.41,1.53]:
-		k.box(face,Vector3(0,.044,z),Vector3(2.13,.01,.052),HONEY)
+		k.box(face,Vector3(0,.044,z),Vector3(gap*2.+.27,.01,.052),HONEY)
 
 func _box(root: Node3D, at: Vector3) -> void:
 	k.box(root,at,Vector3(1.68,.31,.45),k.WOOD)
@@ -174,3 +179,44 @@ func _allotment(lot: Node3D) -> void:
 func supply(count: int) -> void:
 	for i in fruit.size():
 		fruit[i].visible = i<count
+
+# Two half doors let someone carrying a crate pass a customer in the
+# middle. Only the leaves move. The existing latch still admits each
+# player separately, even while Willa has both doors open.
+class StoreDoor extends Arch:
+	const BOARDS := 8
+	const EDGE_INSET := .017
+	const LEAF := HALF-EDGE_INSET
+	var left: Node3D
+
+	func _door(parent: Node3D, street := false) -> void:
+		door_spill = passage(k,parent,INSIDE_LINTEL,street,HALF)
+		left = _wing(parent,-1)
+		door_hinge = _wing(parent,1)
+		k.box(parent,Vector3(0,3.,.209),Vector3(2.*HALF+.46,.218,.29),OAK,.031)
+		k.box(parent,Vector3(0,3.064,.209),Vector3(2.*HALF+.48,.055,.30),k.BRASS)
+
+	func _wing(parent: Node3D, side: int) -> Node3D:
+		var hinge: Node3D = k.group(parent,"Store hinge",Vector3(side*LEAF,0,HINGE.z))
+		hinge.set_meta(&"animated",true)
+		var root: Node3D = k.group(hinge,"Painted oak",Vector3(-side*LEAF*.5,0,LEAF_Z-HINGE.z))
+		k.box(parent,Vector3(side*(HALF+.09),1.537,.203),Vector3(.18,3.07,.254),PANEL,.03)
+		var plank := LEAF/BOARDS
+		for i in BOARDS:
+			var x := (i+.5)*plank-LEAF*.5
+			k.box(root,Vector3(x,1.46,0),Vector3(plank-.002,2.85,LEAF_THICKNESS),OAK,.012)
+		for y in [.34,2.60]:
+			k.box(root,Vector3(.52*side,y,.068),Vector3(.56,.09,.049),k.BRASS,.02)
+			k.ball(root,Vector3(.28*side,y,.101),Vector3.ONE*.053,k.GOLD,6)
+		# Paired gold stars and painted panels echo the awning.
+		k.box(root,Vector3(0,1.94,.071),Vector3(.86,.86,.043),k.BRASS,.03).rotation.z = PI/4
+		k.box(root,Vector3(0,1.94,.096),Vector3(.76,.76,.026),TEAL,.02).rotation.z = PI/4
+		k.star(root,Vector3(0,1.94,.120),.436,k.GOLD,8)
+		k.box(root,Vector3(-side*.653,1.036,.081),Vector3(.14,.25,.084),k.BRASS,.016)
+		k.ball(root,Vector3(-side*.653,1.036,.167),Vector3.ONE*.092,k.GOLD)
+		k.batch(hinge)
+		return hinge
+
+	func set_door_open(amount: float) -> void:
+		super(amount)
+		left.rotation.y = -amount*OPEN_ANGLE

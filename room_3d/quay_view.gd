@@ -10,6 +10,7 @@ const NEAR := 62.
 const SHED_SILL := Walk.SHED_SILL
 const TURN := 11.
 const SIDE_PACE := Walk.FAIR_PACE
+const PASS_PACE := 2.85 # A brisk sidestep while walking, in metres per second.
 const GREETING := 4.*Store.Clock.SPEED
 const DAWN := "A bag for the boat?"
 const THANKS := "That’ll keep till the far pier."
@@ -141,7 +142,8 @@ func _show(order: Dictionary, inside: bool, now: float, delta: float) -> void:
 	if metres>Walk.outside_metres-Walk.SWING:
 		offset = Walk.room_to_pass(metres,_people())
 	var old := _side
-	_side = offset if appear else move_toward(_side,offset,delta*SIDE_PACE)
+	var pace := SIDE_PACE if stopped else PASS_PACE
+	_side = offset if appear else move_toward(_side,offset,delta*pace)
 	point.x += _side
 	var stepped := not appear and not is_equal_approx(old,_side)
 	var yaw := Walk.facing(metres,back)

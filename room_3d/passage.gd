@@ -4,7 +4,7 @@ extends RefCounted
 const Building := preload("res://room_3d/architecture.gd")
 const INSIDE := Vector3.BACK * Building.DEPTH * .5
 const OUTSIDE := Vector3.FORWARD * 6.0
-const JAMB := Building.DOOR_HALF_WIDTH-.09
+const JAMB := Building.DOOR_HALF_WIDTH-Building.JAMB_INSET
 const REACH := 1.85
 const HANDLE_REACH := .36
 const WALK_AWAY := 2.8

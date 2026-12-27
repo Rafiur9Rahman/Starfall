@@ -48,6 +48,7 @@ func _ready() -> void:
 	if not render:
 		await _tickets()
 		await _retired()
+		await _opposite_directions()
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("QUAY failures: ",errors)
@@ -276,8 +277,8 @@ func _check_fronts() -> void:
 	# Test each actual piece of the streamed facade before batching.
 	const Arch := preload("res://room_3d/architecture.gd")
 	const MARGIN := .02
-	var width := Arch.DOOR_HALF_WIDTH
 	for shopfront in [true,false]:
+		var width := preload("res://room_3d/quay_front.gd").HALF if shopfront else Arch.DOOR_HALF_WIDTH
 		var at: Vector3 = Walk.DOOR-Walk.ADDRESS if shopfront else Walk.LOFT-Walk.SHED
 		var passage := AABB(at-Vector3(width,0,Arch.PASSAGE_DEPTH),
 			Vector3(width*2.,Arch.INSIDE_LINTEL,Arch.PASSAGE_DEPTH)).grow(-MARGIN)
@@ -483,7 +484,11 @@ func _tour() -> void:
 	_at(end-40,false)
 	await frames(3)
 	_photo("caller")
-	_at(end,false)
+	# Walk the remaining distance at game speed, including a sidestep
+	# into a free space. A direct clock jump skips the turn.
+	for t in range(end-39,end+1):
+		_at(t,false)
+		await frames(1)
 	await frames(5)
 	verify(shop.order.stage==Walk.WAIT and view.willa.is_visible_in_tree() and view.willa.position.distance_to(Walk.ORIGIN+Walk.BROWSE)<.001 and room._free(view.willa.position),"single customer at a clear shelf")
 	_photo("ask")
@@ -514,26 +519,33 @@ func _share_aisle() -> void:
 	var before := shop.snapshot()
 	var at := Walk.ORIGIN+Walk.BROWSE
 	var blocked := PackedVector3Array([Walk.LANDING])
-	verify(Walk.room_to_pass(Walk.outside_metres,blocked)==-2.*Walk.SIDE and
+	verify(Walk.room_to_pass(Walk.outside_metres,blocked)==-Walk.LANE-Walk.SIDE and
 		Walk.room_to_pass(Walk.outside_metres-Walk.SWING,blocked)==0.,"pass on the free side of the sill")
 	for dx: float in Walk.BROWSE_STEPS:
 		verify(room._free(at+Vector3.RIGHT*dx),"free landing at shelf "+str(dx))
 	# Stop at the spot between sill and counter where the straight
 	# approach used to pass through a reader. Probe both directions.
-	room.actor.position = Walk.ORIGIN+Walk.AISLE
 	var trip := shop.order.duplicate()
-	var end := Walk.arrival(trip)
-	var stride := Walk.distance/Walk.duration(trip.wet)
-	var count := ceili((Walk.distance-Walk.outside_metres)/stride)
-	for back in [false,true]:
-		trip.stage = Walk.BACK if back else Walk.WALK
-		trip.back = end if back else 0
-		var nearest := INF
-		for i in count+1:
-			var t := end+i if back else end-count+i
-			view._show(trip,true,t,1./Clock.SPEED)
-			nearest = minf(nearest,view.willa.position.distance_to(room.actor.position))
-		verify(nearest>2.*room.FOOT_RADIUS,"pass a reader in the aisle   ·   %.2f m"%nearest)
+	var at_edge := Walk.ENTRY+Vector3.RIGHT*.11
+	for wet in [false,true]:
+		trip.wet = wet
+		var end := Walk.arrival(trip)
+		var stride := Walk.distance/Walk.duration(trip.wet)
+		var count := ceili((Walk.distance-Walk.outside_metres+Walk.SWING)/stride)
+		for back in [false,true]:
+			trip.stage = Walk.BACK if back else Walk.WALK
+			trip.back = end if back else 0
+			for reader: Vector3 in [Walk.EXIT,Walk.LANDING,Walk.ENTRY,at_edge,Walk.AISLE]:
+				room.actor.position = Walk.ORIGIN+reader
+				view._hide()
+				var nearest := INF
+				for i in count+1:
+					var t := end+i if back else end-count+i
+					view._show(trip,true,t,1./Clock.SPEED)
+					if view.willa.visible:
+						nearest = minf(nearest,view.willa.position.distance_to(room.actor.position))
+				verify(is_finite(nearest) and nearest>2.*room.FOOT_RADIUS,
+					"pass a reader at %s   ·   rain %s return %s   ·   %.3f m"%[reader,wet,back,nearest])
 	view._hide()
 	room.actor.position = STAND
 	view.present(0.)
@@ -651,3 +663,55 @@ func _retired() -> void:
 	_at(2*Store.DAY+Store.OPEN,false)
 	await frames(3)
 	verify(room.town.promenade.stores.fruit.all(func(a):return a.visible) and shop.porter.supplied==1,"fresh daily crate without new money")
+
+# Put the next visit at the door just as the player reaches it. Exercise
+# the real latch, movement and advancing world clock through both swings.
+func _opposite_directions() -> void:
+	const LEAD := 40 # World seconds to walk from the mat at 60 Hz.
+	room._solo_running = false
+	_at(2*Store.DAY+NOON)
+	if not (_do("claim") and _do("manual") and shop.order):
+		verify(false,"start the crossing shift")
+		return
+	var view = room.retail.view
+	var duration := Walk.duration(shop.order.wet)
+	var crossing := roundi(duration*Walk.outside_metres/Walk.distance)
+	room.set_entry_guidance(false,false)
+	for street in [false,true]:
+		var at: Vector3 = Walk.DOOR if street else Walk.ORIGIN+Walk.EXIT
+		var normal := Vector3.BACK if street else Vector3.FORWARD
+		await _pose(at+normal*1.65,0. if street else PI)
+		var gate = (room.town.entries.outside if street else room.town.entries.inside)[Walk.ID].gate
+		for side in [-1,1]:
+			var q: Vector3 = at+Vector3.RIGHT*side*Walk.LANE
+			verify(not room._free(q) and room._free(q+normal),"both leaves gated, clear approach "+str(q))
+		var when: int = shop.order.back+duration-crossing if street else shop.order.depart+crossing
+		_at(when-LEAD)
+		room.retail._publish()
+		await press(KEY_E)
+		await frames(DOOR_TICKS)
+		verify(room.portal.opening and room.actor.get_collision_exceptions().has(gate),"own latch admits the player")
+		var nearest := INF
+		var witness := false
+		room._solo_running = true
+		Input.action_press(&"move_up")
+		for tick in 90:
+			await frames(1)
+			if room.outside!=street:
+				break
+			if view.willa.visible:
+				nearest = minf(nearest,view.willa.position.distance_to(room.actor.position))
+				if room.actor.position.distance_to(at)<.4 and absf(view.willa.position.z-at.z)<.4:
+					witness = true
+		Input.action_release(&"move_up")
+		room._solo_running = false
+		await frames(CLOSE_TICKS)
+		verify(witness and nearest>2.*room.FOOT_RADIUS and room.outside!=street,
+			"cross the open doors in opposite directions   ·   %.2f m"%nearest)
+		verify(not room.actor.get_collision_exceptions().has(gate) and room._free(room.actor.position),
+			"leave the gate behind on a clear landing")
+		if not street:
+			_at(Walk.arrival(shop.order))
+			_at(shop.due)
+			room.retail._publish()
+	verify(shop.active().sales==1 and shop.active().stock.rings==2,"passing at the door never authorises a sale")

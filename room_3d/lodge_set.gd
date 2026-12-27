@@ -230,11 +230,11 @@ func _window(wall: Node3D, x: float) -> void:
 
 # Each wall faces local +Z. Orbit can cut away the whole wall with its fittings.
 func _wall(parent: Node3D, at: Vector3, yaw: float, width: float, tint: Color,
-		opening := false, scenery_only := false) -> Node3D:
+		opening := false, scenery_only := false, half_width := DOOR_HALF) -> Node3D:
 	var wall := kit.group(parent,"Wall",at)
 	wall.rotation.y = yaw
 	walls.append(wall)
-	var gap := DOOR_HALF if opening else 0.0
+	var gap := half_width if opening else 0.0
 	var span := width*.5-gap
 	for side in [-1,1]:
 		var centre: float = side*(gap+span*.5)

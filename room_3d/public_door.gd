@@ -22,6 +22,7 @@ var origin := Vector3.ZERO
 var normal := Vector3.BACK
 var saved_pitch := INF
 var heading := 0.0
+var jamb := Passage.JAMB
 var _gate: StaticBody3D
 
 func bind(body, key: String) -> void:
@@ -29,6 +30,7 @@ func bind(body, key: String) -> void:
 	id = key
 	origin = data.at
 	normal = data.normal
+	jamb = data.jamb
 	heading = 0.0 if normal.z>0 else PI
 
 func toggle(body, key: String) -> bool:
@@ -94,7 +96,7 @@ func guide(body, motion: Vector3) -> Vector3:
 func crossed(body) -> bool:
 	if not opening or swing<1 or depth(body)>THRESHOLD:
 		return false
-	return absf(body.actor.position.x-origin.x)<Passage.JAMB
+	return absf(body.actor.position.x-origin.x)<jamb
 
 func arrive(room, body, story) -> void:
 	var key := id
