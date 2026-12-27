@@ -266,6 +266,11 @@ func _buy() -> void:
 		_signal("won-"+role)
 	_signal(role+"-result")
 	await until(func():return marker("gone") and view.data.order.get("stage")==Walk.WAIT and view.willa.is_visible_in_tree(),"see Willa at the counter",RALLY)
+	# The second customer is reading the first tag. Both clients see
+	# Willa wait one place along the same shelf while the host is away.
+	var next := Walk.ORIGIN+Walk.BROWSE+Vector3.RIGHT*Walk.SPACE
+	await until(func():return view.willa.position.distance_to(next)<.01,"same free place at the shelf",PAGE_TIME)
+	verify(room.actor.position.distance_to(next)>2.*room.FOOT_RADIUS,"caller stands clear of both people")
 	verify(view.data.stock=={"shell":1,"rings":1} and view.shop.stock.rings[0].is_visible_in_tree()
 		and not view.meal.is_visible_in_tree(),"last bag on the physical shelf")
 	_no_books()

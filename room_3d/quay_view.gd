@@ -9,6 +9,7 @@ const Actor := preload("res://room_3d/life_actor.gd")
 const NEAR := 62.
 const SHED_SILL := Walk.SHED_SILL
 const TURN := 11.
+const SIDE_PACE := 1.48
 const GREETING := 4.*Store.Clock.SPEED
 const DAWN := "A bag for the boat?"
 const THANKS := "That’ll keep till the far pier."
@@ -21,6 +22,7 @@ var meal: Node3D
 var _last_line := ""
 var _crate_day := 0
 var swing := 0.
+var _side := 0.
 var working := false
 var ready := false
 var posing := false
@@ -53,7 +55,7 @@ func refresh(state: Dictionary, sound := true) -> void:
 	working = state.ready!=0
 	ready = working and game.world_time.elapsed_seconds()>=state.ready
 	shop.drying(working,ready)
-	if not state.order:
+	if not state.order or state.order.stage==Walk.DUE:
 		_last_line = ""
 		_hide()
 
@@ -66,6 +68,7 @@ func _hide() -> void:
 	if not posing:
 		return
 	swing = 0.
+	_side = 0.
 	posing = false
 	fade.restore()
 	willa.hide()
@@ -92,6 +95,24 @@ func present(delta: float) -> void:
 		return
 	_show(data.order,inside,game.world_time.elapsed_seconds(),delta)
 
+# The street and shop use different origins. Project people within
+# reach of this door into the same aisle, including the other side
+# of the sill. A distant party member cannot affect the local step.
+func _people() -> PackedVector3Array:
+	var people := PackedVector3Array()
+	if game.party and game.party.active:
+		for member in game.party.play.members.values():
+			_include(people,member.body)
+	else:
+		_include(people,game)
+	return people
+
+func _include(people: PackedVector3Array, body) -> void:
+	if body.shop_id==Walk.ID:
+		people.append(body.actor.position-Walk.ORIGIN)
+	elif body.outside and body.actor.position.distance_squared_to(Walk.DOOR)<Walk.SWING*Walk.SWING:
+		people.append(Walk.EXIT+(body.actor.position-Walk.DOOR))
+
 func _show(order: Dictionary, inside: bool, now: float, delta: float) -> void:
 	var metres := Walk.metres(order,now)
 	var back: bool = order.stage==Walk.BACK
@@ -116,10 +137,20 @@ func _show(order: Dictionary, inside: bool, now: float, delta: float) -> void:
 			return
 		amount = maxf(amount,smoothstep(radius-Actor.FADE,radius,dist))
 		amount = maxf(amount,Actor.Fade.foreground(game.town,point,dist))
-	willa.position = point
+	var offset := 0.
+	if metres>Walk.outside_metres-Walk.SWING:
+		offset = Walk.room_to_pass(metres,_people())
+	var old := _side
+	_side = offset if appear else move_toward(_side,offset,delta*SIDE_PACE)
+	point.x += _side
+	var stepped := not appear and not is_equal_approx(old,_side)
 	var yaw := Walk.facing(metres,back)
-	if stopped:
-		yaw = -PI*.4
+	if stepped:
+		var direction := point-willa.position
+		yaw = atan2(direction.x,direction.z)
+	elif stopped:
+		yaw = -PI*.4 if point.x>Walk.ORIGIN.x else PI*.4
+	willa.position = point
 	willa.rotation.y = yaw if appear else lerp_angle(willa.rotation.y,yaw,minf(1.,delta*TURN))
 	if appear:
 		willa.reset_physics_interpolation()
@@ -139,4 +170,4 @@ func _show(order: Dictionary, inside: bool, now: float, delta: float) -> void:
 		if line and inside:
 			game.hud.hearth.welcome(willa,Store.Ledger.CUSTOMER,line,GREETING/Store.Clock.SPEED)
 	var speed := Walk.RAIN_PACE if order.wet else Walk.FAIR_PACE
-	willa.pose(delta,0. if stopped else speed,not line.is_empty())
+	willa.pose(delta,0. if stopped and not stepped else speed,not line.is_empty())

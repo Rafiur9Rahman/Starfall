@@ -194,7 +194,9 @@ func _purchase(id: String) -> void:
 	page.sub = "Willa’s crate" if fruit else "Buy from this keeper?"
 	page.icon = id
 	page.line = Goods.ITEMS[id].name+"   × 1\nPrice   "+Money.amount(price)+"\nWallet   "+Money.short(user.story.coins)+"\n"+Money.after(user.story.coins,price)
-	page.line += "\n\n"+("Willa keeps this Coin for lunch.\n" if fruit else "")+"Available   × "+str(qty)
+	page.line += "\n\nAvailable   × "+str(qty)
+	if fruit:
+		page.line += "\nWilla puts this Coin towards lunch.\nHer purse   "+Money.short(book.purse())+"   →   "+Money.short(book.purse()+price)
 	page.foot = "Clear a space in your Item Box." if not fits else "Only the displayed price comes out of your wallet."
 	page.confirm = true
 	rows.append(["Pay   ·   "+Money.short(price),"apple" if fruit else "buy "+id,ready and fits and user.story.coins>=price])

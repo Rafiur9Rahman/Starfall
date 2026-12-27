@@ -225,6 +225,7 @@ func _purse() -> void:
 	verify(_do("claim") and _do("stock",Rings) and _do("bell") and not shop.order,"empty purse blocks a fifth sale")
 	for i in Store.CRATE:
 		verify(_do("apple") and shop.apples(floori(sky.elapsed_seconds()))==Store.CRATE-i-1,"buy one unit from the finite allotment")
+		verify(shop.order.is_empty()==(shop.purse()<MSRP),"a spent purse needs enough supply payments for the current tag")
 	verify(shop.order and not _do("apple") and keeper.bag.apple==Store.CRATE and shop.purse()==Store.CRATE*Store.APPLE_COST,"supply proceeds reopen lunch, never create money")
 	_at(4*Store.DAY+Store.CLOSE-1)
 	verify(not shop.order and shop.active().sales==5 and shop.active().log[0].clerk==Ledger.BELL,"one further purchase")
@@ -486,6 +487,8 @@ func _tour() -> void:
 	await frames(5)
 	verify(shop.order.stage==Walk.WAIT and view.willa.is_visible_in_tree() and view.willa.position.distance_to(Walk.ORIGIN+Walk.BROWSE)<.001 and room._free(view.willa.position),"single customer at a clear shelf")
 	_photo("ask")
+	if not render:
+		await _share_aisle()
 	verify(_do("serve") and not _do("serve"),"one in-room sale")
 	room.retail._publish()
 	await frames(13)
@@ -503,6 +506,28 @@ func _tour() -> void:
 	await _pose(Walk.ORIGIN+Walk.EXIT+Vector3.FORWARD*1.69,PI,26.,5.43)
 	await through_public_door()
 	verify(room.outside and room._free(room.actor.position) and is_equal_approx(room.orbit.desired_distance,5.43),"high detail, assisted return at original zoom")
+
+func _share_aisle() -> void:
+	var view = room.retail.view
+	var before := shop.snapshot()
+	var at := Walk.ORIGIN+Walk.BROWSE
+	var blocked := PackedVector3Array([Walk.LANDING])
+	verify(Walk.room_to_pass(Walk.outside_metres,blocked)==-2.*Walk.SIDE and
+		Walk.room_to_pass(Walk.outside_metres-Walk.SWING,blocked)==0.,"pass on the free side of the sill")
+	for dx: float in Walk.BROWSE_STEPS:
+		verify(room._free(at+Vector3.RIGHT*dx),"free landing at shelf "+str(dx))
+	room.actor.position = at
+	var longest := 0.
+	for i in 60:
+		var was: Vector3 = view.willa.position
+		await frames(1)
+		longest = maxf(longest,view.willa.position.distance_to(was))
+	verify(view.willa.position.distance_to(at)>room.FOOT_RADIUS*2 and longest<=view.SIDE_PACE/60.+.001,
+		"give a reader room without snapping across the shelf")
+	await _pose(STAND)
+	await frames(60)
+	verify(view.willa.position.distance_to(at)<.001 and shop.snapshot()==before,
+		"return to a clear place without changing the order")
 
 func _click(which: int) -> void:
 	var pos: Vector2 = desk.panel.options[which].get_global_rect().get_center()
@@ -580,6 +605,8 @@ func _tickets() -> void:
 	verify(shop.active().sales==1 and shop.active().stock.rings==2 and not desk.pending,"an expired order can’t sell")
 	_at(shop.due,false)
 	await frames(5)
+	verify(shop.order.get("stage")==Walk.DUE and not room.retail.view.willa.visible and not room.retail.view.posing,
+		"a booked retry leaves the first visitor behind the shed door")
 
 func _retired() -> void:
 	await _pose(STAND)
