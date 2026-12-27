@@ -74,8 +74,14 @@ func _front(root: Node3D, market: bool) -> void:
 	for side in [-1,1]:
 		for x in [1.21,3.79]:
 			k.box(root,Vector3(x*side,HEIGHT*.5,0),Vector3(.17,HEIGHT,DEPTH+.17),k.DARK)
-		shell._window(k,upper,side*1.53,1.58,light,true)
-		shell._window(k,upper,side*1.53,3.58,light,true)
+		# A solid cottage uses one bar across the entire building.
+		# Leave the same opening as the plaster on the two working doors.
+		var opening := Arch.INSIDE_LINTEL-upper.position.y if side>0 else 0.
+		for level in [1.58,3.58]:
+			for part in Cottage.window_parts(light):
+				var at := Vector3(0,level+part[0],side*1.53)
+				var span := Vector3(Cottage.WALL.x+part[3],part[2],part[1])
+				Arch.wall_course(k,upper,at,span,part[4],opening)
 		for y in [1.91,3.98] if market else [3.98]:
 			var centre := Vector3(2.52*side,y,.08)
 			var h := 2.05 if y<3. else 1.13

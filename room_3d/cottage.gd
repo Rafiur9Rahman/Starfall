@@ -109,12 +109,17 @@ func _porch(k, root: Node3D, style: Array, glow: Material, variant: int) -> void
 			var bud := spot+Vector3(cos(i*1.56)*.18,.73,sin(i*1.56)*.16)
 			k.ball(face,bud,Vector3.ONE*.105,k.GOLD if i%2==0 else Color("ff8099"),5)
 
+# Height offset, width, height, projection and finish. Open buildings
+# can use the same panes with a gap for their entrance.
+static func window_parts(glass) -> Array:
+	return [[0,1.4,1.67,.05,TIMBER],[0,1.14,1.44,.1,glass],
+		[0,.085,1.48,.16,TIMBER],[.17,1.16,.081,.17,TIMBER],[-.8,1.57,.12,.29,COPPER]]
+
 func _window(k, root: Node3D, x: float, y: float, glass, end_wall := false) -> void:
 	# One mullion spans both opposing faces. The middle is inside the house.
 	var depth := WALL.x if end_wall else WALL.z
 	var turn := PI*.5 if end_wall else 0.0
-	for part in [[0,1.4,1.67,.05,TIMBER],[0,1.14,1.44,.1,glass],
-			[0,.085,1.48,.16,TIMBER],[.17,1.16,.081,.17,TIMBER],[-.8,1.57,.12,.29,COPPER]]:
+	for part in window_parts(glass):
 		var centre := Vector3(x,y+part[0],0).rotated(Vector3.UP,turn)
 		k.box(root,centre,Vector3(part[1],part[2],depth+part[3]),part[4]).rotation.y=turn
 

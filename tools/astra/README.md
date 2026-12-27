@@ -67,7 +67,9 @@ the host a key, move a chair and deposit a print.
 - `wares` covers the fruit crate, full bags, prices, private stock,
   cancellation, a wet walk, time away, a handoff between shifts,
   partial collection, old tickets, JSON, a corrupted file, camera and
-  both sides of the sill. `--capture` as a scene user argument in
+  both sides of the sill. Check the unbatched facade meshes on both
+  plots too. A window bar in the entry recess can look like a closed
+  door without blocking a physics probe. `--capture` as a scene user argument in
   rendered Godot selects the posed South Quay walkthrough.
 - `quayshift` leaves one bag on the honesty bell and a print on a cottage
   mantel. Four host-side visitors are in different districts with 512

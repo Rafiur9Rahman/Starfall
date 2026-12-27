@@ -43,6 +43,7 @@ func _ready() -> void:
 	add_child(room)
 	await frames(8)
 	desk = room.desk
+	_check_fronts()
 	await _tour()
 	if not render:
 		await _tickets()
@@ -268,6 +269,30 @@ func _recess() -> void:
 					continuous = continuous and a.distance_to(b)<pace/HZ+.001
 					a = b
 				verify(continuous,"continuous threshold for viewer inside %s returning %s rain %s"%[side,not returning,wet])
+
+func _check_fronts() -> void:
+	# A beam can be solid in a picture without having a physics shape.
+	# Test each actual piece of the streamed facade before batching.
+	const Arch := preload("res://room_3d/architecture.gd")
+	const MARGIN := .02
+	var width := Arch.DOOR_HALF_WIDTH
+	for shopfront in [true,false]:
+		var at: Vector3 = Walk.DOOR-Walk.ADDRESS if shopfront else Walk.LOFT-Walk.SHED
+		var passage := AABB(at-Vector3(width,0,Arch.PASSAGE_DEPTH),
+			Vector3(width*2.,Arch.INSIDE_LINTEL,Arch.PASSAGE_DEPTH)).grow(-MARGIN)
+		var model := Node3D.new()
+		model.hide()
+		add_child(model)
+		room.town.promenade.stores._front(model,shopfront)
+		var meshes := model.find_children("*","MeshInstance3D",true,false)
+		var blocked := 0
+		for mesh: MeshInstance3D in meshes:
+			var bounds := mesh.global_transform*mesh.get_aabb()
+			if passage.intersects(bounds):
+				blocked += 1
+		var nameplate := Walk.NAME if shopfront else "Packing Shed"
+		verify(meshes.size()>0 and not blocked,"%s entrance · %d of %d meshes in the recess"%[nameplate,blocked,meshes.size()])
+		model.free()
 
 func _roundtrip(label: String) -> void:
 	var copy := Store.new()
