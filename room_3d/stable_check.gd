@@ -257,19 +257,7 @@ func _ride() -> void:
 	verify(ride.mounted and ride.index==1,"remount with E")
 	await _ride_bridge()
 	await _ride_north()
-	room.actor.position = Vector3(-2.7,0,1.21)
-	room.actor.rotation.y = PI
-	room.actor.reset_physics_interpolation()
-	room.town.apply_weather(20.75,1,1)
-	cues.clear()
-	Input.action_press(&"move_up")
-	await pad_button(JOY_BUTTON_B,true)
-	await frames(33)
-	await pad_button(JOY_BUTTON_B,false)
-	Input.action_release(&"move_up")
-	await frames(22)
-	verify(room.actor.position.z>room.town.DOOR.z+1.14 and room._free(room.actor.position),"no nose through the inn wall")
-	verify(cues.has("clop") and not room.model.umbrella.open,"stone hoof sound and clear reins")
+	await _inn_wall(cues)
 	room.actor.position = room.town.OUTSIDE
 	await frames(3)
 	await tap(JOY_BUTTON_A)
@@ -292,6 +280,56 @@ func _ride() -> void:
 	verify(room.story.coins==initial and room.model._thighs[0].rotation.z==0,"no ongoing charges and standing gait restored")
 	await _whistle(cues)
 	await _same_coat()
+
+# After both long rides the market can have a resident crossing this
+# particular window. A warp into their capsule can shunt Honey past the
+# sill, so wait for a clear lane and require a hit on the inn itself.
+func _inn_wall(cues: Array) -> void:
+	const RUN_UP := Vector3(-2.7,0,1.21)
+	const PUSH_TICKS := 48 # Keep galloping until the first slide, even from rest.
+	const SETTLE := 22
+	const WAIT_LIMIT := 600
+	var ride = room.ride
+	var stop := Vector3(RUN_UP.x,0,Town.DOOR.z+Town.SILL_DEPTH+ride.RADIUS)
+	var waited := 0
+	while not _lane_clear(RUN_UP,stop,PUSH_TICKS+SETTLE) and waited<WAIT_LIMIT:
+		await frames(1)
+		waited += 1
+	verify(waited<WAIT_LIMIT,"clear approach to inn after %d ticks"%waited)
+	if waited==WAIT_LIMIT:
+		return
+	room.actor.position = RUN_UP
+	room.actor.velocity = Vector3.ZERO
+	room.actor.rotation.y = PI
+	room.actor.reset_physics_interpolation()
+	room.town.apply_weather(20.75,1,1)
+	cues.clear()
+	Input.action_press(&"move_up")
+	await pad_button(JOY_BUTTON_B,true)
+	var touched := false
+	for tick in PUSH_TICKS:
+		await frames(1)
+		for i in room.actor.get_slide_collision_count():
+			var hit = room.actor.get_slide_collision(i).get_collider()
+			if hit is StaticBody3D and hit.get_parent()==room.town.home_sign.get_parent():
+				touched = true
+	await pad_button(JOY_BUTTON_B,false)
+	Input.action_release(&"move_up")
+	await frames(SETTLE)
+	var end: Vector3 = room.actor.position
+	verify(touched and end.distance_to(stop)<EPS,"mounted stop at inn sill %s, expected %s"%[end,stop])
+	verify(end.z>Town.DOOR.z+1.14 and room._free(end) and ride._fits(room,end,true,ride.index),
+		"no nose through the inn wall")
+	verify(cues.has("clop") and not room.model.umbrella.open,"stone hoof sound and clear reins")
+
+func _lane_clear(start: Vector3, stop: Vector3, ticks: int) -> bool:
+	var ride = room.ride
+	var gap: float = ride.RADIUS+Town.Pedestrian.RADIUS+Town.Pedestrian.WALK*STEP*ticks
+	for walker in room.town.walkers:
+		var p: Vector3 = walker.npc.position
+		if p.distance_to(Geometry3D.get_closest_point_to_segment(p,start,stop))<gap:
+			return false
+	return ride._fits(room,start,true,ride.index)
 
 func _whistle(cues: Array) -> void:
 	var ride = room.ride

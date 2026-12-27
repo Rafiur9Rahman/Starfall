@@ -201,6 +201,10 @@ async function stage(name,order,resume) {
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile,name),'');
   if (trades && name === 'counter') {
+    await waitFor('open quote released on disconnect', () =>
+      peers.find(p => p.role === 'fourth').closed && existsSync(join(hostProfile,'shopper-away')));
+    const shopper = await start('fourth',port,'return-buyer');
+    shopper.canExit = true;
     await waitFor('Willa’s sale while the keeper is away', () =>
       peers.find(p => p.role === 'guest').closed && existsSync(join(hostProfile,'offline-sale')));
     const back = await start('guest',port,'join-counter');

@@ -8,6 +8,9 @@ const Ledger := Store.Ledger
 const CLOCK_IN := 8.25*H
 const KEEPER := 1
 const AIDE := 2
+const SHOPPER := 3
+const RETURN_BUYER := "return-buyer"
+const OLD_TICKET := "user://test-counter-slip"
 const OLD := 8
 const TAG := 10
 const BAG_PRICE := 18
@@ -76,8 +79,13 @@ func _start_shift() -> void:
 		room.guild.place(members[seat].body,members[seat].story,true,Vector3.INF,false,Walk.ID)
 		place(seat,REG+Vector3.RIGHT*(seat-2)*1.09)
 	_signal("register")
+	await _check_customer_return(shop)
+	if failed:
+		return
 	await until(func():return marker("expired"),"old tag rejected",RALLY)
-	verify(members[3].story.coins==START and not members[3].story.bag and not shop.active().sales,"no debit on stale price")
+	if failed:
+		return
+	verify(members[SHOPPER].story.coins==START and not members[SHOPPER].story.bag and not shop.active().sales,"no debit on stale price")
 	await until(func():return marker("late-ready") and marker("fourth-ready"),"two buyers at the same last cone",RALLY)
 	verify(shop.keeper==owner and shop.duty(helper) and room.desk.pending.has(2) and room.desk.pending.has(3) and shop.active().stock[NUTS]==1,
 		"two live offers on the same unit")
@@ -106,6 +114,32 @@ func _start_shift() -> void:
 	await until(func():return marker("reclaimed") and members.has(KEEPER),"keeper returned to the counter",RALLY)
 	verify(party.progress.identity(KEEPER)==owner and members[KEEPER].story.coins==CASH and Ledger.till(shop.active())==TAKINGS,"same identity and unpaid till")
 	verify(party.progress.save(party)==OK,"full store checkpoint")
+
+# The first shopper's socket closes with an actual purchase screen open.
+# Keep the tag unchanged until they have returned and replayed that offer.
+func _check_customer_return(shop: Store) -> void:
+	await until(func():return marker("at-quote"),"buyer reading the offer",RALLY)
+	if failed:
+		return
+	var key: String = party.progress.identity(SHOPPER)
+	var ledger := shop.active().duplicate(true)
+	var version := shop.version
+	verify(not key.is_empty() and room.desk.pending.has(SHOPPER) and ledger.stock.get(NUTS)==1 and
+		ledger.prices[NUTS]==OLD and ledger.sales==0,"one live offer for a real item")
+	_signal("drop-buyer")
+	await until(func():return not members.has(SHOPPER),"disconnected shopper",RALLY)
+	if failed:
+		return
+	verify(not room.desk.pending.has(SHOPPER) and not party.progress.present(key),"disconnected buyer has no open slip")
+	_signal("shopper-away")
+	await until(func():return marker("readmitted"),"same customer returns to the counter",RALLY)
+	if failed:
+		return
+	verify(party.progress.identity(SHOPPER)==key and room.desk.pending.has(SHOPPER) and
+		shop.version==version and shop.active()==ledger and members[SHOPPER].story.coins==START and
+		not members[SHOPPER].story.bag,"same buyer and price, no old charge, identical shelf and ledger")
+	print("STORE quote lost on disconnect, old reply ignored after rejoining at the same price")
+	_signal("shopper-verified")
 
 func _at_till() -> void:
 	await until(func():return room.shop_id==Walk.ID and room.shops.target(room)=="register","at the till",RALLY)
@@ -190,6 +224,26 @@ func _buy() -> void:
 		await until(func():return view.data.sign and view.data.stock.has(NUTS),"nuts stocked",RALLY)
 		verify(not view.data.on_duty and view.data.prices[NUTS]==OLD,"first public price")
 		await _offer()
+		if scene_id!=RETURN_BUYER:
+			# The harness checks the profile isolation before opening the scene.
+			var slip := FileAccess.open(OLD_TICKET,FileAccess.WRITE)
+			slip.store_64(room.desk.panel.ticket)
+			slip.close()
+			_signal("at-quote")
+			await until(func():return marker("drop-buyer"),"disconnect without cancelling or paying",RALLY)
+			party.shutdown()
+			return
+		var prior := FileAccess.open(OLD_TICKET,FileAccess.READ)
+		var token := prior.get_64()
+		prior.close()
+		verify(token>0 and token!=room.desk.panel.ticket,"new offer after reconnect")
+		party.counter_choice.rpc_id(party.SERVER,token,0,Vector3i.ZERO)
+		# Back and the next quote use the same reliable channel. Seeing both
+		# answers proves the replay arrived and left the new offer intact.
+		await _back_to("shelf")
+		await _option("Trail nuts","quote")
+		_signal("readmitted")
+		await until(func():return marker("shopper-verified"),"price and stock survived",RALLY)
 		_signal("stale-nuts")
 		await until(func():return marker("tagged") and view.data.sign and view.data.prices[NUTS]==TAG,"new tag visible",RALLY)
 		await pad(A)
