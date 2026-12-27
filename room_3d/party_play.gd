@@ -403,6 +403,9 @@ func answer(number: int, action: String) -> void:
 
 func inventory_action(number: int, kind: String, item: String, who: String) -> void:
 	if room.desk.pending.has(number):
+		# An inventory request can cross an issued counter slip in flight.
+		# Acknowledge it even on refusal so Item Box doesn't stay busy.
+		session.send_market(number,"Finish at the counter first.",true)
 		return
 	var m: Member = members[number]
 	var body := m.body

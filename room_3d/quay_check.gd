@@ -547,7 +547,13 @@ func _tickets() -> void:
 	var paid: int = keeper.coins
 	var crate: Array = room.town.promenade.stores.fruit
 	verify(crate.size()==Store.CRATE and crate.all(func(a):return a.visible),"four fresh apples in the shed window")
+	room.save_path = temp_path+"/missing"
 	await _click(0)
+	verify(room.hud.save_warning.is_visible_in_tree() and desk.panel.is_open() and
+		room.hud.save_warning.get_canvas_layer_node().layer>desk.panel.layer,"save warning above a paid stock sheet")
+	room.save_path = temp_path
+	room._save()
+	verify(not room.hud.save_warning.visible,"retry saves the paid apple")
 	desk.choose(0,ticket,0,Vector3i.ZERO)
 	verify(keeper.coins==paid-Store.APPLE_COST and keeper.bag.apple==1 and shop.porter.supplied==1,"mouse confirmation and duplicate ticket cost one Silver")
 	verify(crate.filter(func(a):return a.visible).size()==Store.CRATE-1,"one apple leaves the shed display")

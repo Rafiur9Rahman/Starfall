@@ -113,7 +113,16 @@ func send(n: int, page: Dictionary) -> void:
 	if networked() and n!=game.party.slot:
 		game.party.send_counter(n,page)
 	else:
-		panel.present(page)
+		receive(page)
+
+# A reply can arrive after the player opened the map or another menu.
+# Keep that menu's focus. Release the host slip as well as the local UI.
+func receive(page: Dictionary) -> void:
+	if page.has("ticket") and (game.atlas.visible or game.hud.panel.visible or game.bag.is_open()
+			or (game.party and game.party.menu.is_open())):
+		request(page.ticket,EXIT)
+		return
+	panel.present(page)
 
 func finish(n: int, message := "") -> void:
 	pending.erase(n)

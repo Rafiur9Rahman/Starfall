@@ -41,6 +41,7 @@ func _ready() -> void:
 		await _checkout()
 		await _recovery()
 		await _four_sills()
+		_together()
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("COTTAGE failures: ",errors)
@@ -184,6 +185,17 @@ func _street() -> void:
 	verify(room.forage.nearest(room)=="apple" and room.town.nearest()=="","the pick-up is outside the latch and on clear paving")
 	await _position(AT+Story.Shops.LANDING)
 	var yaw: float = room.orbit.yaw
+	var before: int = story.coins
+	var serial: int = desk.sequence
+	await press(KEY_M)
+	desk.start(0)
+	verify(room.atlas.visible and not desk.panel.is_open() and not desk.pending,"map keeps focus over a delayed lease offer")
+	await press(KEY_ESCAPE)
+	await press(KEY_I)
+	desk.start(0)
+	verify(room.bag.is_open() and not desk.panel.is_open() and not desk.pending,"Item Box declines a delayed lease offer")
+	await press(KEY_ESCAPE)
+	verify(desk.sequence==serial+2 and not room.bag.is_open() and story.coins==before and not book.records,"both slips returned unused")
 	await press(KEY_E)
 	verify(desk.panel.is_open() and not room.portal.opening,"unclaimed door offers terms only")
 	var initial: int = story.coins
@@ -206,7 +218,15 @@ func _street() -> void:
 	await press(KEY_E)
 	await press(KEY_E)
 	token = desk.panel.ticket
+	var baseline := FileAccess.get_file_as_bytes(temp_path)
+	room.save_path = temp_path+"/missing"
 	await press(KEY_E)
+	verify(room.hud.save_warning.is_visible_in_tree() and FileAccess.get_file_as_bytes(temp_path)==baseline,
+		"the success toast cannot hide a failed lease save")
+	room.save_path = temp_path
+	room._save()
+	verify(not room.hud.save_warning.visible and JSON.parse_string(FileAccess.get_file_as_string(temp_path)).homes.host.id==ID,
+		"retry writes the lease and clears the warning")
 	desk.choose(0,token,0,Vector3i.ZERO)
 	verify(book.access("host",ID)==Title.OWNER and story.coins==initial-Title.RENT,"replaying a lease slip does nothing")
 	await press(KEY_F)
@@ -436,6 +456,61 @@ func _photo(label: String) -> void:
 		verify(image.save_png("user://"+label+".png")==OK,"saved "+label+" "+str(image.get_size()))
 	else:
 		await shot(label)
+
+# Use four real host bodies, replacing only the outgoing RPCs. The
+# socket test exercises the paired receipts during a live eviction.
+class CheckoutHost extends "res://room_3d/party.gd":
+	var sent := 0
+	var dismissed := []
+	func send_homes() -> void:
+		sent += 1
+	func send_counter(number: int, page: Dictionary) -> void:
+		if page.has("notice"):
+			dismissed.append(number)
+
+func _together() -> void:
+	var host := CheckoutHost.new()
+	var save := host.progress.store
+	save.path = temp_path+".checkout"
+	room.party = host
+	room.add_child(host)
+	host.build(room)
+	host.hosting = true
+	verify(host.progress.open(room)==OK,"fresh four-key world")
+	host._start(0)
+	var sky = room.world_time
+	sky.day = DAY+Title.NIGHTS
+	sky.seconds = Title.CHECKOUT*Title.Clock.HOUR_SECONDS-1.
+	for i in Floor.IDS.size():
+		var id: String = Floor.IDS[i]
+		var key := "host" if i==0 else ("visitor%d"%i).sha256_text()
+		if i:
+			host.play.add_member(i,room.Looks.preset(i))
+		host.progress.arrive(host,i,key)
+		var visitor = host.play.members[i]
+		visitor.story.coins = Title.RENT
+		verify(book.claim(key,id,visitor.story,DAY,false),"last night at "+id)
+		room.housing._publish(id)
+		room.housing.resume(visitor.body,visitor.story,key,Vector3.INF,false,id)
+		desk.start(i)
+	verify(desk.pending.size()==Floor.IDS.size() and host.progress.save(host)==OK,"four open books one second before checkout")
+	var before := FileAccess.get_file_as_bytes(save.path)
+	var old: Dictionary = room.housing.revisions.duplicate()
+	host.sent = 0
+	sky.seconds += 1.
+	room.housing.advance()
+	verify(host.sent==1 and not book.tenants and not interior.lots,"one housing update for all four leases")
+	verify(not desk.pending and not desk.panel.is_open() and host.dismissed.size()==Floor.IDS.size()-1,"all live books returned")
+	verify(FileAccess.get_file_as_bytes(save.path+".bak")==before,"one rotation preserves the pre-checkout backup")
+	var after: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(save.path))
+	for i in Floor.IDS.size():
+		var id: String = Floor.IDS[i]
+		var key := host.progress.identity(i)
+		var saved: Dictionary = after.players[key].story
+		verify(saved.outside and not saved.shop_id and not saved.coins and not after.homes[key].id
+			and after.homes[key].credit==Title.RENT and host.play.members[i].body.outside
+			and room.housing.revision(id)==old[id]+1,"checkout and credit saved together at "+id)
+	host.shutdown()
 
 func _pictures() -> void:
 	room._travel(true,false)

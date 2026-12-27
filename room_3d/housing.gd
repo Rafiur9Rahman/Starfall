@@ -32,6 +32,9 @@ func revision(id: String) -> int:
 
 func _publish(id: String) -> void:
 	revisions[id] = revision(id)+1
+	_refresh()
+
+func _refresh() -> void:
 	view.refresh(book.view("host",true))
 	if desk.networked():
 		game.party.send_homes()
@@ -39,9 +42,14 @@ func _publish(id: String) -> void:
 func advance() -> void:
 	if not desk.authority() or game.world_time.elapsed_seconds()<book.next_checkout:
 		return
-	for id in book.expire(game.world_time.elapsed_seconds()):
+	# Several households can check out together. Never rotate a good
+	# backup for an intermediate world with some families still inside.
+	var ended := book.expire(game.world_time.elapsed_seconds())
+	for id in ended:
 		_protect(id,ENDED)
-		_publish(id)
+		revisions[id] = revision(id)+1
+	if not ended.is_empty():
+		_refresh()
 		desk.persist(0)
 
 func _protect(id: String, notice: String, actor := -1) -> void:
@@ -55,7 +63,7 @@ func _protect(id: String, notice: String, actor := -1) -> void:
 		if not inside and not opening:
 			continue
 		if desk.networked():
-			game.party.trades.departed(n)
+			game.party.trades.end_visit(n)
 			var m = game.party.play.members[n]
 			m.direction = Vector2.ZERO
 			m.interact = false
@@ -135,6 +143,8 @@ func guide() -> Array:
 	var text := key+"   Cottage book    ·    A / E by the bed to rest"
 	if view.lots.get(id,{}).get("role",0)<Book.OWNER:
 		text = key+"   Cottage book    ·    A / E by a chair to sit"
+	if game.occupied:
+		text = "A / E   Stand up    ·    Then "+key+" for the cottage book"
 	return [Shops.NAMES[id],text,Shops.ORIGINS[id]+Plan.EXIT]
 
 func use(n: int, body, story, entry: String) -> bool:

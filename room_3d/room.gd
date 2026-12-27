@@ -296,6 +296,7 @@ func begin_solo(slot: int = 0) -> void:
 	if not living.start(story.saved_living):
 		story.save_locked = true
 		message = "Couldn’t read the travel ledger. Autosave off."
+	hud.save_status(story.save_locked)
 	wear(story.equipped)
 	_refresh()
 	if story.in_guild or story.in_tavern or story.shop_id:
@@ -541,8 +542,12 @@ func _save() -> void:
 		return
 	_capture_solo()
 	_next_save = SOLO_SAVE_INTERVAL
-	if story.save(save_path) != OK:
-		hud.notify("Could not save this visit. Progress is in memory only.")
+	if save_path.is_empty():
+		return
+	var failed := story.save(save_path)!=OK
+	hud.save_status(failed)
+	if failed:
+		hud.notify("Could not save this visit. Check disk space and file access.")
 
 func _travel(to_street: bool, checkpoint := true) -> void:
 	# Keeping the same player preserves the model, controls and camera zoom.
@@ -845,7 +850,8 @@ func bag_changed(message: String) -> void:
 
 func trade_changed(state: Dictionary, message: String) -> void:
 	if state.get("stage","") == "incoming" and (
-			party.menu.is_open() or hud.panel.visible or occupied or passage.crossing):
+			party.menu.is_open() or atlas.visible or desk.panel.is_open() or hud.panel.visible
+			or occupied or passage.crossing):
 		party.trade_action("cancel",{"id":state.id,"revision":state.revision})
 		return
 	bag.receive(state,message)

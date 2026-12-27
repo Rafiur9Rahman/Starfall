@@ -163,6 +163,7 @@ func save(session) -> Error:
 	for key in _offline_since.keys():
 		_age_cooldowns(key,now)
 	var result := store.save_game()
+	session.save_status(result!=OK)
 	if result != OK:
 		push_warning(store.warning)
 		if session.room.hud.is_inside_tree():

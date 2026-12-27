@@ -79,6 +79,8 @@ func prompt(key: String) -> String:
 		return "Stock & prices" if state.mine else "Browse the shelf"
 	if state.ready and game.world_time.elapsed_seconds()>=state.ready:
 		return "Till   ·   Your apple rings are ready"
+	if state.occupied and not state.on_duty:
+		return "Till   ·   Shop or collect" if state.sign else "Till   ·   Check hours or collect"
 	return "Till   ·   "+("Run the store" if state.occupied else "Take a shift")
 
 func act(user: Dictionary, action: String, arg: String, _cell: Vector3i) -> void:

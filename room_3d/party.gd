@@ -346,6 +346,8 @@ func _identify(pem: String, signature: PackedByteArray) -> void:
 		room.world_time.snapshot(),cooldowns,play.pack_players())
 	_cottages.rpc_id(id,room.housing.book.view(key,false))
 	_wares.rpc_id(id,room.retail.counter(key))
+	if room.hud.save_warning.visible:
+		cue(number,"checkpoint","unsaved")
 	_shaft_log.rpc_id(id,room.depths.packet())
 	send_worn(number)
 	# These reliable updates follow roster creation. Only worn items are public.
@@ -600,7 +602,7 @@ func send_counter(number: int, page: Dictionary) -> void:
 @rpc("authority","call_remote","reliable")
 func _counter_sheet(page: Dictionary) -> void:
 	if active and not hosting:
-		room.desk.panel.present(page)
+		room.desk.receive(page)
 
 @rpc("any_peer","call_remote","reliable")
 func _interact() -> void:
@@ -741,6 +743,15 @@ func _market(data: Dictionary, message: String, inventory := false, gathered := 
 	elif not message.is_empty():
 		room.hud.notify(message)
 
+# Only send the transition, with no host path or file details.
+func save_status(failed: bool) -> void:
+	if room.hud.save_warning.visible==failed:
+		return
+	room.hud.save_status(failed)
+	for id in _slots:
+		if id!=SERVER:
+			cue(_slots[id],"checkpoint","unsaved" if failed else "")
+
 func cue(number: int, kind: String, detail := "") -> void:
 	if number == slot:
 		_cue(kind,detail)
@@ -751,6 +762,7 @@ func cue(number: int, kind: String, detail := "") -> void:
 func _cue(kind: String, detail: String) -> void:
 	match kind:
 		"notice": room.hud.notify(detail)
+		"checkpoint": room.hud.save_status(not detail.is_empty(),true)
 		"training": room.training.arrive(detail)
 		"revive": room.dining.recovery_notice()
 		"sound": room.fx.action(detail)

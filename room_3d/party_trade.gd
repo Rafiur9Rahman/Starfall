@@ -157,6 +157,11 @@ func tick(delta: float) -> void:
 		elif not _near(deal.inviter,deal.target):
 			_close(deal,TOO_FAR)
 
+func end_visit(number: int) -> void:
+	var deal := _current(number)
+	if deal:
+		_close(deal,"Trade cancelled. The visit ended.")
+
 func departed(number: int) -> void:
 	var deal := _current(number)
 	if deal:

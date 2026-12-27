@@ -198,6 +198,7 @@ func load_game() -> Error:
 
 func save_game() -> Error:
 	if _loaded_path.is_empty() or path != _loaded_path:
+		warning = "Save location changed. Kept the previous co-op checkpoint."
 		return ERR_FILE_NO_PERMISSION
 	var data := {version=VERSION,world=world,shared=shared,players=players,habitats=habitats,living=living,depths=depths,homes=homes,wares=wares}
 	var err := _check(data)

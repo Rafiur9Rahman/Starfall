@@ -48,11 +48,25 @@ func _first_day() -> void:
 	_point(1,ADDRESS+Vector2.RIGHT*.22)
 	_point(2,ADDRESS+Vector2.LEFT*.22)
 	_point(3,Survey.mouth(0)+Vector2.RIGHT*.64)
+	var serial: int = room.desk.sequence
 	_signal("keys")
+	await until(func():return room.desk.sequence==serial+2 and not room.desk.pending,"both hidden offers returned unused",PAGE_TIME)
+	verify(not room.housing.book.tenants and members[1].story.coins==START and members[2].story.coins==START,
+		"late replies do not spend either balance")
+	_signal("clear-slips")
 	await until(func():return marker("guest-quote") and marker("late-quote") and marker("delver"),"two live quotes and one visitor in the mine",RALLY)
 	verify(room.desk.pending.size()==2 and not room.housing.book.tenants,"no reservation while reading")
+	# Try the claim with the write location unavailable. This exercises
+	# the host path guard without changing access to any real file.
+	var save = party.progress.store
+	var original: String = save.path
+	save.path = original+"/missing"
+	print("HOME expecting save refusal until host restores checkpoint path")
 	_signal("claim")
 	await until(func():return marker("guest-result") and marker("late-result"),"competing acknowledgements",RALLY)
+	verify(room.hud.save_warning.is_visible_in_tree(),"host still sees the save warning after the quote settles")
+	save.path = original
+	verify(party.progress.save(party)==OK and not room.hud.save_warning.visible,"retry saves the single lease")
 	verify(marker("owner-guest")!=marker("owner-late"),"one winner")
 	verify(members[1].story.coins+members[2].story.coins==START*2-Titles.RENT,"only one lease charged")
 	verify(room.housing.book.tenants.size()==1 and room.depths.active.has(0),"one title while the mine stays occupied")
@@ -74,6 +88,7 @@ func _first_day() -> void:
 
 func _second_day() -> void:
 	await until(func():return marker("second-day"),"rejoin in changed seats",RALLY)
+	await _closing_trade()
 	await until(func():return marker("recall") and marker("ousted") and marker("underground"),"revoke while arranging",RALLY)
 	var owner: String = room.housing.book.tenants[HOUSE]
 	var property: Dictionary = room.housing.book.records[owner]
@@ -133,9 +148,29 @@ func _seed() -> void:
 	await until(func():return sky.weather_seed==SURVEY_SEED,"survey agreed",RALLY)
 	_signal(role+"-seed")
 
+func _late_offer() -> void:
+	# Send both inputs before a host response can be delivered locally.
+	var second := JOY_BUTTON_BACK if role=="guest" else JOY_BUTTON_Y
+	for button in [ARRANGE,second]:
+		for pressed in [true,false]:
+			var event := InputEventJoypadButton.new()
+			event.button_index = button
+			event.pressed = pressed
+			Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	if role=="late":
+		room.bag.pending = true
+		party.inventory_action("sell","nuts")
+	await until(func():return marker("clear-slips") and not room.bag.pending,"two declined slips and a bag reply",PAGE_TIME)
+	verify(not room.desk.panel.is_open() and (room.atlas.visible if role=="guest" else room.bag.is_open()),
+		"late reply keeps focus on the active screen")
+	await pad(B)
+	verify(not room.atlas.visible and not room.bag.is_open() and room.story.coins==START,"Back closes without a lease")
+
 func _compete() -> void:
 	await _seed()
 	await until(func():return marker("keys") and room.outside and room.town.nearest()==HOUSE,"on the same mat",RALLY)
+	await _late_offer()
 	await pad(A)
 	await _wait_page("root")
 	await _option("Rent","quote")
@@ -152,7 +187,9 @@ func _compete() -> void:
 		_signal("owner-"+role)
 	else:
 		verify(not room.housing.view.lots[HOUSE].has("layout"),"private contents not sent")
+	await until(func():return room.hud.save_warning.is_visible_in_tree(),"guest sees host save problem",PAGE_TIME)
 	_signal(role+"-result")
+	await until(func():return not room.hud.save_warning.visible,"guest sees successful retry",PAGE_TIME)
 	await until(func():return marker("door-test"),"race checked",RALLY)
 	if won:
 		await public_cross()
@@ -196,10 +233,51 @@ func _verify_chair() -> void:
 		room.Shops.ORIGINS.clover+Vector3(-4.5,0,2.5)),"same real mesh at both ends")
 	verify(room.housing.book.tenants.is_empty() and not room.housing.book.records,"only the host holds the actual property book")
 
+# The keeper invites the host into a restarted home, then recalls that
+# key while a third player and the host are trading. A disconnect would
+# only need a message to the partner. Here both screens must clear.
+func _closing_trade() -> void:
+	var other := 3 if marker("owner-guest") else 2
+	await until(func():return marker("trading-key") and marker("merchant"),"helper ready for host",RALLY)
+	room.housing.resume(room,room.story,"host",members[other].body.actor.position,false,HOUSE)
+	verify(room.shop_id==HOUSE and room.story.coins==START,"host visits by invitation")
+	room.bag._invite(other)
+	await until(func():return room.bag.trade.get("stage")=="open","invitation accepted",PAGE_TIME)
+	room.bag.send("offer",{item="",qty=0,coins=1})
+	room.bag.send("confirm")
+	await until(func():return room.outside and not room.bag.is_open() and marker("returned-receipt"),
+		"both players leave the trade",PAGE_TIME)
+	verify(not party.trades.busy(other) and not room.bag.trade and room.story.coins==START
+		and members[other].story.coins==START,"a late second confirmation cannot charge either guest")
+	print("HOME revoked during a confirmed offer, both receipts closed, no Coin changed hands")
+	_signal("trade-cleared")
+
+func _trade_visit(own: bool) -> void:
+	if own:
+		await _grant("Visitor",0)
+		_signal("trading-key")
+		await until(func():return marker("first-signature"),"host confirmed offer",PAGE_TIME)
+		await _grant("Take back",0)
+	else:
+		_signal("merchant")
+		await until(func():return room.bag.trade.get("stage")=="incoming","host wants to trade",PAGE_TIME)
+		room.bag.send("accept")
+		await until(func():return room.bag.trade.get("other_ready",false),"one confirmed offer",PAGE_TIME)
+		var old := {id=room.bag.trade.id,revision=room.bag.trade.revision}
+		verify(room.bag.trade.theirs.coins==1 and room.bag.is_open(),"helper reads host offer")
+		_signal("first-signature")
+		await until(func():return not room.bag.trade and not room.bag.is_open(),"trade returned to helper",PAGE_TIME)
+		room.bag.pending = true
+		party.trade_action("confirm",old)
+		await until(func():return not room.bag.pending,"host received the delayed confirmation")
+		_signal("returned-receipt")
+	await until(func():return marker("trade-cleared"),"offer dismissed on both devices",PAGE_TIME)
+
 func _revisit() -> void:
 	var own := marker("owner-"+role)
 	await until(func():return marker("second-day") and room.shop_id==HOUSE and _right()==(Titles.OWNER if own else Titles.HELP),"saved permission and room",RALLY)
 	await _verify_chair()
+	await _trade_visit(own)
 	if own:
 		await until(func():return marker("in-preview"),"furniture preview opened",RALLY)
 		await _grant("Take back",5-party.slot)

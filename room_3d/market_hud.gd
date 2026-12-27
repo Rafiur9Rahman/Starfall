@@ -23,6 +23,7 @@ const PLACE_SIZE := 21
 const COMPACT_PLACE := 17
 const WALLET_GAP := 9
 const NOTICE_TIME := 3.4
+const SAVE_LAYER := 10 # Just above the map and payment sheets.
 const SUNRISE_HOUR := 6.0
 const SUNSET_HOUR := 18.0
 const MINUTES_PER_HOUR := 60
@@ -60,6 +61,7 @@ var bag_hint := Label.new()
 var coin_rule := ColorRect.new()
 var _pad := false
 var _cancel_label := ""
+var save_warning := Label.new()
 var toast := Label.new()
 var toast_time := 0.0
 var direction := 0.0
@@ -171,6 +173,7 @@ func build() -> void:
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_theme_stylebox_override("normal",_frame(INK,BORDER,20,9))
 	toast.hide()
+	_save_strip()
 	_dialogue()
 	var hints: Hints = get_parent().hints
 	hints.device_changed.connect(_device)
@@ -187,6 +190,25 @@ func build() -> void:
 	add_child(fade)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.hide()
+
+# A sale or lease can finish in memory while the disk write fails.
+# Keep this visible across new receipts, menus and subsequent toasts.
+func _save_strip() -> void:
+	var alerts := CanvasLayer.new()
+	alerts.layer = SAVE_LAYER
+	add_child(alerts)
+	var edge := CenterContainer.new()
+	alerts.add_child(edge)
+	edge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	edge.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label(edge,save_warning,TEXT_SIZE,PAPER)
+	save_warning.add_theme_stylebox_override("normal",_frame(Color("721e35"),DANGER,14,3))
+	save_warning.hide()
+
+func save_status(failed: bool, guest := false) -> void:
+	save_warning.text = "Host couldn’t save   ·   Progress in memory only" if guest else "Save failed   ·   Progress in memory only"
+	save_warning.visible = failed
 
 func _resize() -> void:
 	if cloth.visible:
