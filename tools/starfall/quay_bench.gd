@@ -40,7 +40,8 @@ func _run() -> void:
 	game = current_scene
 	stream = game.town.stream
 	stream.profile_jobs = true
-	game.set_view_distance(2 if "--high" in OS.get_cmdline_user_args() else 0,false)
+	var args := OS.get_cmdline_user_args()
+	game.set_view_distance(2 if "--high" in args else 1 if "--medium" in args else 0,false)
 	game.set_camera_assist(false,false)
 	game.set_entry_guidance(false,false)
 	game.party._solo()
