@@ -6,10 +6,12 @@ const Money := Goods.Money
 const Day := preload("res://room_3d/world_time.gd")
 const APPLE := "apple"
 const RINGS := "rings"
+const LOWEST_TAG := 6
+const HIGHEST_TAG := 24
 const TAGS := {
 	RINGS:[12,16,18,22],
-	"nuts":[6,8,10,12],
-	"biscuit":[14,18,20,24],
+	"nuts":[LOWEST_TAG,8,10,12],
+	"biscuit":[14,18,20,HIGHEST_TAG],
 	"shell":[10,12,16,20]}
 const START_INDEX := 1
 const CAPACITY := 3
@@ -181,7 +183,11 @@ static func _history_ok(rec: Dictionary, now: int) -> bool:
 			return false
 	if not sales:
 		return not earned and not taken and not meals
-	return rec.log.size()==HISTORY and earned>0 and (not meals or (not first or latest<=floori(now/Day.DAY_SECONDS)+1))
+	# Only the tail is itemised. The rolled-off total must still be
+	# possible for that many sales at the available Copper prices.
+	if earned<sales*LOWEST_TAG or earned>sales*HIGHEST_TAG:
+		return false
+	return rec.log.size()==HISTORY and (not meals or (not first or latest<=floori(now/Day.DAY_SECONDS)+1))
 
 static func valid(rec: Variant, owner: String, players: Dictionary, now: int) -> bool:
 	if not rec is Dictionary or rec.size()!=fresh().size() or not rec.has_all(fresh().keys()):

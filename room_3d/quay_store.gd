@@ -111,7 +111,9 @@ func _buy(key: String, story, item: String, now: int) -> bool:
 	story.coins -= price
 	Ledger.change(story.bag,item,1)
 	Ledger.sale(seller,now,Ledger.BUYER,Ledger.HAND,item,price)
-	if item==RINGS and not seller.stock.has(RINGS):
+	# A sale can use the last unit or the last room on the books.
+	# Resolve any outstanding lunch before the host saves this buyer.
+	if order and not _can_serve(order.price):
 		_reverse(now,false)
 	return true
 

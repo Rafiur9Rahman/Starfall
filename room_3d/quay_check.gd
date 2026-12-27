@@ -31,6 +31,7 @@ func _ready() -> void:
 	if not render:
 		_apprentice()
 		_payments()
+		_last_receipt()
 		_assistants()
 		_clock()
 		_purse()
@@ -147,6 +148,35 @@ func _payments() -> void:
 	verify(not _do("stock","nuts") and keeper.bag.nuts==1 and not shop.public_view().stock,"three to a bay with a fourth kept")
 	verify(shop.act(BUYER,player,"claim","",sky) and not shop.active().stock and not Ledger.till(shop.active()),"next keeper begins with their own account")
 	verify(_do("take","nuts") and keeper.bag.nuts==2 and not shop.active().stock,"first keeper collects during someone else’s shift")
+
+func _last_receipt() -> void:
+	# Seed the tail of a very old account with five genuine receipts.
+	# Its final transaction can make another sale impossible even though
+	# there's a bag left for the neighbour already waiting at the shelf.
+	_reset()
+	var seller := Ledger.fresh()
+	seller.sales = Ledger.LIMIT-Ledger.HISTORY-1
+	seller.earned = seller.sales*MSRP
+	seller.taken = seller.earned
+	for i in Ledger.HISTORY:
+		seller.stock[Rings] = 1
+		Ledger.sale(seller,NOON,Ledger.BUYER,Ledger.HAND,Rings,MSRP)
+	shop.accounts[HOST] = seller
+	_stock(2)
+	_at(shop.due)
+	_at(shop.due)
+	var player := Story.new()
+	player.coins = MSRP
+	verify(Store.valid(shop.snapshot(),sky.snapshot()) and shop.order.stage==Walk.WAIT,
+		"valid long-running till before its last receipt")
+	verify(shop.act(BUYER,player,"buy",Rings,sky) and player.bag.rings==1 and player.coins==0 and
+		seller.sales==Ledger.LIMIT and seller.stock.rings==1,"one space on the books and two bags")
+	verify(shop.order.get("stage")==Walk.BACK and not shop.order.paid and not _do("serve"),
+		"no pending customer payment beyond the receipt limit")
+	verify(Store.valid(shop.snapshot(),sky.snapshot()),"the final receipt still saves with one bag left")
+	var damaged := shop.snapshot()
+	damaged.accounts.host.sales = Ledger.HISTORY+1
+	verify(not Store.valid(damaged,sky.snapshot()),"impossible earnings behind the five recent receipts")
 
 func _assistants() -> void:
 	_reset()
