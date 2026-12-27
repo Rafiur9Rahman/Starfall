@@ -72,13 +72,22 @@ func _run() -> void:
 			quit(2)
 			return
 		home._publish("clover")
-		await _enter("clover")
-	if game.get("retail"):
-		game.guild.place(game,game.story,false,Vector3.INF,false,"clover")
-		_pose(WEST.back(),0.)
-		for i in WARMUP:
-			await process_frame
-		await _enter("quay")
+		# Give either door the same wait after staging. On builds with both
+		# rooms, reverse their order on half the trials to sample each first.
+		var doors := ["clover"]
+		if game.get("retail"):
+			doors.append("quay")
+			if "--shop-first" in args:
+				doors.reverse()
+		var previous_room := ""
+		for id: String in doors:
+			if previous_room:
+				game.guild.place(game,game.story,false,Vector3.INF,false,previous_room)
+			_pose(ROAD.back() if id=="clover" else WEST.back(),0.)
+			for i in WARMUP:
+				await process_frame
+			await _enter(id)
+			previous_room = id
 	quit()
 
 func _enter(id: String) -> void:
@@ -87,6 +96,10 @@ func _enter(id: String) -> void:
 	for i in SAMPLE:
 		await process_frame
 		_record()
+	if game.shop_id!=id or game.outside:
+		push_error("Indoor stage did not enter "+id)
+		quit(3)
+		return
 	_report(id+" threshold")
 
 func _pose(p: Vector2, facing: float) -> void:

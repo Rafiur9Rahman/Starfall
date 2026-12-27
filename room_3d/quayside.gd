@@ -41,6 +41,7 @@ var k: Kit
 var glass: StandardMaterial3D
 var glow: StandardMaterial3D
 var brass: StandardMaterial3D
+var nameplates: Array[Dictionary] = []
 
 func build(town) -> void:
 	k = town.kit
@@ -68,9 +69,17 @@ func build(town) -> void:
 	town._footprint(shop,SHELL)
 	town._block(shop,DISPLAY).position = COUNTER_AT
 	var centre := Vector2(SITE.x,SITE.z)
-	town.stream.detail(centre,NAME,_shop_part.bind(shop.transform,_cabin.bind(town)))
-	town.stream.detail(centre,"Tea roof",_shop_part.bind(shop.transform,_roof))
-	town.stream.detail(centre,"Tea service",_shop_part.bind(shop.transform,_service.bind(town)))
+	# Both quay exits see the café on the first few steps outside.
+	# Bake its static geometry with the other town models. The actual
+	# instance, lettering and weather effects still belong to this cell.
+	var model := k.group(town,"Tea house model")
+	model.transform = shop.transform
+	_cabin(model)
+	_roof(model)
+	_service(model)
+	var front := k.town_mesh(model)
+	model.free()
+	town.stream.detail(centre,NAME,_shop_part.bind(shop.transform,front,town))
 	town.stream.detail(TERRACE.get_center(),"Tea terrace",_deck)
 	_register_table(town,Vector2(56.85,88.65),CORAL)
 	_register_table(town,Vector2(67,94.45),JADE)
@@ -84,13 +93,21 @@ func build(town) -> void:
 	town._pool(SITE+Vector3(0,2.18,-3.8),LANTERN,2.35,6.7)
 	town._pool(SITE+Vector3(5.2,2.15,0),LANTERN,1.65,5.5)
 
-func _shop_part(root: Node3D, placement: Transform3D, draw_part: Callable) -> void:
+func _shop_part(root: Node3D, placement: Transform3D, front: ArrayMesh, town) -> void:
 	var shop := k.group(root,NAME)
 	shop.transform = placement
-	draw_part.call(shop)
-	k.batch_town(shop)
+	k._piece(shop,Vector3.ZERO,front,null)
+	for face in nameplates:
+		var plate := k.group(shop,"Enamel sign")
+		plate.transform = face.pose
+		var label: Label3D = town._text(plate,NAME,Vector3.BACK*.146,face.width*.0025,false)
+		label.modulate = MILK
+		label.outline_size = 3
+	town._text(shop,"OPEN",Vector3(0,2.94,FRONT+.286),.0037,false)
+	for side in [-1,1]:
+		town._halo(shop,_lantern_at(side)+Vector3.BACK*.12,1.9,LANTERN)
 
-func _cabin(root: Node3D, town) -> void:
+func _cabin(root: Node3D) -> void:
 	Arch.wall_course(k,root,Vector3.UP*EAVES*.5,Vector3(HALF_WIDTH*2,EAVES,FRONT*2),JADE,2.68)
 	k.box(root,Vector3(0,1.35,-1.3),Vector3(1.9,2.7,1.6),JADE)
 	# The roof overhangs the front and back, so the roofline at the
@@ -113,7 +130,7 @@ func _cabin(root: Node3D, town) -> void:
 			Vector3(0,RIDGE_Y,0)],Vector3.BACK)
 		k._piece(gable,Vector3.ZERO,triangle.commit(),OCEAN)
 		_emblem(gable)
-		_nameplate(town,gable,3.71)
+		_nameplate(gable,3.71)
 		for x: float in [-.87,.87]:
 			_glazing(gable,x,1.37)
 		var wall := k.group(root,"Clapboard",Vector3(0,0,side*FRONT))
@@ -121,9 +138,8 @@ func _cabin(root: Node3D, town) -> void:
 		for x: float in [-2.07,2.07]:
 			_glazing(wall,x,2.11)
 		if side>0:
-			_nameplate(town,wall,4.93)
+			_nameplate(wall,4.93)
 			k.box(wall,Vector3(0,2.94,.24),Vector3(.97,.32,.069),OCEAN,.023)
-			town._text(wall,"OPEN",Vector3(0,2.94,.286),.0037,false)
 			k.box(wall,Vector3(0,.049,1.24),Vector3(1.8,.025,1.57),CORAL)
 			k.star(wall,Vector3(0,.071,1.34),.31,brass,6).rotation.x = -PI*.5
 		else:
@@ -139,13 +155,11 @@ func _glazing(wall: Node3D, x: float, width: float) -> void:
 	k.box(pane,Vector3(0,.29,.144),Vector3(width,.065,.055),OCEAN)
 	k.box(pane,Vector3(0,-.88,.09),Vector3(width+.26,.096,.18),brass,.022)
 
-func _nameplate(town, wall: Node3D, width: float) -> void:
+func _nameplate(wall: Node3D, width: float) -> void:
 	var plate := k.group(wall,"Enamel sign",Vector3(0,3.61,.18))
 	k.box(plate,Vector3.ZERO,Vector3(width,.89,.18),brass,.076)
 	k.box(plate,Vector3.BACK*.085,Vector3(width-.11,.78,.095),OCEAN,.041)
-	var label: Label3D = town._text(plate,NAME,Vector3.BACK*.146,width*.0025,false)
-	label.modulate = MILK
-	label.outline_size = 3
+	nameplates.append({pose=wall.transform*plate.transform,width=width})
 	for side in [-1,1]:
 		k.star(plate,Vector3(side*(width*.5-.29),0,.15),.164,glow)
 
@@ -204,10 +218,13 @@ func _roof(root: Node3D) -> void:
 	k.box(root,Vector3(2.6,5.92,-.65),Vector3(.57,1.97,.63),COPPER,.04)
 	k.box(root,Vector3(2.6,6.92,-.65),Vector3(.73,.21,.79),OCEAN,.03)
 
-func _service(shop: Node3D, town) -> void:
+func _lantern_at(side: int) -> Vector3:
+	return Vector3(side*.838,2.05,FRONT+.39)
+
+func _service(shop: Node3D) -> void:
 	_awning(k.group(shop,"Canopy",Vector3.BACK*FRONT))
 	for side in [-1,1]:
-		var light := k.group(shop,"Ship lantern",Vector3(side*.838,2.05,FRONT+.39))
+		var light := k.group(shop,"Ship lantern",_lantern_at(side))
 		k.cyl(light,Vector3.ZERO,.145,.18,.41,glow,8)
 		k.cyl(light,Vector3.UP*.25,.23,.075,.12,OCEAN,8)
 		k.cyl(light,Vector3.DOWN*.24,.14,.195,.08,brass,8)
@@ -215,7 +232,6 @@ func _service(shop: Node3D, town) -> void:
 		for j in 4:
 			var offset := Vector3.RIGHT.rotated(Vector3.UP,PI*j*.5)*.16
 			k.rod(light,offset+Vector3.UP*.22,offset+Vector3.DOWN*.22,.017,OCEAN)
-		town._halo(light,Vector3.BACK*.12,1.9,LANTERN)
 	var counter := k.group(shop,"Pastries",COUNTER_AT)
 	k.box(counter,Vector3.UP*.506,Vector3(2.04,1,.58),OCEAN,.041)
 	for x in [-.68,0.,.68]:

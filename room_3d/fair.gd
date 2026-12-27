@@ -24,6 +24,7 @@ const MAST := 6.5
 const WHEEL_RADIUS := 3.6
 const CANOPY_Y := 4.3
 const WHEEL_PEAK := 6.53
+const FINIAL := Vector3.UP*(WHEEL_PEAK+.26)
 const HORSES := 6
 const PANELS := 24
 const STAGE := Vector2(87,1.8)
@@ -64,7 +65,7 @@ func build(town) -> void:
 	town._footprint(wheel,size)
 	town.reserve_plot(Rect2(WHEEL,Vector2.ZERO).grow(WHEEL_RADIUS))
 	town._pool(wheel.position+Vector3.UP*3.52,LANTERN,3.8,6.4)
-	town.stream.detail(WHEEL,"Golden pony carousel",_carousel.bind(town))
+	_prepare_carousel(town)
 	_booth_site(town,"Prize booth",PRIZES,-PI*.5,IRIS,_prizes)
 	for side in [-1,1]:
 		# Keep the default seated camera to the side of the canopy and
@@ -148,13 +149,13 @@ func _marquee(green: Node3D, centre: Vector2) -> void:
 			_string(root,tie,post+Vector3.UP*MAST)
 	k.batch_town(root)
 
-func _carousel(green: Node3D, town) -> void:
-	var root := k.group(green,"Golden pony carousel",Vector3(WHEEL.x,0,WHEEL.y))
+func _prepare_carousel(town) -> void:
+	# The first step out of Quay Stores can otherwise build six ponies
+	# from their individual pieces. Keep only two meshes after loading.
+	var root := k.group(town,"Wheel model",Vector3(WHEEL.x,0,WHEEL.y))
 	k.cyl(root,Vector3.UP*.25,WHEEL_RADIUS,WHEEL_RADIUS,.5,k.INDIGO,PANELS)
 	k.cyl(root,Vector3.UP*.51,WHEEL_RADIUS,WHEEL_RADIUS,.1,trim,PANELS)
-	var turntable := MerryGoRound.new()
-	turntable.set_meta(&"animated",true)
-	root.add_child(turntable)
+	var turntable := k.group(root,"Ponies")
 	k.cyl(turntable,Vector3.UP*.65,3.49,3.49,.22,k.WOOD,PANELS)
 	k.cyl(turntable,Vector3.UP*.78,3.48,3.48,.05,VANILLA,PANELS)
 	k.cyl(turntable,Vector3.UP*2.44,1.13,.97,3.4,PEACOCK,12)
@@ -165,8 +166,8 @@ func _carousel(green: Node3D, town) -> void:
 		k.star(horse,Vector3(0,2.57,1.11),.53,warm,6)
 		var body := k.group(horse,"Saddle",Vector3(0,1.8+.21*(i%2),2.47))
 		_pony(body,BUNTING[i])
-	k.batch_town(turntable)
-	town.animate_near(turntable,WHEEL)
+	var ponies := k.town_mesh(turntable)
+	turntable.free()
 	var rim := WHEEL_RADIUS+.28
 	k.cyl(root,Vector3.UP*4.07,rim,rim,.49,k.WINE,PANELS)
 	for y in [3.8,CANOPY_Y]:
@@ -180,11 +181,21 @@ func _carousel(green: Node3D, town) -> void:
 			k._facet(canvas,[a,b,Vector3.UP*WHEEL_PEAK],Vector3.UP)
 			k.ball(root,a-Vector3.UP*.23,Vector3.ONE*.135,warm,8)
 		k._piece(root,Vector3.ZERO,canvas.commit(),PEACOCK if parity else VANILLA)
-	var finial := Vector3.UP*(WHEEL_PEAK+.26)
-	k.star(root,finial,.65,trim,5)
-	k.star(root,finial,.65,trim,5).rotation.y=PI*.5
-	town._halo(root,finial,2.5,LANTERN)
-	k.batch_town(root)
+	k.star(root,FINIAL,.65,trim,5)
+	k.star(root,FINIAL,.65,trim,5).rotation.y=PI*.5
+	var canopy := k.town_mesh(root)
+	root.free()
+	town.stream.detail(WHEEL,"Golden pony carousel",_carousel.bind(town,canopy,ponies))
+
+func _carousel(green: Node3D, town, canopy: ArrayMesh, ponies: ArrayMesh) -> void:
+	var root := k.group(green,"Golden pony carousel",Vector3(WHEEL.x,0,WHEEL.y))
+	k._piece(root,Vector3.ZERO,canopy,null)
+	var turntable := MerryGoRound.new()
+	turntable.set_meta(&"animated",true)
+	root.add_child(turntable)
+	k._piece(turntable,Vector3.ZERO,ponies,null)
+	town.animate_near(turntable,WHEEL)
+	town._halo(root,FINIAL,2.5,LANTERN)
 
 func _pony(p: Node3D, tint: Color) -> void:
 	k.ball(p,Vector3.ZERO,Vector3(.64,.33,.29),VANILLA,8)

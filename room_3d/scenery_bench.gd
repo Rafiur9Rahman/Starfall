@@ -395,6 +395,7 @@ func _check_stream() -> void:
 		counts.append(stream.loaded_count)
 		details.append(stream.loaded_details)
 		_check(room.orbit.lens.far == stream.FAR_METRES[index],"view plane for mode %d"%index)
+	var quay_meshes := _quay_meshes()
 	print("SCENERY active at market ",counts," of ",stream.total_count)
 	print("SCENERY district groups ",details," of ",stream.detail_count)
 	_check(details[0] > 0 and details[0] < details[1] and details[1] <= details[2] and
@@ -469,8 +470,40 @@ func _check_stream() -> void:
 	await _settle()
 	_check(town.animators.size() == 3 and town.skiffs.size() == 12 and
 			stream.loaded_details == details[2] and _capital_loaded(stream),"no duplicate or stale registrations on reload")
+	_check(not quay_meshes.is_empty() and _quay_meshes()==quay_meshes,
+			"the café and both parts of the carousel reuse their meshes after a trip indoors")
 	print("SCENERY failures: ",failures)
 	get_tree().quit(int(failures > 0))
+
+func _quay_meshes() -> Array:
+	# High at the square includes both landmarks. Only the meshes survive
+	# retirement. Each fresh instance needs its own labels, lights and motion.
+	var town = room.town
+	var cafe: Node3D
+	for cell in town.stream.active.values():
+		for part in cell.get_children():
+			if part.name==town.Quayside.NAME:
+				cafe = part
+	var wheel: Node3D = town.animators.find_key(town.Fair.WHEEL)
+	_check(cafe and wheel,"the quay café and rotating platform are present")
+	if not cafe or not wheel:
+		return []
+	var words := []
+	for tag: Label3D in cafe.find_children("*","Label3D",true,false):
+		words.append(tag.text)
+	_check(words.count(town.Quayside.NAME)==3 and words.count("OPEN")==1,
+			"three enamel signs and the open sign return with the café")
+	var canopy := wheel.get_parent()
+	var glow := cafe.find_children("*","Sprite3D",true,false)+canopy.find_children("*","Sprite3D",true,false)
+	_check(glow.size()==3 and glow.all(func(halo): return town.weather._halos.has(halo)),
+			"two ship lanterns and the carousel finial follow the evening light")
+	var parts := []
+	for node: Node in [cafe,canopy,wheel]:
+		var pieces := node.find_children("*","MeshInstance3D",node==cafe,false)
+		if pieces.size()==1 and pieces[0].mesh.get_surface_count()>0:
+			parts.append(pieces[0].mesh)
+	_check(parts.size()==3,"separate café, canopy and pony geometry")
+	return parts
 
 func _road_stream() -> void:
 	var town = room.town
