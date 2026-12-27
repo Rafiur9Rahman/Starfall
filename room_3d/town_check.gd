@@ -9,6 +9,13 @@ const BY_NOTICES := Vector3(15.71,0,-5.04)
 const RIVER_LANE := Vector3(0,0,8)
 const SOUTH_ROAD_Z := 49.0
 const GREEN_APPROACH_Z := 62.0
+const SIGNPOSTS := {
+	Vector3(0,0,21.55):["Willowbank","Harbour"],
+	Vector3(3.5,0,3.95):["Windmill","Square"],
+	Vector3(-36,0,53):["Willowbank","Festival Green"],
+	Vector3(19,0,53):["Festival Green","Harbour"],
+	Vector3(18,0,-14.4):["Observatory","Artisan Row"],
+}
 const TEMP := "user://town_regression_"
 var temp_path := TEMP + str(Time.get_ticks_usec()) + ".json"
 
@@ -1021,6 +1028,31 @@ func neighbour_checks() -> void:
 		if walker is Town.DistrictWalk:
 			verify(not walker.on_duty and not walker.actor.performing,walker.actor.identity+" pauses work in rain")
 
+func _check_post_faces(town: Town, distance: int) -> void:
+	# Godot assigns automatic names to siblings with the same name. Use
+	# the post, board and side so a missing face cannot hide behind another.
+	var seen := {}
+	var signs := 0
+	var far_plane: float = Town.Stream.FAR_METRES[distance]
+	for label: Label3D in town.find_children("*","Label3D",true,false):
+		var full_range := label.visibility_range_end==0 or label.visibility_range_end>=far_plane
+		var post := label.get_parent() as Node3D
+		if label.text==Town.Quayside.NAME:
+			signs += 1
+			verify(full_range,"whole café sign %d at distance %d"%[signs,distance])
+		elif post and post.get_parent()==town and SIGNPOSTS.has(post.position):
+			var board := int(label.position.x>0)
+			var side := signf(label.position.z)
+			var key := [post.position,board,side]
+			var faces_out := label.basis.z.z*side>.99 and not label.double_sided
+			verify(full_range and faces_out and not seen.has(key) and label.text==SIGNPOSTS[post.position][board],
+					"%s at %s, side %d, distance %d"%[label.text,post.position,side,distance])
+			seen[key] = true
+	verify(seen.size()==4*SIGNPOSTS.size(),"both sides of both boards on all five posts")
+	# Stream distance and capture mode can leave the café out of view.
+	var cafe := town.find_child(Town.Quayside.NAME,true,false)
+	verify(signs==(3 if cafe else 0),"all three enamel signs stream with the café")
+
 # These cases run after the timed story route so its normal walker timings
 # and input distances remain a separate regression check.
 func square_contact(capture: bool) -> void:
@@ -1066,12 +1098,7 @@ func square_contact(capture: bool) -> void:
 			room.orbit.yaw = 0
 	for i in Town.Stream.FAR_METRES.size():
 		room.set_view_distance(i,false)
-		var faces := 0
-		for label: Label3D in town.find_children("*","Label3D",true,false):
-			if label.get_parent().name.begins_with("Directions") or label.get_parent().name.begins_with("Enamel sign"):
-				faces += 1
-				verify(label.visibility_range_end==0 or label.visibility_range_end>=Town.Stream.FAR_METRES[i],"whole sign at distance "+str(i))
-		verify(faces>=4,"both sides of both direction boards")
+		_check_post_faces(town,i)
 	room.set_view_distance(prior,false)
 	set_shift(23.68)
 	place_walker(walker,saved,index)
