@@ -4102,3 +4102,25 @@ There was no shutdown error on Linux in either build.
   and Beacon Shore, which share the same harbour roof, and verified
   three reused meshes, each local name and all three lights leaving
   the weather list. Check the cold and return costs separately.
+
+## 28 December 2026 · The Crownmere binder
+
+* Compared preparing all fourteen rooms on one machine, four pairs
+  of runs. Against the first finished interiors at 4f6047e, 3783566
+  used 51.64 MiB instead of 85.34 MiB extra Godot static memory and
+  7,479 additional nodes instead of 7,881. Median total time inside
+  the building tasks fell from 2,136 to 893 ms. Each first approach
+  makes one piece per frame. At 3783566 the sole task over 16.7 ms
+  in each run was the first wall of the reading hall, 18 to 33 ms.
+  Bind five rows separately and reuse the meshes across the three
+  bookcases. Checked by the 672 public room assertions. Measure again
+  with the final floor plans.
+* Isolated the three Pier Walk towers on 3783566 and 7c8499a in
+  another four paired runs. Constructed the masonry, gallery and
+  shelter in travel order, released each, then repeated in reverse.
+  Same 7,980 / 7,980 / 8,252 triangles. Median cumulative work went
+  from 83.6 to 68.4 ms out and 46.3 to 1.6 ms back. Static memory
+  after the return grew 1.82 MiB vs 0.49 MiB over the initial room.
+  No extra nodes or halo registrations after retiring the sections.
+  Timed these builders only. These numbers exclude patrols, other
+  scenery, draw time and loading the initial scene.

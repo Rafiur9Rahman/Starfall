@@ -64,6 +64,8 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 	if artist and kitchen:
 		game.dining.staff[id].set_piece.staff.uniform = artist.apron
 	var jobs:Array[Callable] = [_floor]
+	if artist and artist.has_method("workshop"):
+		jobs.append_array(artist.workshop(root))
 	if not fittings.sash:
 		jobs.append(_joinery)
 	var city := Sites.town(id)

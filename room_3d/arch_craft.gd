@@ -149,21 +149,44 @@ func court(root:Node3D) -> void:
 		k.rod(bracket,Vector3.LEFT*.76,Vector3.RIGHT*.76,.073,PINE)
 		pennon(bracket,Vector3.DOWN*.939,INK_BLUE,1.749)
 
+# Bind one row per builder step and reuse it in the side and rear bays.
+# Starting 45 unique bevelled spines on the first wall dominated the
+# approach to Crownmere. Only the cover height and colour need to vary.
+const ROWS := 5
+const VOLUMES := 9
+const HEIGHT := .408
+const PITCH := .579
+var folios:Array[Mesh] = []
+
+func workshop(room:Node3D) -> Array[Callable]:
+	var steps:Array[Callable] = []
+	if not kitchen:
+		for i in ROWS:
+			steps.append(_bind_row.bind(room,i))
+	return steps
+
+func _bind_row(room:Node3D,i:int) -> void:
+	var row := k.group(room,"Binder") as Node3D
+	for j in VOLUMES:
+		var paint:Color = [IRIS,JADE,GRAIN,TILE,TERRACOTTA][(i*2+j)%5]
+		var height := HEIGHT+sin(7.*j+3.*i)*.087
+		var spine := Vector3((j-4)*.241,height*.5+.047,.037)
+		k.box(row,spine,Vector3(.228,HEIGHT,.411),paint,.012).scale.y = height/HEIGHT
+		k.box(row,spine+Vector3(0,height*.139,.211),Vector3(.174,.033,.013),GOLD)
+	folios.append(k.town_mesh(row))
+	row.free()
+
 func _shelf(root:Node3D,p:Vector3,n:int) -> void:
-	var shelf := k.group(root,"Books",p)
-	k.box(shelf,Vector3.ZERO,Vector3(2.411,n*.579,.181),PINE)
+	var bookcase := k.group(root,"Books",p)
+	var height := n*PITCH
+	k.box(bookcase,Vector3.ZERO,Vector3(2.411,height,.181),PINE)
 	for i in n:
-		var beam := Vector3(0,i*.579-n*.2895+.047,.277)
-		k.box(shelf,beam,Vector3(2.491,.087,.581),HAZEL,.017)
-		for j in 9:
-			var paint:Color = [IRIS,JADE,GRAIN,TILE,TERRACOTTA][(i*2+j)%5]
-			var height := .408+sin(7.*j+3.*i)*.087
-			var spine := beam+Vector3((j-4)*.241,height*.5+.047,.037)
-			k.box(shelf,spine,Vector3(.228,height,.411),paint,.012)
-			k.box(shelf,spine+Vector3(0,height*.139,.211),Vector3(.174,.033,.013),GOLD)
+		var beam := Vector3(0,i*PITCH-height*.5+.047,.277)
+		k.box(bookcase,beam,Vector3(2.491,.087,.581),HAZEL,.017)
+		k._piece(bookcase,beam,folios[i],null)
 	for s:float in [-1.,1.]:
-		k.box(shelf,Vector3(1.196*s,0,.217),Vector3(.147,n*.583,.631),GRAIN)
-	k.box(shelf,Vector3(0,n*.2895,.226),Vector3(2.716,.103,.708),HAZEL,.021)
+		k.box(bookcase,Vector3(1.196*s,0,.217),Vector3(.147,n*.583,.631),GRAIN)
+	k.box(bookcase,Vector3(0,height*.5,.226),Vector3(2.716,.103,.708),HAZEL,.021)
 
 const HAZEL := Color("884137")
 
@@ -198,7 +221,7 @@ func wall(parent:Node3D,side:float) -> void:
 				for i in range(-1,2):
 					_tart(parent,p+Vector3(i*.829,.093,.116),.741)
 	else:
-		_shelf(parent,Vector3(0,2.24,.114),5)
+		_shelf(parent,Vector3(0,2.24,.114),ROWS)
 		board(parent,Vector3(0,3.837,.387),"COASTAL CHARTS" if side<0 else "FIELD NOTES",2.66,.483,rug)
 		for s:float in [-1.,1.]:
 			_column(parent,Vector3(s*1.591,0,.197),3.891)
