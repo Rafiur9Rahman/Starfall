@@ -49,7 +49,7 @@ func build(place) -> void:
 		town.entries.shop_wall(town,shell,size,id,null,base,town.entries.JAMB,-x)
 		for block in shell.get_children():
 			if block is StaticBody3D:
-				block.set_meta(&"resume_at",Sites.step(id))
+				block.set_meta(&"resume_at",Sites.recovery(id))
 		town._footprint(shell,size)
 		# The collision shell ends at the eaves. Give the assisted
 		# camera the tiled roof, projecting signs and canopy as well.
@@ -65,7 +65,7 @@ func build(place) -> void:
 			var counter:Vector3 = town.guild_posts.offices[town.Posts.Orders.code(Sites.town(id))]
 			var office := town._block(town,HATCH) as Node3D
 			office.position = counter+Vector3.BACK*HATCH_INSET
-			office.set_meta(&"resume_at",Sites.step(id))
+			office.set_meta(&"resume_at",Sites.recovery(id))
 			town._footprint(office,HATCH)
 			town.stream.detail(at,id+" office",_office.bind(id,counter))
 			town.stream.detail(at,id+" express",_express.bind(counter))

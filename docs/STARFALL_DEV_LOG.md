@@ -4483,3 +4483,25 @@ the actual frame rows and logs. The comparison uses the same temporary
 Git archive and profile code as `measure_living.mjs --oak`. The printed
 revision is the committed tree. Neither runner needs the player's
 own profile.
+
+## 28 December 2026 · Four sets of footsteps on the old sites
+
+An Oak save can put several friends on open ground that now has a
+guard, wall or table. Picking a compass direction by slot could move
+two people onto the same free spot. In a temporary cross-version check
+this happened at eleven towers and the pie room. Recovery now follows
+the local direction of the step and counts **clear** places. Only a
+collision with a marked structure can move a valid street save. The
+back of the shallow mill building is a good example of ground that
+must still work without relocation. No save fields changed.
+
+The tower regression checks 164 placements at 27 posts and 14 entrances.
+Sweep the real body to each mat, test separation and use the fixtures
+before visiting the corresponding scenery. All 494 watch checks and
+901 public room checks passed. In a separate Cloud run the actual Oak
+writer at 65107f1 created 41 solo and 41 hosted saves on these sites.
+Two Halls processes read the solo files and reopened and saved the
+hosted groups with changed guest slots. Four separate positions, bags,
+horses, purses, time and Tess's place on the pass survived both rounds.
+This was a host save exercise without sockets. A warning when one
+window was still loading on shutdown is being checked separately.

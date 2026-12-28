@@ -285,19 +285,25 @@ func restore_street(point: Vector3, party_slot := -1) -> bool:
 # through a new wall. Only colliders with an explicit nearby landing
 # qualify. Do not turn arbitrary bad coordinates into valid positions.
 const RESUME_GAP := 1.22
+const STREET_SPOTS := [Vector2.ZERO,Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2(-1,1),Vector2(1,1)]
+
 func _new_plot(point:Vector3,slot:int) -> Vector3:
 	var query := _feet_at(point)
 	for hit in get_world_3d().direct_space_state.intersect_shape(query):
 		var wall:Node3D = hit.collider
 		if not wall or not wall.has_meta(&"resume_at"):
 			continue
-		var mat:Vector2 = wall.get_meta(&"resume_at")
-		var offsets := [Vector2.ZERO,Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]
-		for i in offsets.size():
-			var candidate:Vector2 = mat+offsets[(i+maxi(slot,0))%offsets.size()]*RESUME_GAP
+		# Count only clear places across the step and out towards the
+		# street. A guard at the edge must not push two guests onto one spot.
+		var mat:Transform2D = wall.get_meta(&"resume_at")
+		var skip := maxi(slot,0)
+		for offset:Vector2 in STREET_SPOTS:
+			var candidate := mat*(offset*RESUME_GAP)
 			var ground := Town.Layout.base(candidate)
 			if Town.Layout.can_stand(candidate,FOOT_RADIUS) and _free(ground):
-				return ground
+				if skip==0:
+					return ground
+				skip -= 1
 	return Vector3.INF
 
 func _feet_at(point:Vector3) -> PhysicsShapeQueryParameters3D:

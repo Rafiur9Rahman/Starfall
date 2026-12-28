@@ -76,6 +76,10 @@ static func facing(id:String) -> Vector2:
 static func step(id:String) -> Vector2:
 	return door(id)+facing(id)*MAT
 
+static func recovery(id:String) -> Transform2D:
+	var normal := facing(id)
+	return Transform2D(normal.orthogonal(),normal,step(id))
+
 static func entrance(p:Vector3) -> String:
 	var point := Vector2(p.x,p.z)
 	# Check the two local handles only, including the northern mill.

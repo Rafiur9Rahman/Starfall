@@ -38,9 +38,10 @@ func build(place) -> void:
 
 func _place(post:Plan.Post) -> void:
 	posts[post.key] = post
+	var recovery := Transform2D(post.turn.orthogonal(),post.turn,post.approach())
 	var foundation:StaticBody3D = town._block(town,Plan.FOOT)
 	foundation.transform = post.rise
-	foundation.set_meta(&"resume_at",post.approach())
+	foundation.set_meta(&"resume_at",recovery)
 	town.reserve_plot(Rect2(post.feet-Vector2.ONE*Plan.SPAN,Vector2.ONE*Plan.SPAN*2.))
 	# The shade and rails have real clearance. A rider can circle a post,
 	# and the camera meets the roof before it can get under the eaves.
@@ -48,11 +49,11 @@ func _place(post:Plan.Post) -> void:
 	shade.transform = post.rise.translated_local(Plan.PORCH)
 	for side:float in [-1.,1.]:
 		var beam:StaticBody3D = town._block(town,Plan.POST)
-		beam.set_meta(&"resume_at",post.approach())
+		beam.set_meta(&"resume_at",recovery)
 		beam.transform = post.rise.translated_local(Vector3(side*2.39,0,3.96))
 	var sentry:StaticBody3D = town._block(town,SENTRY_BODY,true)
 	sentry.position = post.guard
-	sentry.set_meta(&"resume_at",post.approach())
+	sentry.set_meta(&"resume_at",recovery)
 	Plan.K.pave(post.feet+post.turn*Plan.GUARD.z,post.turn,FRONT_WALK)
 	var cell := _cell(post.guard)
 	for x in range(-1,2):

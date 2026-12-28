@@ -37,6 +37,7 @@ func _ready() -> void:
 	await frames(5)
 	watch = room.town.watch
 	_measure()
+	_old_positions()
 	var pier := []
 	for post:Plan.Post in watch.posts.values():
 		if post.route==Plan.PIER:
@@ -52,6 +53,44 @@ func _ready() -> void:
 	await _signal_check()
 	print("ROAD WATCH failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+# Four travellers can have separate, valid street coordinates inside
+# one future foundation. On reload the host resolves slots separately,
+# even if no local viewer has loaded this part of the map yet.
+const Branch := preload("res://room_3d/branch_sites.gd")
+const OLD_FOOTPRINT := [Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]
+const OLD_OFFSET := .69
+
+func _old_positions() -> void:
+	for post:Plan.Post in watch.posts.values():
+		_restore_group(post.title,post.feet,post.approach(),post.turn)
+	for id:String in Branch.IDS:
+		var normal := Branch.facing(id)
+		var inset:float = Branch.SITES[id].depth*.5
+		_restore_group(id,Branch.door(id)-normal*inset,Branch.step(id),normal)
+
+func _restore_group(title:String,plot:Vector2,mat:Vector2,outward:Vector2) -> void:
+	var places := PackedVector3Array()
+	var landing := Town.Layout.base(mat)
+	var clear := true
+	var apart := true
+	for slot in room.Party.Menu.CAPACITY:
+		var old := Town.Layout.base(plot+OLD_FOOTPRINT[slot]*OLD_OFFSET)
+		if room._free(old) or not room.restore_street(old,slot):
+			clear = false
+			continue
+		var point:Vector3 = room.actor.position
+		var offset := Vector2(point.x,point.z)-mat
+		if not room._free(point) or offset.dot(outward)<-EPS or not room._clear_step(point,landing):
+			clear = false
+		for other:Vector3 in places:
+			if point.distance_to(other)<2.*room.FOOT_RADIUS:
+				apart = false
+		places.append(point)
+	if not clear or not apart:
+		print("LANDINGS ",title," expected near ",landing," / ",outward," actual ",places)
+	verify(clear,"walk from every restored slot to the entrance at "+title)
+	verify(apart and places.size()==room.Party.Menu.CAPACITY,"four separate street landings at "+title)
 
 func _network() -> void:
 	var names := {}

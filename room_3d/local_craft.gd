@@ -127,7 +127,7 @@ func survey(_base:Vector3,_basis:Basis) -> void:
 func solid(base:Vector3,basis:Basis,foot:Vector3,size:Vector3) -> void:
 	var body:StaticBody3D = town._block(town,size)
 	body.position = base+basis*foot
-	body.set_meta(&"resume_at",Sites.step(id))
+	body.set_meta(&"resume_at",Sites.recovery(id))
 
 func court(_root:Node3D) -> void:
 	pass
