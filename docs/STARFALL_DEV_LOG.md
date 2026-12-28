@@ -3690,3 +3690,20 @@ There was no shutdown error on Linux in either build.
   biscuit and kept the Stag trail at 922 m. The map offered chowder
   17 m away, with an explicit **Replace waypoint** and **Back**.
   The full outing and the stricter bag comparison passed.
+
+## 28 December 2026 — Bellhorn and four-person checks
+
+* The second mine driver walked 288 m into Bellhorn Glade, inspected
+  and drew Cinderbell in the Item Box, checked the ready stance and
+  stowed with a left stick press. No strike or missing goods. It then
+  used the loan staff for the mine route and returned through the hoist
+  after a restart with both the sword and glowcap. All 44 input checks
+  passed across the two headless processes. The ordinary mine driver
+  remains available for the separate audio reproduction.
+* The development campaign finished all fourteen four-player modes on
+  Linux loopback. The default mode kept purchases for all four horses,
+  rejected an already connected key, restored rain and the private
+  lavender timer, and kept the chart, letter, origin and wallet with
+  the right returning players. It included real restarts and deliberate
+  disconnects. This campaign spanned several code checkpoints. Check
+  the exported game data separately before using the ZIP.

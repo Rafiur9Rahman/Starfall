@@ -121,6 +121,12 @@ done
 Expect `CONTROLLER START failures: 0` and no script or engine errors.
 For a longer walk try `node tools/astra/check.mjs outing`. It checks both low-food prompts and compares fruit and chowder on the map while keeping the Sleeping Stag pinned. For the meal and ride, use `node tools/astra/check.mjs breakfast` and
 `node tools/astra/check.mjs oak` so a second launch verifies the save.
+For an extra sword pass, use `--script res://tools/starfall/controller_bellhorn.gd`
+in place of the Oak driver. Start once, then use `-- --resume` in the
+same temporary profile for the return hoist. This visit draws and stows
+the sword in Bellhorn Glade before switching to the staff. The regular
+mine test takes the staff directly. The optional `--pictures` switch
+also captures the sword, the gallery and the second landing.
 Graphical checks require a display. Use `--pictures` on the opening,
 breakfast and ride drivers for the menu, plate and road captures.
 Do not point them at a regular profile.
