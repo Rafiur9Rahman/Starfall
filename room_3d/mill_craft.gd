@@ -26,11 +26,11 @@ func roof(front,root:Node3D) -> void:
 		# south across the bread table. Keep the village mill tallest.
 		ridge.rotation.y = PI*.5
 		front._gable(ridge,Vector2(site.depth,span),2.03,RED)
-		var dormer := k.group(root,"Flour loft",Vector3(0,site.height,-.872))
+		var dormer := k.group(root,"Flour loft",Vector3(-1.31,site.height,-.872))
 		front._gable(dormer,Vector2(3.46,2.37),1.55,HONEY)
-		front._window(root,Vector3(0,site.height+.51,.446),1.1,.84)
+		front._window(root,Vector3(-1.31,site.height+.51,.446),1.1,.84)
 		for i in 2:
-			var p := Vector3(1.93+i*.82,site.height+1.38,-site.depth*.758)
+			var p := Vector3(-4.605+i*.82,site.height+1.38,-site.depth*.758)
 			k.cyl(root,p,.632,.449,3.24,BRICK,10)
 			for y in [.504,1.43]:
 				k.cyl(root,p+Vector3.UP*y,.523,.539,.225,BUTTER,10)
@@ -53,16 +53,18 @@ func facade(front,root:Node3D) -> void:
 	if kitchen:
 		food_sign(root,4.156,OPEN)
 		_wheat(root,Vector3(site.right-.603,4.19,.206),.875)
-		for s:float in [-1.,1.]:
-			var p := Vector3(-2.143 if s<0 else 2.319,2.15,.12)
-			front._window(root,p,1.18 if s<0 else 1.537,1.72)
+		# The two shelves are together over the bread queue. The right
+		# jamb meets the house at the end of the row.
+		for offset:float in [-4.39,-2.49]:
+			var p := Vector3(offset,2.15,.12)
+			front._window(root,p,1.46,1.72)
 			k.box(root,p+Vector3(0,-.932,.139),Vector3(1.52,.153,.539),GRAIN)
 			for i in 3:
 				_bun(root,p+Vector3((i-1)*.438,-.724,.222),.92)
 			k.box(root,p+Vector3(0,1.175,.446),Vector3(1.67,.172,1.33),BRICK,.034).rotation.x = .316
 		# A high run of coloured bake-day pennants finishes over the
 		# existing outdoor oven. Keep the old bread queue underneath.
-		pennants(root,Vector3(-site.left,4.84,.05),Vector3(-8.174,4.298,.59),.38,[HONEY,RED,FLOUR],5)
+		pennants(root,Vector3(-site.left,4.84,.05),Vector3(-10.954,4.298,.59),.38,[HONEY,RED,FLOUR],5)
 	else:
 		board(root,Vector3(x,4.149,.241),name.to_upper(),span-.25,.769)
 		board(root,Vector3(x,3.507,.289),GUILD,span-.72,.502,rug)

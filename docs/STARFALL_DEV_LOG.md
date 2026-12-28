@@ -4315,3 +4315,21 @@ each road observer 36 bytes of nearby traveller data and the existing
 local post (Bluebell Hill), no built regional rooms, four active
 travellers and no new searches during the interval. Four repeated
 pairs at each population follow on the final game.
+
+## 28 December 2026 · Look along Bread Lane
+
+* From 4.62 m back the cottage behind the old position raised the
+  assisted lens to about 78 degrees. At 5.52 m only the hood and
+  pavement were in the shot. Surveyed positions across the facade
+  in Godot. Place the handle 2.78 m farther east so the lens can use
+  the gap between existing homes. Keep the west wall and the oven queue
+  where they are. The two bread windows now sit together beside the door.
+* On the new line the seven views at each of ten setbacks kept the
+  handle on screen. Inspected the old and new renders including both
+  angles at 5.52 m. Extend the routine projection check from two to
+  five distances for every door. Regenerated and reviewed both sheets
+  of day and night windows. Take the paving all the way to each handle.
+* Walked 22.72 m from the centre, 37.36 m across and 37.97 m back.
+  Both buildings passed the meals, Guild, horse and low-view checks in
+  Suncrest. The sweep still matches every point and length in the
+  170 resident paths from Oak. Retest the final paving in the full run.

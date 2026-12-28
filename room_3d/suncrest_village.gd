@@ -256,8 +256,16 @@ func _table(root: Node3D) -> void:
 
 
 func footways(ground,mask:Image) -> void:
-	# Bread Lane links both doorsteps to the existing oven pavement.
-	ground._paint(mask,Vector2(23,-971.46),Vector2(56,-971.46),1.94,Road.LAND.position,.46)
+	# The same stones reach right up to the two handles. Keep the
+	# original oven pavement and queue clear in the middle.
+	const Sites := preload("res://room_3d/branch_sites.gd")
+	const BREAD_LANE := -971.46
+	const STOOP := 1.51
+	var end := Vector2(Sites.door("mill_bakery").x,BREAD_LANE)
+	ground._paint(mask,Vector2(23,BREAD_LANE),end,1.94,Road.LAND.position,.46)
+	for id in ["mill_bakery","grain_lodge"]:
+		var mat := Sites.door(id)
+		ground._paint(mask,Vector2(mat.x,BREAD_LANE),mat,STOOP,Road.LAND.position,.46)
 	# The broad lanes meet the threshing square. Separate short paths
 	# connect the new cottage doors to the walkable edges of each loop.
 	ground._paint(mask,Vector2(88,-981),Vector2(113,-981),9.3,Road.LAND.position,.55)

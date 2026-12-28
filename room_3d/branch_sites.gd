@@ -22,7 +22,10 @@ const SITES := {
 	# In the gap between the oven and the east cottage. The lane in
 	# front of the west lodge still leads to the guest house at (32,-977).
 	# The north-west corner clears Ena’s saved diagonal commute.
-	"mill_bakery":{at=Vector2(12.68,-2.87),left=2.87,right=3.35,height=5.25,depth=3.2},
+	# The cottage opposite stops an assisted camera just behind the
+	# bread counter. Keep the west wall and Ena's path fixed. The
+	# eastern doorway looks down the clear lane between the houses.
+	"mill_bakery":{at=Vector2(15.46,-2.87),left=5.65,right=1.22,height=5.25,depth=3.2},
 	"grain_lodge":{at=Vector2(-17.15,-1.33),left=3.21,right=2.93,height=6.74,depth=6.11},
 	"cap_terrace":{at=Vector2(18.22,-7.44),left=2.69,right=2.79,height=5.31,depth=8.52},
 	"bell_nursery":{at=Vector2(14.48,10.5),left=3.75,right=4.97,height=6,depth=5.51},

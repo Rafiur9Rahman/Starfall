@@ -132,6 +132,8 @@ func _facade(root:Node3D,id:String,base:Vector3) -> void:
 			k.box(root,Vector3(x,y,.055),Vector3(width+.34,.22,.234),PINE)
 			k.box(root,Vector3(x,y-.091,.173),Vector3(width+.25,.051,.048),GOLD)
 	for side:float in [-1.,1.]:
+		if side>0. and id=="mill_bakery":
+			continue # No space for a bracket at the end of the cottage row.
 		lantern(root,Vector3(side*1.36,2.28,.41))
 		k.rod(root,Vector3(side*1.36,2.86,.04),Vector3(side*1.36,2.69,.41),.053,PINE)
 	k.batch_town(root)

@@ -11,6 +11,7 @@ const CLOSE := .135
 const RETURN := Vector3(0,0,5.92)
 const DESK_AISLE := -3.14
 const STEP_BACK := 3.14
+const SIGHT_STEPS := [Sites.MAT,STEP_BACK,3.83,4.62,5.52]
 const HANDLE_Y := 1.57
 const CAMERA_VIEWS := [[0,10,6],[0,19,8],[0,30,13],[17,30,13],[-17,30,13],[34,19,13],[-34,19,13]]
 const BAR_FEE := Story.Money.SILVER
@@ -90,6 +91,9 @@ func _pair(city:String,food:String,hall:String) -> void:
 			room.actor.position.distance_to(Town.Layout.base(Sites.step(id)))<EPS,
 			"recover a saved position inside the new shell · "+id)
 		_sightlines(id)
+		if city=="Suncrest":
+			verify(room.town.valley.stone(Sites.door(id)) and room.town.valley.stone(Sites.step(id)),
+					"stone all the way to the mat · "+id)
 	await _place_outdoors(Sites.centre(food))
 	await _directions(city,food,hall)
 	if not await _walk_to(food,city+" centre"):
@@ -124,7 +128,7 @@ func _sightlines(id:String) -> void:
 	var handle := door+Vector3.UP*HANDLE_Y
 	var clear := true
 	room.set_camera_assist(true,false)
-	for run in [Sites.MAT,STEP_BACK]:
+	for run:float in SIGHT_STEPS:
 		room.actor.position = Town.Layout.base(Sites.door(id)+front*run)
 		if not room._free(room.actor.position):
 			clear = false
@@ -142,7 +146,7 @@ func _sightlines(id:String) -> void:
 	orbit.desired_distance = original.z
 	room.set_camera_assist(assisted,false)
 	orbit._frame(1.)
-	verify(clear,"door remains in the assisted frame at the mat and a step back · "+id)
+	verify(clear,"see the handle from the mat to the far side of the lane · "+id)
 
 func _directions(city:String,food:String,hall:String) -> void:
 	var map = room.atlas
