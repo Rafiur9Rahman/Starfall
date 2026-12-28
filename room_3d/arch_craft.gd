@@ -214,6 +214,9 @@ func rear(parent:Node3D) -> void:
 	else:
 		# Ansel's folios in open bays below the name of the hall.
 		_shelf(parent,Vector3(0,2.026,.109),4)
+		for side:float in [-1.,1.]:
+			var x := Sites.LIBRARY.x+side*Sites.LIBRARY.y*.25
+			_shelf(parent,Vector3(x,2.242,.109),ROWS)
 		for s:float in [-1.,1.]:
 			_column(parent,Vector3(1.745*s,0,.294),3.43)
 

@@ -4712,3 +4712,33 @@ portion shrank over 2.5 s, the payment happened once and the player
 stayed seated. All 56 Guild chairs opened their own Road book page
 and returned to the seat without registration. Finished with an empty
 purse. Recheck the tour after moving any counters, displays or tables.
+
+## 28 December 2026 · Shelves, clocks and the printing press
+
+The lowest mill sail, pies and books could clip the hood near a wall.
+Added a visible foot rail and 16 display cabinets, with shared boxes on
+the existing stationary body. The extra thickness caught a tray walk
+by the high pass clock and cut off a turn in the watch lodge. Moved
+those tables inwards. Test restoration at the actual window, inside
+the cabinet and beyond the angled corners separately.
+
+In a local Godot probe, sampled wall vertices between 0.205 and 1.476 m,
+binned every 4 cm along each panel. At the nearest free player position,
+a 0.347 m horizontal hood allowance overlapped the display on 78 panels
+before the change. No overlap in 4,202 new samples. This is an estimate
+at standing height. Inspected rendered views as well. Behind the press
+the shelves were clear but its upright hid the player. Measure raised
+work once when building the table. Check only the current hall when
+the camera moves, and restore the original material after the turn.
+Retried the same view. Moved the alpine hearth so the fire and roster
+are clear of the registrar, and stocked the new rear cabinets in the
+grain lodge and Crownmere reading room.
+
+Public rooms 1,954, including 13 valid bays, 13 outside corners and
+9 blocked saves. Aisles 63 with 2,216 trials. The complete controller
+input seat tour passed 618 checks and 2,312 m of walking in 154,600
+fixed steps. Physical controls and Windows remain for playtesting.
+
+The unloaded audit now gives 473 descendants and 233 bodies, holding
+331 shapes with 68 distinct resources including the seven servers.
+The new cabinets did not add any separate physics bodies.

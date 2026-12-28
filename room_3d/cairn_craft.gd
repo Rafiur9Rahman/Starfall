@@ -181,9 +181,10 @@ func rear(parent:Node3D) -> void:
 			for i in 4:
 				k.box(parent,p+Vector3(0,.434*(i-1.5),.049),Vector3(.258,.258,.037),SNOW if i%2 else FLEECE).rotation.z = PI*.25
 	else:
-		k.box(parent,Vector3(0,2.279,.181),Vector3(5.06,1.956,.128),GRAIN)
+		var roster_marks := Vector3(5.19,2.506,.181)
+		k.box(parent,roster_marks,Vector3(5.06,1.956,.128),GRAIN)
 		for i in 3:
-			_signal(parent,Vector3((i-1)*1.443,3.118,.314),i,1.015)
+			_signal(parent,roster_marks+Vector3((i-1)*1.443,.839,.133),i,1.015)
 
 func return_wall(parent:Node3D,width:float,rear:bool) -> void:
 	if rear:

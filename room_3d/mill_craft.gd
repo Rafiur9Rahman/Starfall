@@ -150,6 +150,21 @@ func counter(root:Node3D,edge:float,height:float) -> void:
 		_wheat(root,peak-Vector3.UP*.418+Vector3.BACK*.237,.961)
 
 func rear(parent:Node3D) -> void:
+	if not kitchen:
+		# Incoming wheat, sorted and tagged before weighing. Set the
+		# stacks directly over the cabinet in the permanent floor plan.
+		var row := Vector3(Sites.STORES.x,Sites.BASE+.079,Sites.STORES.z*.5)
+		for i in 5:
+			var dye:Color = [LINEN,FLOUR,HONEY][i%3]
+			_bag(parent,row+Vector3.RIGHT*((i-2)*.72),.87 if i%2 else .973,dye)
+		board(parent,row+Vector3(0,2.739,-.152),"MARKET WEIGHTS",3.42,.497,OPEN)
+		for i in 3:
+			var at := row+Vector3((i-1)*1.019,1.928,-.052)
+			k.box(parent,at,Vector3(.887,.683,.104),FLOUR)
+			k.rod(parent,at+Vector3.LEFT*.352,at+Vector3.RIGHT*.352,.037,GRAIN)
+			var measure := i+1
+			for j in measure:
+				k.cyl(parent,at+Vector3((j-i*.5)*.211,.087,.112),.114,.091,.169,BRONZE,7)
 	# Proofing racks on both sides of the oven. The centre bay is
 	# occupied by the oven itself, with the name on its lintel.
 	for s:float in [-1.,1.]:

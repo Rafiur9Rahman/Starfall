@@ -178,6 +178,13 @@ func _cut(span:Vector2) -> void:
 	if not fittings.mouldings.has(span):
 		var part := k.group(root,"Timber pattern")
 		inn._panelling(part,span.x,span.y)
+		# A deep kickboard follows the window sills. Keep the opening
+		# between its ends exactly as wide as the hinged door.
+		var width := span.x*.5-span.y
+		for side:float in [-1.,1.]:
+			var at := Vector3(side*(span.y+width*.5),Sites.KICK*.5,Sites.SKIRT*.5)
+			k.box(part,at,Vector3(width,Sites.KICK,Sites.SKIRT),PINE,.024)
+			k.box(part,at+Vector3.UP*(Sites.KICK*.5-.041),Vector3(width,.061,Sites.SKIRT+.018),BRONZE,.012)
 		fittings.mouldings[span] = k.town_mesh(part)
 		part.free()
 
@@ -202,6 +209,19 @@ func _hinge() -> void:
 	game.town.entries.display(id,arch,false)
 	k.batch_town(passage)
 
+func _cabinet(wall:Node3D,side:int) -> void:
+	for box:Vector3 in Sites.displays(id,side):
+		var at := Vector3(box.x,0,box.z*.5)
+		var h := Sites.BASE
+		k.box(wall,at+Vector3.UP*h*.5,Vector3(box.y-.086,h,box.z-.086),PINE)
+		k.box(wall,at+Vector3.UP*(h-.062),Vector3(box.y,.124,box.z),PLANK,.026)
+		var panels := roundi(box.y/.804)
+		var width := (box.y-.194)/panels
+		for i in panels:
+			var centre := at+Vector3((i-(panels-1)*.5)*width,h*.5,box.z*.5-.036)
+			k.box(wall,centre,Vector3(width-.045,h-.219,.056),wall_color,.018)
+			k.ball(wall,centre+Vector3(0,.086,.044),Vector3.ONE*.041,GOLD,6)
+
 func _side(side:float,frame:Transform3D,span:Vector2,central:bool) -> void:
 	var wall := _wall(frame.origin,frame.basis.get_euler().y,span)
 	if not central:
@@ -212,6 +232,7 @@ func _side(side:float,frame:Transform3D,span:Vector2,central:bool) -> void:
 			_window(wall,s*window,Vector3(s*(window-1.526),3.07,0.))
 			if is_equal_approx(span.x,Plan.SIZE.y):
 				k.box(wall,Vector3(s*5.476,2.6,.09),Vector3(.186,3.25,.31),PINE)
+		_cabinet(wall,int(side))
 		_wall_piece(wall,side)
 	k.batch_town(wall)
 
@@ -231,6 +252,7 @@ const REAR_SIGN := Vector3(0,3.76,.286)
 const HIGH_SIGNS := {
 	"bell_nursery":Vector3(1.266,4.172,.286),
 	"star_pier":Vector3(0,4.172,.286),
+	"watch_lodge":Vector3(2.12,4.172,.286),
 	"sail_hall":Vector3(-1.873,4.172,.286),
 	"reading_hall":Vector3(1.726,4.172,.286)
 }
@@ -239,6 +261,7 @@ const RAIL_WIDTH := 5.114
 
 func _rear() -> void:
 	var rear := _wall(-Plan.EXIT,0,REAR)
+	_cabinet(rear,0)
 	for side:float in [-1.,1.]:
 		k._piece(rear,Vector3(side*2.69,3.03,0),fittings.housing,null)
 	if id not in Sites.CENTRAL_HEARTH and id not in NAME_RAIL:
@@ -335,6 +358,36 @@ func _table(index:int) -> void:
 		else:
 			_crew(top)
 		_mat(table,Vector2(5.64,spec[1]+1.47),trim if artist else TEAL)
+	if not kitchen:
+		_worktop(table,top)
+
+# The table's physics shape ends at the writing surface. Readers can
+# still disappear behind the loom, printing press or a tall model.
+# Before batching, measure just the raised work. Keep the table axes so
+# a diagonal island doesn't turn into a room-wide box. Include a small
+# margin for the hood and for moving parts such as the printer's platen.
+const RAISED := .291
+const HOOD_MARGIN := .237
+var benches:Dictionary[Node3D,AABB] = {}
+
+func _worktop(table:Node3D,top:Node3D) -> void:
+	var box := AABB()
+	var local := table.global_transform.affine_inverse()
+	for part:MeshInstance3D in top.find_children("*","MeshInstance3D",true,false):
+		var size := (local*part.global_transform)*part.get_aabb()
+		if size.end.y>Sites.TOP+RAISED:
+			box = box.merge(size) if box.has_surface() else size
+	if box.has_surface():
+		benches[table] = box.grow(HOOD_MARGIN)
+		table.set_meta(&"raised_work",true)
+
+func obscure(target:Vector3,eye:Vector3,blocking:Array) -> void:
+	for table:Node3D in benches:
+		if not table.is_visible_in_tree() or table in blocking:
+			continue
+		var hit:Variant = benches[table].intersects_segment(table.to_local(target),table.to_local(eye))
+		if hit!=null:
+			blocking.append(table)
 
 func _mat(table:Node3D,span:Vector2,dye:Color) -> void:
 	# Square-cut mats run with the boards under the work surfaces.

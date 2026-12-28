@@ -59,6 +59,42 @@ const BAYS := {
 	"sail_hall":[ORIEL]
 }
 
+# Permanent skirting and display cabinets. A standing player's hood
+# reaches the sill, and the little mill sails stick out past the sill.
+# Each row gives centre along the panel, width and depth from the wall.
+# A negative side is the left window, zero the back wall.
+const SKIRT := .39
+const KICK := .28
+const BASE := .741
+const MILL := Vector3(0,2.69,.924)
+const TRAYS := Vector3(0,2.776,.739)
+const POTS := Vector3(0,2.68,.602)
+const TIMEPIECE := Vector3(0,3.031,.66)
+const CASE := Vector3(0,4.051,.707)
+const STORES := Vector3(-6.28,3.946,.914)
+const LIBRARY := Vector3(5.871,5.848,.707)
+const DISPLAYS := {
+	"mill_bakery":{-1:[MILL]},
+	"grain_lodge":{-1:[MILL],0:[STORES]},
+	"cap_terrace":{1:[POTS]},
+	"bell_nursery":{-1:[POTS],1:[POTS]},
+	"copper_guild":{0:[Vector3(0,6.035,.559)]},
+	"beacon_inn":{1:[TIMEPIECE]},
+	"watch_lodge":{1:[TIMEPIECE]},
+	"arch_kitchen":{-1:[TRAYS],1:[TRAYS]},
+	"reading_hall":{-1:[CASE],1:[CASE],0:[CASE,LIBRARY]},
+	"sail_hall":{1:[Vector3(0,3.28,.636)]}
+}
+
+static func displays(id:String,side:int) -> Array:
+	return DISPLAYS.get(id,{}).get(side,[])
+
+static func display_count(id:String) -> int:
+	var count := 0
+	for fittings:Array in DISPLAYS.get(id,{}).values():
+		count += fittings.size()
+	return count
+
 static func projection(id:String,side:float) -> Vector3:
 	for wing:Vector3 in BAYS.get(id,[]):
 		if wing.x*side>0.:
@@ -205,12 +241,12 @@ static func tables(id:String) -> Array:
 		return [
 			[Vector3(-4.4,0,-1.48),1.764,[0.]],
 			[Vector3(-5.1,0,2.769),1.88,[0.]],
-			[Vector3(4.96,0,-.375),4.91,[-1.67,1.67]]
+			[Vector3(4.421,0,-.375),4.91,[-1.67,1.67]]
 		]
 	if id=="watch_lodge":
 		return [
 			[chart(id),3.85,[-1.13,1.13]],
-			[Vector3(7.618,0,2.657),3.84,[-1.12,1.12]]
+			[Vector3(6.512,0,2.657),3.84,[-1.12,1.12]]
 		]
 	if id=="arch_kitchen":
 		return [
@@ -350,7 +386,9 @@ static func fire(site:String) -> Vector3:
 			return Vector3(-6.51,0,-5.34)
 		"star_pier":
 			return Vector3(-6.33,0,-5.81)
-		"watch_lodge","sail_hall":
+		"watch_lodge":
+			return Vector3(-2.49,FIRE.y,FIRE.z)
+		"sail_hall":
 			return Vector3(-FIRE.x,FIRE.y,FIRE.z)
 	return FIRE
 

@@ -78,7 +78,10 @@ func _ready() -> void:
 # An observer in a different town should never have to load the art
 # for its guests to walk against the right wall. Check every side plane
 # and both sloping returns before the first kitchen is furnished.
-const EDGE_CLEARANCE := .89
+const EDGE_CLEARANCE := .923
+const WINDOW_OFFSET := 1.784
+const DISPLAY_CLEARANCE := 1.521
+const DISPLAY_MARGIN := .045
 
 func _side_walls() -> void:
 	var old:int = room.actor.collision_mask
@@ -86,7 +89,7 @@ func _side_walls() -> void:
 	verify(room.shops.branches.art.is_empty(),"no regional furnishings at the capital")
 	var seat_shape:Shape3D
 	for id:String in Sites.IDS:
-		var edges:int = 5+Sites.BAYS.get(id,[]).size()*2
+		var edges:int = 5+Sites.BAYS.get(id,[]).size()*2+Sites.display_count(id)
 		var shell:Node3D = room.shops.branches.rooms[id]
 		var fixed := 0
 		var shared := true
@@ -100,11 +103,15 @@ func _side_walls() -> void:
 				seat_shape = form
 			shared = shared and seat_shape==form
 		verify(fixed==1 and shared and seat_shape!=null,"one fixed perimeter and a common chair shape · "+id)
+		_displays(id,0,Transform3D(Basis.IDENTITY,-Doors.EXIT))
 		for side:float in [-1.,1.]:
 			var edge := Sites.rails(id,side)
 			for i in edge.size()-1:
 				var frame := Sites.panel(edge[i],edge[i+1])
-				var start := frame*(Vector3.BACK*EDGE_CLEARANCE)
+				var straight := edge[i].x==edge[i+1].x
+				if straight:
+					_displays(id,int(side),frame)
+				var start := frame*(Vector3.BACK*DISPLAY_CLEARANCE)
 				var end := frame*(Vector3.FORWARD*EDGE_CLEARANCE)
 				var at := Sites.origin(id)
 				verify(Sites.on_floor(id,start) and not Sites.on_floor(id,end)
@@ -113,15 +120,28 @@ func _side_walls() -> void:
 					"unloaded side wall · %s %s"%[id,frame.origin])
 	room.actor.collision_mask = old
 
+func _displays(id:String,side:int,frame:Transform3D) -> void:
+	for cabinet:Vector3 in Sites.displays(id,side):
+		var z:float = cabinet.z+room.FOOT_RADIUS
+		var at := Sites.origin(id)+frame*Vector3(cabinet.x,0,z)
+		var margin := frame.basis.z*DISPLAY_MARGIN
+		verify(room._free(at+margin) and not room._free(at-margin),"solid display · %s %d %s"%[id,side,cabinet])
+
 # A saved position beyond the old rectangle can be a good place to
 # stand by the window. A matching point past the splayed corner is not.
 func _restore_bays() -> void:
 	for id:String in Sites.BAYS:
 		for wing:Vector3 in Sites.BAYS[id]:
 			var x := signf(wing.x)*(Sites.FLOOR.x*.5+absf(wing.x)-EDGE_CLEARANCE)
-			var saved := Sites.origin(id)+Vector3(x,0,(wing.y+wing.z)*.5)
+			# Stand under the window, clear of the display in the middle.
+			var saved := Sites.origin(id)+Vector3(x,0,wing.y+WINDOW_OFFSET)
 			room.guild.place(room,room.story,true,saved,false,id)
 			verify(room._free(saved) and room.actor.position.is_equal_approx(saved),"resume in the window bay · %s %s"%[id,wing])
+			if not Sites.displays(id,int(signf(wing.x))).is_empty():
+				var blocked := Sites.origin(id)+Vector3(x,0,(wing.y+wing.z)*.5)
+				room.guild.place(room,room.story,true,blocked,false,id)
+				verify(not room._free(blocked) and room.actor.position.is_equal_approx(Sites.origin(id)+Doors.ENTRY),
+					"return to the mat from the display · %s %s"%[id,wing])
 			var corner := Sites.origin(id)+Vector3(x,0,-Sites.FLOOR.y*.5+.52)
 			room.guild.place(room,room.story,true,corner,false,id)
 			verify(room._free(corner) and room.actor.position.is_equal_approx(Sites.origin(id)+Doors.ENTRY),
@@ -397,8 +417,38 @@ func _check_fittings(id:String,inside:bool) -> void:
 			lens.global_position = root.to_global(Vector3(0,4,9.))
 			room.orbit.indoor_cutaway(lens)
 			verify(clear and display.is_visible_in_tree(),"clear the exit view and keep the %s solid · %s"%[part,id])
+		if id in Sites.HALLS:
+			_over_table(id,lens)
 		lens.global_transform = view
 		room.orbit.indoor_cutaway(lens)
+
+# An over-table view can pass through a press or loom without ever
+# crossing its legs. Look through each town's craft, then directly up
+# the aisle. The camera should briefly soften only the obstructing model.
+const CRAFT_TABLE := "Table1"
+const HIGH_VIEW := 7.
+const BEYOND_WORK := 1.54
+
+func _over_table(id:String,lens:Camera3D) -> void:
+	var art = room.shops.branches.art[id]
+	var work:Node3D = room.shops.roots[id].get_node(CRAFT_TABLE)
+	verify(work in art.benches,"measure the raised work · "+id)
+	if work not in art.benches:
+		return
+	var centre:Vector3 = work.to_global(art.benches[work].get_center())
+	var head:Vector3 = room.actor.position+Vector3.UP*room.orbit.HEAD
+	lens.global_position = head.lerp(centre,BEYOND_WORK)
+	room.orbit.indoor_cutaway(lens)
+	var faded:bool = work in room.orbit.faded and not room.orbit.faded[work].is_empty()
+	var original:Array = room.orbit.faded.get(work,[])
+	lens.global_position = head+Vector3.UP*HIGH_VIEW
+	room.orbit.indoor_cutaway(lens)
+	var reset:bool = work not in room.orbit.faded
+	for entry in original:
+		var mesh:MeshInstance3D = entry[0]
+		var current := mesh.material_override if entry[1]<0 else mesh.get_surface_override_material(entry[1])
+		reset = reset and current==entry[2]
+	verify(faded and reset,"see the player past the work and restore the surface · "+id)
 
 # Clear both directions with the player capsule, walking the centre
 # aisle, across the end of the bench and in to the nearer arm. A cross

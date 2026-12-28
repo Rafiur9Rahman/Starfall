@@ -375,9 +375,14 @@ func _clear_view(eye: Camera3D = null) -> void:
 			cook = server.set_piece.staff
 			if not blocking.has(cook) and cook.head_in_view_line(target,eye.global_position):
 				blocking.append(cook)
+	if _guide_lodge and room.shop_id in room.Shops.Branch.HALLS:
+		var art = room.shops.branches.art.get(room.shop_id)
+		if art:
+			art.obscure(target,eye.global_position,blocking)
 	for piece in blocking:
 		if not faded.has(piece):
-			faded[piece] = _ghost_furniture(piece,SERVER_ALPHA if piece==cook else FADE_ALPHA)
+			var close_detail:bool = piece==cook or piece.has_meta(&"raised_work")
+			faded[piece] = _ghost_furniture(piece,SERVER_ALPHA if close_detail else FADE_ALPHA)
 	for piece in faded.keys():
 		if piece not in blocking:
 			for entry in faded[piece]:

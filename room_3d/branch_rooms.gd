@@ -63,11 +63,16 @@ func build(shops,root:Node3D,id:String) -> void:
 		var rail := Sites.rails(id,side)
 		for i in rail.size()-1:
 			var length := rail[i].distance_to(rail[i+1])
-			_wall(rim,Sites.panel(rail[i],rail[i+1]),length)
+			var frame := Sites.panel(rail[i],rail[i+1])
+			_wall(rim,frame,length)
+			if rail[i].x==rail[i+1].x:
+				_bases(rim,id,int(side),frame)
 		var span := half.x-Inn.DOOR_HALF
 		var at := Vector3(side*(Inn.DOOR_HALF+span*.5),0,half.y)
 		_wall(rim,Transform3D(Basis(Vector3.UP,PI),at),span)
-	_wall(rim,Transform3D(Basis.IDENTITY,-Plan.EXIT),Plan.SIZE.x)
+	var rear := Transform3D(Basis.IDENTITY,-Plan.EXIT)
+	_wall(rim,rear,Plan.SIZE.x)
+	_bases(rim,id,0,rear)
 	_fixture(root,id,"Fire",Sites.fire(id),Sites.FIRE_SIZE)
 	if id in Sites.KITCHENS:
 		_fixture(root,id,"Bar",Sites.bar(id),Sites.BAR)
@@ -107,9 +112,15 @@ func _body(parent:Node3D,layer:int) -> StaticBody3D:
 	parent.add_child(body)
 	return body
 
+func _bases(body:StaticBody3D,id:String,side:int,frame:Transform3D) -> void:
+	for cabinet:Vector3 in Sites.displays(id,side):
+		var at := Vector3(cabinet.x,0,cabinet.z*.5)
+		_solid(body,Vector3(cabinet.y,Sites.BASE,cabinet.z),frame.translated_local(at))
+
 func _wall(body:StaticBody3D,frame:Transform3D,width:float) -> void:
-	frame.origin += frame.basis.z*Inn.WALL_OFFSET
-	_solid(body,Vector3(width,Inn.RISE,Inn.WALL_DEPTH),frame)
+	var depth := Inn.WALL_DEPTH+Sites.SKIRT-Inn.WALL_INSET
+	frame.origin += frame.basis.z*(Sites.SKIRT-depth*.5)
+	_solid(body,Vector3(width,Inn.RISE,depth),frame)
 
 func _solid(body:StaticBody3D,size:Vector3,frame:=Transform3D.IDENTITY) -> void:
 	if not _solids.has(size):
