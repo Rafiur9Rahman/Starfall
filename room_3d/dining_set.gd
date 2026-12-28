@@ -19,6 +19,10 @@ const CAFE_START := Vector3(1.72,0,-3.21)
 const TOP := {"inn":.962,"loaf":.95,"tea":.99}
 const PLACE := {"inn":1.04,"loaf":1.0,"tea":1.04}
 const TRAY_LIFT := .063
+const PLATE_TOP := .06
+const BISCUITS_X := -.397
+const SIP_DROP := .007
+const TASTE_AT := .62
 var lane := preload("res://room_3d/service_lane.gd").new()
 var staff: Resident
 var k
@@ -77,9 +81,25 @@ func build(game, venue: String) -> void:
 		settings[chair] = dishes
 
 func show_plate(chair: Node3D, id: String) -> void:
-	var choice := id
 	for key in settings[chair]:
-		settings[chair][key].visible = key==choice
+		settings[chair][key].visible = key==id
+	if id:
+		portion(chair,id,0.)
+
+func portion(chair: Node3D, dish: String, fraction: float) -> void:
+	var plate: Node3D = settings[chair][dish]
+	var bites := floori(fraction*Meals.BITES+1.-TASTE_AT)
+	# Only the helping dwindles. The ceramics and tray keep their shape.
+	var scale := 1.-float(bites)/Meals.BITES
+	var food := plate.get_node("Portion") as Node3D
+	var pivot := Vector3(BISCUITS_X if dish=="biscuits" else 0.,PLATE_TOP,0.)
+	food.visible = scale>0.
+	food.scale = Vector3.ONE*maxf(.01,scale)
+	food.position = pivot*(1.-scale)
+	var liquid := plate.get_node_or_null("Liquid") as Node3D
+	if liquid:
+		liquid.position.y = -SIP_DROP*bites
+		liquid.visible = scale>0.
 
 func pose(delta: float, speed: float, speak: bool, dish: String) -> void:
 	if site==Meals.TEA:
@@ -124,51 +144,58 @@ func _kitchen(game) -> void:
 
 func _plate(parent: Node3D, dish: String) -> Node3D:
 	var plate: Node3D = k.group(parent,dish)
-	k.cyl(plate,Vector3.UP*.018,.212,.271,.03,POT,20)
-	k.cyl(plate,Vector3.UP*.042,.273,.272,.022,STRAW,20)
-	k.cyl(plate,Vector3.UP*.055,.247,.247,.011,SNOW,20)
+	var dishes: Node3D = k.group(plate,"Crockery")
+	var food: Node3D = k.group(plate,"Portion")
+	k.cyl(dishes,Vector3.UP*.018,.212,.271,.03,POT,20)
+	k.cyl(dishes,Vector3.UP*.042,.273,.272,.022,STRAW,20)
+	k.cyl(dishes,Vector3.UP*.055,.247,.247,.011,SNOW,20)
 	match dish:
 		"lemon","mint","spice","biscuits":
+			var liquid: Node3D = k.group(plate,"Liquid")
 			var tint := GREEN if dish=="mint" else (BISQUE if dish=="spice" else STRAW)
-			k.cyl(plate,Vector3.UP*.156,.102,.153,.19,POT,16)
-			k.cyl(plate,Vector3.UP*.244,.154,.156,.02,STRAW,16)
-			k.cyl(plate,Vector3.UP*.255,.139,.142,.012,tint,16)
-			k.ball(plate,Vector3(.148,.166,0),Vector3(.09,.065,.046),POT,9)
-			k.ball(plate,Vector3(.042,.266,.046),Vector3(.072,.009,.032),GREEN)
+			k.cyl(dishes,Vector3.UP*.156,.102,.153,.19,POT,16)
+			k.cyl(dishes,Vector3.UP*.244,.154,.156,.02,STRAW,16)
+			k.cyl(liquid,Vector3.UP*.255,.139,.142,.012,tint,16)
+			k.ball(dishes,Vector3(.148,.166,0),Vector3(.09,.065,.046),POT,9)
+			k.ball(liquid,Vector3(.042,.266,.046),Vector3(.072,.009,.032),GREEN)
 			if dish=="biscuits":
-				var p := Vector3.LEFT*.397
-				k.cyl(plate,p+Vector3.UP*.029,.174,.192,.035,POT,16)
+				var p := Vector3.RIGHT*BISCUITS_X
+				k.cyl(dishes,p+Vector3.UP*.029,.174,.192,.035,POT,16)
 				for j in 3:
-					k.cyl(plate,p+Vector3.UP*(.075+j*.053),.139,.14,.05,BISQUE,10)
-					k.cyl(plate,p+Vector3.UP*(.099+j*.053),.12,.12,.012,STRAW,10)
-				k.ball(plate,p+Vector3.UP*.22,Vector3(.038,.012,.038),BERRY)
+					k.cyl(food,p+Vector3.UP*(.075+j*.053),.139,.14,.05,BISQUE,10)
+					k.cyl(food,p+Vector3.UP*(.099+j*.053),.12,.12,.012,STRAW,10)
+				k.ball(food,p+Vector3.UP*.22,Vector3(.038,.012,.038),BERRY)
 		"bread":
-			k.ball(plate,Vector3.UP*.137,Vector3(.186,.101,.144),BISQUE,14)
+			k.ball(food,Vector3.UP*.137,Vector3(.186,.101,.144),BISQUE,14)
 			for i in [-1,0,1]:
-				k.ball(plate,Vector3(.076*i,.232-.012*abs(i),0),Vector3(.02,.01,.073),CREAM,8).rotation.y = .32
+				k.ball(food,Vector3(.076*i,.232-.012*abs(i),0),Vector3(.02,.01,.073),CREAM,8).rotation.y = .32
 		"barley":
-			k.cyl(plate,Vector3.UP*.151,.14,.232,.19,POT,16)
-			k.cyl(plate,Vector3.UP*.246,.218,.226,.018,CREAM,16)
-			k.cyl(plate,Vector3.UP*.256,.199,.199,.01,BISQUE,16)
+			var liquid: Node3D = k.group(plate,"Liquid")
+			k.cyl(dishes,Vector3.UP*.151,.14,.232,.19,POT,16)
+			k.cyl(dishes,Vector3.UP*.246,.218,.226,.018,CREAM,16)
+			k.cyl(liquid,Vector3.UP*.256,.199,.199,.01,BISQUE,16)
 			for i in 8:
-				k.ball(plate,Vector3(.127*sin(i*1.78),.264,.09*cos(i*1.78)),Vector3(.037,.013,.03),GREEN if i%2 else STRAW,6)
+				k.ball(liquid,Vector3(.127*sin(i*1.78),.264,.09*cos(i*1.78)),Vector3(.037,.013,.03),GREEN if i%2 else STRAW,6)
 		"pie","tart":
-			k.cyl(plate,Vector3.UP*.115,.166,.205,.105,BISQUE,16)
-			k.ball(plate,Vector3.UP*.154,Vector3(.194,.039,.194),BERRY if dish=="tart" else STRAW,14)
+			k.cyl(food,Vector3.UP*.115,.166,.205,.105,BISQUE,16)
+			k.ball(food,Vector3.UP*.154,Vector3(.194,.039,.194),BERRY if dish=="tart" else STRAW,14)
 			for i in [-1,0,1]:
 				for a in [0,1]:
-					k.box(plate,Vector3(.084*i*(1-a),.198,.084*i*a),Vector3(.032,.026,.356),CREAM,.007).rotation.y = a*PI*.5
+					k.box(food,Vector3(.084*i*(1-a),.198,.084*i*a),Vector3(.032,.026,.356),CREAM,.007).rotation.y = a*PI*.5
 		"toast":
 			for i in 2:
 				var at := Vector3(.051*i,.094+.047*i,-.024*i)
-				k.box(plate,at,Vector3(.27,.061,.25),BISQUE,.018).rotation.y = i*.4
-				k.box(plate,at+Vector3.UP*.028,Vector3(.22,.023,.206),STRAW,.012).rotation.y = i*.4
-			k.box(plate,Vector3(.032,.197,0),Vector3(.097,.048,.105),CREAM,.013)
+				k.box(food,at,Vector3(.27,.061,.25),BISQUE,.018).rotation.y = i*.4
+				k.box(food,at+Vector3.UP*.028,Vector3(.22,.023,.206),STRAW,.012).rotation.y = i*.4
+			k.box(food,Vector3(.032,.197,0),Vector3(.097,.048,.105),CREAM,.013)
 		"stack":
 			for i in 4:
-				k.cyl(plate,Vector3(.01*sin(i),.091+.051*i,0),.176,.183,.048,STRAW if i%2 else BISQUE,16)
+				k.cyl(food,Vector3(.01*sin(i),.091+.051*i,0),.176,.183,.048,STRAW if i%2 else BISQUE,16)
 			for i in 5:
-				k.ball(plate,Vector3(.081*cos(i*1.26),.291,.078*sin(i*1.26)),Vector3.ONE*.045,BERRY,8)
-			k.ball(plate,Vector3.UP*.318,Vector3.ONE*.063,SNOW)
-	k.batch(plate)
+				k.ball(food,Vector3(.081*cos(i*1.26),.291,.078*sin(i*1.26)),Vector3.ONE*.045,BERRY,8)
+			k.ball(food,Vector3.UP*.318,Vector3.ONE*.063,SNOW)
+	k.batch(dishes)
+	k.batch(food)
+	if plate.has_node("Liquid"):
+		k.batch(plate.get_node("Liquid"))
 	return plate

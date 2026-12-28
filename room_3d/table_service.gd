@@ -15,16 +15,30 @@ var room
 var staff := {}
 var packet_size := 0
 var _old_mouse := Input.MOUSE_MODE_CAPTURED
+var _offer := Vector2i.ZERO
+var bar: Control
+var fraction := 0.
+const BAR_WIDTH := 92.
+const LIFT := .48
+const RIM := Color("231937")
+const GOLD := Color("ffcc76")
+const MINT := Color("8debd0")
 
 func build(host) -> void:
 	room = host
+	bar = Control.new()
+	bar.name = "LastBite"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.hide()
+	room.hud.add_child(bar)
+	bar.draw.connect(_draw)
 	for venue in VENUES:
 		var server := Waiter.new()
 		server.build(room,venue)
 		staff[venue] = server
 		if venue==Meals.TEA:
 			room.town.tea_service = server
-		packet_size += Waiter.Field.COUNT+server.chairs.size()
+		packet_size += server.packet_size()
 
 func seat(body) -> Node3D:
 	if body.outside or not body.occupied or body.sit_amount<1.0 or not body.sitting:
@@ -40,6 +54,47 @@ func code(chair: Node3D) -> int:
 	var waiter: Waiter = staff[chair.get_meta(TAG)]
 	return waiter.codes[waiter.chairs.find(chair)]
 
+# A quote belongs to this actual seating, on this kitchen's clock.
+# Another order or standing up invalidates even a delayed reliable RPC.
+func quote(chair: Node3D) -> Vector2i:
+	var site: String = chair.get_meta(TAG)
+	var server: Waiter = staff[site]
+	return Vector2i(VENUES.find(site),server.quotes[server.chairs.find(chair)])
+
+func _present(body) -> void:
+	var chair := seat(body)
+	var eating := chair!=null and code(chair)>0
+	body.model.dining = eating
+	if not eating:
+		body.model._elapsed_food = 0.
+		if body==room and bar.visible:
+			bar.hide()
+		return
+	var server: Waiter = staff[chair.get_meta(TAG)]
+	var index := server.chairs.find(chair)
+	var progress := server.fractions[index]
+	body.model._elapsed_food = progress*Meals.EAT_SECONDS
+	if body!=room:
+		return
+	var plate: Node3D = server.set_piece.settings[chair][Meals.IDS[server.codes[index]]]
+	var point := plate.global_position+Vector3.UP*LIFT
+	var eye: Camera3D = room.orbit.lens
+	bar.visible = not eye.is_position_behind(point) and not room.hud.panel.visible
+	if bar.visible:
+		fraction = progress
+		bar.position = eye.unproject_position(point).round()
+		bar.queue_redraw()
+
+func _draw() -> void:
+	var half := Vector2.RIGHT*BAR_WIDTH*.5
+	var tip := -half+half*2.*fraction
+	bar.draw_line(-half,half,RIM,13.,true)
+	bar.draw_line(-half,tip,GOLD,6.,true)
+	for i in range(Meals.BITES+1):
+		var point := -half+half*2.*i/Meals.BITES
+		bar.draw_circle(point,7.,RIM,true,-1,true)
+		bar.draw_circle(point,3.,MINT if point.x<=tip.x else Color("796480"),true,-1,true)
+
 func hint() -> String:
 	var chair := seat(room)
 	if not chair:
@@ -48,7 +103,7 @@ func hint() -> String:
 	if progress<0:
 		return "Cancel "+Meals.FARE[Meals.IDS[-progress]].title.to_lower()+" by standing"
 	if progress>0:
-		return ""
+		return "Cancel meal by standing"
 	if room.shop_id==Meals.TEA:
 		if not room.town.juno_inside:
 			return "Table service   ·   06–10, 12–14, 18–23:30"
@@ -71,6 +126,10 @@ func menu() -> void:
 	if site==Meals.TEA and not room.town.juno_inside:
 		room.hud.notify("Juno is on the terrace. Try the house pot at the counter.")
 		return
+	_offer = quote(chair)
+	if _offer.y==0:
+		room.hud.notify("One moment while we set your place.")
+		return
 	var hud = room.hud
 	room.town.chatting = ORDER
 	_old_mouse = Input.mouse_mode
@@ -86,24 +145,25 @@ func choose(id: String) -> void:
 	room.hud.panel.hide()
 	room.hints.show()
 	Input.mouse_mode = _old_mouse
+	var accepted := _offer
+	_offer = Vector2i.ZERO
 	if id=="":
 		return
 	if room.party and room.party.active:
-		room.party.dine(id)
+		room.party.dine(id,accepted)
 	else:
-		room.hud.notify(request(room,room.story,id))
+		room.hud.notify(request(room,room.story,id,accepted))
 
-func request(body, story, id: String) -> String:
+func request(body, story, id: String, offer: Vector2i) -> String:
 	var chair := seat(body)
-	if chair:
+	if chair and offer.y>0 and offer==quote(chair):
 		if body.shop_id==Meals.TEA and not room.town.juno_inside:
 			return "Table service has finished. No charge."
 		var server: Waiter = staff[chair.get_meta(TAG)]
-		server.join(chair,body)
 		if server.queue(body,story,id,room.world_time):
 			if id=="bread":
 				return "Your roll is on the way   ·   Included with your room"
-			return "Order taken   ·   Pay when it arrives"
+			return "Order taken   ·   Pay when you finish"
 	if id=="bread":
 		return Meals.hours(story,room.world_time)
 	return "Check your seat, balance and appetite."
@@ -133,7 +193,6 @@ func _visit(body, story, delta: float, number: int) -> void:
 		else:
 			room.party.cue(number,"notice",message)
 	var chair := seat(body)
-	body.model.dining = chair!=null and code(chair)>0
 	if chair:
 		staff[chair.get_meta(TAG)].join(chair,body)
 
@@ -141,6 +200,7 @@ func solo(delta: float) -> void:
 	_visit(room,room.story,delta,-1)
 	for server in staff.values():
 		server.advance(delta,self)
+	_present(room)
 
 func host(delta: float, members: Dictionary) -> void:
 	for number in members:
@@ -148,6 +208,8 @@ func host(delta: float, members: Dictionary) -> void:
 		_visit(member.body,member.story,delta,number)
 	for server in staff.values():
 		server.advance(delta,self)
+	for member in members.values():
+		_present(member.body)
 
 func _recover(body, story, number: int) -> void:
 	# Respawn is a normal saved location. No money transfers, deleted
@@ -201,9 +263,10 @@ func deliver(body, venue: String, id: String) -> bool:
 	if not chair or chair.get_meta(TAG)!=venue:
 		return false
 	var ticket: Dictionary = staff[venue].visits.get(chair,{})
-	if ticket.get("body")!=body or ticket.get("order")!=id:
+	if ticket.get("body")!=body or not id or ticket.get("served")!=id or not is_equal_approx(ticket.elapsed,Meals.EAT_SECONDS):
 		return false
 	var reserved_day: int = ticket.reserved_day
+	ticket.served = ""
 	if room.party and room.party.active:
 		for number in room.party.play.members:
 			var member = room.party.play.members[number]
@@ -211,6 +274,7 @@ func deliver(body, venue: String, id: String) -> bool:
 				var receipt := Meals.serve(member.story,venue,id,room.world_time,reserved_day)
 				if receipt:
 					room.party.send_market(number,receipt)
+					room.party.cue(number,"meal_done")
 					room.party.progress.request_save()
 				else:
 					room.party.cue(number,"notice","Your order was cancelled. No charge.")
@@ -222,10 +286,14 @@ func deliver(body, venue: String, id: String) -> bool:
 	if receipt:
 		room._refresh()
 		room.hud.notify(receipt)
+		finish_sound()
 		room._save()
 		return true
 	room.hud.notify("Your order was cancelled. No charge.")
 	return false
+
+func finish_sound() -> void:
+	room.fx.play("bell",1.35,.58)
 
 func pack() -> PackedFloat32Array:
 	var packet := PackedFloat32Array()
@@ -240,11 +308,10 @@ func receive(data: PackedFloat32Array) -> void:
 	for venue in VENUES:
 		var server: Waiter = staff[venue]
 		server.receive(data,offset,self)
-		offset += Waiter.Field.COUNT+server.chairs.size()
+		offset += server.packet_size()
 
 func follow(delta: float) -> void:
 	for m in room.party.play.members.values():
-		var chair := seat(m.body)
-		m.body.model.dining = chair!=null and code(chair)>0
+		_present(m.body)
 	for server in staff.values():
 		server.follow(delta)

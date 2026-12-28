@@ -3509,3 +3509,28 @@ The controller mine route also passed twice through the new title, with
 a save between launches (38 checks). Leaving no longer requires a desk
 detour. This is why the input sequence differs from the 39-check baseline.
 There was no shutdown error on Linux in either build.
+
+### Last bite at the table
+
+* Checkpoint `379712a` and its staged runtime passed all fourteen source
+  migrations (0.13.0 through 0.23.0, including the original Welcome tip).
+  Each used the actual earlier writer, a solo record, host plus three
+  saved guests, a preserved backup and a second load.
+* Bea, Mina and Juno now set down a dish before the clock for eating
+  starts. The three existing gestures share a 2.5-second interval with
+  a small marker over the serving. Food shrinks separately from the
+  crockery. The last bite checks the seat, guest, ticket, day, money and
+  fullness again. It charges and restores together, clears the plate,
+  plays a quiet bell and leaves the player seated.
+* A plate is a pending order until the last bite. Standing early,
+  disconnecting or closing the game drops it without cost or benefit.
+  Only a completed meal is durable. This avoids restoring an occupied
+  seat for another guest after a restart. Kitchen offers rotate after
+  use and when someone stands. Guests receive progress and an offer
+  number with the existing service positions. They cannot report elapsed
+  time, a price or an entitlement.
+* `dining` passed 145 checks, including four concurrent orders, cancellation
+  before delivery and during a drink, a save during service and another
+  order from the same seat. Breakfast roll, pancakes, toast and lemon tea
+  with biscuits each measured 2.50 s in the 60 Hz test. `supper` passed 161
+  and `needs` passed 65. Four-process checks and visual review follow.

@@ -16,6 +16,10 @@ const LOW := 25*POINT
 const SPRINT_BONUS := .25
 const RIDE_RATE := .5
 const TICK_EPSILON := 1.e-8
+# After the server reaches the chair. The kitchen, model and HUD share
+# the same simulation clock, including when a solo menu pauses it.
+const EAT_SECONDS := 2.5
+const BITES := 3
 const RESTORE := {"loaf":46,"nuts":13,"apple":15,"biscuit":27,"pear":17,"orange":14,"game_meat":42,"rings":24}
 const LODGE := "inn"
 const CAFE := "loaf"

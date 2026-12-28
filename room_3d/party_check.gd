@@ -1129,10 +1129,17 @@ func claim_chair() -> void:
 		await until(func(): return room.hud.panel.visible and room.town.chatting=="meal","open supper menu")
 		if room.Story.Meals.guest_morning(room.story,room.world_time):
 			await pad(JOY_BUTTON_DPAD_DOWN)
+		var order: Vector2i = room.dining.quote(room.chairs[3])
 		await pad(JOY_BUTTON_A)
 		await until(func(): return room.dining.code(room.chairs[3])<0,"guest sees accepted order")
 		verify(room.story.coins==START,"no charge before arrival")
-		await until(func(): return room.dining.code(room.chairs[3])>0 and room.story.coins==START-StartStory.Meals.FARE.barley.price,"guest receives hot soup",GROUP_WAIT)
+		await until(func(): return room.dining.code(room.chairs[3])>0 and room.dining.bar.visible,"guest receives hot soup",GROUP_WAIT)
+		verify(room.story.coins==START and room.model.dining,"guest takes a bite before payment")
+		await until(func(): return room.dining.code(room.chairs[3])==0 and room.story.coins==START-StartStory.Meals.FARE.barley.price,
+				"host settles soup once at completion",GROUP_WAIT)
+		room.party.dine("barley",order)
+		await until(func(): return "Check your seat" in room.hud.toast.text,"host refuses replay of a paid ticket")
+		verify(not room.dining.bar.visible and room.sitting and room.dining.code(room.chairs[3])==0,"guest remains seated with a clear table")
 		verify(room.story.satiety>room.story.Meals.START,"guest filled up")
 	else:
 		verify(room.dining.code(room.chairs[3])==0,"new tenant has no outstanding bill")

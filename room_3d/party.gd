@@ -653,23 +653,23 @@ func _frame(data: PackedFloat32Array, walkers: PackedFloat32Array, door: float, 
 		room.passage.opening = opening
 		room.passage.set_amount(room,door)
 
-func dine(dish: String) -> void:
+func dine(dish: String, offer: Vector2i) -> void:
 	if hosting:
-		_serve(slot,dish)
+		_serve(slot,dish,offer)
 	else:
-		_dine.rpc_id(SERVER,dish)
+		_dine.rpc_id(SERVER,dish,offer)
 
 @rpc("any_peer","call_remote","reliable")
-func _dine(dish: String) -> void:
+func _dine(dish: String, offer: Vector2i) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if hosting and _slots.has(id):
-		_serve(_slots[id],dish)
+	if active and hosting and not _leaving and _slots.has(id):
+		_serve(_slots[id],dish,offer)
 
-func _serve(number: int, dish: String) -> void:
+func _serve(number: int, dish: String, offer: Vector2i) -> void:
 	var guest = play.members[number]
 	if guest.speaker or trades.busy(number) or dish not in room.dining.Meals.FARE:
 		return
-	cue(number,"notice",room.dining.request(guest.body,guest.story,dish))
+	cue(number,"notice",room.dining.request(guest.body,guest.story,dish,offer))
 
 func join_table() -> void:
 	if hosting:
@@ -798,6 +798,7 @@ func _cue(kind: String, detail: String) -> void:
 		"checkpoint": room.hud.save_status(not detail.is_empty(),true)
 		"training": room.training.arrive(detail)
 		"revive": room.dining.recovery_notice()
+		"meal_done": room.dining.finish_sound()
 		"sound": room.fx.action(detail)
 		"whistle": room.fx.play(detail)
 		"door": room.orbit.show_door(room.outside)

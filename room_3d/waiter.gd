@@ -1,11 +1,14 @@
 extends RefCounted
 ## One server per kitchen. A route is walked in both directions, including
-## when a guest changes their mind halfway through. Finished plates fade out
-## of play when the diner leaves. No unpaid ticket survives a disconnect.
+## when a guest changes their mind halfway through. The server can leave
+## the plate and go on to other guests before the last bite.
 const SetPiece := preload("res://room_3d/dining_set.gd")
 const Meals := preload("res://room_3d/meal_plan.gd")
 enum Phase { HOME, GREET, ASK, RETURN, PREPARE, BRING, THANK }
 enum Field { X,Z,YAW,SPEED,PHASE,CHAIR,COUNT }
+enum Place { DISH, FRACTION, QUOTE, COUNT }
+# These integers cross in a float32 pose. Wrap before any loss of precision.
+const MAX_QUOTE := (1<<24)-1
 const WALK := 2.53
 const TURN := 7.8
 const LOOK := 2.8
@@ -41,6 +44,9 @@ var speed := 0.0
 var next_place := Vector3.ZERO
 var turn_to := 0.0
 var codes := PackedInt32Array()
+var fractions := PackedFloat32Array()
+var quotes := PackedInt32Array()
+var _serial := 0
 var _ready := false
 var arrivals := 0
 
@@ -49,6 +55,8 @@ func build(game, which: String) -> void:
 	set_piece.build(game,site)
 	chairs = set_piece.settings.keys()
 	codes.resize(chairs.size())
+	fractions.resize(chairs.size())
+	quotes.resize(chairs.size())
 	next_place = set_piece.home
 
 func route(chair: Node3D) -> PackedVector3Array:
@@ -153,10 +161,20 @@ func _choose() -> void:
 			_send(chair,Phase.GREET)
 			return
 
+func packet_size() -> int:
+	return Field.COUNT+chairs.size()*Place.COUNT
+
+func _offer(index: int) -> void:
+	_serial = _serial%MAX_QUOTE+1
+	quotes[index] = _serial
+
 func join(chair: Node3D, body) -> void:
 	if chair in visits and visits[chair].body==body:
 		return
-	visits[chair] = {body=body,order="",greeted=false,served="",ticket=0,reserved_day=0}
+	if chair in visits:
+		forget(chair)
+	visits[chair] = {body=body,order="",greeted=false,served="",elapsed=0.,ticket=0,reserved_day=0}
+	_offer(chairs.find(chair))
 
 func queue(body, story, dish: String, clock=null) -> bool:
 	var chair: Node3D = body.occupied
@@ -168,7 +186,9 @@ func queue(body, story, dish: String, clock=null) -> bool:
 	visits[chair].order = dish
 	visits[chair].reserved_day = clock.day if dish=="bread" else 0
 	visits[chair].ticket = arrivals
-	_set_code(chairs.find(chair),-Meals.IDS.find(dish))
+	var index := chairs.find(chair)
+	quotes[index] = 0
+	_set_code(index,-Meals.IDS.find(dish))
 	if focus==chair and state in [Phase.ASK,Phase.GREET]:
 		_return()
 	return true
@@ -176,6 +196,7 @@ func queue(body, story, dish: String, clock=null) -> bool:
 func _set_code(index: int, code: int) -> void:
 	if code!=codes[index]:
 		codes[index] = code
+		fractions[index] = 0.
 		set_piece.show_plate(chairs[index],Meals.IDS[maxi(code,0)])
 
 func forget(chair: Node3D) -> void:
@@ -187,13 +208,33 @@ func forget(chair: Node3D) -> void:
 			_return()
 	if chair in visits:
 		visits.erase(chair)
-	_set_code(chairs.find(chair),0)
+	var index := chairs.find(chair)
+	quotes[index] = 0
+	_set_code(index,0)
+
+func _eat(chair: Node3D, delta: float, service) -> void:
+	var visit: Dictionary = visits[chair]
+	var index := chairs.find(chair)
+	visit.elapsed = minf(Meals.EAT_SECONDS,visit.elapsed+delta)
+	fractions[index] = visit.elapsed/Meals.EAT_SECONDS
+	if not is_equal_approx(visit.elapsed,Meals.EAT_SECONDS):
+		set_piece.portion(chair,visit.served,fractions[index])
+		return
+	# Only the host (or solo) reaches this edge. Failed validation also
+	# clears the plate and offers a new ticket without billing the diner.
+	service.deliver(visit.body,site,visit.served)
+	visit.served = ""
+	visit.elapsed = 0.
+	_set_code(index,0)
+	_offer(index)
 
 func advance(delta: float, service) -> void:
 	for chair in visits.keys():
 		var body = visits[chair].body
 		if not is_instance_valid(body) or service.seat(body)!=chair:
 			forget(chair)
+		elif visits[chair].served:
+			_eat(chair,delta,service)
 	if site==Meals.TEA and not service.room.town.juno_inside:
 		return
 	speed = 0.0
@@ -219,8 +260,7 @@ func advance(delta: float, service) -> void:
 		Phase.BRING:
 			if _walk(delta):
 				var visit: Dictionary = visits[focus]
-				if service.deliver(visit.body,site,visit.order):
-					visit.served = visit.order
+				visit.served = visit.order
 				_set_code(chairs.find(focus),Meals.IDS.find(visit.served))
 				visit.greeted = true
 				visit.order = ""
@@ -236,8 +276,10 @@ func advance(delta: float, service) -> void:
 func pack() -> PackedFloat32Array:
 	var actor := set_piece.staff
 	var data := PackedFloat32Array([actor.position.x,actor.position.z,actor.rotation.y,speed,state,chairs.find(focus)])
-	for code in codes:
-		data.append(code)
+	for i in chairs.size():
+		data.append(codes[i])
+		data.append(fractions[i])
+		data.append(quotes[i])
 	return data
 
 func receive(data: PackedFloat32Array, start: int, service) -> void:
@@ -250,7 +292,12 @@ func receive(data: PackedFloat32Array, start: int, service) -> void:
 	var number := int(data[start+Field.CHAIR])
 	focus = chairs[number] if number>=0 and number<chairs.size() else null
 	for i in chairs.size():
-		_set_code(i,int(data[start+Field.COUNT+i]))
+		var offset := start+Field.COUNT+i*Place.COUNT
+		_set_code(i,int(data[offset+Place.DISH]))
+		fractions[i] = data[offset+Place.FRACTION]
+		quotes[i] = int(data[offset+Place.QUOTE])
+		if codes[i]>0:
+			set_piece.portion(chairs[i],Meals.IDS[codes[i]],fractions[i])
 	to_deliver = Meals.IDS[absi(codes[number])] if state==Phase.BRING and focus else ""
 	if state==Phase.ASK and (state!=previous or current!=focus):
 		service.greet(self)

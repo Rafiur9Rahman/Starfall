@@ -38,8 +38,8 @@ const SEATED_LEAN := -0.073
 const SEATED_COAT_DROP := 0.37
 const SEATED_CAPE_DROP := 0.47
 # Forearm directions in local torso space for a seated guest taking a bite.
-const BITE_TIME := 2.43
-const BITES := 3
+const Meals := preload("res://room_3d/meal_plan.gd")
+const BITE_TIME := Meals.EAT_SECONDS/Meals.BITES
 const REACH_PLATE := Vector3(-.36,.57,.75)
 const TO_FACE := Vector3(-.72,.64,.31)
 var dining := false
@@ -511,11 +511,8 @@ func pose(delta: float, speed: float, sitting: float, steering := 0.0) -> void:
 		blink = 0.0
 	_eyes.scale.y = 1.0 - 0.95 * sin(PI * minf(blink, 1.0))
 
-	if dining and sitting>.95:
-		_elapsed_food = minf(_elapsed_food+delta,BITE_TIME*BITES)
-	else:
-		_elapsed_food = 0.0
-	var progress := fposmod(_elapsed_food,BITE_TIME)/BITE_TIME
+	# The host advances all three gestures, even when this rig was hidden.
+	var progress := fposmod(_elapsed_food,BITE_TIME)/BITE_TIME if dining and sitting>.95 else 0.
 	var dip := (smoothstep(.02,.24,progress)-smoothstep(.42,.68,progress))*sitting
 	var taste := (smoothstep(.32,.57,progress)-smoothstep(.69,.94,progress))*sitting
 	if Settings.reduced_motion:

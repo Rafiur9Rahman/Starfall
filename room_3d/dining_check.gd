@@ -8,6 +8,8 @@ class Diner:
 	var id: int
 	var wallet := Story.new()
 const TICK_LIMIT := 900
+const MEAL_FRAMES := 150
+const LINGER := 360
 var capture := false
 
 func _ready() -> void:
@@ -49,6 +51,7 @@ func _ready() -> void:
 			await shot("inn_menu")
 		await pad(JOY_BUTTON_A)
 	await wait_for_food(server,"bread")
+	await _finish(server,"bread")
 	verify(room.story.coins==0 and room.story.satiety>Meals.LOW,"free breakfast fills up")
 	await press(KEY_E)
 	await frames(70)
@@ -94,15 +97,27 @@ func _ready() -> void:
 	await press(KEY_F)
 	if capture:
 		await shot("loaf_menu")
+	var quote: Vector2i = room.dining.quote(chair)
 	await press(KEY_2)
 	verify(room.story.coins==500 and room.dining.code(chair)<0,"reserve pancakes, no advance charge")
-	verify("Check" in room.dining.request(room,room.story,"tart"),"one ticket per diner")
+	verify("Check" in room.dining.request(room,room.story,"tart",room.dining.quote(chair)),"one ticket per diner")
 	await wait_for_food(server,"stack")
-	verify(room.story.coins==480 and room.story.satiety>Meals.LOW,"pay correct price and refill")
 	verify(server.set_piece.settings[chair].stack.visible and not server.set_piece.tray.visible,"handover from tray to the table")
+	await _finish(server,"stack")
+	verify(room.story.coins==480 and room.story.satiety>Meals.LOW,"pay correct price and refill")
+	verify("Check" in room.dining.request(room,room.story,"tart",quote) and room.dining.code(chair)==0,
+			"the old quote cannot place another order after payment")
 	var saved := Story.new()
 	saved.restore(temp_path)
 	verify(saved.coins==480 and absi(saved.satiety-room.story.satiety)<3,"save paid once")
+	await frames(LINGER)
+	verify(room.dining.seat(room)==chair and room.dining.code(chair)==0,"stay seated indefinitely after the last bite")
+	await press(KEY_F)
+	await press(KEY_1)
+	verify(room.dining.code(chair)<0,"order toast in the same visit")
+	await wait_for_food(server,"toast")
+	await _finish(server,"toast")
+	verify(room.story.coins==470,"only the second price on a second serving")
 	await press(KEY_E)
 	await frames(70)
 	verify(not server.set_piece.settings[chair].stack.visible,"empty after leaving")
@@ -115,7 +130,7 @@ func _ready() -> void:
 	verify(room.dining.code(chair)<0,"second visit")
 	await press(KEY_E)
 	await frames(140)
-	verify(room.story.coins==480 and room.dining.code(chair)==0,"stand and cancel before delivery")
+	verify(room.story.coins==470 and room.dining.code(chair)==0,"stand and cancel before delivery")
 	await _tea_service()
 	verify(room.dining.pack().size()==room.dining.packet_size,"fixed-width service update")
 	room.queue_free()
@@ -156,8 +171,8 @@ func _tea_service() -> void:
 		if room.dining.code(place)>0:
 			break
 		await frames(1)
-	verify(room.story.tea_order=="lemon" and room.story.coins==24 and plates.biscuits.visible,"lemon tea and biscuits charged on handover")
-	verify(not room.dining.deliver(room,"tea","biscuits") and room.story.coins==24,"no duplicate handover")
+	verify(not room.story.tea_order and room.story.coins==42 and plates.biscuits.visible,"tea arrives before payment")
+	verify(not room.dining.deliver(room,"tea","biscuits") and room.story.coins==42,"no early handover")
 	var settings := 0
 	for table in juno.set_piece.settings.values():
 		for plate in table.values():
@@ -167,9 +182,22 @@ func _tea_service() -> void:
 	verify(not room.shops.tearoom.cups.lemon.visible,"table service never fills the counter cup")
 	if capture:
 		await view(-35,22,8,"tea_served")
+	await _finish(juno,"biscuits")
+	verify(room.story.tea_order=="lemon" and room.story.coins==24 and not plates.biscuits.visible,"charge tea after the last sip")
+	verify(not room.shops.tearoom.cups.lemon.visible,"table service never fills the counter cup after payment")
+	await press(KEY_F)
+	await press(KEY_1)
+	await wait_for_food(juno,"lemon")
+	room._save()
+	var interrupted := Story.new()
+	verify(interrupted.restore(temp_path)=="" and interrupted.coins==24 and
+			interrupted.satiety==room.story.satiety,"in-flight order cannot save a charge or refill")
+	var fullness: int = room.story.satiety
 	await press(KEY_E)
 	await frames(74)
 	verify(not plates.biscuits.visible and not juno.visits.has(place),"clear the guest's place")
+	verify(not plates.lemon.visible and not room.dining.bar.visible and room.story.coins==24 and
+			room.story.satiety<=fullness,"standing between sips abandons the unpaid order")
 	room.actor.position = place.global_position+place.global_basis.x*1.15
 	await frames(6)
 	await press(KEY_E)
@@ -210,8 +238,38 @@ func wait_for_food(server: Waiter, dish: String) -> void:
 		await frames(62)
 		await shot("bite_"+dish)
 	verify(room.model.dining and room.model._elapsed_food>0,"seated diner takes a bite")
-	verify(tray,"carry "+dish+" to diner")
+	verify(tray or server.site==Meals.TEA,"carry "+dish+" to diner")
 	verify(room.occupied!=null and room.dining.code(room.occupied)==Meals.IDS.find(dish),"serve "+dish)
+
+func _finish(server: Waiter, dish: String) -> void:
+	var chair: Node3D = room.occupied
+	if not chair or room.dining.code(chair)<=0:
+		verify(false,"dish reached the table "+dish)
+		return
+	var before: int = room.story.satiety
+	var cash: int = room.story.coins
+	var start := Engine.get_physics_frames()
+	var initial: float = room.model._elapsed_food
+	var portion: Node3D = server.set_piece.settings[chair][dish].get_node("Portion")
+	verify(room.dining.bar.visible and initial>0. and room.dining.fraction<1.,"visible progress over "+dish)
+	verify(not room.dining.deliver(room,server.site,dish),"reject premature meal "+dish)
+	var unpaid := true
+	var shrinking := false
+	for i in MEAL_FRAMES+2:
+		if room.dining.code(chair)==0:
+			break
+		unpaid = unpaid and room.story.coins==cash and room.story.satiety<=before
+		shrinking = shrinking or (portion.visible and portion.scale.x<.9)
+		await frames(1)
+	var seconds: float = initial+float(Engine.get_physics_frames()-start)/Engine.physics_ticks_per_second
+	print("LAST BITE ",dish," ",seconds," s")
+	verify(absf(seconds-Meals.EAT_SECONDS)<.04 and seconds>=2 and seconds<=3 and shrinking and unpaid,
+			"helping dwindles for the whole interval before payment "+dish)
+	verify(room.dining.seat(room)==chair and not room.model.dining and not room.dining.bar.visible and
+			room.dining.code(chair)==0 and not server.set_piece.settings[chair][dish].visible and
+			room.dining.quote(chair).y>0,"cleared, seated and able to order "+dish)
+	verify(room.story.coins==cash-Meals.FARE[dish].price and room.story.satiety>before and
+			not room.dining.deliver(room,server.site,dish),"one completion "+dish)
 
 func _bodies() -> void:
 	var saved: Vector3 = room.actor.position
