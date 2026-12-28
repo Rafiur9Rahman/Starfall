@@ -38,8 +38,36 @@ const MID := 3.37
 const DROP := 2.16
 const DECK := Plan.PLATFORM
 
-func base(root:Node3D,post:Plan.Post) -> void:
+# The road can be travelled in both directions. A small LRU holds
+# just the carved geometry of a few recent styles, never a scenery
+# cell, sentry, light, halo or sign. Each new cell still owns those.
+const RECENT_STYLES := 3
+const TIP := .928
+var patterns := {}
+var _recent:Array[int] = []
+
+func _piece(root:Node3D,post:Plan.Post,build:Callable) -> void:
 	root.transform = post.rise
+	var style := post.style
+	_recent.erase(style)
+	_recent.append(style)
+	if _recent.size()>RECENT_STYLES:
+		patterns.erase(_recent.pop_front())
+	if not patterns.has(style):
+		patterns[style] = {}
+	var models:Dictionary = patterns[style]
+	var name := build.get_method()
+	if not models.has(name):
+		var part := k.group(root,"Watch pattern") as Node3D
+		build.call(part,post)
+		models[name] = k.town_mesh(part)
+		part.free()
+	k._piece(root,Vector3.ZERO,models[name],null)
+
+func base(root:Node3D,post:Plan.Post) -> void:
+	_piece(root,post,_base)
+
+func _base(root:Node3D,post:Plan.Post) -> void:
 	var colour:Color = PAINT[post.style][0]
 	var stone:Color = SURFACE[post.style]
 	k.box(root,Vector3.UP*(MID-DROP)*.5,Vector3(SIDE*2.,MID+DROP,SIDE*2.),stone,.15)
@@ -72,7 +100,6 @@ func base(root:Node3D,post:Plan.Post) -> void:
 		k.box(wall,Vector3(0,4.78,2.38),Vector3(.769,.115,.081),PINE)
 		if n%2==1:
 			_pennant(wall,Vector3(1.148,5.577,2.59),colour)
-	k.batch_town(root)
 
 func _pennant(root:Node3D,p:Vector3,colour:Color) -> void:
 	k.rod(root,p-Vector3.RIGHT*.641,p+Vector3.RIGHT*.641,.062,BRONZE,7)
@@ -84,7 +111,11 @@ func _pennant(root:Node3D,p:Vector3,colour:Color) -> void:
 	k.rod(root,p+Vector3(0,-1.25,.053),p+Vector3(0,-2.27,.053),.027,BUTTER,5)
 
 func gallery(root:Node3D,post:Plan.Post) -> void:
-	root.transform = post.rise
+	_piece(root,post,_gallery)
+	var rise:float = RISE[post.style]
+	town._halo(root,Vector3.UP*(Plan.ROOF+rise+TIP),4.27,FLAME)
+
+func _gallery(root:Node3D,post:Plan.Post) -> void:
 	var tint:Color = PAINT[post.style][0]
 	k.box(root,Vector3.UP*(DECK-.165),Vector3(5.84,.33,5.84),PINE,.094)
 	k.box(root,Vector3.UP*(DECK-.132),Vector3(5.9,.12,5.9),GOLD)
@@ -108,7 +139,6 @@ func gallery(root:Node3D,post:Plan.Post) -> void:
 		if not i:
 			k.box(rail,Vector3(0,.367,RAIL),Vector3(2.02,.144,.162),BRONZE)
 	_cap(root,post)
-	k.batch_town(root)
 
 func _cap(root:Node3D,post:Plan.Post) -> void:
 	var r := k.group(root,"Beacon roof",Vector3.UP*Plan.ROOF)
@@ -137,9 +167,8 @@ func _cap(root:Node3D,post:Plan.Post) -> void:
 			for t:float in [-1.,1.]:
 				k.rod(r,Vector3(.48*s,rise+.22,.48*t),Vector3(s*3.391,.22,t*3.391),.084,TILE)
 	_regional(r,post.style,rise,paint)
-	var tip := Vector3.UP*(rise+.928)
+	var tip := Vector3.UP*(rise+TIP)
 	lantern(r,tip,2.11)
-	town._halo(r,tip,4.27,FLAME)
 	k.cyl(r,tip+Vector3.UP*1.051,.051,.048,1.58,BRONZE,8)
 	k.ball(r,tip+Vector3.UP*1.84,Vector3.ONE*.15,GOLD,8)
 	for i in 4:
@@ -149,7 +178,16 @@ func _cap(root:Node3D,post:Plan.Post) -> void:
 	k.star(r,tip+Vector3(-.455,1.44,.113),.241,GOLD)
 
 func shelter(root:Node3D,post:Plan.Post) -> void:
-	root.transform = post.rise
+	_piece(root,post,_shelter)
+	for s:float in [-1.,1.]:
+		town._halo(root,_sconce(s),2.81,FLAME)
+	board(root,Vector3(0,3.159,4.723),post.title.to_upper(),4.35,.731,PAINT[post.style][0])
+	k.batch_town(root)
+
+func _sconce(side:float) -> Vector3:
+	return Vector3(Plan.LIGHT.x*side,Plan.LIGHT.y,3.96)
+
+func _shelter(root:Node3D,post:Plan.Post) -> void:
 	var paint:Color = PAINT[post.style][0]
 	var shade := k.group(root,"Shelter",Plan.PORCH)
 	shade.rotation.x = .18
@@ -164,9 +202,7 @@ func shelter(root:Node3D,post:Plan.Post) -> void:
 			k.box(root,p+Vector3.UP*y,Vector3(.374,.138,.372),GOLD)
 		k.rod(root,p+Vector3.UP*2.442,p+Vector3(-s*.678,3.166,0),.113,BEAM)
 		k.rod(root,p+Vector3.UP*2.854,p+Vector3(-s*.664,2.854,0),.053,PINE)
-		var at := Vector3(Plan.LIGHT.x*s,Plan.LIGHT.y,p.z)
-		lantern(root,at,1.16)
-		town._halo(root,at,2.81,FLAME)
+		lantern(root,_sconce(s),1.16)
 	# Supply cupboard is part of the solid wall. No false door handle.
 	k.box(root,Vector3(0,1.451,SIDE+.035),Vector3(3.54,2.91,.084),BEAM)
 	for j in range(-6,7):
@@ -174,8 +210,6 @@ func shelter(root:Node3D,post:Plan.Post) -> void:
 	for h in [.193,1.104,2.58]:
 		k.box(root,Vector3(0,h,SIDE+.146),Vector3(3.693,.12,.103),PINE)
 	k.star(root,Vector3(0,1.79,SIDE+.17),.611,BUTTER)
-	board(root,Vector3(0,3.159,4.723),post.title.to_upper(),4.35,.731,paint)
-	k.batch_town(root)
 
 func _detail(wall:Node3D,style:int,paint:Color) -> void:
 	for s:float in [-1.,1.]:

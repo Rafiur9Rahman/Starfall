@@ -4090,3 +4090,15 @@ There was no shutdown error on Linux in either build.
   A name conflict in the first joinery script surfaced between the
   controller ride and Continue. Renamed the lantern housing and passed
   109 checks on a fresh two-process ride. Repeat on the package.
+
+## 28 December 2026 · A second watch
+
+* On a first sample of 24 Tideglass rides the slowest new construction
+  task was a tower base. Cache the masonry, gallery and guardroom
+  meshes for the last three regional designs. A visit still owns the
+  name board, light, three halos, guards and any response to danger.
+  This matters on the way home and near two posts of the same design.
+* The road watch check passed 412 assertions. Revisited West Light
+  and Beacon Shore, which share the same harbour roof, and verified
+  three reused meshes, each local name and all three lights leaving
+  the weather list. Check the cold and return costs separately.

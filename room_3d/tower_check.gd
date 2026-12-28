@@ -48,6 +48,7 @@ func _ready() -> void:
 	verify(watch._range.is_empty(),"wildlife has no path to these posts")
 	for post:Plan.Post in watch.posts.values():
 		await _visit(post)
+	_repeat_post()
 	await _signal_check()
 	print("ROAD WATCH failures: ",errors)
 	get_tree().quit(int(errors>0))
@@ -178,6 +179,39 @@ func _visit(post:Plan.Post) -> void:
 	room._respond("",true)
 	verify(room.story.coins==coins and room.atlas.routes.label==pin,"directions are optional")
 	verify(watch.active.size()<=2,"retire distant duty cells")
+	verify(watch.tower.patterns.size()<=Watch.Craft.RECENT_STYLES,"bounded tower patterns · "+post.title)
+
+# Build and retire the masonry separately from its sentries. The second
+# post uses the same harbour design with different lettering and halos.
+func _repeat_post() -> void:
+	var craft := watch.tower
+	var panes:Array = room.town.weather._halos
+	var count := panes.size()
+	var used := {}
+	for title in ["West Light","Beacon Shore"]:
+		var post := watch.posts[Plan.PREFIX+title]
+		var valid := true
+		for part:Callable in [craft.base,craft.gallery,craft.shelter]:
+			var root := Node3D.new()
+			room.town.add_child(root)
+			part.call(root,post)
+			var piece := root.get_child(0) as MeshInstance3D
+			var key := part.get_method()
+			if not piece or not piece.mesh or piece.mesh.get_surface_count()==0:
+				valid = false
+			elif not used.has(key):
+				used[key] = piece.mesh
+			else:
+				valid = valid and piece.mesh==used[key]
+			if part==craft.shelter:
+				var signs := root.find_children("*","Label3D",true,false)
+				valid = valid and signs.size()==1 and signs[0].text==title.to_upper()
+				valid = valid and panes.size()==count+2
+			elif part==craft.gallery:
+				valid = valid and panes.size()==count+1
+			root.free()
+			valid = valid and panes.size()==count
+		verify(valid,"reuse the harbour shape with local lettering and retire its lights · "+title)
 
 # Place one isolated test observer at an occupied camp, without moving
 # the camps, revising routes, adding a monster or unlocking a request.
