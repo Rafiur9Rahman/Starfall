@@ -3729,3 +3729,94 @@ There was no shutdown error on Linux in either build.
   The only graphical warning was unavailable V-Sync on Linux llvmpipe.
   The game and packaged data did not change. The separate Windows audio
   report about Starbolt is still open.
+
+## 28 December 2026 — Check the private Windows package
+
+* Staged Windows x64 from the clean `0d19ca3` checkout. The last game
+  change was `51a1807`. The later work added controller checks and notes.
+  The private export uses **Starfall Oak and Road playtest**. The standard
+  source checkout retains the regular profile path. Welcome remains at
+  `91bf079`. All 15 files on the Welcome manifest and all seven files
+  on the Living World manifest still match their SHA-256 digests.
+* On Linux, the ZIP passed file, version, x64 and CRC checks. The extracted
+  PCK passed menu, solo and Continue. External drivers reported 63 opening,
+  75 welcome, 165 interface, 69 film, 38 breakfast, 50 Oak travel,
+  38 mine and 19 start checks. The title wrapped twice. The Linux release
+  template loaded this same game data. Four local ENet processes passed
+  the packaged kitchen, welcome and living-world cases, with restarts.
+* The first extra resource inspection ran from the source checkout, where
+  Godot could resolve test scripts outside the PCK. Launched from an empty
+  directory, the same PCK found none of those scripts. Independently read
+  the pack directory, checked the bounds and embedded checksum of every
+  one of the 629 entries and matched the SHA-256 of the final ZIP to
+  the builder’s digest. No profiles or test drivers are in the ZIP.
+* A windowed Bellhorn and Orchard Mine pass showed Cinderbell on the
+  safe verge, the staff at the first gallery and the second landing after
+  Continue. A separate three-run repetition of `node tools/astra/check.mjs mine`
+  passed 38 checks each time. Clean Welcome passed 39, with its earlier
+  key step. The combat sound code, standard driver and `starbolt_hit.res`
+  match Welcome. The reported Windows shutdown error remains open. None
+  of these Linux runs reproduced it.
+* Extra arithmetic checks compared 192 mixed travel histories to a
+  continuous-time calculation, with 1,187,945 small steps, 497 in-memory
+  JSON round trips, 65 sprint cutoffs and 121 transitions to empty.
+  The largest difference was under 0.000001 stored units. Riding did
+  not extend the grace timer.
+* All 14 older source writers, 0.13.0 through 0.23.0, passed solo and
+  four-resident hosted migration, original backup and second-load checks
+  against 0.23.1. Keep full copies of old profiles when testing upgrades.
+  Native Windows startup, physical control feel, sound, rendering
+  performance and internet conditions still need review.
+
+## 28 December 2026 · Verify the private handoff and resident travel
+
+* `node tools/astra/check.mjs all` passed all 79 suites on the clean
+  `d41539a` source. The 98 Godot launches emitted 8,601 individual
+  PASS lines. The lodge check uses its completion marker. Among the
+  results were 23 journey checks, 119 for Suncrest, 137 for kitchens,
+  38 for breakfast and 50 for Oak. These counts include repeated
+  assertions across launches. No engine error or warning in this run.
+* From the Stag, the direct approach to Tideglass took 347.667 seconds
+  and 28.9722 fullness points on foot over 920.56 m. Sprinting took
+  126.033 seconds and 13.1215 over 922.62 m. Galloping took 66.683
+  seconds and 2.7785 over 934.33 m. The foot and horse times come from
+  the full sweep. Sprint used its own run. All three used injected
+  controls at 60 fixed ticks a second. The longer detour found chowder
+  17 m away while preserving a pin 922 m away.
+* At `0d19ca3` the clean four-process loopback campaign ran 30 host
+  launches in 31 minutes. The passing modes were welcome,
+  living, keeper, relay, suncrest, wild, combat, guild, branches, depths,
+  homes, trades, kitchens and the default campaign. A guest left while
+  eating, rejoined in a different slot and retained one breakfast and
+  one loaf. Earlier tickets could not buy more food. The other three
+  used counters in different towns. The default run also restored rain,
+  private trade state and four paid horses after a host restart.
+* Tested a local clone of the preserved Welcome bundle and an incremental
+  bundle ending at the packaged revision. The clean import and the
+  journey, breakfast, Oak and relay checks passed. The playtest directory
+  is specific to the export. The clone used temporary profiles only.
+
+[Full travel evidence and test limits](performance/2026-12-28-oak.md)
+
+* Rechecked the original `phase5/living-world` revision `30c94a3`.
+  Nine suites passed 399 checks. Three loopback campaigns verified a
+  shared recipe with private relationships, one recorded rescue and the
+  overnight handover after a position save and a change of slot. Across
+  four separated views the movement and public news streams matched
+  byte for byte for 17, 529 and 1,041 schedules. Each trial compared
+  7,200 observer samples before transport. These exclude RPC overhead.
+* Compared the 672 choices to all simple routes using the segment
+  lengths measured by Godot. The offline atlas agreed to within 1 mm.
+  Each of 11 possible single closures kept all 56 ordered pairs connected.
+  Closing Northern Road lengthened 20 trips. Bellwood Way caused the
+  largest detour at 2,498.4 m. Calendar delays affect freight. The
+  hypothetical closures are tests of the planner.
+* With four separated observers, median host frame times were
+  1.993 ms at Highroads, 2.274 ms at 17 schedules and 2.382 ms at 1,041.
+  The Phase 5 versions kept four travelling bodies active and one in
+  the host view. There were 2,416 extra queue pops over 1,800 ticks at
+  the largest population, with no extra searches or distant motion calls.
+  A deliberately shared timestamp for 1,024 extra trips took a median
+  16.478 ms for arrivals and 34.046 ms for departures. Avoid synchronizing
+  large crowds on one tick. The timing tests exclude drawing, networking
+  and disk saves. The extra residents were test data only.

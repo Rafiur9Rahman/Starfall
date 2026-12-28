@@ -1,0 +1,31 @@
+{
+  "sha256": "70fa94a3751d65cd0a5e770ebd6a0ccfac769835c4cfdc476b36784ee98798be",
+  "framed_bytes": 331200,
+  "public_bytes": 24,
+  "news_values": 1,
+  "per_view_bytes": 36,
+  "per_view_frames": 1800,
+  "schedules": [
+    17,
+    529,
+    1041
+  ],
+  "motion": {
+    "Rue": {
+      "metres": 74.22623963221811,
+      "max_step": 0.04134147005942754
+    },
+    "Bryn": {
+      "metres": 71.03445817843566,
+      "max_step": 0.039566084173599386
+    },
+    "Tess": {
+      "metres": 61.82692814949393,
+      "max_step": 0.03805462454765374
+    },
+    "Lark": {
+      "metres": 71.35992096837839,
+      "max_step": 0.03970570304514305
+    }
+  }
+}

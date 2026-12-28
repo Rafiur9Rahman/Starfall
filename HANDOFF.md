@@ -37,6 +37,26 @@ interior or launcher update is included.
   a plate arrives have changed. Guild and dungeon work mentioned after
   the Living World checkpoint belongs to its own later phases.
 
+### Verification and scale
+
+The [travel review](docs/performance/2026-12-28-oak.md) separates the
+original 17 schedules from the larger synthetic runs. It includes
+all 672 ordered routes, real gate walks, the three four-player trips
+and measurements on both sides of the Oak change. Closing any one of
+the 11 links kept all towns connected. A synchronized set of 1,024
+departures exceeded a 60 Hz frame budget. Spread large future events
+out and test a crowded street before increasing the visible cast.
+
+The ZIP comes from `0d19ca3`. The only script change since packaging
+is the screenshot check in `ca30d0b`. It draws each room once when
+rendering is manual, so that GLES3 can finish setting up the sky.
+No game script, asset or save format changed after packaging. All 79
+source suites, 14 loopback multiplayer modes and 14 migration sources
+passed on Linux. The extracted Windows
+PCK ran in Linux Godot. Check native startup, a real controller, sound
+on mine exit and frame pacing on the PC. The previously reported
+Windows audio shutdown error remains unresolved.
+
 ## Previous Welcome review · 10A through 10C
 
 _27 December 2026 · 0.23.0 technical preview · Story 30 · hosted 29 · protocol 41_

@@ -1,0 +1,673 @@
+closure,origin,destination,metres,open_metres,added_metres,places,roads,simple_paths
+Open,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,7
+Open,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,7
+Open,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,7
+Open,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,8
+Open,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,6
+Open,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,6
+Open,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,6
+Open,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,7
+Open,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,9
+Open,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,7
+Open,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,9
+Open,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,7
+Open,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,9
+Open,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,11
+Open,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,7
+Open,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,9
+Open,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,7
+Open,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,10
+Open,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,8
+Open,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,10
+Open,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,12
+Open,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,7
+Open,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,7
+Open,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,7
+Open,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,7
+Open,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,7
+Open,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,9
+Open,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,11
+Open,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,8
+Open,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,9
+Open,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,10
+Open,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,7
+Open,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,7
+Open,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,11
+Open,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,13
+Open,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,6
+Open,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,7
+Open,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,8
+Open,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,7
+Open,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,7
+Open,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,9
+Open,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,10
+Open,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,6
+Open,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,9
+Open,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,10
+Open,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,9
+Open,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,11
+Open,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,9
+Open,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,6
+Open,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,6
+Open,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,11
+Open,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,12
+Open,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,11
+Open,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,13
+Open,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,10
+Open,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,6
+Bellwood Way,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,5
+Bellwood Way,Starfall,Mossbell,3468.732,970.318,2498.413,Starfall > Suncrest > Cinderstep > Mossbell,Northern Road > Foundry Trail > Forest Pass,6
+Bellwood Way,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,6
+Bellwood Way,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,6
+Bellwood Way,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,4
+Bellwood Way,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,4
+Bellwood Way,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,4
+Bellwood Way,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,5
+Bellwood Way,Suncrest,Mossbell,2398.666,2040.385,358.281,Suncrest > Cinderstep > Mossbell,Foundry Trail > Forest Pass,4
+Bellwood Way,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,4
+Bellwood Way,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,4
+Bellwood Way,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,4
+Bellwood Way,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,4
+Bellwood Way,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,6
+Bellwood Way,Mossbell,Starfall,3468.732,970.318,2498.413,Mossbell > Cinderstep > Suncrest > Starfall,Forest Pass > Foundry Trail > Northern Road,6
+Bellwood Way,Mossbell,Suncrest,2398.666,2040.385,358.281,Mossbell > Cinderstep > Suncrest,Forest Pass > Foundry Trail,4
+Bellwood Way,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,1
+Bellwood Way,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,4
+Bellwood Way,Mossbell,Crownmere,3361.681,3003.4,358.281,Mossbell > Cinderstep > Suncrest > Crownmere,Forest Pass > Foundry Trail > Kingsway,4
+Bellwood Way,Mossbell,Tideglass,4394.999,1896.586,2498.413,Mossbell > Cinderstep > Suncrest > Starfall > Tideglass,Forest Pass > Foundry Trail > Northern Road > Pier Walk,6
+Bellwood Way,Mossbell,Driftlight,4467.717,1969.303,2498.413,Mossbell > Cinderstep > Suncrest > Starfall > Driftlight,Forest Pass > Foundry Trail > Northern Road > Lantern Causeway,8
+Bellwood Way,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,6
+Bellwood Way,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,4
+Bellwood Way,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,1
+Bellwood Way,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,4
+Bellwood Way,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,4
+Bellwood Way,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,6
+Bellwood Way,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,8
+Bellwood Way,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,6
+Bellwood Way,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,4
+Bellwood Way,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,4
+Bellwood Way,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,4
+Bellwood Way,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,4
+Bellwood Way,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,6
+Bellwood Way,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,8
+Bellwood Way,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,4
+Bellwood Way,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,4
+Bellwood Way,Crownmere,Mossbell,3361.681,3003.4,358.281,Crownmere > Suncrest > Cinderstep > Mossbell,Kingsway > Foundry Trail > Forest Pass,4
+Bellwood Way,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,4
+Bellwood Way,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,4
+Bellwood Way,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Bellwood Way,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,6
+Bellwood Way,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,4
+Bellwood Way,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,4
+Bellwood Way,Tideglass,Mossbell,4394.999,1896.586,2498.413,Tideglass > Starfall > Suncrest > Cinderstep > Mossbell,Pier Walk > Northern Road > Foundry Trail > Forest Pass,6
+Bellwood Way,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,6
+Bellwood Way,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,6
+Bellwood Way,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Bellwood Way,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,4
+Bellwood Way,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,4
+Bellwood Way,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,6
+Bellwood Way,Driftlight,Mossbell,4467.717,1969.303,2498.413,Driftlight > Starfall > Suncrest > Cinderstep > Mossbell,Lantern Causeway > Northern Road > Foundry Trail > Forest Pass,8
+Bellwood Way,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,8
+Bellwood Way,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,8
+Bellwood Way,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,6
+Bellwood Way,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,4
+Forest Pass,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,5
+Forest Pass,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,1
+Forest Pass,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,6
+Forest Pass,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,6
+Forest Pass,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,4
+Forest Pass,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,4
+Forest Pass,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,4
+Forest Pass,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,5
+Forest Pass,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,5
+Forest Pass,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,4
+Forest Pass,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,4
+Forest Pass,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,4
+Forest Pass,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,4
+Forest Pass,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,6
+Forest Pass,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,1
+Forest Pass,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,5
+Forest Pass,Mossbell,Cinderstep,3051.982,1387.068,1664.914,Mossbell > Starfall > Suncrest > Cinderstep,Bellwood Way > Northern Road > Foundry Trail,6
+Forest Pass,Mossbell,Cairnwatch,4057.149,2658.254,1398.896,Mossbell > Starfall > Suncrest > Crownmere > Cairnwatch,Bellwood Way > Northern Road > Kingsway > The High Pass,6
+Forest Pass,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,4
+Forest Pass,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,4
+Forest Pass,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,4
+Forest Pass,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,6
+Forest Pass,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,4
+Forest Pass,Cinderstep,Mossbell,3051.982,1387.068,1664.914,Cinderstep > Suncrest > Starfall > Mossbell,Foundry Trail > Northern Road > Bellwood Way,6
+Forest Pass,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,4
+Forest Pass,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,4
+Forest Pass,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,6
+Forest Pass,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,8
+Forest Pass,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,6
+Forest Pass,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,4
+Forest Pass,Cairnwatch,Mossbell,4057.149,2658.254,1398.896,Cairnwatch > Crownmere > Suncrest > Starfall > Mossbell,The High Pass > Kingsway > Northern Road > Bellwood Way,6
+Forest Pass,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,4
+Forest Pass,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,4
+Forest Pass,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,6
+Forest Pass,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,8
+Forest Pass,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,4
+Forest Pass,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,4
+Forest Pass,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,4
+Forest Pass,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,4
+Forest Pass,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,4
+Forest Pass,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Forest Pass,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,6
+Forest Pass,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,4
+Forest Pass,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,4
+Forest Pass,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,4
+Forest Pass,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,6
+Forest Pass,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,6
+Forest Pass,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Forest Pass,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,4
+Forest Pass,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,4
+Forest Pass,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,6
+Forest Pass,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,4
+Forest Pass,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,8
+Forest Pass,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,8
+Forest Pass,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,6
+Forest Pass,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,4
+Copper Ascent,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,4
+Copper Ascent,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,4
+Copper Ascent,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,4
+Copper Ascent,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,4
+Copper Ascent,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,4
+Copper Ascent,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,4
+Copper Ascent,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,4
+Copper Ascent,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,4
+Copper Ascent,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,4
+Copper Ascent,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,4
+Copper Ascent,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,5
+Copper Ascent,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,5
+Copper Ascent,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,5
+Copper Ascent,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,6
+Copper Ascent,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,4
+Copper Ascent,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,4
+Copper Ascent,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,4
+Copper Ascent,Mossbell,Cairnwatch,4057.149,2658.254,1398.896,Mossbell > Starfall > Suncrest > Crownmere > Cairnwatch,Bellwood Way > Northern Road > Kingsway > The High Pass,6
+Copper Ascent,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,6
+Copper Ascent,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,6
+Copper Ascent,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,7
+Copper Ascent,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,4
+Copper Ascent,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,4
+Copper Ascent,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,4
+Copper Ascent,Cinderstep,Cairnwatch,3028.362,1271.186,1757.177,Cinderstep > Suncrest > Crownmere > Cairnwatch,Foundry Trail > Kingsway > The High Pass,6
+Copper Ascent,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,6
+Copper Ascent,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,6
+Copper Ascent,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,7
+Copper Ascent,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,4
+Copper Ascent,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,5
+Copper Ascent,Cairnwatch,Mossbell,4057.149,2658.254,1398.896,Cairnwatch > Crownmere > Suncrest > Starfall > Mossbell,The High Pass > Kingsway > Northern Road > Bellwood Way,6
+Copper Ascent,Cairnwatch,Cinderstep,3028.362,1271.186,1757.177,Cairnwatch > Crownmere > Suncrest > Cinderstep,The High Pass > Kingsway > Foundry Trail,6
+Copper Ascent,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,1
+Copper Ascent,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,5
+Copper Ascent,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,6
+Copper Ascent,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,4
+Copper Ascent,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,5
+Copper Ascent,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,6
+Copper Ascent,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,6
+Copper Ascent,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,1
+Copper Ascent,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Copper Ascent,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,6
+Copper Ascent,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,4
+Copper Ascent,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,5
+Copper Ascent,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,6
+Copper Ascent,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,6
+Copper Ascent,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,5
+Copper Ascent,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Copper Ascent,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,4
+Copper Ascent,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,4
+Copper Ascent,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,6
+Copper Ascent,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,7
+Copper Ascent,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,7
+Copper Ascent,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,6
+Copper Ascent,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,6
+Copper Ascent,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,4
+The High Pass,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,4
+The High Pass,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,4
+The High Pass,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,4
+The High Pass,Starfall,Cairnwatch,3352.849,3086.831,266.018,Starfall > Suncrest > Cinderstep > Cairnwatch,Northern Road > Foundry Trail > Copper Ascent,4
+The High Pass,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,4
+The High Pass,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,4
+The High Pass,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,4
+The High Pass,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,4
+The High Pass,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,4
+The High Pass,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,4
+The High Pass,Suncrest,Cairnwatch,2282.783,2016.765,266.018,Suncrest > Cinderstep > Cairnwatch,Foundry Trail > Copper Ascent,4
+The High Pass,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,5
+The High Pass,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,5
+The High Pass,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,6
+The High Pass,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,4
+The High Pass,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,4
+The High Pass,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,4
+The High Pass,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,4
+The High Pass,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,6
+The High Pass,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,6
+The High Pass,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,7
+The High Pass,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,4
+The High Pass,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,4
+The High Pass,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,4
+The High Pass,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,1
+The High Pass,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,6
+The High Pass,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,6
+The High Pass,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,7
+The High Pass,Cairnwatch,Starfall,3352.849,3086.831,266.018,Cairnwatch > Cinderstep > Suncrest > Starfall,Copper Ascent > Foundry Trail > Northern Road,4
+The High Pass,Cairnwatch,Suncrest,2282.783,2016.765,266.018,Cairnwatch > Cinderstep > Suncrest,Copper Ascent > Foundry Trail,4
+The High Pass,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,4
+The High Pass,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,1
+The High Pass,Cairnwatch,Crownmere,3245.798,1053.749,2192.049,Cairnwatch > Cinderstep > Suncrest > Crownmere,Copper Ascent > Foundry Trail > Kingsway,6
+The High Pass,Cairnwatch,Tideglass,4279.117,2251.875,2027.242,Cairnwatch > Cinderstep > Suncrest > Starfall > Tideglass,Copper Ascent > Foundry Trail > Northern Road > Pier Walk,6
+The High Pass,Cairnwatch,Driftlight,4351.834,2888.678,1463.156,Cairnwatch > Cinderstep > Suncrest > Starfall > Driftlight,Copper Ascent > Foundry Trail > Northern Road > Lantern Causeway,7
+The High Pass,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,4
+The High Pass,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,5
+The High Pass,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,6
+The High Pass,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,6
+The High Pass,Crownmere,Cairnwatch,3245.798,1053.749,2192.049,Crownmere > Suncrest > Cinderstep > Cairnwatch,Kingsway > Foundry Trail > Copper Ascent,6
+The High Pass,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+The High Pass,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,6
+The High Pass,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,4
+The High Pass,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,5
+The High Pass,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,6
+The High Pass,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,6
+The High Pass,Tideglass,Cairnwatch,4279.117,2251.875,2027.242,Tideglass > Starfall > Suncrest > Cinderstep > Cairnwatch,Pier Walk > Northern Road > Foundry Trail > Copper Ascent,6
+The High Pass,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+The High Pass,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,4
+The High Pass,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,4
+The High Pass,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,6
+The High Pass,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,7
+The High Pass,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,7
+The High Pass,Driftlight,Cairnwatch,4351.834,2888.678,1463.156,Driftlight > Starfall > Suncrest > Cinderstep > Cairnwatch,Lantern Causeway > Northern Road > Foundry Trail > Copper Ascent,7
+The High Pass,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,6
+The High Pass,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,4
+The Old Road,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,3
+The Old Road,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,3
+The Old Road,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,3
+The Old Road,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,4
+The Old Road,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,4
+The Old Road,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,2
+The Old Road,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,2
+The Old Road,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,3
+The Old Road,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,3
+The Old Road,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,3
+The Old Road,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,3
+The Old Road,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,3
+The Old Road,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,6
+The Old Road,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,6
+The Old Road,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,3
+The Old Road,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,3
+The Old Road,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,3
+The Old Road,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,4
+The Old Road,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,4
+The Old Road,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,6
+The Old Road,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,6
+The Old Road,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,3
+The Old Road,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,3
+The Old Road,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,3
+The Old Road,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,3
+The Old Road,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,3
+The Old Road,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,6
+The Old Road,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,6
+The Old Road,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,4
+The Old Road,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,3
+The Old Road,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,4
+The Old Road,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,3
+The Old Road,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,3
+The Old Road,Cairnwatch,Tideglass,4013.099,2251.875,1761.224,Cairnwatch > Crownmere > Suncrest > Starfall > Tideglass,The High Pass > Kingsway > Northern Road > Pier Walk,8
+The Old Road,Cairnwatch,Driftlight,4085.816,2888.678,1197.138,Cairnwatch > Crownmere > Suncrest > Starfall > Driftlight,The High Pass > Kingsway > Northern Road > Lantern Causeway,8
+The Old Road,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,4
+The Old Road,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,3
+The Old Road,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,4
+The Old Road,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,3
+The Old Road,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,3
+The Old Road,Crownmere,Tideglass,2959.349,1198.125,1761.224,Crownmere > Suncrest > Starfall > Tideglass,Kingsway > Northern Road > Pier Walk,8
+The Old Road,Crownmere,Driftlight,3032.067,1834.929,1197.138,Crownmere > Suncrest > Starfall > Driftlight,Kingsway > Northern Road > Lantern Causeway,8
+The Old Road,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,2
+The Old Road,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,6
+The Old Road,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,6
+The Old Road,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,6
+The Old Road,Tideglass,Cairnwatch,4013.099,2251.875,1761.224,Tideglass > Starfall > Suncrest > Crownmere > Cairnwatch,Pier Walk > Northern Road > Kingsway > The High Pass,8
+The Old Road,Tideglass,Crownmere,2959.349,1198.125,1761.224,Tideglass > Starfall > Suncrest > Crownmere,Pier Walk > Northern Road > Kingsway,8
+The Old Road,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,2
+The Old Road,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,2
+The Old Road,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,6
+The Old Road,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,6
+The Old Road,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,6
+The Old Road,Driftlight,Cairnwatch,4085.816,2888.678,1197.138,Driftlight > Starfall > Suncrest > Crownmere > Cairnwatch,Lantern Causeway > Northern Road > Kingsway > The High Pass,8
+The Old Road,Driftlight,Crownmere,3032.067,1834.929,1197.138,Driftlight > Starfall > Suncrest > Crownmere,Lantern Causeway > Northern Road > Kingsway,8
+The Old Road,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,2
+Pier Walk,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,5
+Pier Walk,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,5
+Pier Walk,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,5
+Pier Walk,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,6
+Pier Walk,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,5
+Pier Walk,Starfall,Tideglass,1635.789,926.268,709.521,Starfall > Driftlight > Tideglass,Lantern Causeway > Island Steps,5
+Pier Walk,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,5
+Pier Walk,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,5
+Pier Walk,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,6
+Pier Walk,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,5
+Pier Walk,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,6
+Pier Walk,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,5
+Pier Walk,Suncrest,Tideglass,2161.141,1996.334,164.807,Suncrest > Crownmere > Tideglass,Kingsway > The Old Road,6
+Pier Walk,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,6
+Pier Walk,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,5
+Pier Walk,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,6
+Pier Walk,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,5
+Pier Walk,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,7
+Pier Walk,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,6
+Pier Walk,Mossbell,Tideglass,2606.107,1896.586,709.521,Mossbell > Starfall > Driftlight > Tideglass,Bellwood Way > Lantern Causeway > Island Steps,7
+Pier Walk,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,7
+Pier Walk,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,5
+Pier Walk,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,5
+Pier Walk,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,5
+Pier Walk,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,5
+Pier Walk,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,5
+Pier Walk,Cinderstep,Tideglass,3172.738,3007.931,164.807,Cinderstep > Suncrest > Crownmere > Tideglass,Foundry Trail > Kingsway > The Old Road,6
+Pier Walk,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,6
+Pier Walk,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,6
+Pier Walk,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,6
+Pier Walk,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,7
+Pier Walk,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,5
+Pier Walk,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,5
+Pier Walk,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,7
+Pier Walk,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,7
+Pier Walk,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,5
+Pier Walk,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,5
+Pier Walk,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,6
+Pier Walk,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,5
+Pier Walk,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,5
+Pier Walk,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Pier Walk,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,5
+Pier Walk,Tideglass,Starfall,1635.789,926.268,709.521,Tideglass > Driftlight > Starfall,Island Steps > Lantern Causeway,5
+Pier Walk,Tideglass,Suncrest,2161.141,1996.334,164.807,Tideglass > Crownmere > Suncrest,The Old Road > Kingsway,6
+Pier Walk,Tideglass,Mossbell,2606.107,1896.586,709.521,Tideglass > Driftlight > Starfall > Mossbell,Island Steps > Lantern Causeway > Bellwood Way,7
+Pier Walk,Tideglass,Cinderstep,3172.738,3007.931,164.807,Tideglass > Crownmere > Suncrest > Cinderstep,The Old Road > Kingsway > Foundry Trail,6
+Pier Walk,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,7
+Pier Walk,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Pier Walk,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,5
+Pier Walk,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,5
+Pier Walk,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,6
+Pier Walk,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,7
+Pier Walk,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,6
+Pier Walk,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,7
+Pier Walk,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,5
+Pier Walk,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,5
+Foundry Trail,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,4
+Foundry Trail,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,4
+Foundry Trail,Starfall,Cinderstep,2357.387,2081.664,275.723,Starfall > Mossbell > Cinderstep,Bellwood Way > Forest Pass,4
+Foundry Trail,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,4
+Foundry Trail,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,4
+Foundry Trail,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,4
+Foundry Trail,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,4
+Foundry Trail,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,4
+Foundry Trail,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,6
+Foundry Trail,Suncrest,Cinderstep,3287.95,1011.597,2276.353,Suncrest > Crownmere > Cairnwatch > Cinderstep,Kingsway > The High Pass > Copper Ascent,6
+Foundry Trail,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,6
+Foundry Trail,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,4
+Foundry Trail,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,6
+Foundry Trail,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,7
+Foundry Trail,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,4
+Foundry Trail,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,6
+Foundry Trail,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,4
+Foundry Trail,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,4
+Foundry Trail,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,4
+Foundry Trail,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,6
+Foundry Trail,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,7
+Foundry Trail,Cinderstep,Starfall,2357.387,2081.664,275.723,Cinderstep > Mossbell > Starfall,Forest Pass > Bellwood Way,4
+Foundry Trail,Cinderstep,Suncrest,3287.95,1011.597,2276.353,Cinderstep > Cairnwatch > Crownmere > Suncrest,Copper Ascent > The High Pass > Kingsway,6
+Foundry Trail,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,4
+Foundry Trail,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,4
+Foundry Trail,Cinderstep,Crownmere,2324.935,1974.613,350.322,Cinderstep > Cairnwatch > Crownmere,Copper Ascent > The High Pass,4
+Foundry Trail,Cinderstep,Tideglass,3283.654,3007.931,275.723,Cinderstep > Mossbell > Starfall > Tideglass,Forest Pass > Bellwood Way > Pier Walk,6
+Foundry Trail,Cinderstep,Driftlight,3356.372,3080.649,275.723,Cinderstep > Mossbell > Starfall > Driftlight,Forest Pass > Bellwood Way > Lantern Causeway,7
+Foundry Trail,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,4
+Foundry Trail,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,6
+Foundry Trail,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,4
+Foundry Trail,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,4
+Foundry Trail,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,4
+Foundry Trail,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,6
+Foundry Trail,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,7
+Foundry Trail,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,4
+Foundry Trail,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,4
+Foundry Trail,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,4
+Foundry Trail,Crownmere,Cinderstep,2324.935,1974.613,350.322,Crownmere > Cairnwatch > Cinderstep,The High Pass > Copper Ascent,4
+Foundry Trail,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,4
+Foundry Trail,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Foundry Trail,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,6
+Foundry Trail,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,4
+Foundry Trail,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,6
+Foundry Trail,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,6
+Foundry Trail,Tideglass,Cinderstep,3283.654,3007.931,275.723,Tideglass > Starfall > Mossbell > Cinderstep,Pier Walk > Bellwood Way > Forest Pass,6
+Foundry Trail,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,6
+Foundry Trail,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Foundry Trail,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,4
+Foundry Trail,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,4
+Foundry Trail,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,7
+Foundry Trail,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,7
+Foundry Trail,Driftlight,Cinderstep,3356.372,3080.649,275.723,Driftlight > Starfall > Mossbell > Cinderstep,Lantern Causeway > Bellwood Way > Forest Pass,7
+Foundry Trail,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,7
+Foundry Trail,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,6
+Foundry Trail,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,4
+Kingsway,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,4
+Kingsway,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,4
+Kingsway,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,4
+Kingsway,Starfall,Cairnwatch,3178.142,3086.831,91.311,Starfall > Tideglass > Crownmere > Cairnwatch,Pier Walk > The Old Road > The High Pass,4
+Kingsway,Starfall,Crownmere,2124.393,2033.082,91.311,Starfall > Tideglass > Crownmere,Pier Walk > The Old Road,4
+Kingsway,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,4
+Kingsway,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,4
+Kingsway,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,4
+Kingsway,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,6
+Kingsway,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,4
+Kingsway,Suncrest,Cairnwatch,2282.783,2016.765,266.018,Suncrest > Cinderstep > Cairnwatch,Foundry Trail > Copper Ascent,6
+Kingsway,Suncrest,Crownmere,3194.459,963.015,2231.444,Suncrest > Starfall > Tideglass > Crownmere,Northern Road > Pier Walk > The Old Road,6
+Kingsway,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,6
+Kingsway,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,7
+Kingsway,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,4
+Kingsway,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,6
+Kingsway,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,4
+Kingsway,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,6
+Kingsway,Mossbell,Crownmere,3094.711,3003.4,91.311,Mossbell > Starfall > Tideglass > Crownmere,Bellwood Way > Pier Walk > The Old Road,6
+Kingsway,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,6
+Kingsway,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,7
+Kingsway,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,4
+Kingsway,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,4
+Kingsway,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,4
+Kingsway,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,5
+Kingsway,Cinderstep,Crownmere,2324.935,1974.613,350.322,Cinderstep > Cairnwatch > Crownmere,Copper Ascent > The High Pass,5
+Kingsway,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,5
+Kingsway,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,6
+Kingsway,Cairnwatch,Starfall,3178.142,3086.831,91.311,Cairnwatch > Crownmere > Tideglass > Starfall,The High Pass > The Old Road > Pier Walk,4
+Kingsway,Cairnwatch,Suncrest,2282.783,2016.765,266.018,Cairnwatch > Cinderstep > Suncrest,Copper Ascent > Foundry Trail,6
+Kingsway,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,6
+Kingsway,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,5
+Kingsway,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,5
+Kingsway,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,5
+Kingsway,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,6
+Kingsway,Crownmere,Starfall,2124.393,2033.082,91.311,Crownmere > Tideglass > Starfall,The Old Road > Pier Walk,4
+Kingsway,Crownmere,Suncrest,3194.459,963.015,2231.444,Crownmere > Tideglass > Starfall > Suncrest,The Old Road > Pier Walk > Northern Road,6
+Kingsway,Crownmere,Mossbell,3094.711,3003.4,91.311,Crownmere > Tideglass > Starfall > Mossbell,The Old Road > Pier Walk > Bellwood Way,6
+Kingsway,Crownmere,Cinderstep,2324.935,1974.613,350.322,Crownmere > Cairnwatch > Cinderstep,The High Pass > Copper Ascent,5
+Kingsway,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,5
+Kingsway,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Kingsway,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,6
+Kingsway,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,4
+Kingsway,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,6
+Kingsway,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,6
+Kingsway,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,5
+Kingsway,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,5
+Kingsway,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Kingsway,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,4
+Kingsway,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,4
+Kingsway,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,7
+Kingsway,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,7
+Kingsway,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,6
+Kingsway,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,6
+Kingsway,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,6
+Kingsway,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,4
+Lantern Causeway,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,5
+Lantern Causeway,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,5
+Lantern Causeway,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,5
+Lantern Causeway,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,6
+Lantern Causeway,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,5
+Lantern Causeway,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,5
+Lantern Causeway,Starfall,Driftlight,1563.071,998.985,564.086,Starfall > Tideglass > Driftlight,Pier Walk > Island Steps,5
+Lantern Causeway,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,5
+Lantern Causeway,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,6
+Lantern Causeway,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,5
+Lantern Causeway,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,6
+Lantern Causeway,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,5
+Lantern Causeway,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,6
+Lantern Causeway,Suncrest,Driftlight,2633.137,2069.051,564.086,Suncrest > Starfall > Tideglass > Driftlight,Northern Road > Pier Walk > Island Steps,6
+Lantern Causeway,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,5
+Lantern Causeway,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,6
+Lantern Causeway,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,5
+Lantern Causeway,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,7
+Lantern Causeway,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,6
+Lantern Causeway,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,7
+Lantern Causeway,Mossbell,Driftlight,2533.39,1969.303,564.086,Mossbell > Starfall > Tideglass > Driftlight,Bellwood Way > Pier Walk > Island Steps,7
+Lantern Causeway,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,5
+Lantern Causeway,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,5
+Lantern Causeway,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,5
+Lantern Causeway,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,5
+Lantern Causeway,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,5
+Lantern Causeway,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,6
+Lantern Causeway,Cinderstep,Driftlight,3644.735,3080.649,564.086,Cinderstep > Suncrest > Starfall > Tideglass > Driftlight,Foundry Trail > Northern Road > Pier Walk > Island Steps,6
+Lantern Causeway,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,6
+Lantern Causeway,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,6
+Lantern Causeway,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,7
+Lantern Causeway,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,5
+Lantern Causeway,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,5
+Lantern Causeway,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,7
+Lantern Causeway,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,7
+Lantern Causeway,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,5
+Lantern Causeway,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,5
+Lantern Causeway,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,6
+Lantern Causeway,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,5
+Lantern Causeway,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,5
+Lantern Causeway,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Lantern Causeway,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,5
+Lantern Causeway,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,5
+Lantern Causeway,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,6
+Lantern Causeway,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,7
+Lantern Causeway,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,6
+Lantern Causeway,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,7
+Lantern Causeway,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Lantern Causeway,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,1
+Lantern Causeway,Driftlight,Starfall,1563.071,998.985,564.086,Driftlight > Tideglass > Starfall,Island Steps > Pier Walk,5
+Lantern Causeway,Driftlight,Suncrest,2633.137,2069.051,564.086,Driftlight > Tideglass > Starfall > Suncrest,Island Steps > Pier Walk > Northern Road,6
+Lantern Causeway,Driftlight,Mossbell,2533.39,1969.303,564.086,Driftlight > Tideglass > Starfall > Mossbell,Island Steps > Pier Walk > Bellwood Way,7
+Lantern Causeway,Driftlight,Cinderstep,3644.735,3080.649,564.086,Driftlight > Tideglass > Starfall > Suncrest > Cinderstep,Island Steps > Pier Walk > Northern Road > Foundry Trail,6
+Lantern Causeway,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,7
+Lantern Causeway,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,5
+Lantern Causeway,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,1
+Island Steps,Starfall,Suncrest,1070.066,1070.066,0.0,Starfall > Suncrest,Northern Road,5
+Island Steps,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,5
+Island Steps,Starfall,Cinderstep,2081.664,2081.664,0.0,Starfall > Suncrest > Cinderstep,Northern Road > Foundry Trail,5
+Island Steps,Starfall,Cairnwatch,3086.831,3086.831,0.0,Starfall > Suncrest > Crownmere > Cairnwatch,Northern Road > Kingsway > The High Pass,6
+Island Steps,Starfall,Crownmere,2033.082,2033.082,0.0,Starfall > Suncrest > Crownmere,Northern Road > Kingsway,5
+Island Steps,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,5
+Island Steps,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,1
+Island Steps,Suncrest,Starfall,1070.066,1070.066,0.0,Suncrest > Starfall,Northern Road,5
+Island Steps,Suncrest,Mossbell,2040.385,2040.385,0.0,Suncrest > Starfall > Mossbell,Northern Road > Bellwood Way,6
+Island Steps,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,5
+Island Steps,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,6
+Island Steps,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,5
+Island Steps,Suncrest,Tideglass,1996.334,1996.334,0.0,Suncrest > Starfall > Tideglass,Northern Road > Pier Walk,6
+Island Steps,Suncrest,Driftlight,2069.051,2069.051,0.0,Suncrest > Starfall > Driftlight,Northern Road > Lantern Causeway,5
+Island Steps,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,5
+Island Steps,Mossbell,Suncrest,2040.385,2040.385,0.0,Mossbell > Starfall > Suncrest,Bellwood Way > Northern Road,6
+Island Steps,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,5
+Island Steps,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,7
+Island Steps,Mossbell,Crownmere,3003.4,3003.4,0.0,Mossbell > Starfall > Suncrest > Crownmere,Bellwood Way > Northern Road > Kingsway,6
+Island Steps,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,7
+Island Steps,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,5
+Island Steps,Cinderstep,Starfall,2081.664,2081.664,0.0,Cinderstep > Suncrest > Starfall,Foundry Trail > Northern Road,5
+Island Steps,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,5
+Island Steps,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,5
+Island Steps,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,5
+Island Steps,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,5
+Island Steps,Cinderstep,Tideglass,3007.931,3007.931,0.0,Cinderstep > Suncrest > Starfall > Tideglass,Foundry Trail > Northern Road > Pier Walk,6
+Island Steps,Cinderstep,Driftlight,3080.649,3080.649,0.0,Cinderstep > Suncrest > Starfall > Driftlight,Foundry Trail > Northern Road > Lantern Causeway,5
+Island Steps,Cairnwatch,Starfall,3086.831,3086.831,0.0,Cairnwatch > Crownmere > Suncrest > Starfall,The High Pass > Kingsway > Northern Road,6
+Island Steps,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,6
+Island Steps,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,7
+Island Steps,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,5
+Island Steps,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,5
+Island Steps,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,7
+Island Steps,Cairnwatch,Driftlight,4085.816,2888.678,1197.138,Cairnwatch > Crownmere > Suncrest > Starfall > Driftlight,The High Pass > Kingsway > Northern Road > Lantern Causeway,6
+Island Steps,Crownmere,Starfall,2033.082,2033.082,0.0,Crownmere > Suncrest > Starfall,Kingsway > Northern Road,5
+Island Steps,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,5
+Island Steps,Crownmere,Mossbell,3003.4,3003.4,0.0,Crownmere > Suncrest > Starfall > Mossbell,Kingsway > Northern Road > Bellwood Way,6
+Island Steps,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,5
+Island Steps,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,5
+Island Steps,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Island Steps,Crownmere,Driftlight,3032.067,1834.929,1197.138,Crownmere > Suncrest > Starfall > Driftlight,Kingsway > Northern Road > Lantern Causeway,5
+Island Steps,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,5
+Island Steps,Tideglass,Suncrest,1996.334,1996.334,0.0,Tideglass > Starfall > Suncrest,Pier Walk > Northern Road,6
+Island Steps,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,7
+Island Steps,Tideglass,Cinderstep,3007.931,3007.931,0.0,Tideglass > Starfall > Suncrest > Cinderstep,Pier Walk > Northern Road > Foundry Trail,6
+Island Steps,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,7
+Island Steps,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Island Steps,Tideglass,Driftlight,1925.253,636.804,1288.449,Tideglass > Starfall > Driftlight,Pier Walk > Lantern Causeway,5
+Island Steps,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,1
+Island Steps,Driftlight,Suncrest,2069.051,2069.051,0.0,Driftlight > Starfall > Suncrest,Lantern Causeway > Northern Road,5
+Island Steps,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,5
+Island Steps,Driftlight,Cinderstep,3080.649,3080.649,0.0,Driftlight > Starfall > Suncrest > Cinderstep,Lantern Causeway > Northern Road > Foundry Trail,5
+Island Steps,Driftlight,Cairnwatch,4085.816,2888.678,1197.138,Driftlight > Starfall > Suncrest > Crownmere > Cairnwatch,Lantern Causeway > Northern Road > Kingsway > The High Pass,6
+Island Steps,Driftlight,Crownmere,3032.067,1834.929,1197.138,Driftlight > Starfall > Suncrest > Crownmere,Lantern Causeway > Northern Road > Kingsway,5
+Island Steps,Driftlight,Tideglass,1925.253,636.804,1288.449,Driftlight > Starfall > Tideglass,Lantern Causeway > Pier Walk,5
+Northern Road,Starfall,Suncrest,3087.408,1070.066,2017.342,Starfall > Tideglass > Crownmere > Suncrest,Pier Walk > The Old Road > Kingsway,6
+Northern Road,Starfall,Mossbell,970.318,970.318,0.0,Starfall > Mossbell,Bellwood Way,5
+Northern Road,Starfall,Cinderstep,2357.387,2081.664,275.723,Starfall > Mossbell > Cinderstep,Bellwood Way > Forest Pass,5
+Northern Road,Starfall,Cairnwatch,3178.142,3086.831,91.311,Starfall > Tideglass > Crownmere > Cairnwatch,Pier Walk > The Old Road > The High Pass,6
+Northern Road,Starfall,Crownmere,2124.393,2033.082,91.311,Starfall > Tideglass > Crownmere,Pier Walk > The Old Road,4
+Northern Road,Starfall,Tideglass,926.268,926.268,0.0,Starfall > Tideglass,Pier Walk,4
+Northern Road,Starfall,Driftlight,998.985,998.985,0.0,Starfall > Driftlight,Lantern Causeway,4
+Northern Road,Suncrest,Starfall,3087.408,1070.066,2017.342,Suncrest > Crownmere > Tideglass > Starfall,Kingsway > The Old Road > Pier Walk,6
+Northern Road,Suncrest,Mossbell,2398.666,2040.385,358.281,Suncrest > Cinderstep > Mossbell,Foundry Trail > Forest Pass,6
+Northern Road,Suncrest,Cinderstep,1011.597,1011.597,0.0,Suncrest > Cinderstep,Foundry Trail,4
+Northern Road,Suncrest,Cairnwatch,2016.765,2016.765,0.0,Suncrest > Crownmere > Cairnwatch,Kingsway > The High Pass,6
+Northern Road,Suncrest,Crownmere,963.015,963.015,0.0,Suncrest > Crownmere,Kingsway,4
+Northern Road,Suncrest,Tideglass,2161.141,1996.334,164.807,Suncrest > Crownmere > Tideglass,Kingsway > The Old Road,6
+Northern Road,Suncrest,Driftlight,2797.944,2069.051,728.893,Suncrest > Crownmere > Tideglass > Driftlight,Kingsway > The Old Road > Island Steps,8
+Northern Road,Mossbell,Starfall,970.318,970.318,0.0,Mossbell > Starfall,Bellwood Way,5
+Northern Road,Mossbell,Suncrest,2398.666,2040.385,358.281,Mossbell > Cinderstep > Suncrest,Forest Pass > Foundry Trail,6
+Northern Road,Mossbell,Cinderstep,1387.068,1387.068,0.0,Mossbell > Cinderstep,Forest Pass,5
+Northern Road,Mossbell,Cairnwatch,2658.254,2658.254,0.0,Mossbell > Cinderstep > Cairnwatch,Forest Pass > Copper Ascent,6
+Northern Road,Mossbell,Crownmere,3094.711,3003.4,91.311,Mossbell > Starfall > Tideglass > Crownmere,Bellwood Way > Pier Walk > The Old Road,4
+Northern Road,Mossbell,Tideglass,1896.586,1896.586,0.0,Mossbell > Starfall > Tideglass,Bellwood Way > Pier Walk,4
+Northern Road,Mossbell,Driftlight,1969.303,1969.303,0.0,Mossbell > Starfall > Driftlight,Bellwood Way > Lantern Causeway,6
+Northern Road,Cinderstep,Starfall,2357.387,2081.664,275.723,Cinderstep > Mossbell > Starfall,Forest Pass > Bellwood Way,5
+Northern Road,Cinderstep,Suncrest,1011.597,1011.597,0.0,Cinderstep > Suncrest,Foundry Trail,4
+Northern Road,Cinderstep,Mossbell,1387.068,1387.068,0.0,Cinderstep > Mossbell,Forest Pass,5
+Northern Road,Cinderstep,Cairnwatch,1271.186,1271.186,0.0,Cinderstep > Cairnwatch,Copper Ascent,4
+Northern Road,Cinderstep,Crownmere,1974.613,1974.613,0.0,Cinderstep > Suncrest > Crownmere,Foundry Trail > Kingsway,4
+Northern Road,Cinderstep,Tideglass,3172.738,3007.931,164.807,Cinderstep > Suncrest > Crownmere > Tideglass,Foundry Trail > Kingsway > The Old Road,4
+Northern Road,Cinderstep,Driftlight,3356.372,3080.649,275.723,Cinderstep > Mossbell > Starfall > Driftlight,Forest Pass > Bellwood Way > Lantern Causeway,6
+Northern Road,Cairnwatch,Starfall,3178.142,3086.831,91.311,Cairnwatch > Crownmere > Tideglass > Starfall,The High Pass > The Old Road > Pier Walk,6
+Northern Road,Cairnwatch,Suncrest,2016.765,2016.765,0.0,Cairnwatch > Crownmere > Suncrest,The High Pass > Kingsway,6
+Northern Road,Cairnwatch,Mossbell,2658.254,2658.254,0.0,Cairnwatch > Cinderstep > Mossbell,Copper Ascent > Forest Pass,6
+Northern Road,Cairnwatch,Cinderstep,1271.186,1271.186,0.0,Cairnwatch > Cinderstep,Copper Ascent,4
+Northern Road,Cairnwatch,Crownmere,1053.749,1053.749,0.0,Cairnwatch > Crownmere,The High Pass,4
+Northern Road,Cairnwatch,Tideglass,2251.875,2251.875,0.0,Cairnwatch > Crownmere > Tideglass,The High Pass > The Old Road,6
+Northern Road,Cairnwatch,Driftlight,2888.678,2888.678,0.0,Cairnwatch > Crownmere > Tideglass > Driftlight,The High Pass > The Old Road > Island Steps,8
+Northern Road,Crownmere,Starfall,2124.393,2033.082,91.311,Crownmere > Tideglass > Starfall,The Old Road > Pier Walk,4
+Northern Road,Crownmere,Suncrest,963.015,963.015,0.0,Crownmere > Suncrest,Kingsway,4
+Northern Road,Crownmere,Mossbell,3094.711,3003.4,91.311,Crownmere > Tideglass > Starfall > Mossbell,The Old Road > Pier Walk > Bellwood Way,4
+Northern Road,Crownmere,Cinderstep,1974.613,1974.613,0.0,Crownmere > Suncrest > Cinderstep,Kingsway > Foundry Trail,4
+Northern Road,Crownmere,Cairnwatch,1053.749,1053.749,0.0,Crownmere > Cairnwatch,The High Pass,4
+Northern Road,Crownmere,Tideglass,1198.125,1198.125,0.0,Crownmere > Tideglass,The Old Road,5
+Northern Road,Crownmere,Driftlight,1834.929,1834.929,0.0,Crownmere > Tideglass > Driftlight,The Old Road > Island Steps,6
+Northern Road,Tideglass,Starfall,926.268,926.268,0.0,Tideglass > Starfall,Pier Walk,4
+Northern Road,Tideglass,Suncrest,2161.141,1996.334,164.807,Tideglass > Crownmere > Suncrest,The Old Road > Kingsway,6
+Northern Road,Tideglass,Mossbell,1896.586,1896.586,0.0,Tideglass > Starfall > Mossbell,Pier Walk > Bellwood Way,4
+Northern Road,Tideglass,Cinderstep,3172.738,3007.931,164.807,Tideglass > Crownmere > Suncrest > Cinderstep,The Old Road > Kingsway > Foundry Trail,4
+Northern Road,Tideglass,Cairnwatch,2251.875,2251.875,0.0,Tideglass > Crownmere > Cairnwatch,The Old Road > The High Pass,6
+Northern Road,Tideglass,Crownmere,1198.125,1198.125,0.0,Tideglass > Crownmere,The Old Road,5
+Northern Road,Tideglass,Driftlight,636.804,636.804,0.0,Tideglass > Driftlight,Island Steps,4
+Northern Road,Driftlight,Starfall,998.985,998.985,0.0,Driftlight > Starfall,Lantern Causeway,4
+Northern Road,Driftlight,Suncrest,2797.944,2069.051,728.893,Driftlight > Tideglass > Crownmere > Suncrest,Island Steps > The Old Road > Kingsway,8
+Northern Road,Driftlight,Mossbell,1969.303,1969.303,0.0,Driftlight > Starfall > Mossbell,Lantern Causeway > Bellwood Way,6
+Northern Road,Driftlight,Cinderstep,3356.372,3080.649,275.723,Driftlight > Starfall > Mossbell > Cinderstep,Lantern Causeway > Bellwood Way > Forest Pass,6
+Northern Road,Driftlight,Cairnwatch,2888.678,2888.678,0.0,Driftlight > Tideglass > Crownmere > Cairnwatch,Island Steps > The Old Road > The High Pass,8
+Northern Road,Driftlight,Crownmere,1834.929,1834.929,0.0,Driftlight > Tideglass > Crownmere,Island Steps > The Old Road,6
+Northern Road,Driftlight,Tideglass,636.804,636.804,0.0,Driftlight > Tideglass,Island Steps,4
