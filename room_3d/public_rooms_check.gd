@@ -84,7 +84,22 @@ func _side_walls() -> void:
 	var old:int = room.actor.collision_mask
 	room.actor.collision_mask = room.PERIMETER_LAYER
 	verify(room.shops.branches.art.is_empty(),"no regional furnishings at the capital")
+	var seat_shape:Shape3D
 	for id:String in Sites.IDS:
+		var edges:int = 5+Sites.BAYS.get(id,[]).size()*2
+		var shell:Node3D = room.shops.branches.rooms[id]
+		var fixed := 0
+		var shared := true
+		for body:StaticBody3D in shell.find_children("*","StaticBody3D",true,false):
+			if body.collision_layer==room.PERIMETER_LAYER and body.get_shape_owners().size()==edges:
+				fixed += 1
+			if body.get_parent() not in room.shops.chairs[id]:
+				continue
+			var form := body.shape_owner_get_shape(body.get_shape_owners()[0],0)
+			if not seat_shape:
+				seat_shape = form
+			shared = shared and seat_shape==form
+		verify(fixed==1 and shared and seat_shape!=null,"one fixed perimeter and a common chair shape · "+id)
 		for side:float in [-1.,1.]:
 			var edge := Sites.rails(id,side)
 			for i in edge.size()-1:

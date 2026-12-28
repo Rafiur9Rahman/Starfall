@@ -29,6 +29,7 @@ var fittings := Decor.Fittings.new()
 var game
 var rooms := {}
 var seats := {}
+var _solids:Dictionary[Vector3,BoxShape3D] = {}
 var art := {}
 # A gallop takes just over two seconds from the edge of this disc to
 # the door. Build one furnishing per frame, nearest entrance first.
@@ -57,15 +58,16 @@ func build(shops,root:Node3D,id:String) -> void:
 	# The permanent ground plan is also used for off-camera movement,
 	# queued table service, restoration and the host's clearance checks.
 	var half := Plan.SIZE*.5
+	var rim := _body(root,game.PERIMETER_LAYER)
 	for side:float in [-1.,1.]:
 		var rail := Sites.rails(id,side)
 		for i in rail.size()-1:
 			var length := rail[i].distance_to(rail[i+1])
-			var wall := inn._block(root,Vector3(length,Inn.RISE,Inn.WALL_DEPTH),Vector3.BACK*Inn.WALL_OFFSET,true)
-			wall.transform = Sites.panel(rail[i],rail[i+1])
+			_wall(rim,Sites.panel(rail[i],rail[i+1]),length)
 		var span := half.x-Inn.DOOR_HALF
-		inn._block(root,Vector3(span,Inn.RISE,Inn.WALL_DEPTH),Vector3(side*(Inn.DOOR_HALF+span*.5),0,half.y-Inn.WALL_OFFSET),true)
-	inn._block(root,Vector3(Plan.SIZE.x,Inn.RISE,Inn.WALL_DEPTH),-Plan.EXIT+Vector3.BACK*Inn.WALL_OFFSET,true)
+		var at := Vector3(side*(Inn.DOOR_HALF+span*.5),0,half.y)
+		_wall(rim,Transform3D(Basis(Vector3.UP,PI),at),span)
+	_wall(rim,Transform3D(Basis.IDENTITY,-Plan.EXIT),Plan.SIZE.x)
 	_fixture(root,id,"Fire",Sites.fire(id),Sites.FIRE_SIZE)
 	if id in Sites.KITCHENS:
 		_fixture(root,id,"Bar",Sites.bar(id),Sites.BAR)
@@ -83,7 +85,7 @@ func build(shops,root:Node3D,id:String) -> void:
 				var place := table.transform*Vector3(side*Sites.SEAT_X,0,z)
 				var chair := game.kit.group(root,"Chair",place) as Node3D
 				chair.rotation.y = table.rotation.y-side*PI*.5
-				inn._block(chair,Inn.Furniture.READING_SIZE)
+				_solid(_body(chair,game.FURNITURE_LAYER),Inn.Furniture.READING_SIZE)
 				chair.set_meta(&"lodge_chair",true)
 				chair.set_meta(&"public_seat",true)
 				if id in Sites.KITCHENS:
@@ -95,10 +97,34 @@ func build(shops,root:Node3D,id:String) -> void:
 				game.chairs.append(chair)
 		index += 1
 
+# All wall sections of a room are stationary and on one layer. Use
+# one physics body, with an owner for each box. A seat or table needs
+# its own parent so the orbit ray can fade that piece alone. The shapes
+# are immutable across every copy, including the 112 chairs.
+func _body(parent:Node3D,layer:int) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	parent.add_child(body)
+	return body
+
+func _wall(body:StaticBody3D,frame:Transform3D,width:float) -> void:
+	frame.origin += frame.basis.z*Inn.WALL_OFFSET
+	_solid(body,Vector3(width,Inn.RISE,Inn.WALL_DEPTH),frame)
+
+func _solid(body:StaticBody3D,size:Vector3,frame:=Transform3D.IDENTITY) -> void:
+	if not _solids.has(size):
+		var shape := BoxShape3D.new()
+		shape.size = size
+		_solids[size] = shape
+	var owner := body.create_shape_owner(body)
+	frame.origin.y += size.y*.5
+	body.shape_owner_set_transform(owner,frame)
+	body.shape_owner_add_shape(owner,_solids[size])
+
 func _fixture(root:Node3D,id:String,label:String,at:Vector3,size:Vector3) -> Node3D:
 	var piece:Node3D = game.kit.group(root,label,at)
 	piece.rotation.y = Sites.angle(id,label)
-	game.lodge.house._block(piece,size)
+	_solid(_body(piece,game.FURNITURE_LAYER),size)
 	return piece
 
 func prepare_near(feet:Vector2,delta:float) -> void:

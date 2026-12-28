@@ -4653,3 +4653,18 @@ The six regional markets now lift their awning assembly out of sight
 when it blocks the player. The till and stock stay in place. Turning
 back restores the name. Checked the same angles in Godot after the fix.
 Public rooms 1,892 and sightlines 157 passed.
+
+## 28 December 2026 · One frame around each room
+
+Before furnishing a single room, there were 315 bodies, 315 distinct
+shapes and 849 descendants under the fourteen new roots. Store the
+fixed sides together and share boxes of the same dimensions. Keep a
+separate ray target for each chair and counter, a separate latch and
+a moving server. The same audit now gives 233 bodies, 59 distinct
+shapes and 473 nodes. All 315 placements, layers, sizes and box axes
+match within 0.1 mm, allowing the two faces beside the latch to turn
+inwards. Those numbers describe the regional floor plans only.
+
+Public rooms 1,906, aisles 63, dining 208, kitchens 137 and Road book
+129 passed. Included checks for one perimeter at each address and a
+shared seat shape. Playtest cost still needs measuring on the full ride.
