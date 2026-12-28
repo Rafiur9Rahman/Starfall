@@ -303,6 +303,8 @@ func _lunch(id:String,city:String) -> bool:
 		verify(false,"sit at the chosen seat in "+city)
 		return false
 	await ask(server)
+	if id=="light_kitchen":
+		_seat_views(server)
 	_check_price(id,false)
 	var dish:String = Meals.MENU[id][0]
 	var quote:Vector2i = room.dining.quote(seat)
@@ -326,6 +328,36 @@ func _lunch(id:String,city:String) -> bool:
 	await frames(SEAT_TICKS)
 	verify(not room.occupied and room._free(room.actor.position),"stand at will · "+id)
 	return room.occupied==null
+
+# Pitch and zoom samples include both sides of Della and an elevated
+# reverse shot. Exercise the same greeting in the same simulation tick.
+const SEAT_VIEWS := [
+	[-36.87,19.7,3.13],[0.,25.,5.4],[-90.,14.,3.13],[-24.,9.5,2.5],
+	[-60.,18.,3.13],[90.,12.,3.13],[180.,25.,9.3],[18.,27.,5.4],[0.,16.,3.13]
+]
+
+func _seat_views(server:Waiter) -> void:
+	var orbit = room.orbit
+	var original := Vector3(orbit.yaw,orbit.pitch,orbit.desired_distance)
+	var hud = room.hud
+	var hearth = hud.hearth
+	var lens:Camera3D = orbit.lens
+	var view := get_viewport().get_visible_rect()
+	for shot in SEAT_VIEWS:
+		orbit.yaw = deg_to_rad(shot[0])
+		orbit.pitch = deg_to_rad(shot[1])
+		orbit.desired_distance = shot[2]
+		orbit._frame(1.)
+		hearth._entry(room,hud,0.,view.size)
+		var rect:Rect2 = hearth.greeting.get_global_rect()
+		verify(hearth.greeting.visible and view.encloses(rect) and
+			not rect.intersects(hearth._face(lens,room.actor)) and
+			not rect.intersects(hearth._face(lens,server.set_piece.staff)),
+			"both faces clear of the welcome · "+str(shot))
+	orbit.yaw = original.x
+	orbit.pitch = original.y
+	orbit.desired_distance = original.z
+	orbit._frame(1.)
 
 # Keep the chair. One in-game minute remains, so the next trip to
 # the stove must straddle the change from hot dishes to night parcels.

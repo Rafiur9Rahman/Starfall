@@ -14,6 +14,8 @@ const FAR_TURN := Vector2(0.,-9.)
 const BEHIND_BAR := Vector3(0,0,1.67)
 const ARM := Vector3.BACK*1.27
 const CLOSE_NOTCHES := 5
+const TABLE_VIEW := Vector2(6.,-8.)
+const TURN_SEATED := 48
 var sites
 var paid := 0
 
@@ -48,6 +50,20 @@ func _play(resume:bool) -> void:
 	await _button(ACT)
 	await _tick(FINISH_TICKS)
 	_test(_returned() and "Continue Game" in _focus(),"back at the title with a valid save")
+
+# The original instrument gallops after each map dot. A 45-degree
+# bend at full speed can carry the horse past the dot and into a loop.
+# Ease the simulated stick during turns. No change to riding physics.
+const BEND_DOT := .976
+const STICK_ON_BEND := .79
+
+func _steer(v:Vector2) -> void:
+	if not v.is_zero_approx() and scene.ride.mounted:
+		var speed:Vector3 = scene.actor.velocity
+		var heading := Vector2(speed.x,speed.z).normalized()
+		if heading.dot(v.rotated(-scene.orbit.yaw))<BEND_DOT:
+			v *= STICK_ON_BEND
+	super._steer(v)
 
 # Pause halfway along the selected map route, leaving the pin intact.
 const BREAK_POST := "post/Pier Orchard"
@@ -93,7 +109,7 @@ func _turn_camera(at:Vector2) -> bool:
 		await _axis(JOY_AXIS_RIGHT_X,-signf(difference)*turn)
 	await _axis(JOY_AXIS_RIGHT_X,0.)
 	await _tick(MENU_TICKS)
-	return _test(absf(angle_difference(orbit.yaw,angle))<LOOK_EPS,"turn to the staffed post with the right stick")
+	return _test(absf(angle_difference(orbit.yaw,angle))<LOOK_EPS,"face the landmark with the right stick")
 
 func _break(post) -> bool:
 	var watch = scene.town.watch
@@ -188,11 +204,18 @@ func _dine() -> bool:
 	if not await _local(seat.position+ARM):
 		return false
 	await _button(ACT)
+	# Leave space for both faces and the bowl at the end of the table.
+	await _tick(TURN_SEATED)
+	if not await _turn_camera(_feet()+TABLE_VIEW):
+		return false
 	if not await _wait_for(func():return scene.occupied==seat and kitchen.waiter_near()!=null and server.state==server.Phase.ASK,"Della walks to the chair"):
 		return false
 	for notch in CLOSE_NOTCHES:
 		await _button(NEXT)
 	await _tick(MENU_TICKS)
+	var greeting = scene.hud.hearth.greeting
+	if not _test(greeting.visible and greeting.nameplate.text=="Della","read Della’s greeting at the table"):
+		return false
 	await _picture("welcome_seat")
 	await _button(ORDER_FOOD)
 	if not _test(scene.hud.panel.visible and "chowder" in _focus() and s.coins==before,"read the seated order before paying"):

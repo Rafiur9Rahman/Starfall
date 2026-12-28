@@ -183,6 +183,9 @@ func _entry(room,hud,delta:float,view:Vector2) -> void:
 				HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
 		greeting.measure(clampf(ceilf(words+2.*Card.INSET+1.),166.,minf(view.x*.4,430.)),px)
 	greeting.modulate.a = 1.0 if Settings.reduced_motion else smoothstep(0,FADE,_time)
+	if zone in Shop.Branch.KITCHENS and room.occupied:
+		_at_chair(room,hud,lens,anchor,view)
+		return
 	if anchor.y>MARGIN+greeting.size.y+Card.TAIL:
 		greeting.above(anchor,view)
 	else:
@@ -196,6 +199,36 @@ func _entry(room,hud,delta:float,view:Vector2) -> void:
 			hud.minimap.visible and rect.intersects(hud.minimap.get_global_rect())) or (
 			hud.toast.visible and rect.intersects(hud.toast.get_global_rect())) or rect.intersects(_face(lens,room.actor)):
 		greeting.hide()
+
+# A low dining camera can leave almost no space above the server.
+# Try the space beside the two faces before dropping the greeting.
+# This is the ambient line only. The menu still owns its reply column.
+func _at_chair(room,hud,lens:Camera3D,anchor:Vector2,view:Vector2) -> void:
+	var head := _face(lens,_greeting_actor)
+	var guest := _face(lens,room.actor)
+	var width := greeting.size.x
+	var height := greeting.size.y
+	var last := minf(hud.top.position.y,hud.wallet.position.y)-height-MARGIN
+	var above := anchor.y-Card.TAIL-height
+	var high := Rect2(clampf(anchor.x-width*.5,MARGIN,view.x-width-MARGIN),above,width,height)
+	var toast:Rect2 = hud.toast.get_global_rect() if hud.toast.visible else Rect2()
+	if above>=MARGIN and above<=last and not _covers(high,guest,head,toast):
+		greeting.above(anchor,view)
+		return
+	var gap := Card.TAIL+CLEARANCE
+	var outside := head.merge(guest)
+	for x:float in [head.end.x+gap,head.position.x-width-gap,outside.end.x+gap,outside.position.x-width-gap]:
+		if x<MARGIN or x+width>view.x-MARGIN:
+			continue
+		var at := Vector2(x,clampf(anchor.y-height*.5,MARGIN,last))
+		if not _covers(Rect2(at,greeting.size),guest,head,toast):
+			greeting.point_from(anchor,at)
+			return
+	greeting.hide()
+
+func _covers(rect:Rect2,guest:Rect2,staff:Rect2,toast:Rect2) -> bool:
+	var safe := rect.grow(CLEARANCE)
+	return safe.intersects(guest) or safe.intersects(staff) or safe.intersects(toast)
 
 func _face(lens:Camera3D,actor:Node3D) -> Rect2:
 	if not is_instance_valid(actor) or not actor.is_visible_in_tree():

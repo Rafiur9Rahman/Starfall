@@ -4177,3 +4177,19 @@ There was no shutdown error on Linux in either build.
   no kitchen update loop in a distant town.
 * Passed 810 room assertions, including the 14 sign readings, the
   Cinderstep change in the same visit and both 2.5-second portions.
+
+## 28 December 2026 · A word from Della
+
+* Six of nine seat views lost the greeting. Before suppressing a
+  line, try the space on either side of both faces. Leave the menu,
+  existing shop greetings, toast and bottom controls alone. Repeated
+  all nine angles in Godot and in the public room check. Read the
+  greeting with real menu and stick events on the ride from the Stag.
+* Measured a loop on the approach to Eastgate in the original test
+  driver. At full deflection it overshot closely spaced route points.
+  The four crossings took 569–682 physics ticks, with no contacts.
+  Ease the test stick in turns. Four repeats took 512 ticks each,
+  with no backtracking. No change to horse or player movement.
+* Passed the Halls controller route and Continue in a new process.
+  Reviewed the first sampled GL recording of the entire journey.
+  Automated pad input on Linux. A physical pad remains a PC check.
