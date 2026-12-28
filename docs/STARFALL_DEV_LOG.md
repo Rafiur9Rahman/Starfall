@@ -5036,3 +5036,16 @@ a packed host save. It now requires one regular host checkpoint in
 the isolated Godot folder. The tests cover a current pack, the
 ordinary source folder and the ambiguous case. Neither the game's
 save format nor its loading policy changed.
+
+## 28 December 2026 · Hold a step through the door with friends
+
+On Linux, a host and three guests walked through the Lighthouse Kitchen
+doors and ordered at a table. A disconnected diner rejoined, the host
+reopened and every guest changed slots. The second circuit now holds
+forward through each exit and checks the street position on release.
+All nine held exits in `halls` passed across six dining rooms and two
+Guilds, including a return to the forge and four exits into rain. Each
+walker moved 0.93–1.41 m down the apron with no sideways drift. The
+input override cleared on release. The reader who skipped a meal took
+123 seconds to reach Snowcap while the three fed runners reached their
+posts in 45 seconds. These are simulated actions over ENet loopback.

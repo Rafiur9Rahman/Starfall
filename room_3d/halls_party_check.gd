@@ -79,12 +79,24 @@ func _cross(id:String,entering:bool) -> void:
 	verify(room.outside==entering and room.occupied==null,"opening the door does not cross it")
 	Input.action_press(&"move_up")
 	await until(func():return room.outside!=entering,"walk across "+id,PORTAL_TIME)
+	# On the split legs the host and guests face both kinds of door.
+	# Keep sending movement until the host has walked us off the mat.
+	var stride := not entering and id!=LIGHT
+	var start := BridgePlan.base(Sites.step(id))
+	var outward := Sites.facing(id).y
+	if stride:
+		await until(func():return (room.actor.position.z-start.z)*outward>.83,
+				"one continuous stride out of "+id,PORTAL_TIME)
 	Input.action_release(&"move_up")
 	await get_tree().create_timer(SETTLE).timeout
 	verify(room.shop_id==(id if entering else "") and not room.portal.opening,"arrive on the other side")
 	if not entering:
-		verify(room.actor.position.distance_to(BridgePlan.base(Sites.step(id)))<3.,
-				"exit into the right town · "+id)
+		verify(room.actor.position.distance_to(start)<3.,"exit into the right town · "+id)
+		if stride:
+			var travel:Vector3 = room.actor.position-start
+			verify(travel.z*outward>.82 and absf(travel.x)<.17 and room.exit_input.is_zero_approx(),
+					"held input and release outside "+id)
+			print("HALLS stride ",role," ",id," ",travel)
 
 func _chair(id:String,index:int) -> Node3D:
 	return room.dining.staff[id].chairs[index]
