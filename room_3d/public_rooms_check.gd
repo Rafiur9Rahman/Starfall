@@ -48,8 +48,7 @@ func _ready() -> void:
 	room.set_camera_assist(false,false)
 	room._travel(true,false)
 	await frames(6)
-	ordinary_windows = room.town.weather._windows.size()
-	ordinary_walls = room.walls.size()
+	_baseline()
 	_walks()
 	for key:String in MILL_WALKS:
 		var turns:Array[Vector2] = []
@@ -69,6 +68,13 @@ func _ready() -> void:
 	print("PUBLIC ROOMS failures: ",errors)
 	await finish_audio_check()
 	get_tree().quit(int(errors>0))
+
+# Both the walking and mounted tests start outside. Keep the pre-existing
+# capital cutaways and weather windows in the totals on either route.
+func _baseline() -> void:
+	ordinary_windows = room.town.weather._windows.size()
+	ordinary_walls = room.walls.size()
+	verify(ordinary_windows>0 and ordinary_walls>0,"capital panes and cutaways present before this trip")
 
 func _pair(city:String,food:String,hall:String) -> void:
 	var s = room.story
@@ -168,6 +174,8 @@ func _walk_to(id:String,from:String) -> bool:
 	return okay
 
 func _enter(id:String) -> bool:
+	var branch = room.shops.branches
+	verify(branch.art.has(id) and not branch._jobs.has(id),"ready by the time we reach the handle · "+id)
 	var zoom:float = room.orbit.desired_distance
 	await through_public_door()
 	var okay:bool = not room.outside and room.shop_id==id

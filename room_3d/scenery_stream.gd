@@ -44,6 +44,7 @@ var total_count := 0
 var _meshes: Array[ArrayMesh] = []
 var detail_count := 0
 var loaded_details := 0
+var built_detail := false
 # Enabled only by the crossing benchmark.
 var profile_jobs := false
 var job_times := {}
@@ -282,6 +283,7 @@ func _apply_view(camera: Camera3D, sky: Environment, mist: float) -> void:
 		sky.fog_depth_curve = MIST_CURVE
 
 func tick(town: Node3D, player: Vector3, delta: float, preview := false) -> void:
+	built_detail = false
 	if not town.visible and not preview:
 		_indoors += delta
 		if _indoors >= INDOOR_GRACE and not active.is_empty():
@@ -320,6 +322,7 @@ func tick(town: Node3D, player: Vector3, delta: float, preview := false) -> void
 				if not job_times.has(job.label):
 					job_times[job.label] = PackedFloat64Array()
 				job_times[job.label].append(Time.get_ticks_usec()-start_us)
+			built_detail = true
 			job.loaded = true
 			loaded_details += 1
 		else:

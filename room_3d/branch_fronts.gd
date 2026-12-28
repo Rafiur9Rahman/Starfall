@@ -20,6 +20,7 @@ const LOCAL := {
 	"Driftlight":preload("res://room_3d/sail_craft.gd")
 }
 var artists := {}
+var _counter:Mesh
 const SILL := .86
 const DOOR := Arch.DOOR_HALF_WIDTH
 const PITCH := 2.45
@@ -66,7 +67,8 @@ func build(place) -> void:
 			office.position = counter+Vector3.BACK*HATCH_INSET
 			office.set_meta(&"resume_at",Sites.step(id))
 			town._footprint(office,HATCH)
-			town.stream.detail(at,id+" express",_express.bind(id,counter))
+			town.stream.detail(at,id+" office",_office.bind(id,counter))
+			town.stream.detail(at,id+" express",_express.bind(counter))
 		if artists.has(id):
 			var shop = artists[id]
 			shop.survey(base,shell.basis)
@@ -258,7 +260,7 @@ func poles_at(root:Node3D,base:Vector3) -> void:
 	for y in [.451,1.249,3.217]:
 		k.box(root,base+Vector3.UP*y,Vector3(.27,.127,.276),GOLD,.016)
 
-func _express(root:Node3D,id:String,base:Vector3) -> void:
+func _office(root:Node3D,id:String,base:Vector3) -> void:
 	root.position = base
 	# The stand keeps the direction of the existing orders counter,
 	# even at branches with the public door around the other side.
@@ -287,6 +289,24 @@ func _express(root:Node3D,id:String,base:Vector3) -> void:
 		var p := Vector3((i-2)*.98,3.908,-2.14)
 		k.box(root,p,Vector3(.998,.18,5.31),(artists[id].rug if artists.has(id) else TEAL).lightened((i%2)*.072)).rotation.x = .221
 	k.box(root,Vector3(0,3.326,.422),Vector3(w+.619,.315,.22),PINE)
+	k.batch_town(root)
+
+# Keep the roof and locally painted wing in their own loading step.
+# The six express desks use the same ledger, lamps and crest. Share
+# just that mesh. Lettering still retires with the street.
+func _express(root:Node3D,base:Vector3) -> void:
+	root.position = base
+	root.rotation.y = town.Posts.Orders.FACE
+	if not _counter:
+		var furniture := k.group(root,"Express fittings")
+		_carve(furniture)
+		_counter = k.town_mesh(furniture)
+		furniture.free()
+	k._piece(root,Vector3.ZERO,_counter,null)
+	board(root,Vector3(0,2.816,-.33),"GUILD  ·  EXPRESS",3.24,.558)
+	k.batch_town(root)
+
+func _carve(root:Node3D) -> void:
 	for side:float in [-1.,1.]:
 		lantern(root,Vector3(1.688*side,2.45,-.474))
 	k.box(root,Vector3.UP*.52,Vector3(2.51,1.02,1.125),PINE,.06)
@@ -298,6 +318,4 @@ func _express(root:Node3D,id:String,base:Vector3) -> void:
 		for row in 3:
 			k.box(root,p+Vector3(0,row*.109-.078,.033),Vector3(.282,.033,.018),BRONZE)
 		k.star(root,p+Vector3(0,-.218,.047),.079,CORAL)
-	board(root,Vector3(0,2.816,-.33),"GUILD  ·  EXPRESS",3.24,.558)
 	shield(root,Vector3(0,.604,.62),.389)
-	k.batch_town(root)

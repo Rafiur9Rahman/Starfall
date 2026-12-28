@@ -4246,3 +4246,59 @@ There was no shutdown error on Linux in either build.
   fire animation, cook and mantel local. Give a Guild's table models
   a separate step for combining geometry. The headless Road book
   passed 61 assertions, public rooms 819. The repeat timings follow.
+
+## 28 December 2026 · Preparation across the region
+
+Compared the first complete regional build at 4f6047e with 5d425df
+in the order AB, BA, BA, AB, one headless Godot 4.7.2 process each.
+The fixture runs the furniture and window preparation for every room
+on one machine. Regular play spreads the same work over approaches.
+It excludes rendering, window texture decoding and network traffic.
+
+| Median over four trials | First regional build | Current |
+| --- | ---: | ---: |
+| Added nodes | 7,881 | 7,499 |
+| Change in engine static memory | 85.34 MiB | 51.06 MiB |
+| Preparation steps | 351 | 421 |
+| Total work | 2,331 ms | 1,123 ms |
+| Median step | 4.71 ms | 1.56 ms |
+| 95th percentile step | 22.83 ms | 9.16 ms |
+| Steps over 16.67 ms | 29.5 | 0.5 |
+
+Largest individual steps across all four trials were 75.16 and
+41.17 ms respectively. One current run had 17 steps above 16.67 ms.
+The slowest was Star Pier's Guild floor. A cached visual room can
+remain in memory after a visit. Its lights, windows and posing follow
+the current view. A direct load inside a room can finish the remaining
+construction synchronously. Check the first frame on a PC.
+
+## 28 December 2026 · The short view at Lighthouse Square
+
+Used the same title, stable, map and ride instrument in clean Oak
+65107f1 and Halls 5d425df trees. The driver eases its simulated stick
+at the gate in both builds. Both use their normal horse physics.
+Six alternating pairs per detail level, 36 headless rides and two
+additional OpenGL rides with eleven forced frames each. All arrived
+after 919.24–919.74 m, with no stationary ticks. At 64 m the median
+of the 95th percentile frame intervals was 3.06 ms in Oak and 7.82
+ms in Halls. Across these six trials the longest were 104.99 and
+124.10 ms. The 104 m medians were closer at 5.34 and 4.61 ms.
+These intervals include operating system scheduling and no drawing.
+Individual hitches remain a concern on approach.
+
+* A single express office job took up to 19.51 ms in the first
+  two short-view rides. Let the roof and wall load first. Keep one
+  shared express desk mesh and separate live lettering. Defer distant
+  room work on frames already building street details. Outside 16 m
+  prepare up to 30 furnishings per second. Give an opened door priority.
+* Check readiness before actually opening the door. Public rooms passed
+  840 assertions. Removed 64 spare ticks at the end of the mounted
+  approach. That check had omitted the original capital window and wall
+  counts when it inherited the indoor checks. The first ride verified
+  both sides of the threshold but failed the comparison with zero.
+  Capture both counts before either trip. Reran all fourteen mounted
+  approaches in rain and the shortest view. Passed 464 assertions.
+* All 170 resident journeys, including each turn and length, still
+  match Oak. A wider assisted camera survey found a steep angle 4.62 m
+  out from Mill Bakery, behind the checked handle and step back.
+  Investigate the sightline without moving the old cottage.

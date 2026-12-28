@@ -30,6 +30,7 @@ func _ready() -> void:
 	room.set_camera_assist(true,false)
 	room._travel(true,false)
 	await frames(7)
+	_baseline()
 	var args := OS.get_cmdline_user_args()
 	for id:String in Sites.IDS:
 		var city := Sites.town(id)
@@ -74,7 +75,6 @@ func _visit(city:String,id:String) -> void:
 			return
 	if not await _walk_to(id,"street"):
 		return
-	await frames(64)
 	if not await _enter(id):
 		return
 	verify(room.ride.index==-1 and room.story.horse==COAT,"leave the horse safely outside · "+id)

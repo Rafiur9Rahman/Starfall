@@ -813,7 +813,7 @@ func _process(delta: float) -> void:
 		return
 	weather.rain_level(Layout.street_y(player.position))
 	highlands.advance(here)
-	get_parent().shops.branches.prepare_near(here)
+	get_parent().shops.branches.prepare_near(here,delta)
 	meadow.advance(delta,here)
 	mill.present(delta)
 	stable.present(delta)

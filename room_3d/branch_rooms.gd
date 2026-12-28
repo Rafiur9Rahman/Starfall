@@ -32,6 +32,9 @@ var art := {}
 # the door. Build one furnishing per frame, nearest entrance first.
 const WARM := 32.
 const STRIDE := 4.
+const FINAL_APPROACH := WARM*.5
+const DISTANT_INTERVAL := 1./30.
+var _later := 0.
 var _anchor := Vector2.INF
 var _near:Array[String] = []
 var _jobs := {}
@@ -89,7 +92,7 @@ func _fixture(root:Node3D,id:String,label:String,at:Vector3,size:Vector3) -> voi
 	piece.rotation.y = Sites.angle(id,label)
 	game.lodge.house._block(piece,size)
 
-func prepare_near(feet:Vector2) -> void:
+func prepare_near(feet:Vector2,delta:float) -> void:
 	if feet.distance_squared_to(_anchor)>STRIDE*STRIDE:
 		_anchor = feet
 		_near.clear()
@@ -110,7 +113,18 @@ func prepare_near(feet:Vector2) -> void:
 				_collect_view(id)
 	if _near.is_empty():
 		return
+	# The street and the dining room share the same frame. Leave the
+	# budget to the outdoor builder while a player is still on the
+	# road. Close to a door, prepare each frame, nearest room first.
+	if game.portal.opening and game.portal.id!=_near.front() and game.portal.id in _near:
+		_near.erase(game.portal.id)
+		_near.push_front(game.portal.id)
 	var id := _near.front() as String
+	_later -= delta
+	if not game.portal.opening and feet.distance_squared_to(Sites.step(id))>FINAL_APPROACH*FINAL_APPROACH:
+		if game.town.stream.built_detail or _later>0.:
+			return
+	_later = DISTANT_INTERVAL
 	_prepare(id)
 	if _jobs.has(id):
 		_next(id)
