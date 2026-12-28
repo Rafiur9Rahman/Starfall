@@ -50,6 +50,11 @@ static func nearby(body) -> int:
 		if dist<reach:
 			reach = dist
 			selected = i
+	# A following horse settles just inside REACH. At a regional
+	# handle the latch takes A, even if a friend left their horse
+	# behind us. The whistle still works away from the door.
+	if selected!=NONE and body.town.Shops.Branch.entrance(body.actor.position):
+		return NONE
 	return selected
 
 static func horse_at(i: int) -> String:

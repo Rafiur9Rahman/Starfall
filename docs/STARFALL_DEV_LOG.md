@@ -3942,3 +3942,18 @@ There was no shutdown error on Linux in either build.
 * The second chart choice now has a regression alongside the dinner
   directions. The Cinderstep clerk must offer Suncrest Oven, the name
   on the map. Reran Cinderstep and Crownmere, including both destinations.
+
+## 28 December 2026 · Stop at the mat
+
+* The horse stops 1.78 m from the player. Remounting uses a 1.934 m
+  radius. On a rainy walk in from Pier Walk, Honey followed, the latch
+  prompt disappeared and the action key put the player back in the
+  saddle. Give a regional handle priority while standing on its mat.
+  Keep the dismount clearance, follow distance, whistle and stable
+  interaction unchanged.
+* Added the saddles check. Start on real approaches at the shortest
+  view distance, with the assisted camera, in rain. Whistle and ride
+  in, step down away from the entrance, walk around the horse, follow
+  the last stretch on foot, open, walk through, leave and ride away.
+  Both court stops in Suncrest leave the bread queue clear. Passed 205
+  checks through twelve doors. The island is the last pair to add.

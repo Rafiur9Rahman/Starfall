@@ -9,7 +9,7 @@ import { godot, testEnvironment } from './test-profile.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const fps = 60, cameraFps = 120, frameLimit = 12000, timeoutMs = 300_000, detailLimit = 8;
-const longRoutes = ['post','delivery','guard','wardjob','mine','oak','halls','publicrooms','outing','tradewalk','homewalk'];
+const longRoutes = ['post','delivery','guard','wardjob','mine','oak','halls','publicrooms','saddles','outing','tradewalk','homewalk'];
 const [requested = 'both', ...extra] = process.argv.slice(2);
 const scope = requested === '--all' ? 'all' : requested;
 if (extra.length || !scopes.includes(scope)) {
