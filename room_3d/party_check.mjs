@@ -18,14 +18,15 @@ const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--de
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
-const privatePack = ['--living-pack', '--combat-pack', '--guild-pack', '--kitchens-pack', '--welcome-pack', '--halls-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const privatePack = ['--living-pack', '--combat-pack', '--guild-pack', '--kitchens-pack', '--welcome-pack', '--halls-pack', '--desks-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
 const halls = ['--halls','--halls-pack'].includes(process.argv[2]);
 const kitchens = ['--kitchens','--kitchens-pack'].includes(process.argv[2]);
 const welcome = ['--welcome','--welcome-packs','--welcome-pack'].includes(process.argv[2]);
 const trades = ['--trades','--trades-packs'].includes(process.argv[2]);
 const homes = ['--homes','--homes-packs'].includes(process.argv[2]);
 const depths = ['--depths','--depths-packs'].includes(process.argv[2]);
-const branches = ['--branches','--branches-packs'].includes(process.argv[2]);
+const desks = ['--desks','--desks-pack'].includes(process.argv[2]);
+const branches = desks || ['--branches','--branches-packs'].includes(process.argv[2]);
 const guild = ['--guild','--guild-pack','--guild-packs'].includes(process.argv[2]);
 const combat = ['--combat','--combat-pack'].includes(process.argv[2]);
 const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
@@ -61,6 +62,7 @@ function launch(role, port, resume = false) {
   if (!resume) mkdirSync(profile);
   // Limit rendering work without changing the rate of the network clock.
   const env = testEnvironment(profile);
+  if (branches) env.STARFALL_CHECK_DESKS = desks ? '1' : '0';
   const cwd = packs || privatePack ? sandbox : project;
   let entry = ['--scene', scene];
   if (privatePack) {
@@ -400,6 +402,13 @@ async function branchOffices() {
         Boolean(after.guild.book.totals.walk) !== carrier ||
         (carrier && (before.guild.book.counter.held.horn !== 1 || after.bag.horn !== 1 || after.bag.hide !== 1)))
       throw Error('An item or payment changed hands across the restart');
+  }
+  if (desks) {
+    const winner = awards[0][0], carrier = pending[0][0];
+    if ([queued, final].some(world => world.players[winner].story.shop_id !== 'bell_nursery') ||
+        final.players[carrier].story.shop_id !== 'chart_hall')
+      throw Error('Expected the same two members in separate Guild rooms');
+    console.log('PASS indoor and express settlement, linked desk, collection and promotion across two saved interiors');
   }
   console.log('PASS four Guild records, contention, private collection, escort, seat swap and replay');
 }

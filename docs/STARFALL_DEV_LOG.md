@@ -4409,3 +4409,27 @@ arrival. Reuse the same reader at 30 Hz. This belongs to the new
   All blockers retired on departure. The next Forge visit had no
   stale place, tray or charge. Four road conversations, night purchases
   in rain and the final world save all passed.
+
+## 28 December 2026 · A Guild receipt across two thresholds
+
+Add `node room_3d/party_check.mjs --desks`. Keep the earlier outdoor
+`--branches` test. A member at Bell Nursery and another one outside
+took the same request, confirmed it and submitted a late reply. One
+player handed over fruit and earned 40 Copper. The other kept both
+pears. A third guest registered on Driftlight and had a Bellhorn
+processed. A full bag left them at the desk.
+
+The indoor guest signed up to walk with Rue at Grain Lodge. The first
+test moved that player outside and advanced the clock in the same
+call. The journey correctly earned nothing. The host had no active
+observer yet. The guest now opens the door and walks through using the
+real input path. Only after the outdoor player joins the host's list
+does the accelerated fixture advance the courier. It positions the guest
+beside Rue in small steps. The normal escort code witnessed the required
+150 m and the actual arrival.
+
+After a complete restart that guest came back in the second slot,
+collected the horn and hide in Tideglass and received 140 Copper.
+Replaying the reply did nothing. The other guest returned inside Bell
+Nursery. Check both saved room IDs and all four balances. Use the same
+test in the private package through `--desks-pack`.

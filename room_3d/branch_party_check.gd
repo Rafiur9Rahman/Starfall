@@ -16,6 +16,10 @@ const AFTER := Tin.Money.START-Order.FEE
 const ONE := R.NOTES.graft.pay
 const HIRE := G.Escort.PAY.rue
 const SERVICE := G.Butcher.FEE
+const Halls := preload("res://room_3d/branch_sites.gd")
+const APPROACH := 1.67
+const EXIT_NEAR := Vector3(0.,0.,5.92)
+var walkthrough := OS.get_environment("STARFALL_CHECK_DESKS")=="1"
 
 func _sessions() -> void:
 	if role=="host":
@@ -45,6 +49,9 @@ func _verify_owner() -> void:
 	if role=="host":
 		verify(not s.order.member and b.admitted==0 and not b.totals and not b.counter.held and not b.escort.who and s.coins==Tin.Money.START,"unregistered host only shares the public result")
 		return
+	if walkthrough and role=="guest":
+		verify(room.shop_id==_hall("Mossbell") and not room.outside and room._free(room.actor.position),
+			"winner restored inside Bell Nursery after changing slots")
 	verify(s.order.member and b.admitted==1 and b.filled.has("graft"),"fee, service date and notice carried across")
 	if role=="fourth":
 		verify(b.counter.held=={"horn":1,"hide":1} and b.escort.ready and not b.totals.has("orders"),"my parcel and my arrival")
@@ -53,8 +60,28 @@ func _verify_owner() -> void:
 		verify(not b.counter.held and not b.escort.who and not b.totals.has("cuts"),"cannot inherit a parcel or escort")
 		verify(s.coins==AFTER+ONE*b.totals.get("orders",0) and b.totals.get("orders",0)==int(not s.bag.has("pear")),"only one paid receipt")
 
+func _hall(city:String) -> String:
+	return Halls.HALLS[Halls.TOWNS.find(city)]
+
+# Leave the second signatory at the existing outdoor counter. The other
+# two use interior services, even though the host never draws these rooms.
+func _place_desk(slot:int,city:String,board:=false) -> void:
+	var id := _hall(city)
+	var point := Halls.board(id) if board else Halls.desk(id)
+	point += Halls.beside(id,"Board" if board else "Registrar",Vector3.BACK*APPROACH)
+	var m = members[slot]
+	room.guild.place(m.body,m.story,true,Halls.origin(id)+point,false,id)
+	verify(room.shops.target(m.body)==room.shops.branches.office(id) and not room.shops.branches.art.has(id),
+			"real off-camera service point at "+id)
+	print("GUILD indoor ",id," board ",board," slot ",slot+1)
+
 func _at_office(city:String) -> void:
-	await until(func():return room.outside and room.town.nearest()==R.code(city),"approach "+city)
+	if walkthrough and role!="late":
+		var id := _hall(city)
+		await until(func():return room.shop_id==id and room.shops.target(room)==room.shops.branches.office(id),
+				"visit "+id)
+	else:
+		await until(func():return room.outside and room.town.nearest()==R.code(city),"approach "+city)
 	await pad(A)
 	await until(func():return room.hud.papers.desk.active and room.hud.papers.desk.city==city,"open "+city)
 
@@ -115,14 +142,30 @@ func _packing() -> void:
 	await until(func():return b.counter.held.size()==2,"confirm remote processing")
 	verify(b.counter.issued==1 and b.counter.office=="Driftlight" and room.story.bag.game_meat==2,"my own inventory and signed receipt")
 	_signal("fourth-done")
-	await until(func():return marker("road") and room.town.nearest()==Tin.SUNCREST,"reach Suncrest",RALLY)
-	await pad(A)
+	if walkthrough:
+		await until(func():return marker("road"),"move to the mill",RALLY)
+		await _at_office(R.SUN)
+		await pad(B)
+	else:
+		await until(func():return marker("road") and room.town.nearest()==Tin.SUNCREST,"reach Suncrest",RALLY)
+		await pad(A)
 	await until(func():return room.hud.papers.letter.active,"letter first")
 	await pad(GT)
 	await pad(NEXT)
 	await _choose_row("rue")
 	await pad(A)
 	await until(func():return b.escort.who==RUE,"signed to keep pace")
+	if walkthrough:
+		var lodge := _hall(R.SUN)
+		await until(func():return marker("follow-rue") and room.actor.position.distance_to(Halls.origin(lodge)+EXIT_NEAR)<NEAR,
+				"at the Grain Lodge exit",PREPARE)
+		await pad(A)
+		await until(func():return room.portal.id==lodge and room.portal.swing==1. and room.portal.opening,
+				"open the lodge door")
+		Input.action_press(&"move_up")
+		await until(func():return room.outside,"walk out to meet Rue")
+		Input.action_release(&"move_up")
+		_signal("ready-rue")
 	await until(func():return b.escort.ready,"server witnesses arrival",RALLY)
 	verify(b.escort.complete() and room.story.coins==AFTER-SERVICE,"payment waiting")
 	_signal("arrival")
@@ -133,7 +176,10 @@ func _market() -> void:
 	_time(BEGIN)
 	for i in [FIRST,SECOND,OUTRIDER]:
 		var city:String = BRANCHES[i]
-		_point(i,R.stand(city)+R.STEP)
+		if walkthrough and i!=SECOND:
+			_place_desk(i,city,i==OUTRIDER)
+		else:
+			_point(i,R.stand(city)+R.STEP)
 		var s = members[i].story
 		if i==OUTRIDER:
 			for id in CROWDED:
@@ -143,7 +189,10 @@ func _market() -> void:
 		party.send_market(i,"")
 	_signal("issued")
 	await until(func():return _all("card") and marker("guest-accepted") and marker("late-accepted"),"travellers registered and signed",RALLY)
-	_point(FIRST,R.stand("Mossbell")+R.STEP+Vector2.LEFT*.64)
+	if walkthrough:
+		_place_desk(FIRST,"Mossbell",true)
+	else:
+		_point(FIRST,R.stand("Mossbell")+R.STEP+Vector2.LEFT*.64)
 	_point(SECOND,R.stand("Mossbell")+R.STEP+Vector2.RIGHT*.64)
 	_signal("both-present")
 	await until(func():return marker("guest-ready") and marker("late-ready"),"two simultaneous quotes")
@@ -152,9 +201,19 @@ func _market() -> void:
 	verify(members[SECOND].story.coins==AFTER and members[SECOND].story.bag.pear==2,"stale invoice rejected by host")
 	verify(room.story.order.book.filled.has("graft") and not room.story.order.book.totals and not room.story.order.book.counter.held,"host receives only public facts")
 	print("GUILD two notices, one supply payment, private off-site order")
-	_point(OUTRIDER,Posts.STEP)
+	if walkthrough:
+		_place_desk(OUTRIDER,R.SUN)
+	else:
+		_point(OUTRIDER,Posts.STEP)
 	_signal("road")
 	await until(func():return members[OUTRIDER].story.order.book.escort.who==RUE,"remote guest is guarding Rue")
+	if walkthrough:
+		var rider = members[OUTRIDER]
+		await until(func():return not rider.speaker,"released from desk")
+		place(OUTRIDER,Halls.origin(_hall(R.SUN))+EXIT_NEAR)
+		_signal("follow-rue")
+		await until(func():return marker("ready-rue") and rider.body.outside and not rider.body.passage.crossing and room.town.visitors.has(rider.body.actor),
+				"escort rejoins outside observers",PREPARE)
 	_travel_together()
 	await until(func():return marker("arrival"),"guest saw the completed trip",RALLY)
 	verify(party.progress.save(party)==OK,"checkpoint between journey and payment")
@@ -180,6 +239,7 @@ func _travel_together() -> void:
 		if guard.ready or d.returning:
 			break
 	party._sync_in = 0.
+	print("GUILD escort ",guard.first," m  trip ",guard.trip,"  ready ",guard.ready,"  stage ",d.stage,"  visit ",d.last_visit)
 	verify(guard.ready and d.stage==Diary.VISIT,"host witnessed a remote companion at the actual meeting")
 
 func _cashier() -> void:
@@ -187,7 +247,10 @@ func _cashier() -> void:
 	var s = members[1].story
 	var book:G = s.order.book
 	verify(book.escort.ready and book.counter.held.size()==2,"seat swap preserved both personal claims")
-	_point(1,R.stand("Tideglass")+R.STEP)
+	if walkthrough:
+		_place_desk(1,"Tideglass")
+	else:
+		_point(1,R.stand("Tideglass")+R.STEP)
 	s.bag.erase("biscuit")
 	s.bag.erase("apple")
 	party.send_market(1,"")

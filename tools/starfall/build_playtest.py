@@ -326,7 +326,7 @@ def build(root, args):
     if args.party:
         peers = ROOT / "room_3d/party_check.mjs"
         if args.halls:
-            modes = ("--halls-pack", "--kitchens-pack", "--welcome-pack", "--living-pack", "--guild-pack")
+            modes = ("--halls-pack", "--desks-pack", "--kitchens-pack", "--welcome-pack", "--living-pack", "--guild-pack")
         elif args.oak:
             modes = ("--kitchens-pack", "--welcome-pack", "--living-pack")
         elif args.welcome:
