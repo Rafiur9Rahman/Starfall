@@ -295,10 +295,11 @@ func _frame(weight: float, render_frame := false, dt := 0.0) -> void:
 	var overview := smoothstep(START_DISTANCE,MAX_DISTANCE,distance)
 	var high_pitch := smoothstep(deg_to_rad(START_PITCH),deg_to_rad(MAX_PITCH),pitch)
 	var extra_tilt := lerpf(OVERVIEW_TILT, MAX_LENS_PITCH - MAX_PITCH, high_pitch)
+	var heading := Vector3.BACK.rotated(Vector3.UP,yaw)
 	var angle := pitch + deg_to_rad(extra_tilt) * overview
 	if room.outside and assist_outdoors and not Settings.reduced_motion and room.Cavern.at(target)<0:
 		angle = room.town.sight.approach_pitch(target,yaw,angle,distance)
-	var heading := Vector3.BACK.rotated(Vector3.UP,yaw)
+		angle = room.town.watch.approach_pitch(target,heading,angle,distance)
 	var aim := focus+Vector3.UP*TARGET_Y
 	if practice_blade>.0001:
 		# A straight approach put the hood over the ready blade. Slide the

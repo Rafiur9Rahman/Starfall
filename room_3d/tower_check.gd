@@ -37,6 +37,7 @@ func _ready() -> void:
 	await frames(5)
 	watch = room.town.watch
 	_measure()
+	_watch_view()
 	_old_positions()
 	var pier := []
 	for post:Plan.Post in watch.posts.values():
@@ -53,6 +54,72 @@ func _ready() -> void:
 	await _signal_check()
 	print("ROAD WATCH failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+# Actual waypoints on the ride from the inn, one on each approach.
+const PIER_LOOK := {
+	"Eastgate":Vector2(124.17,-5.29),
+	"Pier Orchard":Vector2(446.1,38.54),
+	"West Light":Vector2(784.07,-13.74)
+}
+const VIEW_TURN := 36.
+const FACE := Vector3.UP*1.34
+
+func _watch_view() -> void:
+	var orbit = room.orbit
+	var at:Vector3 = room.actor.position
+	var saved := Vector3(orbit.yaw,orbit.pitch,orbit.desired_distance)
+	var assist:bool = orbit.assist_outdoors
+	var quiet:bool = Settings.reduced_motion
+	var tilt := deg_to_rad(room.STREET_PITCH)
+	var zoom:float = orbit.lodge_camera.DISTANCE
+	for post:Plan.Post in watch.posts.values():
+		var both := true
+		var back := Vector3(post.along.x,0,post.along.y)
+		for side:float in [-1.,1.]:
+			var p := Town.Layout.base(post.mark+post.along*VIEW_TURN*side)
+			both = both and watch.approach_pitch(p,back*side,tilt,zoom)<tilt
+			both = both and watch.approach_pitch(p,-back*side,tilt,zoom)==tilt
+			for reach:float in [orbit.MIN_DISTANCE,orbit.MAX_DISTANCE]:
+				both = both and watch.approach_pitch(p,back*side,tilt,reach)==tilt
+			var last := 0.
+			for degrees in range(int(orbit.MIN_PITCH),int(orbit.MAX_PITCH)+1):
+				var angle:float = watch.approach_pitch(p,back*side,deg_to_rad(degrees),zoom)
+				both = both and angle>last and angle>=deg_to_rad(orbit.MIN_PITCH)
+				last = angle
+		verify(both,"both approaches preserve tilt control, looking away and zoom extremes · "+post.title)
+		if post.route!=Plan.PIER:
+			continue
+		var here:Vector2 = PIER_LOOK[post.title]
+		var facing := here-post.mark
+		room.actor.position = Town.Layout.base(here)
+		orbit.yaw = atan2(facing.x,facing.y)
+		orbit.pitch = tilt
+		orbit.desired_distance = zoom
+		for riding:float in [0.,1.]:
+			room.ride.blend = riding
+			Settings.reduced_motion = false
+			orbit.assist_outdoors = false
+			orbit._frame(1.)
+			var manual:Vector3 = orbit.lens.rotation
+			Settings.reduced_motion = true
+			orbit.assist_outdoors = true
+			orbit._frame(1.)
+			verify(orbit.lens.rotation.is_equal_approx(manual),"no extra lift in reduced motion · "+post.title)
+			Settings.reduced_motion = false
+			orbit._frame(1.)
+			var see:bool = orbit.lens.is_position_in_frustum(post.guard+FACE)
+			see = see and orbit.lens.is_position_in_frustum(post.rise*Plan.LOOKOUT+FACE)
+			verify(see and orbit.lens.rotation.x>manual.x and orbit.pitch==tilt and
+				orbit.desired_distance==zoom and orbit.distance==zoom,
+				"both watch levels in the usual view · "+post.title+(" mounted" if riding else " on foot"))
+	room.ride.blend = 0.
+	room.actor.position = at
+	Settings.reduced_motion = quiet
+	orbit.assist_outdoors = assist
+	orbit.yaw = saved.x
+	orbit.pitch = saved.y
+	orbit.desired_distance = saved.z
+	orbit._frame(1.)
 
 # Four travellers can have separate, valid street coordinates inside
 # one future foundation. On reload the host resolves slots separately,

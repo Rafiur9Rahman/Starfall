@@ -16,6 +16,15 @@ const RAY_EYE := Vector3(0,1.37,.69)
 const NEAR := 18.
 const FRONT_WALK := Vector2(3.24,4.17)
 const EAST_VISTA := Rect2(138,-21.2,12.,1.58)
+# At the usual tilt a rider can see the guard at the door but the
+# platform is above the sky line. Keep the approach independent of
+# view distance. Changing scenery cells must never change the angle.
+const OUTLOOK := 8.25
+const RANGE_METRES := Vector4(5.,27.,45.,96.)
+const AIM := Vector2(.42,.9)
+const ROAD_BAND := Vector2(10.,28.)
+const ORBIT_METRES := Vector4(3.,5.4,14.,18.)
+const ORBIT_DEGREES := Vector4(9.,25.,30.,51.)
 const KEEP_CLEAR := 5.97
 const PATH_CLEAR := 3.22
 const ALERT := "Keep clear of the marked earth. Take the stone road back to the lights."
@@ -25,6 +34,7 @@ var active := {}
 var alerts := {}
 var town
 var _cells := {}
+var _approaches := {}
 var _range := {}
 var _ready_at := {}
 
@@ -38,6 +48,13 @@ func build(place) -> void:
 
 func _place(post:Plan.Post) -> void:
 	posts[post.key] = post
+	var district := _district(post.mark)
+	for x in range(-1,2):
+		for z in range(-1,2):
+			var view := district+Vector2i(x,z)
+			if not _approaches.has(view):
+				_approaches[view] = []
+			_approaches[view].append(post)
 	var recovery := Transform2D(post.turn.orthogonal(),post.turn,post.approach())
 	var foundation:StaticBody3D = town._block(town,Plan.FOOT)
 	foundation.transform = post.rise
@@ -77,6 +94,33 @@ func valley_paths(ground,mask:Image) -> void:
 	for post:Plan.Post in posts.values():
 		if post.route==Plan.NORTH:
 			ground._paint(mask,post.mark,Vector2(post.guard.x,post.guard.z),FRONT_WALK.x,Plan.K.Road.LAND.position)
+
+func _district(point:Vector2) -> Vector2i:
+	return Vector2i((point/RANGE_METRES.w).floor())
+
+func _band(edges:Vector4,value:float) -> float:
+	return smoothstep(edges.x,edges.y,value)*(1.-smoothstep(edges.z,edges.w,value))
+
+func approach_pitch(target:Vector3,back:Vector3,pitch:float,distance:float) -> float:
+	var point := Vector2(target.x,target.z)
+	var area := _district(point)
+	if not _approaches.has(area):
+		return pitch
+	var weight := 0.
+	for post:Plan.Post in _approaches[area]:
+		var offset := post.mark-point
+		var gap := offset.length()
+		if gap>=RANGE_METRES.w or gap<=RANGE_METRES.x:
+			continue
+		var along := -offset.dot(Vector2(back.x,back.z))/gap
+		if along<=AIM.x:
+			continue
+		var on_road := 1.-smoothstep(ROAD_BAND.x,ROAD_BAND.y,absf(offset.dot(post.turn)))
+		var view := on_road*smoothstep(AIM.x,AIM.y,along)
+		weight = maxf(weight,view*_band(RANGE_METRES,gap))
+	if weight>0.:
+		weight *= _band(ORBIT_METRES,distance)*_band(ORBIT_DEGREES,rad_to_deg(pitch))
+	return pitch-deg_to_rad(OUTLOOK)*weight
 
 func _cell(p:Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/NEAR),floori(p.z/NEAR))

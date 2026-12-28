@@ -4937,3 +4937,32 @@ boats and no watch held over from the previous view. Verified the two
 old assertions failed again in the instrumented build. The stronger
 test passed 75 scenery checks. Towers passed 494. Repeat the full run
 on the integrated version with the new UI and furnishings.
+
+## 28 December 2026 · Looking up from the road
+
+A continuous controller ride turned up a camera problem that standing by
+a tower missed. At the normal street setting of 25° and 5.4 m, looking
+along the road, the guard on the ground stayed in view but the platform
+could sit above the frame. The harness kept its own log at each approach,
+including Eastgate on the city side of the streaming boundary.
+
+* Assisted now lifts the view on the approach by up to 8.25°. The weight
+  fades with the angle of the road, the distance, the player's tilt and
+  zoom and the direction the player is looking. It comes from the survey.
+  Loading or retiring a building cannot move the camera. The player's requested
+  pitch, zoom and movement axes stay unchanged. Manual, reduced motion
+  and underground play skip the lift.
+* On the same 22.23 km ride at 64 m detail, both faces entered the
+  viewing volume with an open ray on 54 of 54 passes, previously four.
+  These are geometric checks. The ray ends 78 cm before the head to
+  exclude the person. The screen can still contain blossom, the rider,
+  a railing or a roof. At Three Ways on the way down, 18 of 119 samples
+  in the frame had both rays clear. Try slowing at the junction.
+* The second ride used the same 94,437 movement steps. The nearest
+  guard was 6.81 m from the horse's path. The 27 posts were staffed
+  before the rider came within 50 m of each one. At most two posts were
+  active together. The permanent test also checks zoom limits, opposite
+  headings, monotonic tilt, both heights on Pier Walk and reduced motion.
+* The staged headless run passed towers 533, sight 169, camera 46 and
+  halls 112 including resume. The separate Pier Walk comparison used
+  the same mounted pose for each pair of Manual and Assisted samples.
