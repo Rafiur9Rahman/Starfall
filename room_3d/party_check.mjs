@@ -408,6 +408,11 @@ async function branchOffices() {
     if ([queued, final].some(world => world.players[winner].story.shop_id !== 'bell_nursery') ||
         final.players[carrier].story.shop_id !== 'chart_hall')
       throw Error('Expected the same two members in separate Guild rooms');
+    const buyers = stored.filter(([,p]) => p.story.bag.iron_pan);
+    if (buyers.length !== 1 || buyers[0][0] === winner || buyers[0][0] === carrier ||
+        buyers[0][1].story.bag.pear !== 2 || final.players[buyers[0][0]].story.bag.iron_pan !== 1)
+      throw Error('The customer and the reader must be two separate returning players');
+    console.log('PASS delayed delivery, live market board, one purchase and a private receipt after restart');
     console.log('PASS indoor and express settlement, linked desk, collection and promotion across two saved interiors');
   }
   console.log('PASS four Guild records, contention, private collection, escort, seat swap and replay');

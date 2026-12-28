@@ -58,7 +58,10 @@ func _verify_owner() -> void:
 		verify(s.coins==AFTER-SERVICE and G.Standing.seals(s.order)==0,"no early fee or rank")
 	else:
 		verify(not b.counter.held and not b.escort.who and not b.totals.has("cuts"),"cannot inherit a parcel or escort")
-		verify(s.coins==AFTER+ONE*b.totals.get("orders",0) and b.totals.get("orders",0)==int(not s.bag.has("pear")),"only one paid receipt")
+		var buyer := walkthrough and role=="late"
+		var balance:int = AFTER+ONE*b.totals.get("orders",0)-(PAN_PRICE if buyer else 0)
+		verify(s.bag.get("iron_pan",0)==int(buyer) and s.coins==balance,"only the shopper received a pan and paid Fenn")
+		verify(b.totals.get("orders",0)==int(not s.bag.has("pear")),"only one paid receipt")
 
 func _hall(city:String) -> String:
 	return Halls.HALLS[Halls.TOWNS.find(city)]
@@ -129,6 +132,65 @@ func _race() -> void:
 	verify((room.story.coins==AFTER+ONE and not room.story.bag.has("pear")) if role=="guest" else (
 		room.story.coins==AFTER and room.story.bag.pear==2),"winner paid once, late response keeps goods")
 	_signal(role+"-done")
+	if walkthrough:
+		await _stock()
+
+# One reader in the Guild, one shopper outside, neither in the host view.
+# The host skips the overnight wait. Bryn has to walk the last approach
+# and check in. Both guests observe the ordinary public-life packet.
+const PAN_PRICE := Talk.Memory.Goods.ITEMS.iron_pan.buy
+const STALL := K.MOSS+Plan.JOBS.fenn.work+Vector2.DOWN*1.32
+const OVERNIGHT := 23.*H
+const COUNTER_OPEN := Plan.D+7.8*H
+const LAST_TURN := 60.
+
+func _stock() -> void:
+	if role=="guest":
+		var board:Label3D = room.shops.branches.art[_hall("Mossbell")].bulletin
+		await until(func():return sky.elapsed_seconds()>=OVERNIGHT and board.text.ends_with("DUE FROM BRYN"),"late shipment in Bell Nursery",PREPARE)
+		_signal("reader-waiting")
+		await until(func():return board.text.ends_with("IRON SKILLET × 3"),"smith delivered three pans",PREPARE)
+		_signal("on-display")
+		await until(func():return board.text.ends_with("IRON SKILLET × 2"),"one sold across the street",PREPARE)
+		verify(board.is_visible_in_tree() and room.story.coins==AFTER+ONE and not room.story.bag.has("iron_pan"),
+				"public count changes, private purse and bag stay put")
+		_signal("on-board")
+		return
+	await until(func():return marker("at-fenn") and _can_talk(Plan.BELL),"shopper reaches Fenn",PREPARE)
+	await until(_full_shelf,"three pans at Fenn’s stall",PREPARE)
+	var shelf:Array = life.public_life._goods[Plan.BELL]
+	await pad(A)
+	await until(func():return room.town.chatting==Plan.BELL and "3 left" in room.hud.choices[0].text,"same batch outside")
+	await pad(A)
+	await until(func():return room.story.bag.get("iron_pan")==1 and not shelf[-1].visible,"received the pan")
+	verify(room.story.coins==AFTER-PAN_PRICE and room.story.bag.pear==2,"shopper pays once and keeps the pears")
+	_signal("customer-paid")
+
+func _full_shelf() -> bool:
+	var shelf:Array = life.public_life._goods.get(Plan.BELL,[])
+	return shelf.size()==3 and shelf.all(func(p):return is_instance_valid(p) and p.is_visible_in_tree())
+
+func _smith() -> void:
+	var smith:Diary = life.table.people[Plan.SMITH]
+	_time(OVERNIGHT)
+	verify(smith.stage==Diary.LODGING and not smith.stock,"Bryn missed closing and rented a bed")
+	await until(func():return marker("reader-waiting"),"guest reads the delay")
+	for stage in [Diary.CHECK_OUT,Diary.WALK_IN]:
+		_time(smith.due)
+		verify(smith.stage==stage,"Bryn at "+stage)
+	var arrival := smith.due
+	_time(arrival-LAST_TURN)
+	verify(not smith.stock and not life.public_life.on_shelf(Plan.BELL),"no credit before the handover")
+	await until(func():return marker("on-display"),"delivery visible inside",PREPARE)
+	verify(smith.wages==1 and smith.stock==3 and life.table.now>=arrival,"one handover in Mossbell")
+	if life.table.now<COUNTER_OPEN:
+		_time(COUNTER_OPEN)
+	_point(SECOND,STALL)
+	_signal("at-fenn")
+	await until(func():return marker("customer-paid") and marker("on-board"),"Guild and counter now show two",PREPARE)
+	verify(smith.stock==2 and smith.wages==1 and members[SECOND].story.coins==AFTER-PAN_PRICE,
+			"one purchase in the same batch")
+	print("GUILD overnight, three pans, two left on both sides of the door")
 
 func _packing() -> void:
 	var b:G = room.story.order.book
@@ -202,6 +264,7 @@ func _market() -> void:
 	verify(room.story.order.book.filled.has("graft") and not room.story.order.book.totals and not room.story.order.book.counter.held,"host receives only public facts")
 	print("GUILD two notices, one supply payment, private off-site order")
 	if walkthrough:
+		await _smith()
 		_place_desk(OUTRIDER,R.SUN)
 	else:
 		_point(OUTRIDER,Posts.STEP)

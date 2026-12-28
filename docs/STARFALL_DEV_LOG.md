@@ -4450,3 +4450,19 @@ All four held sprint. The member who registered at the reading hall
 instead of having lunch took 122.7 s on the High Pass. The three
 diners took about 45.4 s. Keep the longer timeout for that conversation
 and check the separate satiety values before setting out.
+
+## 28 December 2026 · Two people see one shipment
+
+Extend `--desks` with two guests in Mossbell. One stays at the
+Bell Nursery board. At 23:00 Bryn was in lodgings and the sign still
+read **Due from Bryn**. Skip the overnight wait and play the last
+minute on the usual clock. The sign changed to three iron skillets.
+Another guest saw all three pans on the outdoor shelf and the same
+number in Fenn's offer. Bought one through the dialogue. Two remained
+at both ends. No extra RPC or independent Guild inventory.
+
+All four Linux Godot games reopened. The customer kept the two pears
+from the failed hand-in, one skillet and a 40 Copper purchase debit.
+The reader kept the 40 Copper payment and had no pan. Confirm the bag
+and balance using the returning identity and check the two snapshots
+on disk after changing slots.
