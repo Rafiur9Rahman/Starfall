@@ -34,6 +34,12 @@ static func aim(town) -> Vector3:
 static func foreground(town,point:Vector3,dist:float) -> float:
 	if dist<=town.TALK_RADIUS or dist>town.life.room.orbit.MAX_DISTANCE+town.LABEL_MIN_DEPTH:
 		return 0.
+	var far:float = smoothstep(town.TALK_RADIUS,town.TALK_RADIUS+EYE_CLEARANCE,dist)
+	return far*obstruction(town,point)
+
+# In a narrow lane a fixed shopkeeper can also be between the player
+# and a camera pushed forward by the wall, even at talking distance.
+static func obstruction(town,point:Vector3) -> float:
 	var lens:Camera3D = town.get_viewport().get_camera_3d()
 	if not lens:
 		return 0.
@@ -42,8 +48,7 @@ static func foreground(town,point:Vector3,dist:float) -> float:
 	if gap>=town.LABEL_MIN_DEPTH:
 		return 0.
 	var near:float = 1.-smoothstep(NEAR_LENS,town.LABEL_MIN_DEPTH,gap)
-	var far:float = smoothstep(town.TALK_RADIUS,town.TALK_RADIUS+EYE_CLEARANCE,dist)
-	return near*far*cover(lens.global_position,aim(town),centre,HEAD_RADII)
+	return near*cover(lens.global_position,aim(town),centre,HEAD_RADII)
 
 static func translucent(original:StandardMaterial3D) -> StandardMaterial3D:
 	var local := original.duplicate() as StandardMaterial3D

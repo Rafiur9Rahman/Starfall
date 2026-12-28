@@ -270,6 +270,7 @@ func _village() -> void:
 		return
 	await press(KEY_E)
 	verify(town.chatting=="bess" and room.hud.panel.visible and "Edge or middle" in s.page("bess").line,"greet Bess")
+	verify(town._miller_view._pieces.is_empty(),"Bess is clear during her reply")
 	await press(KEY_ESCAPE)
 	verify(not s.flour.carrying() and s.coins==0,"leaving is free")
 	await press(KEY_E)

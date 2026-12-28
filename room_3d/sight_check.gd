@@ -49,6 +49,7 @@ func _ready() -> void:
 	_at(OPEN,90,24,13)
 	verify(not eye.blocked and not eye.recovering, "cut clears stale obstruction")
 	_streets()
+	await _village_views()
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("SIGHT failures: ",errors)
@@ -61,6 +62,40 @@ func _at(p: Vector3, yaw: float, tilt: float, zoom: float) -> void:
 	orbit.pitch = deg_to_rad(tilt)
 	orbit.yaw = deg_to_rad(yaw)
 	orbit._frame(1.0)
+
+# Actual lens/foot positions from looking back at Forge Kitchen, the
+# Suncrest fruit stall and the bread queue. Keep the original zoom.
+const FORGE_LANE := Vector2(-774.38,-1066.66)
+const EAST_COTTAGE := Vector2(-764.,-1058.)
+const TRIM_FRONT := 3.715
+const OVEN_QUEUE := Vector2(42.18,-972.51)
+const FRUIT_TURN := Vector2(37.71934,-968.9208)
+
+func _village_views() -> void:
+	var town = room.town
+	_at(Town.Layout.base(FORGE_LANE),35.88,9.,13.2)
+	verify(room._free(room.actor.position) and orbit.lens.position.x<EAST_COTTAGE.x-TRIM_FRONT and
+		is_equal_approx(orbit.desired_distance,13.2),"stay in front of the cottage trim across from Forge Kitchen")
+	_at(Town.Layout.base(FRUIT_TURN),-47.,10.,8.45)
+	verify(eye.arm>MIN_FRAME and room._free(room.actor.position),"make room above the end of the diagonal stall")
+	var queue := Town.Layout.base(OVEN_QUEUE)
+	_at(queue,87.,11.,7.16)
+	await frames(3)
+	var miller = town.speakers.bess
+	var view = town._miller_view
+	verify(eye.arm>MIN_FRAME and orbit.lens.position.x<Town.Layout.Suncrest.OVEN.x and
+		is_equal_approx(orbit.desired_distance,7.16),"oven shelf clears the lens")
+	verify(town.nearest()=="bess" and view._fraction>.8 and miller.visible,"miller at the lens keeps her position and prompt")
+	town.apply_weather(21.,.92,.91)
+	await frames(3)
+	verify(view._fraction>.8 and miller.umbrella.open,"clear a newly raised umbrella too")
+	town.chatting = "bess"
+	await frames(3)
+	verify(is_zero_approx(view._fraction) and view._pieces.is_empty(),"restore the speaker for the conversation")
+	town.chatting = ""
+	_at(queue,-93.,11.,7.16)
+	await frames(3)
+	verify(view._paints.is_empty() and miller.visible,"turn away from the oven and leave Bess in view")
 
 func _test_recovery(hz: int) -> void:
 	var dt := 1.0/hz

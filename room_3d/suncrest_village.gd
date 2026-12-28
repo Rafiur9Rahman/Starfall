@@ -40,7 +40,14 @@ const BACK_ROWS := 8 # First eight homes surround the communal oven.
 const BANNER := Vector2(38.25,-959.7)
 # Roof pegs keep the crossing line above the camera at the oven.
 const PEGS := [Vector3(-8,7.75,6),Vector3(8,7.75,7),Vector3(-7,6.5,-6),Vector3(7,6.5,-9)]
+# A world-aligned box over the diagonal stalls also covers the gap
+# between the canopy and the oven queue. Follow the cloth itself.
+const CANOPY := Vector3(3.84,1.27,2.26)
+const CANOPY_Y := 2.575
 const OVEN_ANGLE := -.54
+# Shelf and arch protruding from the circular clay body.
+const OVEN_FRONT := Vector3(0,1.61,1.6)
+const OVEN_FACE := Vector3(2.45,1.74,.91)
 # Turn the bread table towards the gap between the two stalls. Keep
 # both queue positions fixed while clearing a walking cell at (49,-970).
 const TABLE_ANGLE := 0.
@@ -74,6 +81,7 @@ func build(town) -> void:
 			body.position = Road.ground(Vector2(p.x,p.y))
 			body.rotation.y = p.z*PI*.5
 			town._footprint(body,HOME_FOOT)
+			Cottage.porch_sight(town,body)
 			poses.append(body.transform)
 		town.stream.prepare(k,model,poses)
 	for i in STALLS.size():
@@ -82,11 +90,13 @@ func build(town) -> void:
 		var body: StaticBody3D = town._block(town,town.COUNTER)
 		body.position = Road.ground(p)
 		body.rotation.y = stand.z
-		town.sight.box(town,body.position+Vector3.UP*2.98,body.basis.x.abs()*4.1+Vector3.UP*.83+body.basis.z.abs()*2.83)
+		town.sight.box(town,body.position+Vector3.UP*CANOPY_Y,CANOPY,body.basis)
 		var kind:String = ["fruit","bread","fruit","bread","flowers","flowers","bread"][i]
 		town.stream.detail(p,"Harvest stall",_stall.bind(town.props,body.transform,kind))
 	town._block(town,Vector3(.25,3.2,.25)).position = Road.ground(BANNER)
 	town._block(town,Vector3(3.51,3.38,3.51),true).position = Road.ground(Road.OVEN)
+	var face := Basis(Vector3.UP,OVEN_ANGLE)
+	town.sight.box(town,Road.ground(Road.OVEN)+face*OVEN_FRONT,OVEN_FACE,face)
 	var table: StaticBody3D = town._block(town,Vector3(2.21,1.21,1.14))
 	table.position = Road.ground(BOARD)
 	table.rotation.y = TABLE_ANGLE

@@ -51,6 +51,7 @@ const SHAPE_GRID := 24.0
 # stop the camera without blocking walkers, NPCs, or a rider's feet.
 var groups := {}
 var spheres := {}
+var boxes:Dictionary[Vector3,BoxShape3D] = {}
 var probe := PhysicsShapeQueryParameters3D.new()
 var arm := INF
 var hold := 0.0
@@ -88,7 +89,7 @@ func _init() -> void:
 	probe.shape = ball
 	probe.collide_with_areas = false
 
-func _add(town: Node3D, point: Vector3, shape: Shape3D) -> void:
+func _add(town: Node3D, point: Vector3, shape: Shape3D, basis := Basis.IDENTITY) -> void:
 	var tile := Vector2i((Vector2(point.x,point.z)/SHAPE_GRID).floor())
 	if not groups.has(tile):
 		var group := StaticBody3D.new()
@@ -99,13 +100,17 @@ func _add(town: Node3D, point: Vector3, shape: Shape3D) -> void:
 		groups[tile] = group
 	var body: StaticBody3D = groups[tile]
 	var owner := body.create_shape_owner(body)
-	body.shape_owner_set_transform(owner,Transform3D(Basis.IDENTITY,point))
+	body.shape_owner_set_transform(owner,Transform3D(basis,point))
 	body.shape_owner_add_shape(owner,shape)
 
-func box(town: Node3D, centre: Vector3, size: Vector3) -> void:
-	var shape := BoxShape3D.new()
-	shape.size = size
-	_add(town,centre,shape)
+# As with tree crowns, opposite sides of a lane can share a shape.
+# Keep the orientation in the owner transform, including angled eaves.
+func box(town: Node3D, centre: Vector3, size: Vector3, basis := Basis.IDENTITY) -> void:
+	if not boxes.has(size):
+		var shape := BoxShape3D.new()
+		shape.size = size
+		boxes[size] = shape
+	_add(town,centre,boxes[size],basis)
 
 func drum(town: Node3D, point: Vector3, radius: float, height: float) -> void:
 	var shape := CylinderShape3D.new()

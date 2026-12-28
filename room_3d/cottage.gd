@@ -26,6 +26,20 @@ const STYLES := [
 	[Color("f0c891"),Color("216065"),Color("398785"),2.49,Vector2(-1.64,1.35)]
 ]
 
+# Both the rail and the sloping door hood overhang the foot collision.
+# The two ports also have a low cloth canopy on this side. Keep it
+# out of the sightline across the road without changing the footpath.
+const LEDGE_MIDDLE := Vector3(0,2.69,3.37)
+const LEDGE_SIZE := Vector3(6.91,1.63,.78)
+const SHADE_MIDDLE := Vector3(0,2.09,3.72)
+const SHADE_SIZE := Vector3(4.15,.64,.77)
+
+static func porch_sight(town,wall:Node3D,height:=1.,cloth:=false) -> void:
+	var scale_y := Vector3(1.,height,1.)
+	town.sight.box(town,wall.transform*(LEDGE_MIDDLE*scale_y),LEDGE_SIZE*scale_y,wall.basis)
+	if cloth:
+		town.sight.box(town,wall.transform*(SHADE_MIDDLE*scale_y),SHADE_SIZE*scale_y,wall.basis)
+
 func build(k, root: Node3D, variant: int, palette := []) -> void:
 	var style: Array = STYLES[posmod(variant,STYLES.size())] if palette.is_empty() else palette
 	var glow = k.lantern(GLASS[variant],.74,true)

@@ -48,12 +48,13 @@ func build(town) -> void:
 		Cottage.new().build(k,model,i%3,PALETTE[title])
 		_finish(model,title)
 		var poses := []
+		var cloth := title in ["Driftlight","Tideglass"]
 		for side:float in [-1.,1.]:
 			for x:float in K.FACADES:
 				var site := at+Vector2(x,side*K.ROW)
-				_home(town,poses,site,PI if side>0 else 0.,.94+fposmod(x*.31+side,.27))
+				_home(town,poses,site,PI if side>0 else 0.,.94+fposmod(x*.31+side,.27),cloth)
 			for z in [-10.,10.]:
-				_home(town,poses,at+Vector2(side*34.,z),-side*PI*.5,1.05)
+				_home(town,poses,at+Vector2(side*34.,z),-side*PI*.5,1.05,cloth)
 		town.stream.prepare(k,model,poses)
 		_square(town,at,title,i)
 	for i in _trees.size():
@@ -80,11 +81,12 @@ func build(town) -> void:
 	town.stream.detail(CROSS_SIGN,"Three Ways",_cross.bind(town))
 	_ways(town)
 
-func _home(town,poses:Array,p:Vector2,yaw:float,h:float) -> void:
+func _home(town,poses:Array,p:Vector2,yaw:float,h:float,cloth:bool) -> void:
 	var shell:StaticBody3D = town._block(town,SIZE)
 	shell.position = Layout.base(p)
 	shell.rotation.y = yaw
 	town._footprint(shell,SIZE)
+	Cottage.porch_sight(town,shell,h,cloth)
 	poses.append(Transform3D(Basis(Vector3.UP,yaw).scaled(Vector3(1.,h,1.)),shell.position))
 
 func _finish(model:Node3D,title:String) -> void:

@@ -3,6 +3,7 @@ extends Node3D
 const Passage := preload("res://room_3d/passage.gd")
 const Frontage := preload("res://room_3d/frontage.gd")
 const Props := preload("res://room_3d/plaza_props.gd")
+const Fade := preload("res://room_3d/life_fade.gd")
 const Resident := preload("res://room_3d/resident.gd")
 const Pedestrian := preload("res://room_3d/pedestrian.gd")
 const DistrictWalk := preload("res://room_3d/district_walk.gd")
@@ -148,6 +149,8 @@ const RAIN_THRESHOLD := preload("res://room_3d/world_time.gd").RAIN_THRESHOLD
 const UMBRELLA_LABEL_LIFT := .46
 var signs := {}
 var home_sign: Label3D
+const MILLER_COVER := .94
+var _miller_view := Fade.new()
 var speakers := {}
 var workers := {}
 var supper := preload("res://room_3d/third_chair.gd").new()
@@ -235,6 +238,8 @@ func apply_weather(hour: float, cloud: float, rain: float) -> void:
 	sound.weather(hour,cloud,rain)
 	if raining!=(rain>=RAIN_THRESHOLD):
 		raining = rain>=RAIN_THRESHOLD
+		# A newly opened umbrella adds meshes to the miller's silhouette.
+		_miller_view.restore()
 		for who in speakers:
 			var resident: Resident = speakers[who]
 			resident.umbrella.set_open(resident,kit,raining,1 if who=="mara" else 3)
@@ -814,6 +819,8 @@ func _process(delta: float) -> void:
 	wildlife.advance(delta,here,visible,meadow.clock)
 	sound.advance(delta,here,visible)
 	if not visible:
+		if _miller_view._fraction>0.:
+			_miller_view.restore()
 		return
 	weather.rain_level(Layout.street_y(player.position))
 	highlands.advance(here)
@@ -836,6 +843,12 @@ func _process(delta: float) -> void:
 		var look := atan2(toward.x,toward.z) if toward.length()<TALK_RADIUS*1.5 else -.4
 		miller.rotation.y = lerp_angle(miller.rotation.y,look,1.0-exp(-8*delta))
 		miller.pose(delta,0.,chatting=="bess")
+		# The oven is close enough to put the lens between Bess and the
+		# fire. Fade just a foreground silhouette, never her conversation.
+		var cover := 0. if chatting=="bess" else Fade.obstruction(self,miller.global_position)
+		_miller_view.apply(miller,cover*MILLER_COVER)
+	elif _miller_view._fraction>0.:
+		_miller_view.restore()
 	if bakery.position==0:
 		var baker: Resident = speakers.mara
 		baker.show_bread(schedule.baking())

@@ -4793,3 +4793,29 @@ from beyond the nearest brass lamp. Rebuilt the four by four chart hall
 sheet in Godot and inspected all four lighting columns in the Linux
 Compatibility renderer. Only this hall's resource changes. The player
 keeps the same camera controls and field of view.
+
+## 28 December 2026 · Seeing the forge and the mill
+
+The Forge Kitchen approach exposed the inside of a timber rail across
+the road. At one real camera position the outer face of the rail was
+at 3.645 m from the cottage origin and the lens was inside at 3.493 m.
+Use the same local basis and height as the rendered cottages to stop
+the lens short of ledges and low cloth. Reuse matching shape sizes.
+The 96 regional cottages and 24 in Suncrest keep their original walks,
+footprints and home addresses. No capital houses have moved.
+
+At Suncrest, follow the angle of each canvas roof and the oven shelf.
+When Bess herself is between the camera and the player, borrow the
+resident foreground fade for her coat, hood and umbrella. Restore her
+paints before her reply. Other cameras still see her normally.
+
+Checked the problem views again in Linux GL and compared matching
+frames. The player and forge front are visible. The oven corner
+shows both the player and the walk to the grain lodge. The corner
+of the fruit stand still needs an overhead angle, now with 2.85 m
+of room above the aim point. Keep a tight turn there in the PC check.
+
+Camera checks passed 46. The expanded sight and Suncrest checks passed
+164 and 120 respectively, including the new rain, reply and restoration
+checks. A second process loaded the flour on the bank and made the
+354.91 m return from that save. Checked in disposable profiles.
