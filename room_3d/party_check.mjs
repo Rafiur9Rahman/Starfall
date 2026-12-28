@@ -252,6 +252,9 @@ async function hallsParty() {
   const outing = await stage('regional',['host','fourth','guest','late'],'regional');
   if (Object.keys(lunch.players).length !== 4 || Object.keys(outing.players).length !== 4)
     throw Error('Missing travellers');
+  for (const world of [lunch, outing]) {
+    if (world.shared.memories.contacts.tess) throw Error('A private meeting leaked into the shared story');
+  }
   const start = 500, silver = 10;
   const due = Object.values(lunch.players).map(p => p.story.coins);
   if (due.filter(x => x === start - silver).length !== 3 || !due.includes(start))
@@ -268,12 +271,18 @@ async function hallsParty() {
     const pack = next.bag.loaf === 1;
     if (next.guild.member) cards++;
     if (pack) loaves++;
+    for (const story of [first, next]) {
+      const tess = story.memories.contacts.tess;
+      if (next.guild.member ? !tess?.named || tess.promise !== 1 || tess.kept || tess.confidence : tess)
+        throw Error('The reading hall changed a promise or moved it to a different traveller');
+    }
     const night = next.guild.member ? 0 : pack ? loaf : silver;
     if (Object.keys(next.bag).length !== Number(pack) || (pack && next.guild.member) ||
         first.coins - next.coins !== silver + night)
       throw Error('Incorrect regional bill on disk');
   }
   if (cards !== 1 || loaves !== 1) throw Error('Expected one travelling member and one loaf');
+  console.log('PASS private promise at the Crownmere chart while three friends finish lunch, one reader in both saves');
   console.log('PASS shared chair, four seated orders, interrupted bite, live reconnect, slot swap, seven kitchens, rain, one saved loaf and one Guild card');
 }
 

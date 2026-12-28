@@ -4541,3 +4541,21 @@ sweep to all 112 seats and a full walk, sit, stand and return beside
 the island telescope. Passed 129 book checks, with one reader at each
 of the 15 work and chart tables and page bindings at every seat.
 All 471 mounted checks passed again. Pad inputs were simulated.
+
+## 28 December 2026 · A private promise at the public chart
+
+Four separate Linux Godot processes passed the extended Halls run
+over ENet loopback. The host fixture set a previous promise to Tess
+on the third player's record. After closing the host and rejoining
+as P4 that player registered at Crownmere, took a seat and opened
+The night walk with X. The promise appeared only in that reader's
+margin. The host ate rice on the island while the others had beans
+at the forge and an oatcake by the mill. B returned to the same chair,
+purse and trail. All four reached their guards, spoke at once and
+walked into shelter after dark. The card worked again in Driftlight.
+
+The driver places the players at the desk and the chairs. It does
+not play out a new meeting with Tess. For that trip use the relay
+suite. Added an independent check on both host saves for the next
+run. It checks the same visitor key in both files and excludes any
+shared promise, new credit or change of confidence.

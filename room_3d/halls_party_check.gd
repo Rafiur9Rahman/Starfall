@@ -50,6 +50,9 @@ func _verify_owner() -> void:
 			"private balance after return")
 	verify(not room.outside and room.shop_id==LIGHT and room._free(room.actor.position),
 			"safe landing inside Lighthouse Kitchen")
+	var footnote := RoadBook.margin(RoadBook.Leaf.PASS,party.menu.road_reader.call())
+	verify(("promised to meet Tess" in footnote) if role=="late" else footnote.is_empty(),
+			"only the reader keeps a promise after changing slots")
 	var blocker:CharacterBody3D = room.dining.staff[LIGHT].set_piece.lane.blocker
 	verify(room.dining.staff[LIGHT].set_piece.staff.is_visible_in_tree(),
 			"the first reliable view includes the server")
@@ -136,6 +139,11 @@ func _together() -> void:
 		await until(func():return marker("lighthouse"),"admission",GROUP_WAIT)
 		verify_roster()
 		_time(LUNCH)
+		# A previous promise in this traveller's margin. Check it again
+		# after the host reopens and the traveller moves from P3 to P4.
+		var previous:Dictionary = members[FIRST_PARTY.find("late")].story.memories.mark(Plan.WEAVER,sky.day)
+		previous.named = true
+		previous.promise = 1
 		for number in 4:
 			members[number].story.satiety = HUNGER
 			_point(number,Sites.step(LIGHT))
@@ -239,10 +247,18 @@ func _apart() -> void:
 		verify(_awake()==(0 if role=="late" else 1),"only the local server is solid on a guest")
 	if role=="late":
 		await _register_at(id)
+		await _read_at(id)
 	else:
 		await _sit(id,0)
+		if role=="host":
+			await _offer_chair()
 		await _order(id)
 		await _eat(id,_balance())
+		if role=="host":
+			var reader = members[SWAP.find("late")]
+			verify(reader.body.occupied==_reading_chair() and not reader.speaker and reader.story.order.member,
+				"the reader keeps a seat and no conversation while lunch is served")
+			_signal("finish-page")
 		await press()
 		await until(func():return not room.occupied,"get up by choice")
 	_signal(role+"-settled")
@@ -325,6 +341,46 @@ func _register_at(id:String) -> void:
 	await until(func():return room.story.order.member and not room.hud.panel.visible,"real registration")
 	verify(room.story.coins==_balance()-StartStory.Order.FEE,"one membership fee")
 	print("HALLS Crownmere registrar issued one card")
+
+func _reading_chair() -> Node3D:
+	return room.shops.chairs[DEST.late].front()
+
+func _offer_chair() -> void:
+	var slot := SWAP.find("late")
+	await until(func():return marker("has-card") and members[slot].story.order.member and not members[slot].speaker,
+			"the new member left the desk",ORDER_TIME)
+	var chair := _reading_chair()
+	place(slot,chair.global_position+chair.global_basis.x*SITTING)
+	_signal("at-chart")
+	await until(func():return marker("reading"),"road book open while the host dines",ORDER_TIME)
+
+func _read_at(id:String) -> void:
+	_signal("has-card")
+	var chair := _reading_chair()
+	await until(func():return marker("at-chart") and room.nearest_chair()==chair,"at the reading bench",ORDER_TIME)
+	await press()
+	await until(func():return room._can_read_here() and room.occupied==chair,"visitor sits at the chart")
+	var before:String = room.atlas.routes.label
+	await pad(JOY_BUTTON_X)
+	var menu = party.menu
+	await until(func():return menu.is_open() and menu._page==menu.Page.ROADS,"read on a guest")
+	var promise := false
+	for row in menu._column.get_children():
+		if row is Label and "promised to meet Tess" in row.text:
+			promise = row.is_visible_in_tree()
+	verify(room.shop_id==id and promise and menu._road_page==RoadBook.Leaf.PASS,
+			"the book opens at Tess and the visitor's private promise")
+	print("HALLS reading Tess’s page in Crownmere after the slot change")
+	_signal("reading")
+	var clock := sky.elapsed_seconds()
+	await until(func():return marker("finish-page"),"lunch finishes while the guest reads",ORDER_TIME)
+	verify(sky.elapsed_seconds()>clock and room.occupied==chair,"an open book never stops a hosted shift")
+	await pad(JOY_BUTTON_B)
+	await until(func():return not menu.is_open(),"back to the chair")
+	verify(room.occupied==chair and room.atlas.routes.label==before and room.story.coins==_balance()-StartStory.Order.FEE,
+		"no charge, new mark or desk request for reading")
+	await press()
+	await until(func():return not room.occupied,"stand after reading")
 
 # The host places each player at a different point in the road survey.
 # From that point to the lookout, every step uses the normal input and
