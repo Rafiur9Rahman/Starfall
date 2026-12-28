@@ -14,6 +14,11 @@ const CLEARANCE := .18
 const SHOPFRONT := 2.14
 const VERANDA := 3.34
 const FRAME := .53
+# At the Guild the 21 m lighthouse fills the upper pane. Give the
+# lantern and its cap room inside the arched window. This is the lens
+# that makes the street texture, independent of the player's camera.
+const BEACON_FOV := 124.
+const BEACON_PITCH := 20.
 const BRANCH := "--public-rooms"
 var room
 var camera: Camera3D
@@ -80,6 +85,7 @@ func _building(id: String) -> void:
 	for column in SUN.size():
 		room.town.apply_weather(SUN[column],.13,0.)
 		for row in 4:
+			camera.fov = Windows.FOV
 			var orientation := basis*Basis(Vector3.UP,row*TAU*.25)
 			var depth := (bounds.z if row%2==0 else bounds.x)*.5
 			var at := center+Vector3.UP*EYE-orientation.z*(depth+(FRAME if branch else CLEARANCE))
@@ -87,7 +93,10 @@ func _building(id: String) -> void:
 			# party walls face neighbours, so use the end of their shared alley.
 			if row==2:
 				at = door+Vector3.UP*EYE+basis.z*(VERANDA if branch else SHOPFRONT)
-				if id=="mill_bakery":
+				if id=="chart_hall":
+					camera.fov = BEACON_FOV
+					orientation *= Basis(Vector3.RIGHT,deg_to_rad(BEACON_PITCH))
+				elif id=="mill_bakery":
 					# Face along the lane. The south cottage is only a few
 					# steps across, and the old bread sign hangs off the west.
 					at = door+Vector3.UP*EYE+basis.z*Plan.Branch.MAT
@@ -105,9 +114,9 @@ func _building(id: String) -> void:
 				# the inside bend, clear of the roots and drive wheels.
 				at += basis.z*(bounds.z*.5+2.31)
 				orientation = basis*Basis(Vector3.UP,PI*.354)
-			elif (id in ["watch_lodge","reading_hall","sail_hall"] and row==3) or (id in ["beacon_inn","watch_lodge"] and row==1):
-				# Keep the pine and the Beacon Hearth hatch in the
-				# distance rather than under the window sill.
+			elif (id in ["chart_hall","watch_lodge","reading_hall","sail_hall"] and row==3) or (id in ["beacon_inn","watch_lodge"] and row==1):
+				# Step clear of the pine, the Beacon Hearth hatch and
+				# the brass lamp at the corner of Lighthouse Square.
 				at += basis.z*(bounds.z*.5+2.642)
 			elif id=="arch_kitchen" and row==3:
 				# View the civic landmark from beyond the flower stall.

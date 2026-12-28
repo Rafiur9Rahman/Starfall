@@ -4783,3 +4783,13 @@ and actually reached the Guild at 20.48 h. Measure against the
 current clock. Repeat passed all 2,087 checks including 21 walks to
 the mat and seven releases. Also saw a separate camera obstruction
 at the house opposite the forge. Follow up at the same angle.
+
+## 28 December 2026 · Lighthouse Square from the chart table
+
+In the first set of views the new Guild window showed the foot of the
+tower. Its lantern was above the frame. Tilt the front panorama up
+twenty degrees and give the lantern more headroom. Take the side view
+from beyond the nearest brass lamp. Rebuilt the four by four chart hall
+sheet in Godot and inspected all four lighting columns in the Linux
+Compatibility renderer. Only this hall's resource changes. The player
+keeps the same camera controls and field of view.
