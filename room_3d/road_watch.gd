@@ -19,12 +19,14 @@ const EAST_VISTA := Rect2(138,-21.2,12.,1.58)
 # At the usual tilt a rider can see the guard at the door but the
 # platform is above the sky line. Keep the approach independent of
 # view distance. Changing scenery cells must never change the angle.
-const OUTLOOK := 8.25
+const OUTLOOK := 8.75
+const CLIMB := 1.875
+const RISE := 1.8
 const RANGE_METRES := Vector4(5.,27.,45.,96.)
 const AIM := Vector2(.42,.9)
 const ROAD_BAND := Vector2(10.,28.)
 const ORBIT_METRES := Vector4(3.,5.4,14.,18.)
-const ORBIT_DEGREES := Vector4(9.,25.,30.,51.)
+const ORBIT_DEGREES := Vector4(9.,27.5,30.,51.)
 const KEEP_CLEAR := 5.97
 const PATH_CLEAR := 3.22
 const ALERT := "Keep clear of the marked earth. Take the stone road back to the lights."
@@ -106,7 +108,7 @@ func approach_pitch(target:Vector3,back:Vector3,pitch:float,distance:float) -> f
 	var area := _district(point)
 	if not _approaches.has(area):
 		return pitch
-	var weight := 0.
+	var lift := 0.
 	for post:Plan.Post in _approaches[area]:
 		var offset := post.mark-point
 		var gap := offset.length()
@@ -117,10 +119,15 @@ func approach_pitch(target:Vector3,back:Vector3,pitch:float,distance:float) -> f
 			continue
 		var on_road := 1.-smoothstep(ROAD_BAND.x,ROAD_BAND.y,absf(offset.dot(post.turn)))
 		var view := on_road*smoothstep(AIM.x,AIM.y,along)
-		weight = maxf(weight,view*_band(RANGE_METRES,gap))
-	if weight>0.:
-		weight *= _band(ORBIT_METRES,distance)*_band(ORBIT_DEGREES,rad_to_deg(pitch))
-	return pitch-deg_to_rad(OUTLOOK)*weight
+		# Red Peak stands above the approaching rider. Give the helmet
+		# a little more sky on an ascent. Use the surveyed height even
+		# when the tower has streamed out.
+		var rise := smoothstep(0.,RISE,post.rise.origin.y-target.y)
+		var degrees := OUTLOOK+CLIMB*rise
+		lift = maxf(lift,degrees*view*_band(RANGE_METRES,gap))
+	if lift>0.:
+		lift *= _band(ORBIT_METRES,distance)*_band(ORBIT_DEGREES,rad_to_deg(pitch))
+	return pitch-deg_to_rad(lift)
 
 func _cell(p:Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/NEAR),floori(p.z/NEAR))

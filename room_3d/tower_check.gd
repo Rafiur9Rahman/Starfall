@@ -63,6 +63,8 @@ const PIER_LOOK := {
 }
 const VIEW_TURN := 36.
 const FACE := Vector3.UP*1.34
+const RED_PEAK_BEND := Vector2(-842.07,-1294.51)
+const HEAD_MARGIN := .025
 
 func _watch_view() -> void:
 	var orbit = room.orbit
@@ -81,10 +83,14 @@ func _watch_view() -> void:
 			both = both and watch.approach_pitch(p,-back*side,tilt,zoom)==tilt
 			for reach:float in [orbit.MIN_DISTANCE,orbit.MAX_DISTANCE]:
 				both = both and watch.approach_pitch(p,back*side,tilt,reach)==tilt
+			# Synthetic heights exercise both limits of the uphill lift.
+			var below := p-Vector3.UP*12.
+			var above := p+Vector3.UP*12.
+			both = both and watch.approach_pitch(below,back*side,tilt,zoom)<watch.approach_pitch(above,back*side,tilt,zoom)
 			var last := 0.
 			for degrees in range(int(orbit.MIN_PITCH),int(orbit.MAX_PITCH)+1):
-				var angle:float = watch.approach_pitch(p,back*side,deg_to_rad(degrees),zoom)
-				both = both and angle>last and angle>=deg_to_rad(orbit.MIN_PITCH)
+				var angle:float = watch.approach_pitch(below,back*side,deg_to_rad(degrees),zoom)
+				both = both and angle-last>deg_to_rad(.125) and angle>=deg_to_rad(orbit.MIN_PITCH)
 				last = angle
 		verify(both,"both approaches preserve tilt control, looking away and zoom extremes · "+post.title)
 		if post.route!=Plan.PIER:
@@ -112,6 +118,21 @@ func _watch_view() -> void:
 			verify(see and orbit.lens.rotation.x>manual.x and orbit.pitch==tilt and
 				orbit.desired_distance==zoom and orbit.distance==zoom,
 				"both watch levels in the usual view · "+post.title+(" mounted" if riding else " on foot"))
+	# Ride north before the bend. The old framing could pass a
+	# centre-point check while still cutting off the helmet.
+	room.actor.position = Town.Layout.base(RED_PEAK_BEND)
+	room.ride.blend = 1.
+	orbit.assist_outdoors = true
+	Settings.reduced_motion = false
+	orbit.pitch = tilt
+	orbit.desired_distance = zoom
+	orbit.yaw = 0.
+	orbit._frame(1.)
+	var peak := watch.posts[Plan.PREFIX+"Red Peak"]
+	var lookout := peak.rise*Plan.LOOKOUT+FACE
+	var y:float = orbit.lens.unproject_position(lookout).y/get_viewport().get_visible_rect().size.y
+	print("UPHILL head margin ",y)
+	verify(y>HEAD_MARGIN and orbit.lens.is_position_in_frustum(lookout),"room above the archer on Copper Ascent")
 	room.ride.blend = 0.
 	room.actor.position = at
 	Settings.reduced_motion = quiet

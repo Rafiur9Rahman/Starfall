@@ -4975,3 +4975,17 @@ the post, with the names outside both faces and a brass point at
 the travelling end. The stream, sign cutaway, route coordinates
 and collision footprint are unchanged. The tower check looks for
 four pairs of outward-facing names on the actual streamed sign.
+
+## 28 December 2026 · Copper Ascent on horseback
+
+* The first framing pass left as little as 1.8% above the centre of
+  the Red Peak archer's face at the best clear point on the uphill
+  bend. The Assisted view now accounts for the surveyed height of
+  the platform base. It gives the player the same response whether
+  the tower is loaded or still outside the scenery radius.
+* The repeated ride with gallop released near towns and gates covered
+  21,966 m in 110,137 steps. The best margin on that bend rose to
+  4.8%. Both guard rays were clear together for at least a moment
+  on all 54 passes. Three Ways on the way back remains a short view
+  of both guards. An extra test on the bend checks headroom, with
+  uphill tilt control sampled at every post.
