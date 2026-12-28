@@ -407,7 +407,15 @@ func _stand() -> void:
 		seat_notice.emit("The way out is blocked.")
 		return
 	standing_point = exits[0]
-	if exits.size()>1 and is_equal_approx(exits[0].distance_to(actor.position),exits[1].distance_to(actor.position)):
+	# A seat may be nearly a kilometre from the world origin. Rounding
+	# can make its two arms appear unequal. Reuse the actual arrival
+	# point if it is still clear. A server may now be on that side.
+	if occupied.has_meta(&"public_seat") and not approach.is_empty():
+		for point in exits:
+			if point.is_equal_approx(approach[-1]):
+				standing_point = point
+				break
+	elif exits.size()>1 and is_equal_approx(exits[0].distance_to(actor.position),exits[1].distance_to(actor.position)):
 		if exits[1].distance_to(approach[-1])<exits[0].distance_to(approach[-1]):
 			standing_point = exits[1]
 	sitting = false

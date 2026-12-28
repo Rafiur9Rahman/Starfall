@@ -61,6 +61,8 @@ func build(game, which: String) -> void:
 
 func route(chair: Node3D) -> PackedVector3Array:
 	if site in Meals.Branch.KITCHENS:
+		if not chair.has_meta(&"tray_route"):
+			chair.set_meta(&"tray_route",set_piece.lane.cut_corners(chair.get_meta(&"aisle")))
 		return chair.get_meta(&"tray_route")
 	var pos := set_piece.root.to_local(chair.global_position)
 	var path := PackedVector3Array([set_piece.home])
@@ -104,6 +106,13 @@ func _send(to: Node3D, phase: Phase) -> void:
 
 func _return() -> void:
 	state = Phase.RETURN
+	# Cancelling either side of a sidestep has to retrace that bend.
+	# The line back to the last aisle mark can cut into the furniture.
+	var turns := set_piece.lane.turns
+	if not turns.is_empty():
+		trail = trail.slice(0,step)
+		trail.append_array(turns)
+		step = trail.size()
 	set_piece.lane.reset()
 	to_deliver = ""
 	focus = null
@@ -121,6 +130,7 @@ func _walk(delta: float) -> bool:
 		actor.position = set_piece.lane.toward(actor.position,trail[step],left)
 		if not actor.position.is_equal_approx(trail[step]):
 			break
+		set_piece.lane.turns.clear()
 		left -= distance
 		step += direction
 	var move := actor.position-from
@@ -281,7 +291,9 @@ func advance(delta: float, service) -> void:
 		Phase.RETURN:
 			if _walk(delta):
 				state = Phase.HOME
-	if set_piece.furnished and set_piece.root.is_visible_in_tree() and (state!=Phase.HOME or set_piece.tray.visible or set_piece.staff._walk>0.01):
+	# A partial last stride can leave a small non-zero blend at home.
+	# Let the pose reach rest before switching off the animation.
+	if set_piece.furnished and set_piece.root.is_visible_in_tree() and (state!=Phase.HOME or set_piece.tray.visible or set_piece.staff._walk>0.):
 		set_piece.pose(delta,speed,state in [Phase.ASK,Phase.THANK],to_deliver)
 
 func pack() -> PackedFloat32Array:

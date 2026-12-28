@@ -19,6 +19,7 @@ var waits := 0
 var detours := 0
 var cancelled := 0
 var trials := 0
+var longest := 0.
 
 func _ready() -> void:
 	if not ProjectSettings.globalize_path("user://").replace("\\","/").contains("/StarfallChecks-"):
@@ -39,13 +40,28 @@ func _ready() -> void:
 		var counts := Vector3i(waits,detours,cancelled)-before
 		verify(counts.x>0 and counts.y>0 and counts.z>0,"%s waited %d · stepped aside %d · cancelled mid-turn %d"%[
 			id,counts.x,counts.y,counts.z])
+	print("Longest table to bar · %.2f m · %.2f s until the first bite"%[longest,2.*longest/Waiter.WALK+Waiter.PREP])
 	print("AISLES ",trials," trials, ",waits," waits, ",detours," detours, ",cancelled," cancellations")
 	await finish_audio_check()
 	print("AISLES failures: ",errors)
 	get_tree().quit(int(errors>0))
 
+func _length(path:PackedVector3Array) -> float:
+	var total := 0.
+	for i in range(1,path.size()):
+		total += path[i].distance_to(path[i-1])
+	return total
+
 func _chair(server:Waiter,chair:Node3D) -> String:
 	var path := server.route(chair)
+	var aisle:PackedVector3Array = chair.get_meta(&"aisle")
+	var walked := _length(path)
+	var marked := _length(aisle)
+	if path[0]!=aisle[0] or path[-1]!=aisle[-1] or walked>marked+TOLERANCE:
+		return "changed endpoint or longer than marked aisle"
+	longest = maxf(longest,walked)
+	print("TRAY %s %d %.2f m to %.2f m · %.2f s"%[
+		server.site,server.chairs.find(chair)+1,marked,walked,2.*walked/Waiter.WALK+Waiter.PREP])
 	for i in range(1,path.size()):
 		if path[i].distance_to(path[i-1])<SHORT_LEG:
 			continue
@@ -57,7 +73,7 @@ func _chair(server:Waiter,chair:Node3D) -> String:
 				var error := _walk(server,chair,visitor,stop)
 				if error:
 					return "leg %d · %.2f · %s · %s"%[i,f,Cancel.keys()[stop],error]
-	return ""
+	return "" if server.route(chair)==path else "visitor changed the aisle"
 
 func _walk(server:Waiter,chair:Node3D,visitor:Vector3,stop:Cancel) -> String:
 	trials += 1

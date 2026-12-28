@@ -406,6 +406,7 @@ func _check_fittings(id:String,inside:bool) -> void:
 const TABLE_ENDS := [ARM,1.54,1.78,2.03]
 const FRONT_AISLE := 5.94
 const SIDE_AISLE := -1.92
+const STACKS := -4.469
 
 func _seat_from_door(start:Vector3,chair:Node3D,side:float) -> bool:
 	var along := chair.global_basis.x*side
@@ -419,7 +420,7 @@ func _seat_from_door(start:Vector3,chair:Node3D,side:float) -> bool:
 		var end := chair.global_position+along*stride
 		if not _both_ways(end,arm):
 			continue
-		for z in [end.z,FRONT_AISLE,SIDE_AISLE,DESK_AISLE]:
+		for z in [end.z,FRONT_AISLE,SIDE_AISLE,DESK_AISLE,STACKS]:
 			var corner := Vector3(start.x,start.y,z)
 			var turn := Vector3(end.x,end.y,z)
 			if not _both_ways(start,corner) or not _both_ways(corner,turn) or not _both_ways(turn,end):
@@ -453,6 +454,12 @@ func _handoffs(server:Waiter) -> void:
 	var lane := kitchen.lane
 	var gap:float = room.FOOT_RADIUS+lane.RADIUS
 	var start := kitchen.staff.position
+	var original := {}
+	var alternates := 0
+	for guest:Node3D in server.chairs:
+		room.occupied = guest
+		original[guest] = room._seat_exits()
+	room.occupied = null
 	for chair:Node3D in server.chairs:
 		var at:Vector3 = server.route(chair)[-1]
 		var local := chair.transform.affine_inverse()*at
@@ -464,18 +471,43 @@ func _handoffs(server:Waiter) -> void:
 		var feet := kitchen.staff.global_position
 		verify(beside and not room._free(feet),"serve beside the arm · %s %s"%[server.site,chair.position])
 		for guest:Node3D in server.chairs:
-			room.occupied = guest
-			var clear := false
-			for exit:Vector3 in room._seat_exits():
-				var nearest := Geometry3D.get_closest_point_to_segment(feet,guest.global_position,exit)
-				if nearest.distance_to(feet)>=gap:
-					clear = true
-					break
-			verify(clear,"stand from %s %s during service at %s"%[server.site,guest.position,chair.position])
-		room.occupied = null
+			var result := _stand_beside(guest,original[guest],feet,gap)
+			verify(result>=0,"stand from %s %s during service at %s"%[server.site,guest.position,chair.position])
+			alternates += maxi(0,result)
+	verify(alternates>0,"changed arms for the server · %s · %d departures"%[server.site,alternates])
 	kitchen.staff.position = start
 	await room.get_tree().physics_frame
 	await room.get_tree().physics_frame
+
+# Exercise the real departure decision from both arms. A clear landing
+# is not enough if the middle of the stand animation hits the server.
+func _stand_beside(guest:Node3D,arrivals:Array[Vector3],feet:Vector3,gap:float) -> int:
+	var start:Vector3 = room.actor.position
+	var approach:PackedVector3Array = room.approach
+	var standing:Vector3 = room.standing_point
+	room.actor.position = guest.global_position
+	room.occupied = guest
+	var clear:Array[Vector3] = room._seat_exits()
+	var changes := 0
+	var ok := not arrivals.is_empty()
+	for prior:Vector3 in arrivals:
+		room.approach = PackedVector3Array([prior])
+		room.sitting = true
+		room._stand()
+		var exit:Vector3 = room.standing_point
+		var nearest := Geometry3D.get_closest_point_to_segment(feet,guest.global_position,exit)
+		if room.sitting or exit not in clear or nearest.distance_to(feet)<gap:
+			ok = false
+		if prior not in clear:
+			changes += 1
+		elif prior!=exit:
+			ok = false
+	room.actor.position = start
+	room.occupied = null
+	room.sitting = false
+	room.standing_point = standing
+	room.approach = approach
+	return changes if ok else -1
 
 func _inside(end:Vector3) -> bool:
 	var goal := Sites.origin(room.shop_id)+end
@@ -676,7 +708,10 @@ func _register(id:String,city:String) -> bool:
 	var fee:int = s.coins
 	var member:bool = s.order.member
 	var service := Sites.desk(id)+Sites.beside(id,"Registrar",Vector3.BACK*APPROACH)
-	if not await _inside(Vector3.BACK*DESK_AISLE) or not await _inside(service):
+	# The grain buyers check in at the entrance and the alpine desk
+	# faces the loom. Take the central aisle up to each counter.
+	var turn := Vector3.BACK*maxf(DESK_AISLE,service.z)
+	if not await _inside(turn) or not await _inside(service):
 		return false
 	await pad(JOY_BUTTON_A)
 	if not desk.active or desk.city!=city:
@@ -692,7 +727,12 @@ func _register(id:String,city:String) -> bool:
 		await pad(JOY_BUTTON_B)
 	verify(s.order.member and s.coins==fee-(0 if member else s.order.FEE),"same membership · "+city)
 	var board := Sites.board(id)+Sites.beside(id,"Board",Vector3.BACK*APPROACH)
-	if not await _inside(Vector3(board.x,0,DESK_AISLE)) or not await _inside(board):
+	var notice_turn := Vector3(board.x,0,DESK_AISLE)
+	if board.z>DESK_AISLE:
+		notice_turn = Vector3.BACK*board.z
+	if not await _inside(turn) or not await _inside(Vector3.BACK*DESK_AISLE):
+		return false
+	if not await _inside(notice_turn) or not await _inside(board):
 		return false
 	await press(KEY_E)
 	verify(desk.active and desk.city==city,"local board · "+city)
@@ -702,7 +742,7 @@ func _register(id:String,city:String) -> bool:
 	var crosswise := not is_zero_approx(Sites.angle(id,"Table0"))
 	var depth := Vector3.BACK if crosswise else Vector3.FORWARD
 	var chart := Sites.chart(id)+Sites.beside(id,"Table0",depth*CHART_END)
-	if crosswise and (not await _inside(Vector3.BACK*DESK_AISLE) or not await _inside(Vector3.BACK*chart.z)):
+	if crosswise and (not await _inside(Vector3.BACK*maxf(board.z,DESK_AISLE)) or not await _inside(Vector3.BACK*chart.z)):
 		return false
 	if not await _inside(chart):
 		return false

@@ -210,7 +210,7 @@ static func tables(id:String) -> Array:
 	if id=="watch_lodge":
 		return [
 			[chart(id),3.85,[-1.13,1.13]],
-			[Vector3(7.575,0,1.718),3.84,[-1.12,1.12]]
+			[Vector3(7.618,0,2.657),3.84,[-1.12,1.12]]
 		]
 	if id=="arch_kitchen":
 		return [
@@ -250,15 +250,15 @@ static func tables(id:String) -> Array:
 # and work positions are part of the plan, never inferred from the art.
 const ANGLES := {
 	"mill_bakery":{Bar=-9.},
-	"grain_lodge":{Registrar=18.,Board=-28.,Table1=90.},
+	"grain_lodge":{Registrar=59.,Board=-28.,Table1=90.},
 	"cap_terrace":{Fire=36.,Pantry=-33.,Table0=14.,Table1=-17.},
 	"bell_nursery":{Fire=32.,Board=-42.,Table1=14.,Table2=-19.},
-	"copper_guild":{Registrar=-19.,Board=29.,Table1=-90.},
+	"copper_guild":{Registrar=-19.,Board=36.,Table1=-90.},
 	"beacon_inn":{Bar=8.,Table2=90.},
-	"watch_lodge":{Board=44.,Registrar=-7.,Table1=35.},
+	"watch_lodge":{Board=44.,Registrar=-51.,Table1=35.},
 	"arch_kitchen":{Table0=-90.,Table2=90.},
-	"reading_hall":{Board=-26.,Table0=-90.},
-	"star_pier":{Bar=-17.,Fire=17.,Table1=-12.,Table2=90.},
+	"reading_hall":{Board=-59.,Registrar=11.,Table0=-90.},
+	"star_pier":{Bar=-37.,Fire=17.,Table1=-12.,Table2=90.},
 	"sail_hall":{Registrar=-20.,Board=37.,Table0=28.,Table1=-22.}
 }
 const SERVER_DISTANCE := 1.18
@@ -307,15 +307,15 @@ static func bar(site:String) -> Vector3:
 		"shift_kitchen": return Vector3(.69,0,-5.9)
 		"beacon_inn": return Vector3(-4.849,0,-5.76)
 		"arch_kitchen": return Vector3(.295,0,-5.9)
-		"star_pier": return Vector3(5.229,0,-5.614)
+		"star_pier": return Vector3(6.553,0,-4.68)
 	return COUNTER
 
 static func desk(site:String) -> Vector3:
 	match site:
-		"grain_lodge": return Vector3(-5.452,0,-5.105)
+		"grain_lodge": return Vector3(-3.91,0,2.779)
 		"bell_nursery": return Vector3(-1.78,0,-4.54)
 		"copper_guild": return Vector3(5.552,0,-5.077)
-		"watch_lodge": return Vector3(1.92,0,-4.919)
+		"watch_lodge": return Vector3(4.351,0,-3.258)
 		"reading_hall": return Vector3(-2.357,0,-5.217)
 		"sail_hall": return Vector3(2.14,0,-4.811)
 	return REGISTRAR
@@ -324,9 +324,9 @@ static func board(site:String) -> Vector3:
 	match site:
 		"grain_lodge": return Vector3(5.674,0,-5.67)
 		"bell_nursery": return Vector3(6.139,0,-5.205)
-		"copper_guild": return Vector3(-5.93,0,-5.66)
+		"copper_guild": return Vector3(-8.65,0,-4.825)
 		"watch_lodge": return Vector3(-6.375,0,-5.21)
-		"reading_hall": return Vector3(5.682,0,-4.934)
+		"reading_hall": return Vector3(3.884,0,-1.789)
 		"sail_hall": return Vector3(-5.986,0,-5.531)
 	return BOARD
 

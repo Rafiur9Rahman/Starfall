@@ -4668,3 +4668,32 @@ inwards. Those numbers describe the regional floor plans only.
 Public rooms 1,906, aisles 63, dining 208, kitchens 137 and Road book
 129 passed. Included checks for one perimeter at each address and a
 shared seat shape. Playtest cost still needs measuring on the full ride.
+
+## 28 December 2026 · The other arm of the chair
+
+Perrin now works by the entrance to the grain lodge. In Cairnwatch the
+desk faces the loom. Cinderstep posts work by the bench and Crownmere
+sets out the requests on the way to the reading table. Rilla's counter
+faces across the pier.
+
+In a walk from the door, rounding a pair of equal distances at the
+watch lodge could put the player on the far side of their chair. Keep
+the side they arrived from if it is still open. For all 448 combinations
+of a waiter handing over a plate and a seated guest in that room, the
+guest could get up. In 56 the server occupied the original landing.
+Public rooms 1,913 passed with all 56 alternate departures.
+
+The old bar-to-aisle turns at the baker and pier left the server walking
+almost the length of the room twice. Sweep a tray along the open floor
+on the first order or greeting at each chair. Cache those turns. A
+passing visitor still has right of way. Remember just the sidesteps on
+this stretch so a cancellation halfway past a friend cannot cut back
+through a table. The first walk exposed two of those collisions. On
+the rerun all 2,216 aisle trials passed including 717 cancellations.
+Mean one-way walk across the 56 seats fell from 12.31 to 9.09 m. The
+longest, 18.66 m, takes about 16.3 s from acceptance to plate including
+prep and the return to the bar, without a queue. Dining 208 passed.
+
+A final fraction of a stride (0.0047 blend at the fifth chowder seat)
+could leave the server frozen just shy of rest. Finish the pose before
+letting the animation sleep. Retried all eight Tideglass seats.

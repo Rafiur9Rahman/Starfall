@@ -221,13 +221,25 @@ func ask(server: Waiter) -> void:
 	await frames(26)
 	verify(server.focus==room.occupied and server.state==Waiter.Phase.ASK,"server comes to the chair at "+server.site)
 
+# An accepted ticket needs one trip back to the bar, prep, then one
+# trip out. Allow a handover for alignment and animation. No queue.
+func _tray_ticks(server:Waiter) -> int:
+	if not room.occupied or server.site not in Meals.Branch.KITCHENS:
+		return TICK_LIMIT
+	var path := server.route(room.occupied)
+	var length := 0.
+	for i in range(1,path.size()):
+		length += path[i-1].distance_to(path[i])
+	var seconds := 2.*length/Waiter.WALK+Waiter.PREP+Waiter.HANDOVER
+	return maxi(TICK_LIMIT,ceili(seconds*Engine.physics_ticks_per_second))
+
 func wait_for_food(server: Waiter, dish: String) -> void:
 	var tray := false
-	for i in TICK_LIMIT:
+	for i in _tray_ticks(server):
 		if server.state==Waiter.Phase.BRING and not tray:
-			await frames(40)
 			tray = server.set_piece.tray.visible and server.to_deliver==dish
 			if capture:
+				await frames(40)
 				await shot("tray_"+dish)
 		if not room.occupied or room.dining.code(room.occupied)>0:
 			break
