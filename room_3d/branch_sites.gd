@@ -53,7 +53,6 @@ const KETTLE := "kitchen_pass"
 const REGISTRAR := Vector3(-2.9,0,-4.64)
 const BOARD := Vector3(5.05,0,-6.96)
 const COUNTER := Vector3(0,0,-5.9)
-const SERVER := Vector3(0,0,-4.72)
 const CHART_TABLE := Vector3(4.7,0,1.15)
 
 static func town(id:String) -> String:
@@ -180,43 +179,77 @@ static func tables(id:String) -> Array:
 		[Vector3(4.69,0,2.74),1.51,[0.]]
 	]
 
+# Interior angles in degrees. Positive Z faces the entrance. Footprints
+# and work positions are part of the plan, never inferred from the art.
+const ANGLES := {
+	"mill_bakery":{Bar=-9.},
+	"grain_lodge":{Registrar=18.,Board=-28.},
+	"cap_terrace":{Fire=36.,Pantry=-33.},
+	"bell_nursery":{Fire=32.,Board=-42.},
+	"copper_guild":{Registrar=-19.,Board=29.},
+	"beacon_inn":{Bar=8.},
+	"watch_lodge":{Board=44.,Registrar=-7.},
+	"reading_hall":{Board=-26.},
+	"star_pier":{Bar=-17.,Fire=17.},
+	"sail_hall":{Registrar=-20.,Board=37.}
+}
+const SERVER_DISTANCE := 1.18
+const CROSSING := -4.13
+const SIDE_SERVICE := ["mill_bakery","beacon_inn","star_pier"]
+const CLERK_DISTANCE := 1.14
+
+static func angle(id:String,piece:String) -> float:
+	if not ANGLES.has(id):
+		return 0.
+	return deg_to_rad(ANGLES[id].get(piece,0.))
+
+static func beside(id:String,piece:String,local:Vector3) -> Vector3:
+	return local.rotated(Vector3.UP,angle(id,piece))
+
 static func serve_path(site:String,chair:Node3D) -> PackedVector3Array:
 	var p := chair.position
 	var end := p+Vector3(sin(chair.rotation.y)*HAND,0,AISLE if chair.has_meta(&"south_aisle") else -AISLE)
 	var home := server(site)
-	return PackedVector3Array([home,Vector3(home.x,0,end.z),end])
+	var path := PackedVector3Array([home])
+	# At a side hatch the server has to clear the oven before coming
+	# down the aisle. Both the outward and return trip use this turn.
+	if site in SIDE_SERVICE:
+		home = Vector3(0,0,CROSSING)
+		path.append(home)
+	path.append(Vector3(home.x,0,end.z))
+	path.append(end)
+	return path
 
 static func server(site:String) -> Vector3:
-	return bar(site)+SERVER-COUNTER
+	return bar(site)+beside(site,"Bar",Vector3.BACK*SERVER_DISTANCE)
 
 static func bar(site:String) -> Vector3:
 	match site:
-		"mill_bakery": return Vector3(-.91,0,-5.9)
-		"cap_terrace": return Vector3(0,0,-5.9)
-		"shift_kitchen": return Vector3(0.69,0,-5.9)
-		"beacon_inn": return Vector3(-1.14,0,-5.9)
-		"arch_kitchen": return Vector3(0.295,0,-5.9)
-		"star_pier": return Vector3(0.57,0,-5.9)
+		"mill_bakery": return Vector3(4.872,0,-5.786)
+		"shift_kitchen": return Vector3(.69,0,-5.9)
+		"beacon_inn": return Vector3(-4.849,0,-5.76)
+		"arch_kitchen": return Vector3(.295,0,-5.9)
+		"star_pier": return Vector3(5.229,0,-5.614)
 	return COUNTER
 
 static func desk(site:String) -> Vector3:
 	match site:
-		"grain_lodge": return Vector3(-1.37,0,-4.99)
-		"bell_nursery": return Vector3(-2.4,0,-4.72)
-		"copper_guild": return Vector3(-1.91,0,-4.91)
-		"watch_lodge": return Vector3(1.92,0,-5.01)
-		"reading_hall": return Vector3(-2.08,0,-4.612)
-		"sail_hall": return Vector3(2.62,0,-4.67)
+		"grain_lodge": return Vector3(-5.452,0,-5.105)
+		"bell_nursery": return Vector3(-1.78,0,-4.54)
+		"copper_guild": return Vector3(5.552,0,-5.077)
+		"watch_lodge": return Vector3(1.92,0,-4.919)
+		"reading_hall": return Vector3(-2.357,0,-5.217)
+		"sail_hall": return Vector3(2.14,0,-4.811)
 	return REGISTRAR
 
 static func board(site:String) -> Vector3:
 	match site:
-		"grain_lodge": return Vector3(4.45,0,-6.96)
-		"bell_nursery": return Vector3(4.46,0,-6.96)
-		"copper_guild": return Vector3(4.27,0,-6.96)
-		"watch_lodge": return Vector3(-4.8,0,-6.96)
-		"reading_hall": return Vector3(4.92,0,-6.96)
-		"sail_hall": return Vector3(-4.91,0,-6.96)
+		"grain_lodge": return Vector3(5.674,0,-5.67)
+		"bell_nursery": return Vector3(6.139,0,-5.205)
+		"copper_guild": return Vector3(-5.93,0,-5.66)
+		"watch_lodge": return Vector3(-6.375,0,-5.21)
+		"reading_hall": return Vector3(5.682,0,-4.934)
+		"sail_hall": return Vector3(-5.986,0,-5.531)
 	return BOARD
 
 static func chart(site:String) -> Vector3:
@@ -229,13 +262,24 @@ static func chart(site:String) -> Vector3:
 		"sail_hall": return Vector3(-4.34,0,2.003)
 	return CHART_TABLE
 
-const EAST_HEARTH := ["beacon_inn","watch_lodge","sail_hall"]
-
 static func fire(site:String) -> Vector3:
-	return Vector3(-FIRE.x,FIRE.y,FIRE.z) if site in EAST_HEARTH else FIRE
+	match site:
+		"mill_bakery","grain_lodge","beacon_inn","copper_guild":
+			return Vector3(0,0,FIRE.z)
+		"cap_terrace","bell_nursery":
+			return Vector3(-6.51,0,-5.34)
+		"star_pier":
+			return Vector3(-6.33,0,-5.81)
+		"watch_lodge","sail_hall":
+			return Vector3(-FIRE.x,FIRE.y,FIRE.z)
+	return FIRE
 
 static func pantry(site:String) -> Vector3:
-	return Vector3(-REAR.x,REAR.y,REAR.z) if site in EAST_HEARTH else REAR
+	match site:
+		"mill_bakery": return Vector3(-6.22,0,REAR.z)
+		"cap_terrace": return Vector3(6.44,0,-5.62)
+		"star_pier": return Vector3(0,0,REAR.z)
+	return REAR
 
 static func cook(site:String) -> int:
 	match site:

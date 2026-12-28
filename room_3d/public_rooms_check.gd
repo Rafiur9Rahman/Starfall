@@ -31,6 +31,7 @@ const CUTS_PER_VISIT := 5
 const SIGN_VIEW := Vector3(0,3,3)
 var ordinary_walls := 0
 var ordinary_windows := 0
+var tested_chairs:Array[String] = []
 var lunch_update:PackedFloat32Array
 var lunch_seat:Node3D
 
@@ -174,6 +175,9 @@ func _enter(id:String) -> bool:
 	var root:Node3D = room.shops.roots[id]
 	verify(root.get_meta(&"view_sheet","")==id and root.get_meta(&"pane_count",0)>=6,"views of the local street in "+id)
 	_check_fittings(id, true)
+	if okay and id not in tested_chairs:
+		_armrests(id)
+		tested_chairs.append(id)
 	return okay
 
 # The six panes share the frame and day/night atlas but need individual
@@ -211,6 +215,43 @@ func _check_fittings(id:String,inside:bool) -> void:
 			"read the sign from the floor and clear it from behind · "+id)
 		lens.global_transform = view
 		room.orbit.indoor_cutaway(lens)
+
+# Probe the floor between input ticks. Simulate the three straight
+# walks from the entrance down the centre aisle, across the table end
+# and in to the arm. The real capsule must fit both ways. Only test a
+# place the player could actually select, clear of the counter and map.
+const TABLE_ENDS := [ARM,1.54,1.78,2.03]
+
+func _seat_from_door(start:Vector3,chair:Node3D,side:float) -> bool:
+	var arm := chair.global_position+Vector3.BACK*ARM*side
+	if not room._free(arm):
+		return false
+	room.actor.position = arm
+	if room.nearest_chair()!=chair or room.shops.target(room)!="seat":
+		return false
+	for stride:float in TABLE_ENDS:
+		var z := chair.global_position.z+stride*side
+		var turn := Vector3(start.x,start.y,z)
+		var end := Vector3(arm.x,arm.y,z)
+		if not room._clear_step(start,turn) or not room._clear_step(turn,end) or not room._clear_step(end,arm):
+			continue
+		if not room._clear_step(arm,end) or not room._clear_step(end,turn) or not room._clear_step(turn,start):
+			continue
+		room.occupied = chair
+		var exits:Array[Vector3] = room._seat_exits()
+		var clear:bool = not exits.is_empty() and room._approach_chair(exits)
+		room.occupied = null
+		return clear
+	return false
+
+func _armrests(id:String) -> void:
+	var start:Vector3 = room.actor.position
+	var previous:PackedVector3Array = room.approach
+	for chair:Node3D in room.shops.chairs[id]:
+		var clear := _seat_from_door(start,chair,1.) or _seat_from_door(start,chair,-1.)
+		verify(clear,"free arm, selectable chair and a way back · %s %s"%[id,chair.position])
+	room.approach = previous
+	room.actor.position = start
 
 func _inside(end:Vector3) -> bool:
 	var goal := Sites.origin(room.shop_id)+end
@@ -293,7 +334,8 @@ func _register(id:String,city:String) -> bool:
 			"the public shipment reaches the local notice board · "+city)
 	var fee:int = s.coins
 	var member:bool = s.order.member
-	if not await _inside(Sites.desk(id)+Vector3.BACK*APPROACH):
+	var service := Sites.desk(id)+Sites.beside(id,"Registrar",Vector3.BACK*APPROACH)
+	if not await _inside(Vector3.BACK*DESK_AISLE) or not await _inside(service):
 		return false
 	await pad(JOY_BUTTON_A)
 	if not desk.active or desk.city!=city:
@@ -308,7 +350,7 @@ func _register(id:String,city:String) -> bool:
 		verify(room.hud.papers.letter.suncrest and city=="Suncrest","return to the existing linked notice")
 		await pad(JOY_BUTTON_B)
 	verify(s.order.member and s.coins==fee-(0 if member else s.order.FEE),"same membership · "+city)
-	var board := Sites.board(id)+Vector3.BACK*APPROACH
+	var board := Sites.board(id)+Sites.beside(id,"Board",Vector3.BACK*APPROACH)
 	if not await _inside(Vector3(board.x,0,DESK_AISLE)) or not await _inside(board):
 		return false
 	await press(KEY_E)
@@ -385,7 +427,11 @@ func _hatch(id:String,city:String) -> void:
 	s.bag = _full_box()
 	for seat:Node3D in room.shops.chairs[id]:
 		seat.set_meta(&"reserved",true)
-	if not await _inside(Sites.bar(id)+BEHIND):
+	var step := BEHIND
+	if Sites.bar(id).x>0.:
+		step.x = -step.x
+	var counter := Sites.bar(id)+Sites.beside(id,"Bar",step)
+	if not await _inside(Vector3.BACK*DESK_AISLE) or not await _inside(counter):
 		return
 	var previous:int = s.coins
 	await press(KEY_E)
@@ -404,4 +450,4 @@ func _hatch(id:String,city:String) -> void:
 	var server := Sites.server(id)
 	verify(not room._free(Sites.origin(id)+server),"cannot walk through the server · "+city)
 	# Go round the person on duty before crossing to the centre aisle.
-	await _inside(Vector3(Sites.bar(id).x+BEHIND.x,0,server.z+APPROACH))
+	await _inside(Vector3(counter.x,0,DESK_AISLE))

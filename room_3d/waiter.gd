@@ -131,6 +131,8 @@ func _walk(delta: float) -> bool:
 
 func _look(delta: float) -> void:
 	var heading := PI if state==Phase.PREPARE else 0.0
+	if site in Meals.Branch.KITCHENS:
+		heading += Meals.Branch.angle(site,"Bar")
 	if focus and state in [Phase.ASK,Phase.THANK]:
 		var gap := set_piece.root.to_local(focus.global_position)-set_piece.staff.position
 		heading = atan2(gap.x,gap.z)

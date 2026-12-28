@@ -45,6 +45,7 @@ func build(game, venue: String) -> void:
 		root.add_child(staff)
 		staff.name = Meals.HOSTS[site]
 		staff.position = home
+		staff.rotation.y = Meals.Branch.angle(site,"Bar")
 		lane.attach(game,root,staff)
 		for chair in game.shops.chairs[site]:
 			settings[chair] = {}

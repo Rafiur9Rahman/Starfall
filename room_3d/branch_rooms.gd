@@ -57,18 +57,18 @@ func build(shops,root:Node3D,id:String) -> void:
 		var span := half.x-Inn.DOOR_HALF
 		inn._block(root,Vector3(span,Inn.RISE,Inn.WALL_DEPTH),Vector3(side*(Inn.DOOR_HALF+span*.5),0,half.y-Inn.WALL_OFFSET),true)
 	inn._block(root,Vector3(Plan.SIZE.x,Inn.RISE,Inn.WALL_DEPTH),-Plan.EXIT+Vector3.BACK*Inn.WALL_OFFSET,true)
-	_fixture(root,"Fire",Sites.fire(id),Sites.FIRE_SIZE)
+	_fixture(root,id,"Fire",Sites.fire(id),Sites.FIRE_SIZE)
 	if id in Sites.KITCHENS:
-		_fixture(root,"Bar",Sites.bar(id),Sites.BAR)
-		_fixture(root,"Pantry",Sites.pantry(id),Sites.SHELF)
+		_fixture(root,id,"Bar",Sites.bar(id),Sites.BAR)
+		_fixture(root,id,"Pantry",Sites.pantry(id),Sites.SHELF)
 	else:
-		_fixture(root,"Registrar",Sites.desk(id),Sites.DESK_SIZE)
-		_fixture(root,"Board",Sites.board(id),Sites.NOTICE_SIZE)
-		_fixture(root,"Clerk",Sites.desk(id)+Vector3.FORWARD*1.14,Vector3(.86,1.8,.86))
+		_fixture(root,id,"Registrar",Sites.desk(id),Sites.DESK_SIZE)
+		_fixture(root,id,"Board",Sites.board(id),Sites.NOTICE_SIZE)
+		_fixture(root,id,"Clerk",Sites.desk(id)+Sites.beside(id,"Registrar",Vector3.FORWARD*Sites.CLERK_DISTANCE),Vector3(.86,1.8,.86))
 	var index := 0
 	for spec in Sites.tables(id):
 		var centre:Vector3 = spec[0]
-		_fixture(root,"Table"+str(index),centre,Vector3(Sites.TABLE_WIDTH,Sites.TOP,spec[1]))
+		_fixture(root,id,"Table"+str(index),centre,Vector3(Sites.TABLE_WIDTH,Sites.TOP,spec[1]))
 		index += 1
 		for z:float in spec[2]:
 			for side in [-1,1]:
@@ -84,8 +84,10 @@ func build(shops,root:Node3D,id:String) -> void:
 				seats[id].append(chair)
 				game.chairs.append(chair)
 
-func _fixture(root:Node3D,label:String,at:Vector3,size:Vector3) -> void:
-	game.lodge.house._block(game.kit.group(root,label,at),size)
+func _fixture(root:Node3D,id:String,label:String,at:Vector3,size:Vector3) -> void:
+	var piece:Node3D = game.kit.group(root,label,at)
+	piece.rotation.y = Sites.angle(id,label)
+	game.lodge.house._block(piece,size)
 
 func prepare_near(feet:Vector2) -> void:
 	if feet.distance_squared_to(_anchor)>STRIDE*STRIDE:

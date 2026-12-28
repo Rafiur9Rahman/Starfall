@@ -210,7 +210,7 @@ func _apart() -> void:
 		for number in 4:
 			var site:String = DEST[SWAP[number]]
 			if site in Sites.HALLS:
-				place(number,Sites.origin(site)+Sites.desk(site)+Vector3.BACK*APPROACH)
+				place(number,Sites.origin(site)+Sites.desk(site)+Sites.beside(site,"Registrar",Vector3.BACK*APPROACH))
 			else:
 				_position(number,site,0)
 				verify(room.dining.staff[site].set_piece.furnished==(number==0),
@@ -316,7 +316,9 @@ func _shelter() -> void:
 		await until(func():return _all("shelter"),"four shelters")
 		for i in 4:
 			var site:String = NIGHT[SWAP[i]]
-			var target := Sites.board(site)+Vector3.BACK*APPROACH if site in Sites.HALLS else Sites.bar(site)+HATCH
+			var target := Sites.board(site)+Sites.beside(site,"Board",Vector3.BACK*APPROACH)
+			if site in Sites.KITCHENS:
+				target = Sites.bar(site)+Sites.beside(site,"Bar",HATCH)
 			place(i,Sites.origin(site)+target)
 		_signal("lamps")
 	else:

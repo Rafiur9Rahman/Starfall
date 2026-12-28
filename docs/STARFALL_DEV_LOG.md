@@ -4140,3 +4140,18 @@ There was no shutdown error on Linux in either build.
   who stayed paid once each. After reopening with new slots, the
   Cinderstep diner came back through the door after the last visitor
   left. No old order, surprise charge or duplicate server.
+
+## 28 December 2026 · Space around the stove
+
+* Reviewing the 14 rooms side by side made the repeated rear counter
+  obvious. Move Suncrest's oven, the grain hall fire, the beacon
+  cauldron and the copper hearth to the centre. Turn three serving
+  passes towards the main aisle. Angle the two Mossbell corners
+  and turn six Guild boards and four desks towards their queues.
+  Use the same axes for the solids, staff, tray turns and approaches.
+* Passed 784 public room assertions, including 112 seats. From the
+  entrance, sweep the player down the aisle and around either table
+  end to a free arm and back. Verify the nearest chair actually wins
+  the prompt and has a stand point. One real lunch per town and a
+  walk in both directions. The high stove now hides several room
+  names from the floor. Move those signs out from behind it.
