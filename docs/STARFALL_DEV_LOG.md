@@ -3534,3 +3534,24 @@ There was no shutdown error on Linux in either build.
   order from the same seat. Breakfast roll, pancakes, toast and lemon tea
   with biscuits each measured 2.50 s in the 60 Hz test. `supper` passed 161
   and `needs` passed 65. Four-process checks and visual review follow.
+
+## 28 December 2026 — Oak and Road, boarding and basic kit
+
+* The first solo guest at the Stag can use the Whistle tab immediately.
+  A voluntary pin leads to the west road. Each horse has a preview and a
+  separate permanent choice. The credit belongs to that solo arrival,
+  even after checkout. A paid owner keeps the same horse. Hosted and
+  older characters keep the 8 Gold offer. The personal horse field
+  remains the single record of ownership.
+* Cinderbell uses the existing equipment controls. The permanent Item Box
+  card draws or stows that sword where permitted. It never puts the
+  sellable costume accessory into stock. No drawing indoors, in towns or
+  while mounted. Legacy and hosted players still have the free loans.
+* The four-process ENet campaign passed after the dining changes, including
+  an order from another client, replay rejection, a new day, a restored
+  host and a guest changing slots. Stable passed 131 checks, with all four
+  choices, full bags and both 0 and 500 Copper. The waypoint resolves to
+  (-138, -25), the walkable cell 0.4 m from the named mark. Combat passed
+  232 checks with both camera modes, safe zones, the starter and the
+  version 21 loan kit. Bag passed 568. These were simulated input and
+  headless engine runs. Long-distance riding and visual review follow.

@@ -88,10 +88,16 @@ static func around(story,hour: float) -> Array:
 	var ward = story.ward
 	var supper = story.after
 	var meal: bool = story.satiety<=story.Meals.LOW
+	var free: bool = story.Whistle.included(story)
+	var cost := "Included" if free else Money.amount(story.Whistle.PRICE)
+	var terms := "Your Sleeping Stag whistle covers one horse. Keep your room if you like." if free else "Choose one companion. The price includes a whistle."
+	if story.horse:
+		cost = story.horse
+		terms = "You and "+story.horse+" are already a pair."
 	var notice := "The smell of warm bread is free. If you want a proper meal, sit at an empty table and order from your seat. We’ll bring it to you.\n\nAt The Sleeping Stag your room key includes one roll each morning, 07:00–11:00."
 	var cards := [
-		_paper("A horse of your own","Orchard Stables","shoe","Ride the west road",Money.amount(story.Whistle.PRICE),
-			"Bramble, Honey, Lark and Ink are at the stables west of Windmill Farm. Choose one companion. The price includes a whistle.\n\nOpen your Item Box to call your horse outdoors. Dismount and they’ll follow. Whistle again to send them home.",
+		_paper("A horse of your own","Orchard Stables","shoe","Ride the west road",cost,
+			"Bramble, Honey, Lark and Ink are at the stables west of Windmill Farm. "+terms+"\n\nOpen your Item Box to call your horse outdoors. Dismount and they’ll follow. Whistle again to send them home.",
 			"Orchard Stables","Orchard Stables"),
 		_paper("Hot soup" if meal else "Lavender wanted","Lantern Hospital","lavender",
 			"A bowl by the ward door" if meal else "Two sprigs for the linen",

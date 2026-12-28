@@ -45,6 +45,8 @@ func _notice_area() -> void:
 	host.room.hud.reserve_notice(CARD.y+INSET*2. if is_visible_in_tree() else 0.)
 
 func inventory_line() -> String:
+	if host.has_starter() and (not f or f.gear in [Fighter.NONE,Fighter.SWORD]):
+		return "Cinderbell is yours   ·   Bow, staff and shield on loan"
 	if host.room.depths.local()>=0:
 		return "Field kit   ·   Yours to use until you leave the trails."
 	var site := Sites.zone(host.room.actor.position)
@@ -59,7 +61,7 @@ func _gear(who:Fighter) -> String:
 		Fighter.SWORD: return "Cinderbell"+(" + shield" if who.shield else " sword")
 		Fighter.BOW: return "Willowbank   ·   "+("Item Box" if who.item_box else "Back sling")
 		Fighter.STAFF: return "Nightfall staff"
-		_: return "Choose a free loaner"
+		_: return "Draw Cinderbell or borrow a kit" if host.has_starter() else "Choose a free loaner"
 
 func contact(block:bool,amount:int,where:Vector3,incoming:bool) -> void:
 	note = ("Guarded" if incoming else "Blocked") if block else ("−%d poise"%amount if incoming else "−%d"%amount)

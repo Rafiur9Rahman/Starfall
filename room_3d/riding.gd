@@ -68,7 +68,8 @@ func prompt(body, pad: bool) -> String:
 	if other and other!=body:
 		return horse_at(i)+" is waiting for "+str(other.look.name)
 	if body.story.horse=="":
-		return "Meet "+horse_at(i)+"    ·    "+body.story.Money.amount(body.story.Whistle.PRICE)
+		var cost: String = "Included" if body.story.Whistle.included(body.story) else body.story.Money.amount(body.story.Whistle.PRICE)
+		return "Meet "+horse_at(i)+"    ·    "+cost
 	if body.story.horse!=horse_at(i):
 		return "Your horse is "+body.story.horse+"   ·   Whistle in your Item Box"
 	var words := "Ride "+horse_at(i)

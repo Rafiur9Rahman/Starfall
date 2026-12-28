@@ -6,6 +6,8 @@ const Horse := preload("res://room_3d/trail_horse.gd")
 const PRICE := 8*Money.GOLD
 const VISIT := "@stable"
 const BOND := "buy_horse"
+const STABLE := "Orchard Stables"
+const REVIEW := "review_horse"
 const CALL := "call_horse"
 const RECALL := "recall_horse"
 const REQUESTS := [BOND,CALL,RECALL]
@@ -21,9 +23,15 @@ const HIGH := 1108.73
 static var calls := {}
 var candidate := ""
 var captured := false
+var confirming := false
 
 static func valid(value: Variant) -> bool:
 	return value is String and (value.is_empty() or value in Horse.NAMES)
+
+# The solo admission lives only in the slot. Neither a key returned to
+# reception nor a chosen journal job changes this permanent, single bond.
+static func included(story) -> bool:
+	return not story.arrival.is_empty() and story.horse.is_empty()
 
 func browse(game) -> bool:
 	if game.story.horse or game.ride.mounted or game.hud.panel.visible:
@@ -37,25 +45,44 @@ func browse(game) -> bool:
 	captured = Input.mouse_mode==Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	game.hints.hide()
-	var enough: bool = game.story.coins>=PRICE
-	var option := "Buy %s   ·   %s"%[candidate,Money.amount(PRICE)]
-	var line: String = NOTES[i]+"\nOne horse per character. The whistle is yours for good."
-	if not enough:
-		line += "\n"+Money.after(game.story.coins,PRICE)+". Come back any time."
-	game.hud.show_page("board",{line=line,options=[[BOND,option,enough]],cancel="Keep looking"})
-	game.hud.nameplate.text = candidate
-	game.hud.role.text = "Orchard Stables"
+	_preview(game,i)
 	return true
 
+func _preview(game, i: int) -> void:
+	confirming = false
+	var free := included(game.story)
+	var enough: bool = free or game.story.coins>=PRICE
+	var option := "Choose %s   ·   Free"%candidate if free else "Buy %s   ·   %s"%[candidate,Money.amount(PRICE)]
+	var line: String = NOTES[i]
+	line += "\nShow your Sleeping Stag whistle to choose one companion." if free else "\nOne horse per character. The whistle is yours for good."
+	if not enough:
+		line += "\n"+Money.after(game.story.coins,PRICE)+". Come back any time."
+	game.hud.show_page("board",{line=line,options=[[REVIEW if free else BOND,option,enough]],cancel="Keep looking"})
+	game.hud.nameplate.text = candidate
+	game.hud.role.text = STABLE
+
 func choose(game, action: String) -> void:
+	var free := included(game.story)
+	if candidate and free:
+		if action==REVIEW and not confirming:
+			confirming = true
+			var decision := "Choose %s for good? Your stay covers the full price. You can’t swap horses later."%candidate
+			game.hud.show_page("board",{line=decision,options=[[BOND,"Confirm "+candidate+"   ·   Free"]],cancel="Back"})
+			game.hud.nameplate.text = candidate
+			game.hud.role.text = STABLE
+			return
+		if confirming and not action:
+			_preview(game,Horse.NAMES.find(candidate))
+			return
 	game.town.chatting = ""
 	game.hud.panel.hide()
 	game.hints.show()
 	if captured and game.get_window().has_focus():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if action==BOND and candidate:
+	if action==BOND and candidate and confirming==free:
 		game.inventory_action(BOND,candidate)
 	candidate = ""
+	confirming = false
 
 static func request(body, story, action: String, horse: String) -> String:
 	if body.outside and body.Cavern.at(body.actor.position)>=0:
@@ -70,6 +97,9 @@ static func request(body, story, action: String, horse: String) -> String:
 			return "Visit this horse at Orchard Stables."
 		if story.horse:
 			return "Your whistle already belongs to "+story.horse+"."
+		if included(story):
+			story.horse = horse
+			return "%s is yours   ·   Ride with E / A   ·   Whistle with H / D-pad Left"%horse
 		if story.coins<PRICE:
 			return "A horse costs "+Money.amount(PRICE)+"."
 		story.horse = horse

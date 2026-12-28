@@ -102,6 +102,16 @@ func sight() -> Vector2:
 	var pitch := clampf(AIM_PITCH-rad_to_deg(room.orbit.pitch),MAX_DOWN,MAX_UP)
 	return Vector2(wrapf(room.orbit.yaw+PI,-PI,PI),deg_to_rad(pitch))
 
+func has_starter() -> bool:
+	return not _online() and not room.story.arrival.is_empty()
+
+func starter_sword() -> void:
+	# Use the same grip, input lock and clearance checks as 1 / Up.
+	if not has_starter() or blocked() or not eligible(room):
+		return
+	_lock_held()
+	_submit(Cmd.STOW if blade_equipped() else Cmd.BLADE)
+
 func blade_equipped() -> bool:
 	var f := mine()
 	return f!=null and f.gear==Fighter.SWORD

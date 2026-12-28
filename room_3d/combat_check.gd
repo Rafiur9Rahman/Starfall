@@ -48,8 +48,13 @@ func _ready() -> void:
 	await pad(DOWN)
 	await pad(JOY_BUTTON_A)
 	await pad(JOY_BUTTON_A)
-	await pad(JOY_BUTTON_A)
-	verify(room._solo_running and not room.outside and room.story.evening.origin==Story.Evening.ADVENTURER,"fresh save after confirming character and origin")
+	verify(room._solo_running and not room.outside and room.story.evening.origin==Story.Evening.ADVENTURER,"fresh save after confirming solo Adventurer")
+	await pad(JOY_BUTTON_Y)
+	verify(room.bag._cards.has(room.bag.STARTER) and not room.story.bag.has(room.bag.STARTER),"starter sword has its own card and no tradable stack")
+	await pad(RIGHT) # Journal
+	await pad(RIGHT) # Personal sword
+	verify(room.bag.selected==room.bag.STARTER and room.bag._action.disabled,"sword stays stowed indoors")
+	await pad(JOY_BUTTON_B)
 	await pad(UP)
 	await trigger(RT,true)
 	await trigger(RT,false)
@@ -75,8 +80,17 @@ func _ready() -> void:
 			"a yard notice leaves the combat controls readable")
 	room.hud.toast.hide()
 	var saved := JSON.parse_string(FileAccess.get_file_as_string(room.save_path)) as Dictionary
-	verify(room.story.room_key==Story.KeyState.RETURNED and saved.room_key==Story.KeyState.RETURNED and saved.outside,"shortcut checks out the first stay without stranding the key")
+	verify(room.story.room_key==Story.KeyState.CARRIED and saved.room_key==Story.KeyState.CARRIED and saved.outside,"a fresh paid stay survives the practice shortcut and save")
 	if f and field:
+		await pad(JOY_BUTTON_Y)
+		await pad(RIGHT)
+		await pad(RIGHT)
+		verify(room.bag.selected==room.bag.STARTER and not room.bag._action.disabled,"starter can be drawn at the yard")
+		await pad(JOY_BUTTON_A)
+		await pad(JOY_BUTTON_A)
+		verify(not room.bag.is_open() and f.gear==Fighter.SWORD and not f.held and f.state==State.REST,"the Item Box draws the working sword without a strike")
+		await pad(STOW)
+		verify(f.gear==Fighter.NONE,"click left stick to stow the starter")
 		field.landed.connect(_record)
 		print("AT ",room.actor.position," pad ",room.hints.using_pad)
 		if capture:
@@ -147,6 +161,9 @@ func _until(test:Callable,limit:=LIMIT) -> bool:
 func _blade_view() -> void:
 	var orbit = room.orbit
 	var lens:Camera3D = orbit.lens
+	verify(not orbit.assist_outdoors and is_equal_approx(lens.position.x,room.actor.position.x),"new solo player starts with manual framing even with a sword")
+	room.set_camera_assist(true,false)
+	orbit._frame(1.)
 	var hood := lens.unproject_position(room.actor.global_position+Vector3.UP*orbit.HEAD)
 	var tip := lens.unproject_position(f.model.to_global(f.rig.tip))
 	var gap := (tip.x-hood.x)/get_viewport().get_visible_rect().size.x
@@ -728,8 +745,13 @@ func _boundaries() -> void:
 	verify(not room.training.mine() and not room.training_gear,"North Bridge and the capital stay safe")
 
 func _key_return() -> void:
-	# Entering practice checked out only the spent night. A newly booked room is different.
-	# Use the real interaction and door lock rather than comparing an enum.
+	# Simulate a spent night, distinct from the unused room on first arrival.
+	room._travel(false,false)
+	room.story.checkout_due = true
+	await frames(48)
+	room.training.visit()
+	await frames(8)
+	verify(room.outside and room.story.room_key==Story.KeyState.RETURNED,"express checkout still returns a spent room key")
 	room._travel(false,false)
 	var own:int = room.story.room_id
 	var door:Vector3 = room.lodge.house.doors[own]
@@ -804,6 +826,7 @@ func _old_slot() -> void:
 	room.begin_solo(OLD_SLOT)
 	await frames(8)
 	verify(not room.story.save_locked and room.save_path==Slots.path(OLD_SLOT),"Phase 2 version 21 slot loaded")
+	verify(not room.training.has_starter(),"legacy kit stays on loan")
 	var recovery:float = room.actor.position.distance_to(Road.ground(Yard.RING))
 	verify(recovery>.85 and recovery<1.4 and room._free(room.actor.position),"old checkpoint under the new sparring post stays in the same meadow")
 	_belongings()

@@ -46,6 +46,7 @@ func _ready() -> void:
 			verify(floor_y>=Horse.HEEL-.002 and floor_y<.125 and reach<.99 and (velocity==0 or clearance>.162),
 				"%s stride %.2f   low %.3f high %.3f reach %.3f"%[Horse.NAMES[i],velocity,floor_y,clearance,reach])
 	await _ride()
+	await _boarding()
 	await finish_audio_check()
 	print("STABLE failures: ",errors)
 	get_tree().quit(int(errors>0))
@@ -434,3 +435,84 @@ func _same_coat() -> void:
 	room.begin_solo()
 	await frames(8)
 	verify(not room.ride.mounted and room.story.horse=="Honey" and room._free(room.actor.position) and room.actor.position.distance_to(stable.tie(1))<2.0,"resume beside the stall with the whistle")
+
+# A new Adventurer has a separate key item, even after returning the room
+# key. Use the real Item Box, horse conversation and on-disk solo slot.
+func _boarding() -> void:
+	var stable = room.town.stable
+	var paid = room.story
+	var online := preload("res://room_3d/party_market.gd").new()
+	online.evening.choose(online,Story.Evening.ADVENTURER)
+	verify(not Whistle.included(paid) and not Whistle.included(online),"neither a paid owner nor a hosted Adventurer gets a solo boarding offer")
+	for i in Horse.NAMES.size():
+		var horse: String = Horse.NAMES[i]
+		var other: String = Horse.NAMES[(i+1)%Horse.NAMES.size()]
+		var s := Story.new()
+		verify(s.start_adventurer(),horse+" starts with the Sleeping Stag whistle")
+		if i%2==0:
+			room.lodge.check_out(s)
+		var balance := 0 if i<2 else Story.START_COIN
+		s.coins = balance
+		for id in Story.Goods.ITEMS:
+			if s.bag.size()==s.box_slots:
+				break
+			s.bag[id] = 1
+		var stock := s.bag.duplicate()
+		room.story = s
+		room.save_path = temp_path+"-"+horse
+		room._travel(true,false)
+		room.actor.position = stable.tie(i)+Vector3.FORWARD*1.74
+		room.actor.reset_physics_interpolation()
+		room._refresh()
+		await frames(8)
+		room._save()
+		if i==0:
+			var rail: Vector3 = room.actor.position
+			room.actor.position = Yard+Vector3.FORWARD*15.0
+			room.actor.reset_physics_interpolation()
+			await frames(5)
+			await tap(JOY_BUTTON_Y)
+			await tap(JOY_BUTTON_LEFT_SHOULDER)
+			verify(room.bag.tab==room.bag.Tab.WHISTLE and "Orchard Stables" in room.bag._action.text,"unclaimed whistle offers an optional map pin")
+			await tap(JOY_BUTTON_A)
+			verify(not room.bag.is_open() and room.atlas.routes.label==Whistle.STABLE and room.atlas.routes.goal.distance_to(stable.PIN)<.75,"whistle marks the nearest walkable cell at Orchard Stables "+str(room.atlas.routes.goal))
+			room.actor.position = rail
+			room.actor.reset_physics_interpolation()
+			await frames(5)
+		room.inventory_action(Whistle.BOND,other)
+		verify(not s.horse and s.coins==balance,"no wrong-bay claim for "+other)
+		await tap(JOY_BUTTON_A)
+		verify(room.hud.panel.visible and "Free" in room.hud.choices[0].text and not s.horse,"preview "+horse+" at no cost")
+		await tap(JOY_BUTTON_A)
+		verify("Confirm "+horse in room.hud.choices[0].text and not s.horse,"explicit confirmation for "+horse)
+		await tap(JOY_BUTTON_B)
+		verify(room.hud.panel.visible and "Choose" in room.hud.choices[0].text and not s.horse,"back one layer to preview")
+		await press(KEY_ESCAPE)
+		verify(not room.hud.panel.visible and not s.horse and s.coins==balance,"cancelled "+horse+" without a charge")
+		var saved := Story.new()
+		saved.restore(room.save_path)
+		verify(Whistle.included(saved) and saved.room_key==s.room_key and not saved.horse,"cancelled claim remains available on disk")
+		for click in 3:
+			await tap(JOY_BUTTON_A)
+		await frames(7)
+		verify(s.horse==horse and not room.ride.mounted and s.coins==balance and s.bag==stock,"bond "+horse+" with full bag and "+str(balance)+" Coin")
+		var restored := Story.new()
+		restored.restore(room.save_path)
+		verify(not Whistle.included(restored) and restored.horse==horse and restored.coins==balance and restored.bag==stock,horse+" stays bonded across reload")
+		room.story = restored
+		room.inventory_action(Whistle.BOND,horse)
+		room.actor.position = stable.tie((i+1)%Horse.NAMES.size())+Vector3.FORWARD*1.74
+		await frames(5)
+		room.inventory_action(Whistle.BOND,other)
+		verify(restored.horse==horse and restored.coins==balance,"no duplicate grant, free swap or fee")
+		room.actor.position = Yard+Vector3.FORWARD*12.0
+		room.actor.reset_physics_interpolation()
+		await frames(6)
+		await tap(JOY_BUTTON_DPAD_LEFT)
+		await frames(8)
+		verify(room.ride.index==i and room.ride.mount_name()==horse,"call "+horse+" outside after reload")
+		await press(KEY_H)
+		await frames(7)
+		verify(room.ride.index<0 and restored.horse==horse,"recall leaves "+horse+" owned")
+	room.story = paid
+	room.save_path = temp_path

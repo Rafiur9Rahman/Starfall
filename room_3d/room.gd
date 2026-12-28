@@ -266,7 +266,7 @@ func begin_solo(slot: int = 0, fresh := false) -> void:
 		save_path = Slots.path(slot)
 	elif get_tree().current_scene == self:
 		save_path = Story.SAVE
-	var message := "Welcome to Oak   ·   Room key and supplies in your Item Box" if fresh else story.restore(save_path)
+	var message := "Welcome to Oak   ·   Item Box → Whistle to find your horse" if fresh else story.restore(save_path)
 	if slot > 0 and story.save_locked:
 		save_path = ""
 		party.entry_error("Couldn’t open that save. Its files are untouched.")
@@ -811,10 +811,11 @@ func inventory_action(kind: String, item: String, who := "") -> void:
 		return
 	if kind in Story.Whistle.REQUESTS:
 		var old_id := ride.index
+		var previous := story.horse
 		var receipt := Story.Whistle.request(self,story,kind,item)
 		if old_id!=ride.index:
 			fx.play("recall" if ride.index<0 else "call")
-		if kind==Story.Whistle.BOND:
+		if previous!=story.horse:
 			_refresh()
 			_save()
 		bag_changed(receipt)

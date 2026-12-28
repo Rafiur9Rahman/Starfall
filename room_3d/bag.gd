@@ -8,6 +8,9 @@ const GuildArt := preload("res://room_3d/guild_art.gd")
 const Tin := preload("res://room_3d/blue_tin.gd")
 const TABS := ["Item Box","Buy","Sell","Friends","Guide","Space","Guild card","Whistle"]
 const VENDORS := {"mara":"Mara’s counter","toma":"Toma’s counter","dain":"Cinderbell Forge"}
+# A permanent key item like the whistle. It is never in the tradable
+# goods catalogue, the paid costume slot, or a hosted offer.
+const STARTER := "cinderbell"
 const GRID_ORIGIN := Vector2(146,260)
 const CARD := Vector2(139,99)
 const SHOP_CARD := Vector2(290,145)
@@ -124,9 +127,10 @@ func _build(message := "") -> void:
 	_detail = null
 	_action = null
 	_friends.clear()
-	var stride := TAB_STRIDE if not room.story.horse else 99
+	var whistle: bool = room.story.horse!="" or room.story.Whistle.included(room.story)
+	var stride := 99 if whistle else TAB_STRIDE
 	for i in TABS.size():
-		var locked: bool = (i==Tab.WHISTLE and not room.story.horse) or (i==Tab.GUILD and not room.story.order.member) or (i in [Tab.BUY,Tab.SELL] and not counter) or (i == Tab.FRIENDS and not online)
+		var locked: bool = (i==Tab.WHISTLE and not whistle) or (i==Tab.GUILD and not room.story.order.member) or (i in [Tab.BUY,Tab.SELL] and not counter) or (i == Tab.FRIENDS and not online)
 		var name_tag: String = TABS[i]
 		var tone := DISABLED if locked else (SELECTED if i == tab else 0)
 		var b := button(page,Rect2(146+i*stride,172,stride-8,47),name_tag,_show_tab.bind(i),tone)
@@ -155,6 +159,9 @@ func _whistle() -> void:
 	var available: bool = room.outside and not room.ride.mounted and not room.portal.opening
 	var profile := panel(page,Rect2(146,251,432,310),Color("163e43"),Color("489889"),17)
 	label(profile,Rect2(26,20,382,30),"O R C H A R D    S T A B L E S",15,GOLD)
+	if not horse:
+		_boarding(profile)
+		return
 	var seal := Control.new()
 	profile.add_child(seal)
 	seal.position = Vector2(92,124)
@@ -168,8 +175,9 @@ func _whistle() -> void:
 	var usage := panel(page,Rect2(598,251,534,310))
 	var key := "D-pad Left" if room.hints.using_pad else "H"
 	label(usage,Rect2(31,24,476,40),"Whistle   ·   "+key,24,PAPER,true)
-	var words := "Call your horse on open ground. Walk up to ride. When you dismount, your horse will follow until you whistle again or go inside."
-	words += " If the path is blocked, recall and call again."
+	var ride_key := "A" if room.hints.using_pad else "E"
+	var fast_key := "B" if room.hints.using_pad else "Shift"
+	var words := "%s calls or recalls on open ground. Use %s to mount and dismount. Hold %s to gallop. After a ride, %s follows until you recall or go indoors."%[key,ride_key,fast_key,horse]
 	var help := label(usage,Rect2(32,80,468,125),words,18,MUTED)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var action := ("Recall " if follow else "Call ")+horse
@@ -183,6 +191,41 @@ func _whistle() -> void:
 		_action.grab_focus()
 	else:
 		_tabs[tab].grab_focus()
+
+func _boarding(profile: Control) -> void:
+	var names: Array = room.ride.Horse.NAMES
+	const SPACING := 96.
+	for i in names.size():
+		var seal := Control.new()
+		profile.add_child(seal)
+		seal.position = Vector2(72.+i*SPACING,126)
+		seal.scale = Vector2.ONE*.60
+		seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seal.draw.connect(_insignia.bind(seal,i))
+		label(profile,Rect2(24.+i*SPACING,174,SPACING,28),names[i],16,PAPER,false,HORIZONTAL_ALIGNMENT_CENTER)
+	label(profile,Rect2(24,234,384,36),"One horse included",23,MINT,true,HORIZONTAL_ALIGNMENT_CENTER)
+	var usage := panel(page,Rect2(598,251,534,310))
+	label(usage,Rect2(31,24,476,40),"Sleeping Stag whistle",24,PAPER,true)
+	var words := "Take the west road past Windmill Farm. Meet the horses by the rail. Choose any one for free. Your choice is permanent. You can keep your room while you’re out."
+	var intro := label(usage,Rect2(32,80,468,125),words,18,MUTED)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var pinned: bool = room.atlas.routes.goal.is_finite()
+	var action := "Replace pin with Orchard Stables" if pinned else "Mark Orchard Stables"
+	_action = button(usage,Rect2(30,227,474,55),action,_mark_stable,PRIMARY)
+	link(_action,SIDE_TOP,_tabs[tab])
+	link(_action,SIDE_BOTTOM,_exit)
+	link(_exit,SIDE_TOP,_action)
+	_action.grab_focus()
+
+func _mark_stable() -> void:
+	if pending or not room.story.Whistle.included(room.story):
+		return
+	close()
+	var title: String = room.story.Whistle.STABLE
+	if room.atlas.mark(room.town.stable.PIN,title):
+		room.hud.notify("Orchard Stables marked   ·   Follow the west road")
+	else:
+		room.hud.notify(room.atlas.warning)
 
 func _insignia(seal: Control, style: int) -> void:
 	var marks: Array = room.ride.Horse.MARKS[style]
@@ -348,6 +391,8 @@ func _grid() -> void:
 		var item: Dictionary = Goods.ITEMS[id]
 		if (shop and item.vendor == vendor and item.buy > 0) or (not shop and (tab == Tab.GUIDE or (_count(id)>0 and (tab!=Tab.SELL or item.sell>0)))):
 			stock.append(id)
+	if tab==Tab.BAG and room.training.has_starter():
+		stock.append(STARTER)
 	if tab == Tab.BAG and room.story.carrying_roll:
 		stock.append("roll")
 	var dense := stock.size()>TALL_CARD_COUNT
@@ -387,7 +432,7 @@ func _grid() -> void:
 		var origin := Vector2(17,34) if shop else Vector2((dim.x-icon_size)*.5,3)
 		if packed:
 			origin = Vector2(9,2 if catalog else 4)
-		var item_icon := Icon.place(b,id,Rect2(origin,Vector2.ONE*icon_size))
+		var item_icon := Icon.place(b,_icon(id),Rect2(origin,Vector2.ONE*icon_size))
 		if not count and not shop:
 			item_icon.modulate = Color(.84,.77,.96,.42)
 		var box := Rect2(100,43,179,30) if shop else Rect2(0,30 if dense else 44,dim.x,22)
@@ -400,6 +445,8 @@ func _grid() -> void:
 			sub = "%s"%Money.amount(Goods.ITEMS[id].buy)
 		elif equipped:
 			sub = "Worn  ·  × %d"%count
+		elif id==STARTER:
+			sub = "Drawn" if room.training.blade_equipped() else "Stowed"
 		elif id == "roll":
 			sub = "Delivery"
 		box.position.y += 32 if shop else (17 if dense else 23)
@@ -431,10 +478,17 @@ func _empty_bag() -> void:
 	link(_exit,SIDE_TOP,guide)
 	guide.grab_focus()
 
+func _icon(id: String) -> String:
+	return "wood_blade" if id==STARTER else id
+
 func _count(id: String) -> int:
+	if id==STARTER:
+		return int(room.training.has_starter())
 	return int(room.story.carrying_roll) if id == "roll" else room.story.bag.get(id,0)
 
 func _title(id: String) -> String:
+	if id==STARTER:
+		return "Cinderbell"
 	return "Honey roll" if id == "roll" else Goods.ITEMS[id].name
 
 func _select(id: String) -> void:
@@ -453,18 +507,26 @@ func _select(id: String) -> void:
 		link(b,SIDE_BOTTOM,_cards[id])
 	_detail = panel(page,Rect2(766,243,366,320),Color("282238"),EDGE)
 	var swatch := panel(_detail,Rect2(20,20,86,86),INK.lerp(tint,.21),tint,43)
-	Icon.place(swatch,id,Rect2(7,7,72,72))
-	label(_detail,Rect2(122,21,223,24),"ACCESSORY" if Goods.is_wearable(id) else ("DELIVERY" if id=="roll" else "GOODS"),14,MINT)
+	Icon.place(swatch,_icon(id),Rect2(7,7,72,72))
+	var category: String = "ACCESSORY" if Goods.is_wearable(id) else ("DELIVERY" if id=="roll" else "GOODS")
+	label(_detail,Rect2(122,21,223,24),"SWORD" if id==STARTER else category,14,MINT)
 	label(_detail,Rect2(122,44,223,33),_title(id),22,PAPER,true)
-	label(_detail,Rect2(122,77,209,23),"In box   × %d"%_count(id),16,MUTED)
+	label(_detail,Rect2(122,77,209,23),"Yours   ·   No space used" if id==STARTER else "In box   × %d"%_count(id),16,MUTED)
 	var summary: String = stock.get("detail","Reserved for Toma. Find him beside the fountain in Central Square.")
+	if id==STARTER:
+		summary = "Your Adventurer’s sword. Draw it on foot at the training yard, in wild habitats or underground."
 	var info := label(_detail,Rect2(24,116,318,58),summary,17,PAPER)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var details := "Delivery reward   ·   %s"%Money.amount(room.story.LUNCH_TIP)
 	var action := ""
 	var words := "For Toma"
 	var allowed := false
-	if id != "roll":
+	if id==STARTER:
+		action = "blade"
+		allowed = room.training.eligible(room)
+		details = "D-pad Up   ·   Draw or toggle shield\nLeft stick press   ·   Stow" if room.hints.using_pad else "1   ·   Draw or toggle shield\nC   ·   Stow"
+		words = ("Stow sword" if room.training.blade_equipped() else "Draw sword") if allowed else "Stowed for safety"
+	elif id != "roll":
 		var count := _count(id)
 		details = "Sells for %s at a market counter."%Money.amount(stock.sell)
 		if tab == Tab.GUIDE:
@@ -543,6 +605,10 @@ func _inspect(id: String) -> void:
 
 func _request(kind: String, id: String) -> void:
 	if pending or not trade.is_empty() or not is_open():
+		return
+	if kind=="blade" and id==STARTER:
+		close()
+		room.training.starter_sword()
 		return
 	if kind == "locate":
 		tab = Tab.BAG
