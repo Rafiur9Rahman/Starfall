@@ -28,7 +28,7 @@ func _start() -> void:
 	var sandbox := marker_dir.get_base_dir()
 	if not (port>0 and port<=65535 and sandbox.get_file().begins_with("starfall-party-") and
 			marker_dir.get_file()=="host" and data.begins_with(sandbox+"/"+role+"/Godot/app_userdata/") and
-			(data.ends_with(REVIEW) or data.ends_with(_profile()))):
+			(data.ends_with(REVIEW) or data.ends_with(OAK_REVIEW) or data.ends_with(_profile()))):
 		push_error("Run via party_check.mjs in an isolated test profile.")
 		quit(2)
 		return

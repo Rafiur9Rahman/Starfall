@@ -139,6 +139,12 @@ func _draw() -> void:
 	var northern:bool = atlas.zoom==atlas.REGION or not atlas.K.CAPITAL.has_point(atlas.centre)
 	_title(self,Vector2(260,64),"W O R L D    A T L A S" if atlas.zoom==atlas.KINGDOM else ("R O A D    M A P" if northern else "T O W N    M A P"),15,GOLD)
 	var pad: bool = atlas.room.hints.using_pad
+	var food:Rect2 = atlas.FOOD
+	_box(self,food,SEA,GOLD)
+	var search := "Find food"
+	if atlas.food_note:
+		search = "Free fruit" if atlas._offer_fruit else "Kitchens"
+	_title(self,food.position+Vector2(0,30),("R3    " if pad else "F    ")+search,18,GOLD,food.size.x,true,HORIZONTAL_ALIGNMENT_CENTER)
 	var close: Rect2 = atlas.CLOSE
 	_box(self,close,AUBERGINE,COPPER)
 	_title(self,close.position+Vector2(0,30),"B   Close" if pad else "Esc   Close",17,PAPER,close.size.x,false,HORIZONTAL_ALIGNMENT_CENTER)
@@ -189,10 +195,15 @@ func _draw() -> void:
 	_star(self,Vector2(924,598),12,AQUA)
 	var routed: bool = atlas.routes.goal.is_finite()
 	var note: String = atlas.routes.label if routed else "Choose a destination"
+	if atlas.food_note:
+		note = atlas.food_note
 	if atlas.warning:
 		note = atlas.warning
 	_title(self,Vector2(948,592),note,type_size(note,PIN_TEXT,PIN_FONT),PAPER,PIN_TEXT,true)
-	_title(self,Vector2(948,615),"Route  %d m    ·    X   Clear"%ceili(atlas.routes.meters) if routed else ("A   Set waypoint" if pad else "Click the map or a place"),16,AQUA)
+	var help := "Route  %d m    ·    X   Clear"%ceili(atlas.routes.meters) if routed else ("A   Set waypoint" if pad else "Click the map or a place")
+	if atlas.food_note:
+		help = ("A" if pad else "Enter")+"   "+("Replace waypoint" if routed else "Set waypoint")+"   ·   "+("B" if pad else "Esc")+"   Back"
+	_title(self,Vector2(948,615),help,16,AQUA)
 	var guide := "Left stick   Move     Up / Down   Places     Left / Right   Page     LB / RB   Zoom     Y   Find me     A   Set waypoint" if pad else "WASD   Move     Up / Down   Places     Left / Right   Page     Wheel   Zoom     Y   Find me     Enter   Set waypoint"
 	_title(self,Vector2(45,673),guide,17,PAPER,1188,false,HORIZONTAL_ALIGNMENT_CENTER)
 	_title(self,Vector2(650,63),"NORTH UP     •     %d m"%roundi(atlas.WINDOW.size.x/atlas.scale_m()),15,DIM,215,false,HORIZONTAL_ALIGNMENT_RIGHT)

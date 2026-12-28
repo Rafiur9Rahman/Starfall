@@ -9,6 +9,7 @@ func _begin() -> void:
 	var test_path := (script_path.ends_with("/room_3d/party_check.gd")
 		or script_path.ends_with("/room_3d/combat_party_check.gd")
 		or script_path.ends_with("/room_3d/living_party_check.gd")
+		or script_path.ends_with("/room_3d/kitchen_party_check.gd")
 		or script_path.ends_with("/room_3d/guild_party_check.gd")
 		or script_path.ends_with("/room_3d/branch_party_check.gd")
 		or script_path.ends_with("/room_3d/depth_party_check.gd")

@@ -28,6 +28,11 @@ const DEAD_ZONE := .24
 const RESET_RATE := .16
 const LANDING := 1.62
 const REACH := 1.4
+const Kitchens := preload("res://room_3d/travel_kitchens.gd")
+const FOOD := Rect2(879,27,222,48)
+const FOOD_PIN := "Food  ·  "
+const FRUIT_PIN := "Free  ·  "
+const FOOD_ZOOM := 2
 const CLOSE := Rect2(1120,27,116,48)
 const CLEAR := Rect2(899,566,339,63)
 const PLUS := Rect2(808,523,46,46)
@@ -56,6 +61,8 @@ var _refresh := 0.0
 var _need_release := true
 var _stick_pad := 0
 var warning := ""
+var food_note := ""
+var _offer_fruit := false
 var _carrying := false
 var _parcel_pin := ""
 
@@ -119,6 +126,10 @@ func _catalogue() -> void:
 		places[Stops.STOPS[i]] = Stops.waypoint(i)
 	for city in K.PLACES:
 		places[town.Posts.Orders.pin(city)] = town.Posts.Orders.stand(city)+town.Posts.Orders.STEP
+	for city in Kitchens.RECIPES:
+		places[FOOD_PIN+city] = Kitchens.pin(city)
+	if routes.label.begins_with(FRUIT_PIN) and routes.goal.is_finite():
+		places[routes.label] = routes.goal
 	titles = places.keys()
 
 func _shop(id: String) -> Vector2:
@@ -242,7 +253,8 @@ func _suggest_return() -> void:
 
 func mark(point: Vector2, title: String) -> bool:
 	routes.build(room.town)
-	if not routes.set_pin(location(room),point,title):
+	var precise := title.begins_with(FOOD_PIN) or title.begins_with(FRUIT_PIN)
+	if not routes.set_pin(location(room),point,title,precise):
 		warning = "That spot is out of reach."
 		sheet.refresh()
 		return false
@@ -254,10 +266,12 @@ func mark(point: Vector2, title: String) -> bool:
 	return true
 
 func _choose() -> void:
+	food_note = ""
 	var title := titles[selected] as String if selected>=0 else "My waypoint"
 	mark(places[title] if selected>=0 else cursor,title)
 
 func _clear() -> void:
+	food_note = ""
 	routes.clear()
 	warning = ""
 	sheet.refresh()
@@ -318,6 +332,7 @@ func on_route_map() -> bool:
 	return zoom==REGION and centre==VALLEY_CENTRE
 
 func _pan() -> void:
+	food_note = ""
 	# One notch out shows the road key, two show the full kingdom.
 	# Far from the valley, the middle scale follows the local road.
 	centre = cursor
@@ -330,6 +345,59 @@ func _pan() -> void:
 		var shift := maxf(absf(cursor.x)-Layout.EAST,absf(cursor.y-MID.y)-K.CAPITAL.size.y*.5)
 		centre = MID.lerp(cursor,smoothstep(-PAN_LEAD,PAN_LEAD,shift))
 	warning = ""
+	sheet.refresh()
+
+func kitchen_title(city:String) -> String:
+	return "Sleeping Stag" if city==Kitchens.OAK else FOOD_PIN+city
+
+# Prefer the nearest reachable counter by road distance. The straight
+# distance to every other town is a lower bound, so most requests ask
+# the route planner just once. Previewing never calls set_pin or clear.
+func _nearest_meal(here:Vector2) -> String:
+	var best := INF
+	var name := ""
+	var cities := Kitchens.RECIPES.keys()+[Kitchens.OAK]
+	cities.sort_custom(func(a,b):
+		return here.distance_squared_to(places[kitchen_title(a)])<here.distance_squared_to(places[kitchen_title(b)]))
+	for city:String in cities:
+		var end:Vector2 = places[kitchen_title(city)]
+		if here.distance_to(end)>best:
+			break
+		var lane := routes.route(here,end)
+		if lane.is_empty():
+			continue
+		var distance := 0.
+		for i in range(1,lane.size()):
+			distance += lane[i-1].distance_to(lane[i])
+		if distance<best:
+			best = distance
+			name = city
+	return name
+
+func _food() -> void:
+	var here := location(room)
+	var free:bool = _offer_fruit if food_note else room.story.coins<Kitchens.PRICE
+	var fruit:Dictionary = room.forage.food_near(room,here,routes) if free else {}
+	var city := "" if fruit else _nearest_meal(here)
+	if not fruit and not city:
+		fruit = room.forage.food_near(room,here,routes)
+	if not fruit and not city:
+		warning = "No route from here"
+		sheet.refresh()
+		return
+	_zoom(FOOD_ZOOM-zoom)
+	if fruit:
+		var label:String = FRUIT_PIN+room.story.Goods.ITEMS[fruit.item].name
+		places[label] = fruit.point
+		if not titles.has(label):
+			titles.append(label)
+		_step(titles.find(label))
+		food_note = "Pick %s  ·  +%d%%"%[room.story.Goods.ITEMS[fruit.item].name,room.story.Meals.RESTORE[fruit.item]]
+	else:
+		_step(titles.find(kitchen_title(city)))
+		var dish := Kitchens.fare(city,Kitchens.packed(room.world_time))
+		food_note = "%s · %s +%d%%"%["Stag soup" if city==Kitchens.OAK else dish.title,Kitchens.Money.short(dish.price),dish.points]
+	_offer_fruit = fruit.is_empty()
 	sheet.refresh()
 
 func _step(index: int) -> void:
@@ -389,8 +457,13 @@ func _mouse(event: InputEventMouse) -> void:
 			MOUSE_BUTTON_LEFT:
 				if CLOSE.has_point(p):
 					close()
+				elif FOOD.has_point(p):
+					_food()
 				elif CLEAR.has_point(p):
-					_clear()
+					if food_note:
+						_choose()
+					else:
+						_clear()
 				elif PLUS.has_point(p):
 					_zoom(1)
 				elif MINUS.has_point(p):
@@ -425,6 +498,8 @@ func handle(event: InputEvent) -> bool:
 	elif descent.visible:
 		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and descent.CLOSE.has_point((event.position-descent.position)/descent.scale):
 			close()
+	elif key==KEY_F or button==JOY_BUTTON_RIGHT_STICK:
+		_food()
 	elif key==KEY_X or button==JOY_BUTTON_X:
 		_clear()
 	elif key==KEY_Y or button==JOY_BUTTON_Y:

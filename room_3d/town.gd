@@ -118,6 +118,7 @@ var kit: Kit
 var sound := preload("res://room_3d/town_audio.gd").new()
 var wildlife := preload("res://room_3d/wildlife.gd").new()
 var promenade := preload("res://room_3d/south_quay.gd").new()
+var kitchens := preload("res://room_3d/travel_kitchens.gd").new()
 var arrivals := preload("res://room_3d/regional_streets.gd").new()
 var highlands := preload("res://room_3d/foothills.gd").new()
 var meadow := preload("res://room_3d/town_meadow.gd").new()
@@ -201,6 +202,7 @@ func build(room) -> void:
 	guild_posts.build(self)
 	promenade.build(self)
 	arrivals.build(self)
+	kitchens.build(self)
 	preload("res://room_3d/wayside.gd").build(self)
 	_fixtures()
 	ground.light_river(water_lights,moorings)
@@ -1045,6 +1047,8 @@ func _follow_walkers(delta: float) -> void:
 			walker.npc.reset_physics_interpolation()
 
 func marker(who: String) -> Vector3:
+	if kitchens.owns(who):
+		return kitchens.counters[who]
 	if who in guild_posts.offices:
 		return guild_posts.offices[who]
 	if who==Posts.Tin.SUNCREST:
@@ -1080,6 +1084,9 @@ func nearest_at(point: Vector3, speaking_to := "") -> String:
 	var office := guild_posts.near(point,TALK_RADIUS*TALK_RADIUS)
 	if office:
 		return office
+	var counter := kitchens.nearest(point,TALK_RADIUS*TALK_RADIUS)
+	if counter:
+		return counter
 	var worker := mill.nearest(point)
 	if worker:
 		return worker

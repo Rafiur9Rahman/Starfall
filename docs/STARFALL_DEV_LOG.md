@@ -3555,3 +3555,40 @@ There was no shutdown error on Linux in either build.
   232 checks with both camera modes, safe zones, the starter and the
   version 21 loan kit. Bag passed 568. These were simulated input and
   headless engine runs. Long-distance riding and visual review follow.
+
+## 28 December 2026 — An affordable meal on every road
+
+* The Stag retains its seating, soup and breakfast service. Its dining
+  table also sells the existing fruit loaf. Suncrest uses its communal
+  oven. Each of the six other regional squares has a small, locally
+  streamed stall, a price sign, lamp, pot and loaves beside the existing
+  market. One Silver buys local fare even under a stock delay. Hot dishes
+  give way to packed portions from 20:00 to 06:00. A second option packs
+  a fruit loaf for the road. The host checks identity, location, current
+  offer, time, balance, fullness and space where applicable.
+* R3 or F on the map previews the nearest reachable kitchen, then free
+  fruit. With less than one Silver it offers fruit first. Keep the active
+  waypoint until an explicit choice. A low-fullness reminder can name
+  the traveller’s actual biscuit even over an active pin. Nothing runs
+  path searches for that reminder. Approach fixes came from walking into
+  an adjacent worker’s space and finding the forest map steered travellers
+  just short of the fruit. Keep the forest clear and add a short final
+  spur only to the actual picking spot.
+* Kitchens passed 137 checks. They include walking to all seven counters,
+  both Stag services, rain, overnight parcels, a full Item Box, an empty
+  purse at Pier Orchard and twelve wayside fruit approaches. The first
+  map capture clipped the last percentage. Short Coin notation now fits
+  the measured column. Tests send pointer events in viewport coordinates.
+  The new four-peer test used simultaneous street orders at Tideglass,
+  Cairnwatch and Suncrest with a fourth guest at the Stag. They changed
+  slots after quitting. The diner who left mid-bite retained the roll.
+  We corrected the replay assertion to expect the actual breakfast
+  refusal and the whole campaign passed.
+* The Oak route passed 50 assertions across two launches. On simulated
+  stick input from the Stag after marking Tideglass, walking used 28.97
+  fullness points in 347.67 s over 920.56 m, sprinting 13.12 in 126.03 s
+  over 922.62 m and galloping 2.78 in 66.67 s over 934.18 m. The gallop
+  followed the trip to Orchard Stables and back. Only the last leg is
+  timed here. Live steering and frame timing change the line through a
+  bend. This is Godot 4.7.2 on Linux, at 60 simulated ticks a second.
+  No claim of a physical controller or Windows run.

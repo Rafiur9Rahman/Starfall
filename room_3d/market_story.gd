@@ -137,6 +137,16 @@ func price() -> int:
 func can_eat_here(item: String) -> bool:
 	return item in Goods.GATHERABLE and item in Meals.RESTORE and satiety<Meals.CAP and not Goods.can_add(self,item)
 
+# Prices and pack limits come from the same catalogue at every verified
+# seller. The caller must establish the venue and the offered item first.
+func purchase(item:String) -> String:
+	var entry:Dictionary = Goods.ITEMS[item]
+	if entry.buy<=0 or coins<entry.buy or not Goods.can_add(self,item):
+		return ""
+	coins -= entry.buy
+	bag[item] = bag.get(item,0)+1
+	return "Bought %s   ·   −%s"%[entry.name,Money.amount(entry.buy)]
+
 func inventory_action(kind: String, item: String, who: String = "") -> String:
 	if kind=="expand":
 		return Goods.expand(self,item)
@@ -158,11 +168,7 @@ func inventory_action(kind: String, item: String, who: String = "") -> String:
 			bag[item] = count + 1
 			return "Picked up %s"%entry.name
 		"buy":
-			if who != entry.vendor or entry.buy <= 0 or coins < entry.buy or not Goods.can_add(self,item):
-				return ""
-			coins -= entry.buy
-			bag[item] = count + 1
-			return "Bought %s   ·   −%s"%[entry.name,Money.amount(entry.buy)]
+			return purchase(item) if who==entry.vendor else ""
 		"sell":
 			if entry.sell<=0 or who not in Shops.VENDORS.values() or Goods.available(self,item) == 0 or coins > Goods.MAX_COIN - entry.sell:
 				return ""

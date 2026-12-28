@@ -49,9 +49,11 @@ const TITLE_HEADING := -87.0
 const PROMPTS := {
 	"bed":"Lie down", "wake":"Wake up", "chest":"Leave or collect luggage", "book":"Read the guest book",
 	"desk":"Talk to the innkeeper", "key":"Take room key", "hearth":"Warm up by the fire",
-	"shelf":"Browse books", "breakfast":"Visit the dining table", "plant":"Water the fern",
+	"shelf":"Browse books", "breakfast":"Dining table   ·   Sit for soup or pack a loaf", "plant":"Water the fern",
 	"bell":"Ring the bell", "window":"Look outside",
 }
+const Kitchens := preload("res://room_3d/travel_kitchens.gd")
+const PACK_BREAD := "pack_bread"
 const DIALOGUES := ["chest","book","desk","shelf","breakfast","window"]
 const DOOR := "door"
 const LOCKED := "locked"
@@ -447,7 +449,7 @@ func page(story, which: String, rooms := false) -> Dictionary:
 			text = "A Walk Through Town  ·  Follow the river south to Starfall Harbour. Look for shells on the bank. Head west from the lodge for Windmill Farm."
 		"breakfast":
 			text = Story.Meals.hours(story,game.world_time)
-			options = [[Story.Apron.VIEW,"Read the apron cloth"],["","Later"]]
+			options = [[Story.Apron.VIEW,"Read the apron cloth"],Kitchens.pack_option(story,PACK_BREAD)]
 			if Story.Meals.guest_morning(story,game.world_time):
 				var title := "Breakfast roll   ·   Included   +%d%%"%Story.Meals.FARE.bread.points
 				options.push_front(["eat",title if story.satiety<Story.Meals.CAP else "Already full",story.satiety<Story.Meals.CAP])
@@ -493,6 +495,8 @@ func answer(story, which: String, choice: String) -> String:
 			"candle":
 				story.candle_lit = not story.candle_lit
 				return "You light the candle." if story.candle_lit else "You blow out the candle."
+			PACK_BREAD:
+				return story.purchase(Kitchens.PACK)
 			"eat":
 				return Story.Meals.serve(story,Story.Meals.LODGE,"bread",game.world_time)
 	return ""

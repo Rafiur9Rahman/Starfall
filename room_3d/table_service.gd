@@ -3,6 +3,8 @@ const Meals := preload("res://room_3d/meal_plan.gd")
 const Waiter := preload("res://room_3d/waiter.gd")
 const TAG := &"meal_table"
 const ORDER := "meal"
+const EARLY := 30*Meals.POINT
+const REMINDER := 15*Meals.POINT
 const HUNGRY := "Hungry   ·   Eat something to sprint again"
 const TIRED := "Feeling tired   ·   Rest at home or at The Sleeping Stag"
 const STARVING := "Starving   ·   Find fruit or eat from your Item Box in %d minutes"
@@ -16,6 +18,8 @@ var staff := {}
 var packet_size := 0
 var _old_mouse := Input.MOUSE_MODE_CAPTURED
 var _offer := Vector2i.ZERO
+var _level := 0
+var _suggestion := false
 var bar: Control
 var fraction := 0.
 const BAR_WIDTH := 92.
@@ -171,6 +175,45 @@ func request(body, story, id: String, offer: Vector2i) -> String:
 func greet(server: Waiter) -> void:
 	if server.focus and server.focus==seat(room) and not room.hud.panel.visible and not room.town.supper.invited(room):
 		room.hud.hearth.welcome(server.set_piece.staff,Meals.HOSTS[server.site],Meals.GREETING[server.site],WELCOME_TIME)
+
+# Evaluate the local player's authoritative fullness, including a low
+# Continue or reconnect. A quest pin and the road caption stay untouched.
+# Wait out any transaction notice. No route search runs in the frame loop.
+func suggest() -> void:
+	var value:int = room.story.satiety
+	var band := 0
+	if value>0 and value<=EARLY:
+		band = 3 if value<=REMINDER else 2 if value<=Meals.LOW else 1
+	if band!=_level:
+		_suggestion = band>_level
+		_level = band
+	if not _suggestion or room.hud.toast.visible or not room.hud.visible or room.hud.panel.visible or room.bag.is_open() or room.atlas.visible or (room.party and room.party.menu.is_open()):
+		return
+	_suggestion = false
+	room.hud.notify(suggestion())
+
+func suggestion() -> String:
+	var s = room.story
+	var pad:bool = room.hints.using_pad
+	for id in Meals.RESTORE:
+		if s.bag.get(id,0)>0:
+			var prefix := "Step away from the shop" if room.vendor_here() else "Low fullness"
+			return "%s   ·   %s Item Box   ·   %s +%d%%"%[prefix,"Y" if pad else "I",s.Goods.ITEMS[id].name,Meals.RESTORE[id]]
+	if room.depths.local()>=0:
+		return "Low fullness   ·   Take the lift, then choose Food on the map"
+	var controls := "View → R3" if pad else "M → F"
+	var kitchens = room.town.kitchens
+	if s.coins<kitchens.PRICE:
+		return "Pick free fruit   ·   %s   Find food on the map"%controls
+	var here:Vector2 = room.atlas.location(room)
+	var nearest:String = kitchens.OAK
+	var best := here.distance_squared_to(room.atlas.places["Sleeping Stag"])
+	for city in kitchens.RECIPES:
+		var distance := here.distance_squared_to(kitchens.pin(city))
+		if distance<best:
+			nearest = city
+			best = distance
+	return "%s   ·   1 Silver   ·   %s   Find food"%[kitchens.name_for(nearest),controls]
 
 func _visit(body, story, delta: float, number: int) -> void:
 	var before: int = story.satiety

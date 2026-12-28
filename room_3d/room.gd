@@ -42,6 +42,7 @@ var exit_input := Vector2.ZERO
 var exit_walk_yaw := 0.0
 var walls: Array[Node3D] = []
 var story := Story.new()
+var _food_offer := {}
 var hud := Hud.new()
 var indoors: Array[Node3D] = []
 var save_path := ""
@@ -157,6 +158,8 @@ func _process(delta: float) -> void:
 		lodge.update_view(delta)
 	deep_view.frame(self,delta)
 	hud.food.sync(story)
+	if _solo_running or (party and party.active):
+		dining.suggest()
 	town.entries.present(self)
 	hud.hearth.update(self,hud,delta)
 	fx.advance()
@@ -449,7 +452,9 @@ func update_prompts() -> void:
 		if who in town.speakers or who in town.workers:
 			town.contact_name = who
 		prompt = Town.PROMPTS.get(who,"")
-		if who in town.guild_posts.offices:
+		if town.kitchens.owns(who):
+			prompt = town.kitchens.prompt(who)
+		elif who in town.guild_posts.offices:
 			prompt = Town.Posts.Orders.city_at(who)+" Guild   ·   Local work & services"
 		elif who==Tin.SUNCREST:
 			prompt = "Suncrest Guild   ·   Read linked requests"
@@ -630,6 +635,11 @@ func _talk(who: String, step := "", host_day := 0, private_page := {}) -> void:
 		hud.role.text = "After hours"
 	elif shop_id and who!="kit":
 		shops.show_page(who)
+	elif town.kitchens.owns(who):
+		var menu:Dictionary = private_page if private_page else town.kitchens.offer(_food_offer,who,story,world_time)
+		hud.show_page("board",menu)
+		hud.nameplate.text = menu.title
+		hud.role.text = menu.role
 	elif not private_page.is_empty() or living.owns(who):
 		var sheet:Dictionary = private_page if not private_page.is_empty() else living.page(who,self,story)
 		hud.show_page("board",sheet)
@@ -718,6 +728,15 @@ func _respond(action: String) -> void:
 		return
 	if party and party.active:
 		party.respond(action)
+		return
+	if town.kitchens.owns(who):
+		var receipt := town.kitchens.serve(_food_offer,who,action,self,story,world_time)
+		if receipt:
+			_refresh()
+			hud.notify(receipt)
+			_save()
+		elif action:
+			hud.notify("The offer changed   ·   Check the counter again")
 		return
 	if action.is_empty():
 		return

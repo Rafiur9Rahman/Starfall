@@ -24,6 +24,11 @@ const RELOCATE := 24
 const UPDATE_DISTANCE := .33
 const REJOIN_DISTANCE := 2.15
 const ARRIVE := 1.8
+const SERVICE_REACH := .25
+# Exact picking spots sit just inside the deliberately conservative
+# forest mask. Keep the through road clear of every trunk. Only the
+# requested destination gets this short final approach from the verge.
+var picking := {}
 const LOOK_AHEAD := 4
 const AHEAD_SAMPLES := 15
 const STONE := .49
@@ -44,6 +49,7 @@ var _travelled := PackedFloat32Array()
 var meters := 0.0
 var _next := Vector2.INF
 var _arrival := ""
+var _reach := ARRIVE
 
 static func flat(p: Vector3) -> Vector2:
 	return Vector2(p.x,p.z)
@@ -217,10 +223,13 @@ func nearest(point: Vector2) -> Vector2:
 
 func route(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var start := nearest(a)
-	var end := nearest(b)
+	var end := nearest(picking.get(b,b))
 	if not start.is_finite() or not end.is_finite():
 		return PackedVector2Array()
-	return regions.route(self,start,end)
+	var steps := regions.route(self,start,end)
+	if picking.has(b) and not steps.is_empty():
+		regions._line(steps,b)
+	return steps
 
 func local_path(a:Vector2, b:Vector2) -> PackedVector2Array:
 	var start := nearest(a)
@@ -238,11 +247,13 @@ func local_path(a:Vector2, b:Vector2) -> PackedVector2Array:
 	before.append_array(after.slice(1))
 	return before
 
-func set_pin(from: Vector2, point: Vector2, title: String) -> bool:
+func set_pin(from: Vector2, point: Vector2, title: String, precise := false) -> bool:
 	var steps := route(from,point)
 	if steps.is_empty():
 		return false
 	goal = steps[-1]
+	# A counter or tree needs a closer approach than a town or district.
+	_reach = SERVICE_REACH if precise or picking.has(goal) else ARRIVE
 	label = title
 	_arrival = ""
 	_start(steps)
@@ -283,7 +294,7 @@ func clear() -> void:
 func follow(here: Vector2) -> Vector2:
 	if not goal.is_finite():
 		return Vector2.INF
-	if here.distance_to(goal)<=ARRIVE:
+	if here.distance_to(goal)<=_reach:
 		_arrival = label
 		clear()
 		return Vector2.INF

@@ -27,6 +27,7 @@ var menu:Menu
 var _preview
 var _preview_page:Control
 var _poster := TextureRect.new()
+var _pad_input := false
 var _last_position := 0.
 var _await_frame := 0.
 var _fade:Tween
@@ -191,6 +192,8 @@ func _input(event:InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if not title:
+		if event.is_pressed() and (event is InputEventJoypadButton or event is InputEventMouseButton or event is InputEventKey):
+			_pad_input = event is InputEventJoypadButton
 		return
 	get_viewport().set_input_as_handled()
 	if token!=Gate.NONE:
@@ -286,6 +289,7 @@ func _play(request:Dictionary) -> void:
 	else:
 		await get_tree().process_frame
 	if request:
+		request.using_pad = _pad_input
 		get_tree().set_meta(Entry.CHOICE,request)
 	if get_tree().change_scene_to_file(Entry.ROOM)!=OK:
 		get_tree().remove_meta(Entry.CHOICE)

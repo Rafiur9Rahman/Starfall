@@ -141,6 +141,30 @@ func picking_point(item:String,district:Vector2,routes) -> Vector2:
 	_directions[item] = known
 	return best
 
+# Only scan this fixed list on an explicit map request. Use actual
+# pickup cells, including the planted fruit beside the wayside benches.
+func food_near(body: Traveller, from: Vector2, routes) -> Dictionary:
+	var now := Time.get_ticks_msec()
+	var fruit := []
+	for spot in spots:
+		if spot.item in ["apple","orange","pear"] and now>=body.gather_until_ms.get(spot.item,0):
+			fruit.append(spot)
+	fruit.sort_custom(func(a,b):
+		return from.distance_squared_to(routes.flat(a.stand))<from.distance_squared_to(routes.flat(b.stand)))
+	for spot in fruit:
+		var point:Vector2 = routes.flat(spot.stand)
+		if routes.Layout.Region.outer(point):
+			var toward_road:Vector2 = routes.flat(spot.position).direction_to(point)
+			var verge:Vector2 = point+toward_road
+			if routes.nearest(verge)!=verge:
+				continue
+			routes.picking[point] = verge
+		else:
+			point = _approach(spot,routes)
+		if point.is_finite() and not routes.route(from,point).is_empty():
+			return {point=point,item=spot.item}
+	return {}
+
 func nearest(body: Traveller) -> String:
 	if not body.outside or body.occupied or body.sitting or body.passage.crossing:
 		return ""

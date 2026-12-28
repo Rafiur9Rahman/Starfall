@@ -137,7 +137,13 @@ static func serve(story, site: String, dish: String, clock=null, reserved_day:=0
 		story.last_breakfast = clock.day
 	if site==TEA:
 		story.tea_order = "lemon" if dish=="biscuits" else dish
-	var recipe: Dictionary = FARE[dish]
+	return portion(story,FARE[dish])
+
+# Sit-down service settles here on the last bite. Small street portions
+# are ready to eat at the counter and use the same price and fullness cap.
+static func portion(story, recipe:Dictionary) -> String:
+	if story.coins<recipe.price or story.satiety>=CAP:
+		return ""
 	story.coins -= recipe.price
 	restore(story,recipe.points)
 	var cost := "On the house" if recipe.price==0 else "−%s"%Money.amount(recipe.price)

@@ -32,6 +32,7 @@ class Member:
 	var ttl := 0.0
 	var interact := false
 	var speaker := ""
+	var food_offer := {}
 	var speed := 0.0
 	var turn := 0.0
 	var received := false
@@ -236,6 +237,9 @@ func _interact(number: int, m: Member) -> void:
 			body.actor.rotation.y = atan2(toward.x,toward.z)
 			if who==Market.Order.Tin.HOLLOW:
 				session.cue(number,"life",JSON.stringify(room.dispatch.post_page(number,m.story)))
+			elif room.town.kitchens.owns(who):
+				var offer:Dictionary = room.town.kitchens.offer(m.food_offer,who,m.story,room.world_time)
+				session.cue(number,"life",JSON.stringify(offer))
 			elif room.living.owns(who):
 				session.cue(number,"life",JSON.stringify(room.living.page(who,body,m.story)))
 			elif who == Market.TOMA:
@@ -296,6 +300,18 @@ func _sound(number: int, action: String) -> void:
 func answer(number: int, action: String) -> void:
 	var m: Member = members[number]
 	var who := m.speaker
+	if room.town.kitchens.owns(who):
+		# Do not dismiss a newer page on a repeated or out-of-order answer.
+		if action and action!=m.food_offer.get("eat") and action!=m.food_offer.get("pack"):
+			return
+		m.speaker = ""
+		var receipt:String = room.town.kitchens.serve(m.food_offer,who,action,m.body,m.story,room.world_time)
+		if receipt:
+			session.send_market(number,receipt)
+			session.progress.request_save()
+		elif action:
+			session.cue(number,"notice","The offer changed   ·   Check the counter again")
+		return
 	m.speaker = ""
 	if who in room.Lodging.DIALOGUES:
 		if action.is_empty() or m.body.outside or m.body.in_guild or room.lodge.target(m.body,m.story)!=who:

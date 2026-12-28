@@ -86,6 +86,10 @@ func build(scene) -> void:
 		_from_title = true
 		var request:Dictionary = get_tree().get_meta(Entry.CHOICE)
 		get_tree().remove_meta(Entry.CHOICE)
+		# Carry the confirming device across the title → town scene change.
+		if request.has("using_pad"):
+			room.hints.using_pad = request.using_pad
+			room.hints.pad_seen = request.using_pad
 		match request.kind:
 			Entry.NEW: _start_journey(request.look)
 			Entry.SAVED: _solo(request.number)

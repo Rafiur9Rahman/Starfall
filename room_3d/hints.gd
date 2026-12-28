@@ -1,7 +1,7 @@
 extends CanvasLayer
 const INTRO_TIME := 8.0
 # Nonbreaking spaces keep a key and its verb on the same line.
-const HELP := "WASD\u00a0Move    Shift\u00a0Run    Mouse\u00a0Look    Wheel\u00a0Zoom    E\u00a0Interact    I\u00a0Item\u00a0Box    M\u00a0Map    F11\u00a0Fullscreen    Esc\u00a0Cursor"
+const HELP := "WASD\u00a0Move    Shift\u00a0Run    Mouse\u00a0Look    Wheel\u00a0Zoom    E\u00a0Interact    I\u00a0Item\u00a0Box    M\u00a0Map    F11\u00a0Fullscreen    Esc\u00a0Menu"
 const PAD_HELP := "Left\u00a0stick\u00a0Move    Right\u00a0stick\u00a0Look    B\u00a0Run    A\u00a0Interact    LB\u00a0/\u00a0RB\u00a0Zoom    R3\u00a0Recenter    Y\u00a0Item\u00a0Box    View\u00a0Map"
 const STICK_THRESHOLD := .20
 const MOUSE_THRESHOLD := 2.0

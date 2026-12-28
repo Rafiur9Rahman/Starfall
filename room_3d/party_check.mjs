@@ -18,7 +18,8 @@ const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--de
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
-const privatePack = ['--living-pack', '--combat-pack', '--guild-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const privatePack = ['--living-pack', '--combat-pack', '--guild-pack', '--kitchens-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const kitchens = ['--kitchens','--kitchens-pack'].includes(process.argv[2]);
 const welcome = ['--welcome','--welcome-packs'].includes(process.argv[2]);
 const trades = ['--trades','--trades-packs'].includes(process.argv[2]);
 const homes = ['--homes','--homes-packs'].includes(process.argv[2]);
@@ -30,7 +31,7 @@ const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
-const test = welcome ? 'welcome' : trades ? 'quay' : homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const test = kitchens ? 'kitchen' : welcome ? 'welcome' : trades ? 'quay' : homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
 const timeoutMs = !test ? 1_320_000 : welcome ? 1_080_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
@@ -96,6 +97,7 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
+      if (kitchens && line.startsWith('KITCHEN ')) console.log(line);
       if (welcome && line.startsWith('MENU ')) console.log(role, line);
       if (trades && line.startsWith('STORE ')) console.log(line);
       if (homes && line.startsWith('HOME ')) console.log(line);
@@ -167,7 +169,7 @@ async function cleanup() {
 function hostSave() {
   const names = ['Oracle Inc'];
   if (privatePack || packs) {
-    for (const build of ['North Bridge', 'Living World', 'Eight Guilds', 'Underways', 'Clover Row', 'Quay Stores', 'Welcome'])
+    for (const build of ['North Bridge', 'Living World', 'Eight Guilds', 'Underways', 'Clover Row', 'Quay Stores', 'Welcome', 'Oak and Road'])
       names.push('Starfall ' + build + ' playtest');
   }
   const files = names.map(name => join(hostProfile,'Godot/app_userdata',name,'starfall_coop.json')).filter(existsSync);
@@ -233,6 +235,28 @@ async function stage(name,order,resume) {
   }
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
   return JSON.parse(readFileSync(hostSave(),'utf8'));
+}
+
+async function kitchenParty() {
+  const initial = await stage('kitchen',['host','guest','late','fourth'],false);
+  const restored = await stage('second-helping',['host','fourth','guest','late'],'second-helping');
+  const entries = Object.entries(initial.players);
+  if (entries.length !== 4 || Object.keys(restored.players).length !== 4)
+    throw Error('Missing hosted diner');
+  let completed = 0;
+  for (const [id, record] of entries) {
+    const previous = record.story, current = restored.players[id]?.story;
+    if (!current || current.coins !== previous.coins || JSON.stringify(current.bag) !== JSON.stringify(previous.bag)
+        || previous.last_breakfast || current.checkout_day !== previous.checkout_day)
+      throw Error('Changed kitchen receipt on reconnect');
+    if (current.last_breakfast) {
+      if (current.last_breakfast !== 1 || current.checkout_day !== 1 || current.coins !== 500)
+        throw Error('Unexpected breakfast charge or day');
+      completed++;
+    }
+  }
+  if (completed !== 1) throw Error('Expected a single breakfast across both visits');
+  console.log('PASS four food orders, distant counters, cancelled and replayed tickets, slot swap, one saved breakfast');
 }
 
 async function welcomeParty() {
@@ -598,7 +622,8 @@ async function market() {
 }
 
 try {
-  if (welcome) await welcomeParty();
+  if (kitchens) await kitchenParty();
+  else if (welcome) await welcomeParty();
   else if (trades) await stores();
   else if (homes) await cottages();
   else if (depths) await underways();
