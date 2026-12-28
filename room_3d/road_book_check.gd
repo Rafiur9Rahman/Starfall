@@ -202,6 +202,7 @@ func _counter() -> void:
 	var world = room.living
 	var before:int = room.story.coins
 	verify(world.public_life._labels[Plan.BELL].text=="Due from Bryn","empty shelf names the expected smith")
+	verify(world.public_life.market_note("Mossbell").ends_with("Due from Bryn"),"same delay at the branch")
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting=="fenn" and "Bryn" in room.hud.speech.text and "11:30" in room.hud.speech.text,
 			"the keeper knows the posted time and who brings the pans")
@@ -216,6 +217,7 @@ func _counter() -> void:
 	verify(shelf.size()==Plan.PACKS.bryn and shelf.all(func(item): return is_instance_valid(item) and item.is_visible_in_tree()),
 			"three physical pans after Forest Pass reopens")
 	verify("Iron skillet" in world.public_life._labels[Plan.BELL].text,"price card replaces supplier notice")
+	verify(world.public_life.market_note("Mossbell").ends_with("Iron skillet × 3"),"same delivery at the branch")
 	await _pad(JOY_BUTTON_A)
 	verify(room.town.chatting==Plan.BELL and "3 left" in room.hud.choices[0].text and "pans are here" in room.hud.speech.text,
 			"delivery changes the keeper’s story and the count on the pad")
@@ -225,6 +227,7 @@ func _counter() -> void:
 	await frames(WAIT)
 	verify(room.story.coins==before-Story.Goods.ITEMS.iron_pan.buy and room.story.bag.get("iron_pan")==1 and
 			world.table.people.bryn.stock==2 and not shelf[-1].visible,"one press takes one pan from the shelf")
+	verify(world.public_life.market_note("Mossbell").ends_with("Iron skillet × 2"),"one sale on both boards")
 	await _image("counter_bought")
 
 func _meeting() -> void:

@@ -96,8 +96,18 @@ func _building(id: String) -> void:
 				# Suncrest cottages share these plots. Capture from the
 				# open end of the party wall looking down Bread Lane.
 				at += basis.z*(bounds.z*.5+Plan.Branch.MAT)
-				if id=="mill_bakery" and row==1:
-					at += basis.z*1.487
+				if id=="mill_bakery":
+					# Step past the oven lamp on the west and out from
+					# under the east cottage's striped shade.
+					at += basis.z*(2.806 if row==1 else 2.13)
+			elif id in ["cap_terrace","shift_kitchen"] and row==1:
+				# The kitchen windows face the tree and the forge from
+				# the inside bend, clear of the roots and drive wheels.
+				at += basis.z*(bounds.z*.5+2.31)
+				orientation = basis*Basis(Vector3.UP,PI*.354)
+			elif (id=="bell_nursery" and row==3) or (id=="copper_guild" and row==1):
+				# The express counter is attached to this wall.
+				at += basis.z*(bounds.z*.5+1.266)
 			elif (id=="loaf" and row==1) or (id=="quill" and row==3):
 				at += basis.z*(bounds.z*.5+SHOPFRONT)
 			camera.global_transform = Transform3D(orientation,at)

@@ -30,6 +30,9 @@ var fire:Node3D
 var puffs:Array[Node3D] = []
 var elapsed := 0.
 var artist
+var bulletin:Label3D
+var until_news := 0.
+const NEWS_SECONDS := .5
 var wall_color := PAINT
 var cloth := JADE
 var trim := SAND
@@ -50,6 +53,8 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 		wall_color = artist.walls
 		cloth = artist.rug
 		trim = artist.braid
+	if artist and kitchen:
+		game.dining.staff[id].set_piece.staff.uniform = artist.apron
 	var jobs:Array[Callable] = [_floor,_front,_side.bind(-1.),_side.bind(1.),_rear]
 	for i in Sites.tables(id).size():
 		jobs.append(_table.bind(i))
@@ -75,8 +80,11 @@ func _lights() -> void:
 		inn._lamp(root,Vector3(side*5.6,3.5,.42),1.8,7.61,Color("ffc483"))
 
 func _floor() -> void:
-	inn._floor(root,Plan.SIZE)
-	inn._rug(root,Vector3.BACK*.82,Vector2(3.39,11.86),cloth)
+	var floor_mat := inn._floor(root,Plan.SIZE)
+	if artist:
+		artist.flooring(inn,root,floor_mat)
+	else:
+		inn._rug(root,Vector3.BACK*.82,Vector2(3.39,11.86),cloth)
 
 func _front() -> void:
 	var front := inn._wall(root,Plan.EXIT,PI,Plan.SIZE.x,wall_color,true,true)
@@ -107,7 +115,7 @@ func _rear() -> void:
 	if artist:
 		artist.rear(rear)
 	elif kitchen:
-		fish(rear,Vector3(0,2.73,.262),2.27,SAND)
+		fish(rear,Vector3(3.924,2.6,.262),1.515,SAND)
 		for side:float in [-1.,1.]:
 			for i in 3:
 				var at := Vector3(side*(1.47+i*.373),2.+i*.043,.264)
@@ -273,7 +281,15 @@ func _kitchen(piece:Node3D) -> void:
 	k.box(piece,Vector3(0,.478,0),Vector3(4.52,.88,1.017),cloth,.044)
 	for i in 7:
 		k.box(piece,Vector3((i-3)*.615,.477,.519),Vector3(.074,.766,.055),PINE)
-	board(piece,Vector3(0,.586,.587),(artist.dish if artist else "CHOWDER")+"   ·   1 SILVER",3.68,.514)
+	# Keep the price legible while the server stands at the pass. The
+	# poles, plaque and its footing all fit within the existing counter.
+	for side:float in [-1.,1.]:
+		var foot := Vector3(side*2.144,0,-.357)
+		k.cyl(piece,foot+Vector3.UP*1.729,.052,.071,2.496,PINE,7)
+		k.cyl(piece,foot+Vector3.UP*2.471,.096,.096,.092,GOLD,7)
+	board(piece,Vector3(0,2.838,-.287),(artist.dish if artist else "CHOWDER")+"   ·   1 SILVER",4.37,.562)
+	for side:float in [-1.,1.]:
+		bowl(piece,Vector3(side*1.368,.561,.552),.341)
 	for i in 4:
 		k.cyl(top,Vector3(-1.76,.057+i*.063,0),.221,.265,.068,BUTTER,12)
 		game.shops._bread(top,Vector3(1.63+.27*(i%2),floori(i*.5)*.177,.21*(i%2)),.78)
@@ -323,12 +339,15 @@ func _notices(piece:Node3D) -> void:
 			var p := Vector3((col-2)*.755,1.347+row*.973,.296)
 			var note := k.group(piece,"Notice",p)
 			note.rotation.z = sin(float(col*3+row))*.117
-			k.box(note,Vector3.ZERO,Vector3(.664,.849,.036),PAGE)
+			k.box(note,Vector3.ZERO,Vector3(.664,.849,.036),SHELL if (row+col)%4==0 else PAGE)
 			for line in 4:
 				k.box(note,Vector3(-.037,.217-line*.107,.024),Vector3(.312+.078*cos(line),.038,.017),PINE)
-			k.star(note,Vector3(.168,-.222,.042),.107,CORAL)
+			k.star(note,Vector3(.168,-.222,.042),.107,[CORAL,NAVY,TEAL][(row+col)%3])
 			k.ball(note,Vector3(0,.383,.05),Vector3.ONE*.049,GOLD)
 	board(piece,Vector3(0,3.36,.261),"LOCAL REQUESTS",3.94)
+	if not game.living.public_life.market_note(Sites.town(id)).is_empty():
+		bulletin = board(piece,Vector3(0,.582,.322),"MARKET   ·   AWAITING NEWS",3.78,.52,TEAL)
+		refresh_news()
 	for side:float in [-1.,1.]:
 		k.box(piece,Vector3(side*1.896,1.685,-.07),Vector3(.218,3.374,.427),BRONZE)
 	k.batch_town(piece)
@@ -341,7 +360,16 @@ func _clerk(piece:Node3D) -> Array[Callable]:
 	inn._shade(clerk,Vector2.ONE*1.26)
 	return clerk.build_steps(k,clerk.name.to_lower(),Sites.registrar(id))
 
+func refresh_news() -> void:
+	if bulletin:
+		bulletin.text = game.living.public_life.market_note(Sites.town(id)).to_upper()
+		until_news = NEWS_SECONDS
+
 func advance(delta:float) -> void:
+	if bulletin:
+		until_news -= delta
+		if until_news<=0.:
+			refresh_news()
 	if clerk:
 		var target:Vector3 = game.actor.position-clerk.global_position
 		clerk.rotation.y = lerp_angle(clerk.rotation.y,atan2(target.x,target.z),1.-exp(-6.*delta))

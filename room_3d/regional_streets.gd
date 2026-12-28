@@ -129,8 +129,12 @@ func _square(town,at:Vector2,title:String,variant:int) -> void:
 		for dx in [-36.,-16.,16.,36.]:
 			_tree(town,at+Vector2(dx,side*37.),species,1.44)
 		for dx in [-18.,18.]:
-			if lodge and side<0 and dx<0:
+			# Keep the original market tree on the side without the kitchen.
+			var facing := 1. if title in town.Shops.Branch.ACROSS else -1.
+			if lodge and side<0 and dx*facing>0:
 				continue
+			if title=="Cinderstep" and side>0 and dx>0:
+				continue # the south lane now runs beside the open smithy
 			var x:float = 20.15 if lodge and side>0 and dx>0 else dx
 			_tree(town,at+Vector2(x,side*10.),species,1.12)
 		for dx in [-41.,41.]:

@@ -275,7 +275,8 @@ func _suggest_return() -> void:
 
 func mark(point: Vector2, title: String) -> bool:
 	routes.build(room.town)
-	var precise := title.begins_with(FOOD_PIN) or title.begins_with(FRUIT_PIN)
+	var precise := (title.begins_with(FOOD_PIN) or title.begins_with(FRUIT_PIN)
+		or title.begins_with(TABLE_PIN) or title.begins_with(HALL_PIN))
 	if not routes.set_pin(location(room),point,title,precise):
 		warning = "That spot is out of reach."
 		sheet.refresh()

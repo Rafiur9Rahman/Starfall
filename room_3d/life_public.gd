@@ -248,10 +248,29 @@ func receive(news:PackedInt32Array) -> void:
 		_bell.visible = remembered()
 	_update_daily()
 
+# Branch boards read the public shipment, including on guests. This
+# never quotes a price, reserves a unit or reveals a personal reason.
+# The market keeper remains the only person who can sell from the lot.
+func market_note(city:String) -> String:
+	for id:String in SHELVES:
+		if Plan.JOBS[id].from!=city:
+			continue
+		if _news.is_empty():
+			return "Market   ·   Awaiting news"
+		var count := on_shelf(id)
+		if count<=0:
+			return "Market   ·   Due from "+Plan.STOCK[id][0].capitalize()
+		var item:Dictionary = Goods.ITEMS[Plan.STOCK[id][1]]
+		return "Market   ·   %s × %d"%[item.name,count]
+	return ""
+
+func on_shelf(id:String) -> int:
+	return 0 if _news.is_empty() or id not in SHELVES else _news[PUBLIC_FIELDS+SHELVES.find(id)]
+
 func _show_stock(id:String) -> void:
 	if not _goods.has(id):
 		return
-	var count := 0 if _news.is_empty() else _news[PUBLIC_FIELDS+SHELVES.find(id)]
+	var count := on_shelf(id)
 	if is_instance_valid(_labels[id]):
 		var item:Dictionary = Goods.ITEMS[Plan.STOCK[id][1]]
 		var line:String = "Due from "+Plan.STOCK[id][0].capitalize()

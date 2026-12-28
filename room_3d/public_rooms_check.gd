@@ -10,6 +10,9 @@ const STEPS := 390
 const CLOSE := .135
 const RETURN := Vector3(0,0,5.92)
 const DESK_AISLE := -3.14
+const STEP_BACK := 3.14
+const HANDLE_Y := 1.57
+const CAMERA_VIEWS := [[0,10,6],[0,19,8],[0,30,13],[17,30,13],[-17,30,13],[34,19,13],[-34,19,13]]
 const BAR_FEE := Story.Money.SILVER
 const MAX_TURN := 1.65
 const EXTRA_STEPS := 4.
@@ -69,6 +72,7 @@ func _pair(city:String,food:String,hall:String) -> void:
 		verify(room.restore_street(Town.Layout.base(point)) and
 			room.actor.position.distance_to(Town.Layout.base(Sites.step(id)))<EPS,
 			"recover a saved position inside the new shell · "+id)
+		_sightlines(id)
 	await _place_outdoors(Sites.centre(food))
 	await _directions(city,food,hall)
 	if not await _walk_to(food,city+" centre"):
@@ -88,6 +92,38 @@ func _pair(city:String,food:String,hall:String) -> void:
 	if not await _leave(food):
 		return
 	verify(room.outside and room.story.order.member and room._free(room.actor.position),"return to the same street in "+city)
+
+# Sample the assisted camera without giving it any extra room. A
+# player's shoulder and zoom can change, but never the saved settings.
+func _sightlines(id:String) -> void:
+	var orbit = room.orbit
+	var original := Vector3(orbit.yaw,orbit.pitch,orbit.desired_distance)
+	var assisted:bool = orbit.assist_outdoors
+	var foot:Vector3 = room.actor.position
+	var front := Sites.facing(id)
+	var door := Town.Layout.base(Sites.door(id))
+	var handle := door+Vector3.UP*HANDLE_Y
+	var clear := true
+	room.set_camera_assist(true,false)
+	for run in [Sites.MAT,STEP_BACK]:
+		room.actor.position = Town.Layout.base(Sites.door(id)+front*run)
+		if not room._free(room.actor.position):
+			clear = false
+		for view in CAMERA_VIEWS:
+			orbit.yaw = atan2(front.x,front.y)+deg_to_rad(view[0])
+			orbit.pitch = deg_to_rad(view[1])
+			orbit.desired_distance = view[2]
+			orbit._frame(1.)
+			if not orbit.lens.is_position_in_frustum(handle):
+				print("MISS ",id," from ",run," at ",view)
+				clear = false
+	room.actor.position = foot
+	orbit.yaw = original.x
+	orbit.pitch = original.y
+	orbit.desired_distance = original.z
+	room.set_camera_assist(assisted,false)
+	orbit._frame(1.)
+	verify(clear,"door remains in the assisted frame at the mat and a step back · "+id)
 
 func _directions(city:String,food:String,hall:String) -> void:
 	var map = room.atlas
@@ -198,6 +234,11 @@ func _lunch(id:String,city:String) -> bool:
 func _register(id:String,city:String) -> bool:
 	var s = room.story
 	var desk = room.hud.papers.desk
+	var news:String = room.living.public_life.market_note(city)
+	if not news.is_empty():
+		var board_label:Label3D = room.shops.branches.art[id].bulletin
+		verify(board_label and board_label.is_visible_in_tree() and board_label.text==news.to_upper(),
+			"the public shipment reaches the local notice board · "+city)
 	var fee:int = s.coins
 	var member:bool = s.order.member
 	if not await _inside(Sites.desk(id)+Vector3.BACK*APPROACH):
@@ -231,6 +272,12 @@ func _register(id:String,city:String) -> bool:
 	verify(room.hud.panel.visible and room.town.chatting==Sites.CHART,"local directions · "+city)
 	await pad(JOY_BUTTON_B)
 	verify(room.atlas.routes.label==old,"declining preserves the trail")
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_A)
+	var meal:String = Sites.KITCHENS[Sites.HALLS.find(id)]
+	var title:String = room.atlas.TABLE_PIN+Doors.NAMES[meal]
+	verify(room.atlas.routes.label==title and room.atlas.routes.goal.is_equal_approx(Sites.step(meal)),
+		"asking marks the dining door · "+city)
 	return await _inside(Vector3(chart.x,0,DESK_AISLE))
 
 func _hatch(id:String,city:String) -> void:

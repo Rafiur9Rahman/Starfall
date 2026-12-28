@@ -16,6 +16,7 @@ func _style() -> void:
 	walls = Color("dc944f") if kitchen else Color("977248")
 	rug = OPEN if kitchen else Color("25664e")
 	braid = LINEN
+	apron = Color("ded4b3")
 	dish = "OATCAKE"
 	fire_sign = "HOT FROM THE MILL"
 
@@ -62,7 +63,7 @@ func facade(front,root:Node3D) -> void:
 			k.box(root,p+Vector3(0,1.175,.446),Vector3(1.67,.172,1.33),BRICK,.034).rotation.x = .316
 		# A high run of coloured bake-day pennants finishes over the
 		# existing outdoor oven. Keep the old bread queue underneath.
-		pennants(root,Vector3(-site.left,4.84,.05),Vector3(-8.174,4.298,-.73),.38,[HONEY,RED,FLOUR],5)
+		pennants(root,Vector3(-site.left,4.84,.05),Vector3(-8.174,4.298,.59),.38,[HONEY,RED,FLOUR],5)
 	else:
 		board(root,Vector3(x,4.149,.241),name.to_upper(),span-.25,.769)
 		board(root,Vector3(x,3.507,.289),GUILD,span-.72,.502,rug)
@@ -212,6 +213,17 @@ func hearth(parent:Node3D) -> void:
 	for i in [-1,0,1]:
 		_bun(parent,Vector3(i*.334,2.535,.824),.819)
 	_wheat(parent,Vector3(0,3.489,.487),.923)
+
+func flooring(inn,root:Node3D,mat:ShaderMaterial) -> void:
+	mat.set_shader_parameter("oak",Color("ad6339"))
+	mat.set_shader_parameter("course",.241)
+	mat.set_shader_parameter("length_m",1.83)
+	if kitchen:
+		# Patchwork mats leave the gap between the two tables open.
+		inn._rug(root,Vector3.BACK*4.88,Vector2(3.67,3.95),rug)
+		inn._rug(root,Vector3.FORWARD*1.342,Vector2(3.08,3.811),rug)
+	else:
+		super.flooring(inn,root,mat)
 
 func advance(seconds:float) -> void:
 	if rotor:

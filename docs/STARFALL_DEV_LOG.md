@@ -3896,3 +3896,30 @@ There was no shutdown error on Linux in either build.
   (149), journey (23), living (129) and highroads (132) passed. Captured
   windows in the engine for both times of day after moving the sign clear
   of the lens. Kept the assisted camera clear of the eaves.
+
+## 28 December 2026 · Bell Landing and the forge shift
+
+* Keep Fenn's pans, the saplings, Una's deliveries and the takeaway pins.
+  A sign at each west counter points to the landmark across the square.
+  In Mossbell the timber walk follows the bell tree to Fern's mushroom
+  kitchen. Asha's nursery has a chime loft and a working model of the
+  forest route. Cinderstep has two shift tables, beans, a bell, roof
+  lights, a copper workshop and a south-facing Guild door around the yard.
+  Mapped walks between the doors measured 14.03 m at Mossbell and
+  30.90 m out, 29.64 m back at Cinderstep.
+* A Guild chart now marks the dining door on request even if the map has
+  never been opened locally. The market boards in Mossbell, Cinderstep
+  and Tideglass use only the existing public delivery counts. Distant
+  keepers still make the sales. The Road book test follows Bryn through
+  the delay, three physical pans, one purchase and two left on both signs.
+* Corrected the baker's price board behind the server, a blank wall in
+  the workshop yard and blocked views in the day and night window sheets.
+  The camera check takes seven assisted views at each mat and 3.14 m
+  back. Initially the cottage behind the bakery pushed the player into a
+  steep overhead view. The first setback changed Ena's route without
+  changing its length. Shortened the rear footprint to preserve all 170
+  surveyed lines. This pass leaves the camera and nearby homes in place.
+* Headless checks in the four completed towns passed 288 public room
+  assertions. Also passed Road book (53), dining (181), traffic (59),
+  residents (83), kitchens (137) and branch (92). Reviewed all eight rooms in
+  engine on Linux. Further towns and hosted visits are next.

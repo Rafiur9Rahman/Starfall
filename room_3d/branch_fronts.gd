@@ -12,7 +12,9 @@ const HATCH := Vector3(4.52,3.72,3.45)
 const HATCH_INSET := 2.51
 const TRIM := .18
 const LOCAL := {
-	"Suncrest":preload("res://room_3d/mill_craft.gd")
+	"Suncrest":preload("res://room_3d/mill_craft.gd"),
+	"Mossbell":preload("res://room_3d/moss_craft.gd"),
+	"Cinderstep":preload("res://room_3d/forge_craft.gd")
 }
 var artists := {}
 const SILL := .86
@@ -62,6 +64,15 @@ func build(place) -> void:
 			office.set_meta(&"resume_at",Sites.step(id))
 			town._footprint(office,HATCH)
 			town.stream.detail(at,id+" express",_express.bind(id,counter))
+		if artists.has(id):
+			var shop = artists[id]
+			shop.survey(base,shell.basis)
+			town.stream.detail(at,id+" court",_court.bind(id,base))
+
+func _court(root:Node3D,id:String,base:Vector3) -> void:
+	_orient(root,id,base)
+	artists[id].court(root)
+	k.batch_town(root)
 
 # Extend the existing signed distance on a few dozen texels at each
 # door. Ground, grass and footfalls read the same stones. Keep the dirt
@@ -104,9 +115,10 @@ func _facade(root:Node3D,id:String,base:Vector3) -> void:
 			k.box(root,Vector3(edge,height*.5,z),Vector3(.27,height,.29),PINE,.025)
 		var wall := k.group(root,"Side",Vector3(edge,0,-depth*.5))
 		wall.rotation.y = side*PI*.5
+		var pane_width := minf(1.73,depth*.37)
 		for j in [-1.,1.]:
-			_window(wall,Vector3(j*depth*.258,2.24,.062),1.73,2.03)
-			k.box(wall,Vector3(j*depth*.261,4.46,.057),Vector3(.19,3.22,.16),PINE).rotation.z = j*.78
+			_window(wall,Vector3(j*depth*.258,2.24,.062),pane_width,2.03)
+			k.box(wall,Vector3(j*depth*.261,4.46,.057),Vector3(.19,minf(3.22,depth*.615),.16),PINE).rotation.z = j*.78
 	for y in [SILL,3.52,height-.09]:
 		for side:float in [-1.,1.]:
 			k.box(root,Vector3(x+side*width*.5,y,-depth*.5),Vector3(.298,.197,depth+.24),PINE)
@@ -238,17 +250,41 @@ func _trim(root:Node3D,id:String,base:Vector3) -> void:
 	k.cyl(root,arm+Vector3(side*1.731,-.36,0),.041,.041,.853,GOLD,6)
 	k.batch_town(root)
 
+func poles_at(root:Node3D,base:Vector3) -> void:
+	k.box(root,base+Vector3.UP*1.711,Vector3(.217,3.5,.219),PINE,.013)
+	for y in [.451,1.249,3.217]:
+		k.box(root,base+Vector3.UP*y,Vector3(.27,.127,.276),GOLD,.016)
+
 func _express(root:Node3D,id:String,base:Vector3) -> void:
-	_orient(root,id,base)
+	root.position = base
+	# The stand keeps the direction of the existing orders counter,
+	# even at branches with the public door around the other side.
+	root.rotation.y = town.Posts.Orders.FACE
 	var w := HATCH.x
 	var centre := Vector3.FORWARD*HATCH_INSET+Vector3.UP*HATCH.y*.5
-	k.box(root,centre,HATCH,PLASTER,.036)
+	var tint:Color = artists[id].plaster if artists.has(id) else PLASTER
+	var wall:Color = artists[id].rug if artists.has(id) else TEAL
+	k.box(root,centre,HATCH,tint,.036)
+	# The back of the outdoor office also faces a public street. A
+	# pigeonhole and a crest mark the wing to people coming from homes.
+	var far := HATCH_INSET+HATCH.z*.5
+	var end := k.group(root,"Back street",Vector3(0,0,-far))
+	end.rotation.y = PI
+	for side:float in [-1.,1.]:
+		var return_wall := k.group(root,"Office wing",Vector3(side*w*.5,0,-HATCH_INSET))
+		return_wall.rotation.y = side*PI*.5
+		_window(return_wall,Vector3(0,2.106,.071),1.972,1.667)
+		poles_at(root,Vector3(side*(w*.5-.043),0,-far+.027))
+		poles_at(root,Vector3(side*(w*.5-.043),0,-HATCH_INSET+HATCH.z*.5-.027))
+		k.box(return_wall,Vector3(0,.637,.062),Vector3(HATCH.z,1.25,.116),wall)
+		_window(end,Vector3(1.471*side,2.133,.068),1.04,1.59)
+	k.box(end,Vector3(0,.61,.042),Vector3(w,1.21,.146),wall)
+	shield(end,Vector3(0,2.371,.089),.77)
 	for i in 5:
 		var p := Vector3((i-2)*.98,3.908,-2.14)
-		k.box(root,p,Vector3(.998,.18,5.31),TEAL.lightened((i%2)*.072)).rotation.x = .221
+		k.box(root,p,Vector3(.998,.18,5.31),(artists[id].rug if artists.has(id) else TEAL).lightened((i%2)*.072)).rotation.x = .221
 	k.box(root,Vector3(0,3.326,.422),Vector3(w+.619,.315,.22),PINE)
 	for side:float in [-1.,1.]:
-		k.box(root,Vector3(side*(w*.5-.094),1.74,-.786),Vector3(.237,3.5,.241),PINE)
 		lantern(root,Vector3(1.688*side,2.45,-.474))
 	k.box(root,Vector3.UP*.52,Vector3(2.51,1.02,1.125),PINE,.06)
 	k.box(root,Vector3.UP*1.07,Vector3(2.65,.158,1.238),BRONZE,.042)

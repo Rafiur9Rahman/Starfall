@@ -186,13 +186,14 @@ func _block(root: Node3D, size: Vector3, at := Vector3.ZERO, perimeter := false)
 		body.collision_layer = 2
 	return body
 
-func _floor(root: Node3D, size: Vector2) -> void:
+func _floor(root: Node3D, size: Vector2) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://room_3d/floor.gdshader")
 	mat.set_shader_parameter("room",size)
 	architecture._plane(root,Vector3.ZERO,size,mat)
 	kit.box(root,Vector3.DOWN*.115,Vector3(size.x,.20,size.y),TIMBER,.035)
 	kit.box(root,Vector3.DOWN*.105,Vector3(size.x+.015,.025,size.y+.015),kit.BRASS)
+	return mat
 
 func _rug(root: Node3D, at: Vector3, size: Vector2, tint := MOSS) -> void:
 	architecture._carpet(root,at+Vector3.UP*.013,size,tint)

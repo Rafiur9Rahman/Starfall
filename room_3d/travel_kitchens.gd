@@ -166,7 +166,8 @@ func _emblem(k:Kit, root:Node3D) -> void:
 
 func _draw(root:Node3D,town,city:String,base:Vector3) -> void:
 	var k:Kit = town.kit
-	var joined:bool = city in Meals.Branch.TOWNS
+	var across := Meals.Branch.ACROSS.has(city)
+	var joined:bool = city in Meals.Branch.TOWNS and not across
 	var fabric:Color = SIGN if joined else town.arrivals.PALETTE[city][2]
 	root.position = base
 	k.box(root,Vector3.UP*.5,Vector3(2.56,1.,1.18),OAK_WOOD,.05)
@@ -177,6 +178,11 @@ func _draw(root:Node3D,town,city:String,base:Vector3) -> void:
 		_sign(k,town,root,Vector3(0,2.314,.403),2.335)
 	else:
 		_canopy(k,town,root,fabric)
+		if across:
+			var shop = town.frontage.artists[Meals.Branch.KITCHENS[Meals.Branch.TOWNS.find(city)]]
+			shop.board(root,Vector3(.01,3.454,.062),"DINE IN    ›    "+Meals.Branch.ACROSS[city],3.22,.647,shop.rug)
+			for side in [-1.,1.]:
+				k.box(root,Vector3(side*1.22,3.02,-.016),Vector3(.081,.891,.084),OAK_WOOD)
 	var pot := Vector3(-.49,1.32,0.)
 	k.cyl(root,pot,.42,.46,.49,SIGN,12)
 	k.cyl(root,pot+Vector3.UP*.25,.48,.48,.055,Kit.BRASS,12)

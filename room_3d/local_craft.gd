@@ -24,6 +24,7 @@ var stone:Color
 var walls:Color
 var rug:Color
 var braid:Color
+var apron := PAPER
 var dish:String
 var fire_sign:String
 
@@ -112,6 +113,22 @@ func rack(root:Node3D,p:Vector3) -> void:
 		var label := p+Vector3.RIGHT*(i-1)*.86
 		k.cyl(root,label+Vector3.UP*.137,.209,.238,.274,TWINE,7)
 		k.cyl(root,label+Vector3.UP*.258,.213,.219,.095,rug,7)
+
+# Boundary props do not have to be loaded for collisions. All furniture
+# in a court uses the orientation of its public door, not the desk.
+func survey(_base:Vector3,_basis:Basis) -> void:
+	pass
+
+func solid(base:Vector3,basis:Basis,foot:Vector3,size:Vector3) -> void:
+	var body:StaticBody3D = town._block(town,size)
+	body.position = base+basis*foot
+	body.set_meta(&"resume_at",Sites.step(id))
+
+func court(_root:Node3D) -> void:
+	pass
+
+func flooring(inn,root:Node3D,_mat:ShaderMaterial) -> void:
+	inn._rug(root,Vector3.BACK*.82,Vector2(3.39,11.86),rug)
 
 func advance(_seconds:float) -> void:
 	pass

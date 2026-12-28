@@ -15,7 +15,9 @@ const PASSAGE := 2.1
 const PIN_TIP := "Mark "
 const ROUTES := {
 	"chart_hall":["Starfall","Look for Della’s yellow awning across the square, west of the lighthouse. For Starfall take the west road past Pier Orchard."],
-	"grain_lodge":["Starfall","Bess sets aside the crisp edges for the schoolchildren. Try an oatcake at the red bakery east of the oven. Take the stone road south for Starfall."]
+	"grain_lodge":["Starfall","Bess sets aside the crisp edges for the schoolchildren. Try an oatcake at the red bakery east of the oven. Take the stone road south for Starfall."],
+	"bell_nursery":["Starfall","We raise a sapling for every bell in that tree. Fern serves mushroom broth just beyond its roots. Bellwood Way runs east to Starfall."],
+	"copper_guild":["Suncrest","Bronn keeps the coals hot by the forge. For late shifts we leave pasties under the lamp. Take the paved road east for Suncrest."]
 }
 var game
 var rooms := {}
@@ -147,6 +149,7 @@ func visit(id:String) -> void:
 	_prepare(id)
 	while _jobs.has(id):
 		_next(id)
+	art[id].refresh_news()
 	game.dining.visit(id)
 
 func update_view(id:String,delta:float) -> void:
@@ -208,7 +211,7 @@ func guide(id:String) -> Array:
 func chart() -> void:
 	var id:String = game.shop_id
 	var hud = game.hud
-	var food := Food.name_for(Sites.town(id))
+	var food:String = Plan.NAMES[Sites.KITCHENS[Sites.HALLS.find(id)]]
 	hud.show_page("board",{line=ROUTES[id][1],options=[[CHOOSE_FOOD,PIN_TIP+food],[CHOOSE_ROAD,PIN_TIP+ROUTES[id][0]]],cancel="Keep my trail"})
 	hud.nameplate.text = Sites.CLERKS[id]
 	hud.role.text = "Local chart"
@@ -217,9 +220,19 @@ func choose(action:String) -> void:
 	var id:String = game.shop_id
 	if id not in Sites.HALLS or action not in [CHOOSE_FOOD,CHOOSE_ROAD]:
 		return
-	var city := Sites.town(id)
-	var title:String = game.atlas.FOOD_PIN+city if action==CHOOSE_FOOD else ROUTES[id][0]
-	if title=="Starfall":
-		title = "Sleeping Stag"
-	if game.atlas.places.has(title) and game.atlas.mark(game.atlas.places[title],title):
+	var title:String = ROUTES[id][0]
+	var goal:Vector2
+	if action==CHOOSE_FOOD:
+		# The atlas might not have been opened since the player arrived.
+		# Mark the actual dining door, not the separate takeaway stand.
+		var kitchen:String = Sites.KITCHENS[Sites.HALLS.find(id)]
+		title = game.atlas.TABLE_PIN+Plan.NAMES[kitchen]
+		goal = Sites.step(kitchen)
+	else:
+		if title=="Starfall":
+			title = "Sleeping Stag"
+		if not game.atlas.places.has(title):
+			return
+		goal = game.atlas.places[title]
+	if game.atlas.mark(goal,title):
 		game.hud.notify("Trail marked   ·   "+title)
