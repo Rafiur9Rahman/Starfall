@@ -262,10 +262,12 @@ static func chart(site:String) -> Vector3:
 		"sail_hall": return Vector3(-4.34,0,2.003)
 	return CHART_TABLE
 
+const CENTRAL_HEARTH := ["mill_bakery","grain_lodge","beacon_inn","copper_guild"]
+
 static func fire(site:String) -> Vector3:
+	if site in CENTRAL_HEARTH:
+		return Vector3(0,0,FIRE.z)
 	match site:
-		"mill_bakery","grain_lodge","beacon_inn","copper_guild":
-			return Vector3(0,0,FIRE.z)
 		"cap_terrace","bell_nursery":
 			return Vector3(-6.51,0,-5.34)
 		"star_pier":

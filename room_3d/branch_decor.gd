@@ -79,7 +79,10 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 		jobs.append(_table.bind(i))
 	for seat:Node3D in chairs:
 		jobs.append(_chair.bind(seat))
-	jobs.append(_fireplace.bind(root.get_node("Fire")))
+	var stove := root.get_node("Fire") as Node3D
+	jobs.append(_fireplace.bind(stove))
+	if id in Sites.CENTRAL_HEARTH:
+		jobs.append(_mantel.bind(stove))
 	if kitchen:
 		jobs.append(_kitchen.bind(root.get_node("Bar")))
 		jobs.append(_pantry.bind(root.get_node("Pantry")))
@@ -189,7 +192,8 @@ func _rear() -> void:
 	var rear := _wall(-Plan.EXIT,0,REAR)
 	for side:float in [-1.,1.]:
 		k._piece(rear,Vector3(side*2.69,3.03,0),fittings.housing,null)
-	board(rear,Vector3(0,3.76,.286),Plan.NAMES[id].to_upper(),6.15,.708)
+	if id not in Sites.CENTRAL_HEARTH:
+		board(rear,Vector3(0,3.76,.286),Plan.NAMES[id].to_upper(),6.15,.708)
 	if artist:
 		artist.rear(rear)
 	elif kitchen:
@@ -343,6 +347,21 @@ func _fireplace(piece:Node3D) -> void:
 	else:
 		shield(piece,Vector3(0,3.17,.368),.628)
 	k.batch_town(piece)
+
+# Move the name off the back wall when a central oven stands in front
+# of it. Mount it on the hood, out beyond the grain and signal flags.
+const PLATE := Vector3(0,4.193,1.06)
+const PLATE_WIDTH := 5.769
+
+func _mantel(piece:Node3D) -> void:
+	var hood := k.group(piece,"Chimney crown",PLATE)
+	var rim := BRONZE if id=="copper_guild" else PINE
+	k.box(hood,Vector3(0,-.362,-.829),Vector3(3.07,.784,.927),BRICK,.047)
+	k.box(hood,Vector3(0,.279,-.45),Vector3(PLATE_WIDTH+.183,.211,1.18),rim,.037)
+	for s:float in [-1.,1.]:
+		k.rod(hood,Vector3(s*1.319,-.846,-.867),Vector3(s*2.497,-.053,0),.124,rim,7)
+	board(hood,Vector3.ZERO,Plan.NAMES[id].to_upper(),PLATE_WIDTH,.723,wall_color.darkened(.61))
+	k.batch_town(hood)
 
 const PEBBLE_COLOR := Color("584756")
 

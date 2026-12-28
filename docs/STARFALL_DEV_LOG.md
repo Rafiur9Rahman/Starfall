@@ -4155,3 +4155,15 @@ There was no shutdown error on Linux in either build.
   the prompt and has a stand point. One real lunch per town and a
   walk in both directions. The high stove now hides several room
   names from the floor. Move those signs out from behind it.
+
+## 28 December 2026 · Last orders at the forge
+
+* Read the four names on their new chimney brackets from the tables
+  and main aisle in engine. Put the flour and bread racks either side
+  of the oven. Drive the Guild gear on the chimney face between two
+  copper risers. No second cook, till or menu.
+* In Cinderstep ordered the shift beans twice without standing up.
+  Placed the second ticket in the minute before closing, received
+  the hot meal after 20:00, paid once on the last of the three bites,
+  then tried to order again with a fresh ticket. The hatch stayed
+  open, the third table order was refused. Both portions took 2.50 s.

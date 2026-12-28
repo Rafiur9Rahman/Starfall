@@ -318,11 +318,33 @@ func _lunch(id:String,city:String) -> bool:
 	await _finish(server,dish)
 	var response:String = room.dining.request(room,room.story,dish,quote)
 	verify(room.story.coins==coins-BAR_FEE and room.dining.code(seat)==0 and "Order taken" not in response,"old quote cannot buy two lunches")
+	if id=="shift_kitchen":
+		await _last_sitting(server,dish)
 	await frames(42)
 	await pad(JOY_BUTTON_A)
 	await frames(SEAT_TICKS)
 	verify(not room.occupied and room._free(room.actor.position),"stand at will · "+id)
 	return room.occupied==null
+
+# Keep the chair. One in-game minute remains, so the next trip to
+# the stove must straddle the change from hot dishes to night parcels.
+func _last_sitting(server:Waiter,dish:String) -> void:
+	var seat:Node3D = room.occupied
+	var coins:int = room.story.coins
+	var clock = room.world_time
+	clock.seconds = Meals.PACKED_FROM*Clock.HOUR_SECONDS-Clock.SPEED
+	room.refresh_weather()
+	await pad(JOY_BUTTON_X)
+	await pad(JOY_BUTTON_A)
+	verify(not Meals.packed(clock) and room.dining.code(seat)<0 and room.story.coins==coins,
+		"reorder on the last minute of the day shift without paying early")
+	await wait_for_food(server,dish)
+	verify(Meals.packed(clock) and room.dining.code(seat)>0,"bring the last hot order after closing")
+	await _finish(server,dish)
+	var quote:Vector2i = room.dining.quote(seat)
+	var result:String = room.dining.request(room,room.story,dish,quote)
+	verify("Order taken" not in result and room.occupied==seat and room.story.coins==coins-BAR_FEE and
+		"Night parcels" in room.dining.hint(),"keep one final bill and decline a new hot order")
 
 func _register(id:String,city:String) -> bool:
 	var s = room.story

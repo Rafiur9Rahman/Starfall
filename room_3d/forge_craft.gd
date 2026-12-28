@@ -172,11 +172,17 @@ func rear(parent:Node3D) -> void:
 		for i in [-2,-1,1,2]:
 			_pan(parent,Vector3(.972*i,2.29,.401),.981)
 	else:
-		_wheel(parent,Vector3(0,2.291,.279),.942,true)
-		for s:float in [-1.,1.]:
-			k.box(parent,Vector3(s*1.735,2.249,.301),Vector3(.981,.187,.2),STEEL)
-			for y in [-1.,1.]:
-				k.rod(parent,Vector3(s*1.735,2.249,.32),Vector3(s*1.735,2.249+y*.79,.32),.127,COPPER,8)
+		for side:float in [-1.,1.]:
+			var upright := Vector3(side*2.62,0,.364)
+			k.rod(parent,upright,upright+Vector3.UP*3.76,.159,COPPER,8)
+			for i in 4:
+				k.cyl(parent,upright+Vector3.UP*(.28+i*1.075),.199,.199,.148,STEEL,9)
+			k.rod(parent,upright+Vector3.UP*3.76,Vector3(0,3.76,.364),.151,COPPER,8)
+
+func roster(parent:Node3D) -> void:
+	_wheel(parent,Vector3(0,3.031,.343),.756,true)
+	for side:float in [-1.,1.]:
+		k.rod(parent,Vector3(side*.647,3.481,.274),Vector3(side*1.374,3.65,.311),.074,STEEL,8)
 
 func wall(parent:Node3D,side:float) -> void:
 	if kitchen and side<0.:

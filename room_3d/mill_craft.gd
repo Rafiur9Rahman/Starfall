@@ -126,18 +126,21 @@ func _mill(root:Node3D,p:Vector3,r:float,moving:=false) -> void:
 		k.batch_town(ax)
 
 func rear(parent:Node3D) -> void:
-	if kitchen:
-		# Proofing shelf under the menu. Leave the silhouette of the
-		# baker's cap below it clear, even when she turns to the pass.
-		k.box(parent,Vector3(0,2.17,.353),Vector3(4.41,.121,.58),GRAIN)
-		for i in 3:
-			_bag(parent,Vector3(-1.789+i*.5,2.258,.313),.732,HONEY if i==1 else FLOUR)
-			_bun(parent,Vector3(.72+.525*i,2.399,.312),1.106)
-		_wheat(parent,Vector3(0,2.713,.337),.881)
-	else:
-		shield(parent,Vector3(0,2.43,.308),.796)
-		for s:float in [-1.,1.]:
-			_wheat(parent,Vector3(1.615*s,2.29,.33),1.04)
+	# Proofing racks on both sides of the oven. The centre bay is
+	# occupied by the oven itself, with the name on its lintel.
+	for s:float in [-1.,1.]:
+		var p := Vector3(3.264*s,2.182,.391)
+		if kitchen:
+			k.box(parent,p,Vector3(2.478,.121,.619),GRAIN)
+			for i in 3:
+				var at := p+Vector3((i-1)*.659,0,0)
+				if s<0:
+					_bag(parent,at+Vector3.UP*.118,.722,HONEY if i==1 else FLOUR)
+				else:
+					_bun(parent,at+Vector3.UP*.259,.998)
+		else:
+			pennon(parent,p+Vector3.UP*.099,rug,2.228)
+			_wheat(parent,p+Vector3(0,.115,.092),1.105)
 
 func wall(parent:Node3D,side:float) -> void:
 	if side<0.:
