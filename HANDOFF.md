@@ -1,6 +1,48 @@
 # Starfall 3D handoff
 
-_28 December 2026 · Godot 4.7.2 · 0.23.1 Oak and Road · Story 31 · hosted 30 · protocol 42_
+_28 December 2026 · Godot 4.7.2 · 0.24.0 Halls and Watch · Story 32 · hosted 31 · protocol 43_
+
+## Halls and Watch · private road test
+
+[First ride and all 27 watch positions](docs/STARFALL_HALLS.md) ·
+[Controls](tools/starfall/quick_halls.txt) ·
+[Checks](tools/astra/README.md#halls-and-watch-checks) ·
+[File map](room_3d/README.md#halls-and-watch-file-map)
+
+`chapter1/halls-and-watch` starts at
+`65107f113aa3d5a285961c6191c288f1304321ca`. Keep the private Windows
+profile **Starfall Halls and Watch playtest** separate from Oak and
+Road, Welcome and source F5. Run migrations on copies only.
+
+* Mark Tideglass, meet Fia halfway along Pier Walk and head for the
+  yellow awning. Test with Honey following, then turn her loose with
+  the whistle. Open and walk through, choose a chair, order with X / F
+  and let Della bring the chowder. Watch the three bites. Try backing
+  out early and check the purse. Cross to the Guild. Try Elian, the
+  board and the route model. Use the same card in a second town.
+* Sit at a Guild table and read a local page with X / F. Each player
+  keeps a private margin. B / Esc goes back to the chair. A / Enter
+  marks the selected stop. Look for Tess at the Crownmere chart.
+* All seven pairs of public doors use their own room coordinates. The
+  host validates locations, seats, tickets and saves. Regional service
+  sends a guest only the kitchen they can see. The player can resume
+  safely without carrying an unfinished table service charge.
+* Keep the original counter pins for collection, fruit and delivery
+  routes. At night or with a full dining room use the counter. See the
+  address table for menus and the two-way paths. The Guild operates
+  alongside the express desks. No registration or fee to enter.
+* Three of the 27 posts serve Pier Walk. Ask a sentry about freight
+  works. The player can always pass. Paved roads remain safe and dirt
+  paths can reach hostile wildlife. Guard response to a pursuer is
+  fixture-tested. No current habitat overlaps a post.
+* Check Windows display, audio, manual and assisted camera comfort,
+  a physical pad and a real LAN separately. The checks use disposable
+  profiles, virtual input and ENet on one Linux machine.
+
+Earlier entries describe their own packages. The hold on regional rooms
+and watchtowers ended with this pass. The eight settlements are unchanged.
+
+_0.23.1 Oak and Road · Story 31 · hosted 30 · protocol 42_
 
 ## Oak and Road · private first morning
 

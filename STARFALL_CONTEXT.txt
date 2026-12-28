@@ -1,4 +1,4 @@
-STARFALL  |  Oak and Road  |  28 December 2026
+STARFALL  |  Halls and Watch  |  28 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/opening.tscn. Read AGENTS.md,
@@ -7,7 +7,29 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-OAK AND ROAD  |  PRIVATE FIRST MORNING
+HALLS AND WATCH  |  LOCAL PLAYTEST
+0.24.0 on chapter1/halls-and-watch from Oak 65107f1. Godot 4.7.2.
+Story 32, hosted 31, protocol 43. See docs/STARFALL_HALLS.md and HANDOFF.md.
+Use the separate Starfall Halls and Watch playtest profile. Preserve
+the earlier packages and each guest identity. F5 still uses ordinary
+data. The Cloud checks use disposable StarfallChecks profiles only.
+
+Leave Oak and ride through Eastgate. Dismount at Fia's post, sit across
+the road and continue to the yellow awning by the lighthouse. A / E
+opens each door, then walk through. X / F orders at a chair in daylight.
+Stay after the third bite or stand. Use the counter at any hour. Walk to
+Elian or the notice board opposite and try the chart table for home.
+X / F at a Guild chair opens the Road book with your own notes.
+View / M then R3 / F previews food. Confirm to replace an existing pin.
+
+All seven outlying towns have a dining room, local menu and staffed
+Adventurers' Guild hall. Express service, Bess, the earlier oven errand,
+home routes and the capital still work. One Guild card, 27 staffed
+posts on 11 roads, no gate fee. Current habitats stop short of the
+watch. Warning arrows are exercised with a test pursuer. No new story,
+invasion, economy, ferry or boss in this pass.
+
+OAK AND ROAD  |  PREVIOUS PRIVATE FIRST MORNING
 0.23.1 on local chapter1/oak-and-road from 91bf079. Protocol 42,
 Story 31, hosted 30. See docs/STARFALL_OAK.md and HANDOFF.md.
 Private Windows profile Starfall Oak and Road playtest. F5 uses the

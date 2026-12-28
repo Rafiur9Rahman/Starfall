@@ -64,14 +64,124 @@ python3 -B tools/starfall/test_source_upgrade.py
 ```
 
 Use Python 3.11+ (`python` on Windows) with Git history including `1c3568f`,
-`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9`, `e14e5b6`, `7de8abd`, `1217861`, `23b2aad`, `aa211c2`, `5ba2186`, `5c9abd3` and `91bf079` for the last command. It
+`310f91f`, `d044fb6`, `8d054a4`, `604e2af`, `e5b1da9`, `e14e5b6`, `7de8abd`, `1217861`, `23b2aad`, `aa211c2`, `5ba2186`, `5c9abd3`,
+`91bf079` and `65107f1` for the last command. It
 stages the current runtime and reads saves made by 0.13.0, 0.14.0,
-0.15.0, 0.15.1, 0.16.0, 0.16.1, 0.17.0, 0.18.0, 0.19.0, 0.19.1, 0.20.0, 0.21.0, 0.22.0 and 0.23.0.
-The last three writers lease Primrose, lend the host a key, move a chair
-and deposit a print. The last two also open a store, stock nuts, leave
-fruit drying, give the host permission to help and take one guest
+0.15.0, 0.15.1, 0.16.0, 0.16.1, 0.17.0, 0.18.0, 0.19.0, 0.19.1, 0.20.0, 0.21.0,
+0.22.0, 0.23.0 and 0.23.1.
+Writers since 0.21.0 lease Primrose, lend the host a key, move a chair
+and deposit a print. Since 0.22.0, they also open a store, stock nuts,
+leave fruit drying, give the host permission to help and take one guest
 payment. The new reader must preserve the receipt, purse, backup,
 recorded stock and second checkpoint.
+
+### Halls and Watch checks
+
+See the [ride and room guide](../../docs/STARFALL_HALLS.md).
+Use a fresh temporary profile. Run the suites one at a time.
+
+```sh
+node tools/astra/check.mjs halls
+node tools/astra/check.mjs publicrooms
+node tools/astra/check.mjs seats
+node tools/astra/check.mjs book
+node tools/astra/check.mjs saddles
+node tools/astra/check.mjs towers
+node tools/astra/check.mjs doors
+node tools/astra/check.mjs dining
+node tools/astra/check.mjs aisles
+node tools/astra/check.mjs kitchens
+node room_3d/party_check.mjs --halls
+node room_3d/party_check.mjs --desks
+python3 -B tools/starfall/test_metadata.py
+python3 -B tools/starfall/test_source_upgrade.py
+```
+
+- `halls` sends controller events from the title. It chooses Honey,
+  stops at Pier Orchard, uses both doors in Tideglass, buys dinner and
+  a Guild card, rides back through Eastgate and checks Continue in a
+  second process. It can take several minutes.
+- `publicrooms` starts each visit in the town. The local route, latch,
+  chair, desk, chart and night menu use gameplay controls. A separate
+  fixture tries to restore each diner into the server’s place and checks
+  for a safe landing at the door. Test the greeting and both orders
+  at all four interface sizes. Cancel the second, then stand. Check
+  rendered views separately.
+- `saddles` approaches all fourteen doors with a mount in rain and
+  low detail. `towers` checks both passing
+  lanes first, then visits each guard and exercises a hostile in an
+  isolated fixture. There is no live habitat overlap.
+- `seats` walks from the inside mat to all 112 seats in turn using
+  simulated stick and face buttons. It buys and finishes 56 meals,
+  checks the page at all 56 reading places and walks back to the mat
+  each time. It sets an appetite at the start of every visit. The
+  fixture allows up to 250,000 ticks and 30 minutes of wall time.
+- `book` seats a reader at each of the 15 regional Guild tables.
+  Check the starting pages at all 56 seats, a page turn, back to
+  the chair and choosing a new trail. Also inspect Bryn's delay
+  from the Bell Nursery and buy a skillet from Fenn.
+- `aisles` sweeps each regional server's actual tray route in a
+  controlled fixture. A visitor blocks different points. The test
+  cancels just before, at and after a detour. This exercises host
+  movement against the room's solids. It does not run the meal clock.
+- `--halls` uses ENet and disposable host and guest identities.
+  Markers coordinate the test. The host sets up arrivals and the time.
+  Four players contend for a chair, order, reconnect and change slots.
+  One guest has a seeded promise to Tess. After a full restart only
+  that guest can see it, even after changing slots. Three people eat
+  in different towns while that guest reads in Crownmere.
+  On the last 322 m of
+  four roads everyone holds sprint and forward. The reader who skipped
+  dinner can only walk. All four guard conversations stay open together.
+  Watch for the `HALLS watch` lines. The fixture turns the cameras and places players at
+  the start of each route. A separate visual signal fixture aims at
+  empty space beside Foxglove Bend. The tower suite independently
+  checks the actual hostile detection and cancellation rules.
+- `--desks` repeats the `--branches` hand-in race with one player
+  inside Bell Nursery and the other at the existing express window.
+  The reader watches the board through Bryn's delay and delivery.
+  The shopper uses the actual dialogue with Fenn and sees a pan leave
+  the shelf. The sign inside must agree. The same run exercises a full
+  bag at Driftlight, the featured letter and escort at Grain Lodge, a
+  slot change, personal collection and a stale payment at Tideglass.
+  Players start at the desks. The escort opens the lodge and walks out.
+  The host fixture advances the trip and places the escort beside Rue
+  in small increments. Arrival and payment use the normal game checks.
+  For the full solo regression use `node tools/astra/check.mjs all`.
+- `node tools/starfall/measure_living.mjs --oak` alternates the Oak
+  checkout and committed HEAD, comparing the same four road observers
+  and three populations. It requires the Oak commit. The default mode
+  still compares Highroads with the current game. Run alone. Neither
+  timing run opens sockets or writes real saves.
+- `node tools/starfall/measure_pier.mjs` uses the same isolation. The
+  six rides start at the title, take Honey to Pier Walk and continue
+  to Tideglass. Each 64, 104 and 220 m setting gets a pair. Use
+  `--full` for six pairs per setting, `--draw` for a separate
+  OpenGL pair at 104 m and `--trace` for the raw frames and logs.
+  The optional draws require a display. An output line for each ride
+  follows the revision and CPU header. The headless wall intervals are
+  in microseconds and eastings in metres. Compare the same settings.
+  Long frames include operating system scheduling. The eleven forced
+  draws per build count objects, primitives and draw calls. No FPS
+  estimate comes from these individual views.
+- `test_source_upgrade.py` uses old Git objects. It stages an older
+  writer at a time, including Oak. Run it from a checkout that has
+  these revisions. A source ZIP by itself lacks that history.
+- To run the regional mixer check, point Godot at a disposable
+  StarfallChecks profile. Run the scene `room_3d/audio_check.tscn`
+  with `--headless --max-fps 60` and user arguments `-- --branches`.
+  Let the real-time mixer run.
+- For a new window capture use a working renderer, that same profile
+  isolation and `tools/starfall/window_views.tscn` with user arguments
+  `-- --bake-views --public-rooms light_kitchen chart_hall`. This writes
+  the selected `view_*.res` files. Inspect day and night panes before
+  committing them. Use `--all` in place of the two names only when
+  the whole regional survey needs a new bake.
+- The private build target is `tools/starfall/build_playtest.py --halls`.
+  Supply a new empty output folder and the Godot 4.7.2 templates with
+  `--output` and `--templates`. `--party` adds extracted PCK testing.
+  `--film` also requires a display. Keep the Windows ZIP separate from
+  the previous private versions.
 
 ### Oak and Road checks
 

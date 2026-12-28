@@ -33,8 +33,8 @@ DINNER AND THE CHART TABLE
     Below 1 Silver, check the map for free fruit at a lowland stop.
 
 5   At the door, press A or E, then walk through. Choose a chair
-    with A or E. Wait for Della or press X or F while seated. Order
-    chowder with A or Enter. Your 1 Silver pays for three bites.
+    with A or E. Della comes to greet you. X or F opens your menu.
+    Order with A or Enter. Chowder costs 1 Silver on the last bite.
     Keep your seat or get up with A or E. Getting up early cancels
     the unfinished meal. You can also eat quickly at the counter.
     From 20:00 to 06:00 look for packed meals. A loaf costs 26 Copper.
@@ -43,8 +43,10 @@ DINNER AND THE CHART TABLE
 6   Open the exit and walk through. Cross to the blue Guild doors.
     Speak to Elian or read the board. One card works in all eight
     settlements. Skip registration if you like. Check the chart
-    table for the route back to the Sleeping Stag. Call your horse
-    on a clear stretch and follow the lamps west.
+    table for the route back to the Sleeping Stag. Sit at a Guild
+    table for the Road book. X or F opens it. LB and RB turn the
+    pages. B or Esc keeps your trail. A or Enter marks a new place.
+    Call your horse on a clear stretch and follow the lamps west.
 
 ANOTHER VISIT
 

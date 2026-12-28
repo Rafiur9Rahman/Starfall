@@ -4925,7 +4925,8 @@ Halls passed 112 including Continue, dialogue 51 and dining 208.
 ## 28 December 2026 · Count the watch at the square
 
 The last suite of the first full run on 6d8d51f rejected two animation
-counts at High. Traced each of the 79 streamed groups. The fountain
+counts at High. Traced all four animators among 79 loaded groups.
+The fountain
 was running, the carousel, Windmill Farm and Eastgate were asleep and
 the water carried twelve boats. Indoors the only registration was the
 sleeping fountain. The second exterior loaded a fresh Eastgate watch.

@@ -12,7 +12,17 @@ exteriors. North Bridge has a voluntary training yard. Eight optional
 sit beyond the stone roads.
 The previous four-release outline is preserved below as design history.
 
-**Current review · 0.23.0 technical preview.** On `phase10/welcome-and-interface`,
+**Current private review · 28 December 2026.** On
+`chapter1/halls-and-watch`, [Halls and Watch](STARFALL_HALLS.md)
+0.24.0 follows [Oak and Road](STARFALL_OAK.md) 0.23.1. Ride from
+Starfall to Tideglass, visit the staffed watch, eat at a table and
+walk into the local Guild. The same services now have distinct rooms
+in all seven regional towns. The 27 road posts leave the eleven roads
+open. Paved roads remain safe. Keep the private builds separate.
+The earlier holds below belong to those reviews. The eight broad
+phases and the optional story direction still apply.
+
+**Earlier review · 0.23.0 technical preview.** On `phase10/welcome-and-interface`,
 [Welcome](STARFALL_OPENING.md) covers **10A** (a skippable in-game film),
 **10B** (a welcome and co-op guide before play) and **10C** (main menu,
 two field panels and the C3 conversation layout). The main story is

@@ -1,6 +1,14 @@
-# Starfall 3D · Oak and Road
+# Starfall 3D · Halls and Watch
 
-**0.23.1 private Windows playtest.** See [the first morning](#your-first-morning),
+**0.24.0 private Windows playtest.** [Ride from Oak to Tideglass](../docs/STARFALL_HALLS.md),
+[use the short guide](../tools/starfall/quick_halls.txt) or see the
+[file map](#halls-and-watch-file-map). Extract the entire ZIP into a new
+folder. Run **Starfall.exe** with **Starfall.pck** beside it. The separate
+profile is **Starfall Halls and Watch playtest**. Use matching protocol
+43 builds in co-op. Leave earlier saves, playtests and guest keys intact.
+Source F5 still uses ordinary Starfall data.
+
+**Previous 0.23.1 Oak and Road playtest.** See [the first morning](#your-first-morning),
 [regional food](#sit-down-to-eat) and [the short route](../tools/starfall/quick_oak.txt).
 Extract the full ZIP. Run **Starfall.exe** with **Starfall.pck** beside it.
 The private profile is **Starfall Oak and Road playtest**. Keep your regular
@@ -97,9 +105,9 @@ The lodge tablecloth has four empty squares. Follow the clues on the cloth or re
 
 ### Sit down to eat
 
-Press **E / A** at a free chair in the lodge, Honey Loaf or Tide & Tea. Use **F / X** to order. Bea, Mina or Juno comes to your table. Three bites take 2.5 seconds after the plate arrives. The last bite settles the meal. Stand early to cancel. After the plate clears, sit as long as you like. **F / X** orders again and **E / A** stands up.
+Press **E / A** at a free chair at the Stag, Honey Loaf, Tide & Tea or any of the seven regional kitchens. Use **F / X** to order. The server comes to your table. Three bites take 2.5 seconds after the plate arrives. The last bite settles the meal. Stand early to cancel. After the plate clears, sit as long as you like. **F / X** orders again and **E / A** stands up.
 
-Use **M → F** or **View → R3** for a reachable kitchen. Press again for fruit. Under 1 Silver, fruit comes first where available. **Enter / A** changes the pin. Back keeps the previous route. Each town has a **1 Silver** meal at all hours. Try the Sleeping Stag, the oven in Suncrest or a striped stall by a regional square. Besides hot dishes and late parcels, every stop can sell a fruit loaf to carry. [Prices and menus](../docs/STARFALL_OAK.md#food-on-the-road).
+Use **M → F** or **View → R3** for a reachable kitchen. Press again for fruit. Under 1 Silver, fruit comes first where available. **Enter / A** changes the pin. Back keeps the previous route. Each town has a **1 Silver** meal at all hours. Choose the counter or move down to the indoor seats and Guild. In the seven regional towns, order at a chair between 06:00 and 20:00. Use a counter for a quick meal, a late parcel or a travel loaf. Bess's original oven pin still works. [Prices and menus](../docs/STARFALL_HALLS.md#seven-short-walks).
 
 Fullness starts at 75%. In a minute of play, walking costs 5 points, sprinting 6.25 above the 25% limit and riding 2.5 even at a gallop. Eat the honey biscuit from your Item Box for 27 points. If the box is full, you can eat fresh fruit where you pick it. After three minutes at zero, you wake at Lantern Hospital with 30% Fullness, the same possessions and the same wallet. Rest drops separately. Ten seconds in your lodge bed restores it without moving the shared clock ahead.
 
@@ -640,6 +648,53 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --capture
 & $godot --path . --fixed-fps 60 --disable-vsync --scene res://room_3d/town_check.tscn -- --visibility
 ```
+
+## Halls and Watch file map
+
+- `branch_sites.gd` holds the addresses, local frames, seating and
+  serving paths. `shop_catalog.gd`, `public_door.gd`, `public_entries.gd`
+  and `guild_hall.gd` use the same latch and walk-through on both sides.
+  `branch_fronts.gd` sets the exterior footprints. `town_routes.gd` and
+  `town_atlas.gd` give the counter, door and Guild their own destinations.
+- `branch_rooms.gd` creates solid floors, fixtures and seat identities
+  on each machine. Only a local approach schedules furnishings. The
+  window atlases are preloaded near the doors and bound only inside.
+  `branch_decor.gd`, `public_joinery.gd`, `public_craft.gd` and
+  `local_craft.gd` share the carpentry with the six local craft scripts.
+  The maritime room and lighthouse are the base design. Each pair of
+  rooms can share one hearth surround. `public_hearth.gd` draws a pot
+  or oven by day and a lid or shutter when the sign switches at night.
+  `orbit.gd` checks raised tools, candles and chair backs in the current
+  room so a close look at the meal can still show the player. The
+  timber ceiling clears with the overhead view. When a printed sign
+  hides a face, retire the text and the backing together.
+  `hearthside.gd` places the quoted price and the replies around the
+  guest and the local server, including a repeat order at a distance.
+- `life_book.gd` pairs each Guild table with a starting page. Use
+  `party.gd` and `party_menu.gd` for the same private margin as Pause.
+  The return action goes back to the seat. Only selecting a stop
+  changes the trail. A hosted clock keeps running while a guest reads.
+- `travel_kitchens.gd` and `meal_plan.gd` agree on price, recipe and
+  hours. Use the space left in the meter to quote a serving at the
+  counter or table. The map shows a recipe's usual value.
+  `table_service.gd`, `waiter.gd` and `dining_set.gd` handle
+  seats, approaches, food and receipts. `party.gd` appends at most one
+  regional kitchen to a viewer's existing dining update. A guest starts
+  a new view with the first current pose. The reliable welcome carries
+  that kitchen snapshot when returning inside and an empty array on
+  the road. `table_service.gd` enables
+  each `service_lane.gd` blocker before testing a saved landing. The
+  host keeps it while anyone is inside or the server is walking back.
+  Guests release it when their local player leaves. `market_story.gd` and
+  `party_save.gd` handle the public addresses in older slots.
+- `watch_plan.gd` places the posts in route metres. `road_watch.gd`
+  owns the survey, directions and host checks. `watch_tower.gd`,
+  `watch_duty.gd` and `watch_guard.gd` build and retire the local art.
+  Keep `life_watch.gd` for resident reports. `wild_habitats.gd` supplies
+  real pursuits. The tower fixture sets up the only close contact.
+- See [repeatable checks](../tools/astra/README.md#halls-and-watch-checks)
+  before changing seat order, counter footprints, guard positions or
+  the on-disk and on-wire versions.
 
 ## Oak and Road file map
 
