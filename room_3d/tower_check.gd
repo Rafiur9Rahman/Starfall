@@ -121,6 +121,26 @@ func _watch_view() -> void:
 	orbit.desired_distance = saved.z
 	orbit._frame(1.)
 
+# Read from both sides. The post previously cut out the middle
+# letters of all four boards when approached from behind.
+func _crossroads() -> void:
+	var sides := {}
+	var backs := {}
+	for sign:Node3D in room.town.valley.roadside.signs:
+		if sign.name!="Three Ways":
+			continue
+		for tag:Label3D in sign.find_children("*","Label3D",true,false):
+			var heading := tag.text
+			var normal := tag.global_basis.z
+			var depth := (tag.global_position-sign.global_position).dot(normal)
+			verify(depth>.21,"lettering clears board and mast · "+heading)
+			if sides.has(heading):
+				backs[heading] = true
+				verify(normal.dot(sides[heading])<-.999,"opposite face · "+heading)
+			else:
+				sides[heading] = normal
+	verify(sides.size()==4 and backs.size()==4 and sides.has_all(["Suncrest","Starfall","Cinderstep","Crownmere"]),"sign at the four-way junction")
+
 # Four travellers can have separate, valid street coordinates inside
 # one future foundation. On reload the host resolves slots separately,
 # even if no local viewer has loaded this part of the map yet.
@@ -261,6 +281,8 @@ func _visit(post:Plan.Post) -> void:
 		"two on duty at short distance · "+post.title)
 	verify(duty and duty.keeper.global_position.distance_to(post.guard)<EPS and duty.bow.global_position.distance_to(post.rise*Plan.LOOKOUT)<EPS,
 		"ground and gallery aligned · "+post.title)
+	if post.title=="Three Ways":
+		_crossroads()
 	var previous:float = duty.bow.rotation.y if duty else 0.
 	await frames(16)
 	verify(duty and absf(duty.bow.rotation.y-previous)>.0001,"bounded lookout · "+post.title)

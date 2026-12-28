@@ -231,10 +231,12 @@ func _cross(root:Node3D,town) -> void:
 			arm.rotation.y = PI*.5
 			left = i==3
 		var sign_x := -1. if left else 1.
-		k.box(arm,Vector3(0,0,.13),Vector3(3.65,.61,.16),hue,.036)
-		k.box(arm,Vector3(sign_x*1.84,0,.13),Vector3(.433,.433,.16),hue).rotation.z = PI*.25
-		for s in [-1.,1.]:
-			town._text(arm,heading,Vector3(0,0,.13+s*.098),.0089,false).rotation.y = 0. if s>0 else PI
+		# Lay the boards across the mast. From the village the lettering
+		# must clear the back of the post as well as the front.
+		k.box(arm,Vector3.ZERO,Vector3(3.65,.61,.42),hue,.036)
+		k.box(arm,Vector3(sign_x*1.84,0,0),Vector3(.433,.433,.39),Kit.GOLD).rotation.z = PI*.25
+		for s:float in [-1.,1.]:
+			town._text(arm,heading,Vector3(0,0,s*.228),.0089,false).rotation.y = 0. if s>0 else PI
 	k.batch_town(root)
 	town.valley.roadside.register_sign(root,4.4,4.68,4.4)
 

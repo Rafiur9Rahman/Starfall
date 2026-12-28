@@ -4966,3 +4966,12 @@ including Eastgate on the city side of the streaming boundary.
 * The staged headless run passed towers 533, sight 169, camera 46 and
   halls 112 including resume. The separate Pier Walk comparison used
   the same mounted pose for each pair of Manual and Assisted samples.
+
+## 28 December 2026 · Reading Three Ways from Suncrest
+
+The return view past the lookout showed the mast through the backs
+of the Cinderstep and Crownmere signs. The four arrows now straddle
+the post, with the names outside both faces and a brass point at
+the travelling end. The stream, sign cutaway, route coordinates
+and collision footprint are unchanged. The tower check looks for
+four pairs of outward-facing names on the actual streamed sign.
