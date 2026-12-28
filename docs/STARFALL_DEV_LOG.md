@@ -4333,3 +4333,27 @@ pairs at each population follow on the final game.
   Both buildings passed the meals, Guild, horse and low-view checks in
   Suncrest. The sweep still matches every point and length in the
   170 resident paths from Oak. Retest the final paving in the full run.
+
+## 28 December 2026 · Four roads at once
+
+Four Godot 4.7.2 processes, ENet on Linux. On the restarted host
+the interrupted diner's profile returned as P2 with 500 Copper.
+The three who finished had 490. After the next table orders and
+registration, start 322 m before four different towers. Cameras
+face each successive turn. Use forward and sprint, then slow down
+near the sentry. Friends wait with their conversation open until
+all four reach their post. No toll or automatic pin.
+
+| View | Post | Travel on foot | Both people ready | Peak local posts |
+| ---: | --- | ---: | ---: | ---: |
+| 64 m | Pier Orchard | 324.58 m | 52.32 m | 1 |
+| 220 m | Foxglove Bend | 324.81 m | 52.27 m | 1 |
+| 104 m | Snowcap | 323.95 m | 53.42 m | 1 |
+| 220 m | Quartz Ridge | 324.91 m | 52.61 m | 2 |
+
+The host validated four distinct speakers over 600 m apart.
+No peer had another player's destination loaded. All four released
+the previous watch on moving to the night fixtures. Rain, meals,
+one card in two Guilds and the final save passed. The markers
+place players between test sections. These walks use real movement
+and four client views in headless Godot with no GPU timing.

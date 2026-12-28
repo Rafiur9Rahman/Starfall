@@ -244,6 +244,7 @@ func _apart() -> void:
 		await until(func():return _all("done"),"safe exit for all")
 		print("HALLS three kitchens and the reading hall settled, four landing points")
 	await _second_visit()
+	await _four_roads()
 	await _shelter()
 
 # Return after the last observer left this kitchen. No service packets
@@ -295,6 +296,142 @@ func _register_at(id:String) -> void:
 	verify(room.story.coins==_balance()-StartStory.Order.FEE,"one membership fee")
 	print("HALLS Crownmere registrar issued one card")
 
+# The host places each player at a different point in the road survey.
+# From that point to the lookout, every step uses the normal input and
+# ENet path. Each client turns its own camera at bends in the centre line.
+const Posts := preload("res://room_3d/watch_plan.gd")
+const SENTRIES := {"host":"Pier Orchard","guest":"Foxglove Bend","late":"Snowcap","fourth":"Quartz Ridge"}
+const ROAD_RUN := 322.
+const CORNER := 2.8
+const WALK_IN := 4.
+const CLOSE_ENOUGH := 2.
+const CLEAR_VIEW := 36.
+const FAR_APART := 600.
+
+func _route_to(post:Posts.Post) -> PackedVector2Array:
+	var course := PackedVector2Array()
+	var travelled := 0.
+	var start := post.distance-ROAD_RUN
+	var lane:Array = K.HIGHWAYS[post.route]
+	for i in range(1,lane.size()):
+		var a:Vector2 = lane[i-1]
+		var b:Vector2 = lane[i]
+		var end := travelled+a.distance_to(b)
+		if course.is_empty() and start<end:
+			course.append(a.move_toward(b,start-travelled))
+		if end>=post.distance:
+			break
+		if not course.is_empty():
+			course.append(b)
+		travelled = end
+	course.append(post.mark)
+	course.append(post.approach())
+	return course
+
+func _here() -> Vector2:
+	return Vector2(room.actor.position.x,room.actor.position.z)
+
+func _meet(post:Posts.Post,lane:PackedVector2Array) -> void:
+	var watch = room.town.watch
+	var stream = room.town.stream
+	var index := 1
+	var previous := _here()
+	var length := 0.
+	var ready_at := 0.
+	var active := 0
+	var ticks := 0
+	var peak_step := 0.
+	var begin := Time.get_ticks_msec()
+	var wallet:int = room.story.coins
+	var pin:String = room.atlas.routes.label
+	Input.action_press(&"sprint")
+	Input.action_press(&"move_up")
+	while Time.get_ticks_msec()-begin<RALLY*1000.:
+		var at := _here()
+		var step := previous.distance_to(at)
+		length += step
+		peak_step = maxf(peak_step,step)
+		previous = at
+		active = maxi(active,watch.active.size())
+		var duty = watch.active.get(post.key)
+		if not ready_at and duty and duty.keeper.is_visible_in_tree() and duty.bow.is_visible_in_tree():
+			ready_at = at.distance_to(post.feet)
+		if index<lane.size()-1 and at.distance_to(lane[index])<CORNER:
+			index += 1
+		var toward := lane[index]-at
+		if index==lane.size()-1:
+			if toward.length()<WALK_IN:
+				Input.action_release(&"sprint")
+			if room.actor.position.distance_to(post.guard)<CLOSE_ENOUGH and room.town.nearest()==post.key:
+				break
+		room.orbit.yaw = atan2(-toward.x,-toward.y)
+		ticks += 1
+		await get_tree().process_frame
+	Input.action_release(&"move_up")
+	Input.action_release(&"sprint")
+	await get_tree().create_timer(SETTLE).timeout
+	var distance:float = stream.FAR_METRES[stream.distance]
+	print("HALLS watch ",post.title," · ",distance," m · ",snappedf(length,.01)," m on foot · ",ticks,
+			" frames · largest step ",snappedf(peak_step,.001)," · ready at ",snappedf(ready_at,.01),
+			" m · peak local posts ",active," · ms ",Time.get_ticks_msec()-begin)
+	verify(length>=ROAD_RUN-CORNER and length<ROAD_RUN+post.offset+CORNER,
+			"walk the survey and the turn to the shelter")
+	verify(stream.distance==DISTANCES[role] and ready_at>CLEAR_VIEW,
+			"local sentries in view on the approach")
+	verify(room.town.nearest()==post.key,"arrive on foot beside the guard")
+	for name in SENTRIES:
+		var key:String = Posts.PREFIX+SENTRIES[name]
+		verify(watch.active.has(key)==(name==role),"only the local post of four at "+post.title)
+	await pad(JOY_BUTTON_A)
+	await until(func():return room.town.chatting==post.key and room.hud.panel.visible,"speak to the watch")
+	verify(room.hud.nameplate.text==post.sentry,"meet "+post.sentry)
+	_signal(role+"-talking")
+	if role=="host":
+		await until(func():return _all("talking"),"four concurrent conversations",GROUP_WAIT)
+		for i in 4:
+			var m = members[i]
+			verify(m.speaker==Posts.PREFIX+SENTRIES[SWAP[i]],"the host validates even a distant guard")
+			for j in i:
+				verify(m.body.actor.position.distance_to(members[j].body.actor.position)>FAR_APART,
+						"distinct settlements and scenery")
+		_signal("answers")
+	else:
+		await until(func():return marker("answers"),"four directions",GROUP_WAIT)
+	await pad(JOY_BUTTON_B)
+	await until(func():return not room.hud.panel.visible and not room.town.chatting,"leave the guard")
+	verify(room.story.coins==wallet and room.atlas.routes.label==pin and room.story.bag.is_empty(),
+			"no fee, goods or replacement trail")
+	_signal(role+"-road-clear")
+	if role=="host":
+		await until(func():return _all("road-clear") and _clear_watch(),"all conversations released",PORTAL_TIME)
+
+func _clear_watch() -> bool:
+	for m in members.values():
+		if m.speaker:
+			return false
+	return true
+
+func _four_roads() -> void:
+	var watch = room.town.watch
+	var post:Posts.Post = watch.posts[Posts.PREFIX+SENTRIES[role]]
+	var lane := _route_to(post)
+	if role=="host":
+		for i in 4:
+			var tower:Posts.Post = watch.posts[Posts.PREFIX+SENTRIES[SWAP[i]]]
+			_point(i,_route_to(tower)[0])
+		_signal("roads")
+	else:
+		await until(func():return marker("roads"),"reached road survey")
+	await until(func():return _here().distance_to(lane[0])<NEAR and room.town.stream.settled(),"distant start",PREPARE)
+	verify(not watch.active.has(post.key),"start without this lookout or its staff loaded")
+	_signal(role+"-poised")
+	if role=="host":
+		await until(func():return _all("poised"),"all four ready",PREPARE)
+		_signal("walk")
+	else:
+		await until(func():return marker("walk"),"leave together",PREPARE)
+	await _meet(post,lane)
+
 # Day one has rain between the evening lamps and the clearing at ten.
 # Split again and check all three remaining menus and a second branch.
 func _shelter() -> void:
@@ -310,6 +447,8 @@ func _shelter() -> void:
 		await until(func():return marker("shower"),"evening")
 	await until(func():return room.outside and room.town.raining and Meals.packed(sky),
 			"rain and the night shift")
+	var key:String = Posts.PREFIX+SENTRIES[role]
+	await until(func():return not room.town.watch.active.has(key),"retire the watch on leaving the road",PORTAL_TIME)
 	await _cross(id,true)
 	_signal(role+"-shelter")
 	if role=="host":
