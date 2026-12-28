@@ -4231,3 +4231,18 @@ There was no shutdown error on Linux in either build.
   all runs 98.54 and 20.74 ms. No extra global weather materials.
   These totals include every piece of furniture across the region.
   The ride, drawing and input latency need separate measurements.
+
+## 28 December 2026 · Reading the market board
+
+* The text assertions passed with the new bulletin on the bottom rail,
+  but the hood covered most of the price line in the close view.
+  A first raise lost the top 85 pixels. Shorten two rows of notices
+  at the three trading branches and put the current shipment above
+  them. Test the projected plaque, hood and receipt at the actual
+  reading spot. In the 1280 × 720 view the line clears the top and
+  the hood by about 28 pixels each. Checked the pending notice,
+  three skillets and two after purchase in the renderer.
+* Share the immutable surround and coal meshes. Keep each light,
+  fire animation, cook and mantel local. Give a Guild's table models
+  a separate step for combining geometry. The headless Road book
+  passed 61 assertions, public rooms 819. The repeat timings follow.

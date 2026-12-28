@@ -240,6 +240,10 @@ func _counter() -> void:
 const Sites := preload("res://room_3d/branch_sites.gd")
 const NURSERY := "bell_nursery"
 const BOARD_REACH := 1.93
+const BOARD_PITCH := 13.
+const BOARD_ZOOM := 3.57
+const BOARD_SETTLE := 38
+const GATE_PAUSE := 3
 const CHECKED_IN := 23.*Plan.H
 const BEFORE_ARRIVAL := 45.
 const NOTICE_LIMIT := 100
@@ -251,11 +255,25 @@ func _notice_board() -> Label3D:
 	var approach := Sites.origin(NURSERY)+Sites.board(NURSERY)+front
 	room.guild.place(room,room.story,true,approach,false,NURSERY)
 	room.orbit.yaw = Sites.angle(NURSERY,"Board")
-	room.orbit.pitch = deg_to_rad(13.)
-	room.orbit.desired_distance = 3.57
+	room.orbit.pitch = deg_to_rad(BOARD_PITCH)
+	room.orbit.desired_distance = BOARD_ZOOM
 	room.orbit._frame(1.)
-	await frames(WAIT)
-	return room.shops.branches.art[NURSERY].bulletin
+	# The fixture can cross the street faster than a person. Give the
+	# purchase notice and the normal entrance fade time to finish.
+	await frames(BOARD_SETTLE+ceili(Engine.physics_ticks_per_second*maxf(0.,room.hud.toast_time)))
+	var craft = room.shops.branches.art[NURSERY]
+	var label:Label3D = craft.bulletin
+	var camera:Camera3D = room.orbit.lens
+	var view := get_viewport().get_visible_rect()
+	var hood:Rect2 = room.hud.hearth._face(camera,room.actor)
+	var text := Rect2(camera.unproject_position(label.global_position),Vector2.ZERO)
+	for x:float in [-.5,.5]:
+		for y:float in [-.5,.5]:
+			var edge := label.to_global(Vector3(x*craft.STOCK.x,y*craft.STOCK.y,0))
+			text = text.expand(camera.unproject_position(edge))
+	verify(view.encloses(text) and not hood.intersects(text) and not room.hud.toast.visible,
+		"read the full stock line above the hood in the close view")
+	return label
 
 func _watch_delivery() -> void:
 	var sign := await _notice_board()
@@ -272,7 +290,7 @@ func _watch_delivery() -> void:
 	for stage in [Talk.Diary.CHECK_OUT,Talk.Diary.WALK_IN]:
 		clock.day = floori(smith.due/Plan.D)+1
 		clock.seconds = fposmod(smith.due,Plan.D)
-		await frames(3)
+		await frames(GATE_PAUSE)
 		verify(smith.stage==stage,"Bryn · "+stage)
 	var due:float = smith.due
 	clock.seconds = fposmod(due-BEFORE_ARRIVAL,Plan.D)

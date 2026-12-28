@@ -82,9 +82,14 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 	jobs.append_array([_front,_hinge,_side.bind(-1.),_side.bind(1.),_rear])
 	for i in Sites.tables(id).size():
 		jobs.append(_table.bind(i))
+		# The raised route models cost more to combine than a candle.
+		if not kitchen:
+			jobs.append(k.batch_town.bind(root.get_node("Table"+str(i))))
 	for seat:Node3D in chairs:
 		jobs.append(_chair.bind(seat))
 	var stove := root.get_node("Fire") as Node3D
+	if not fittings.masonry:
+		jobs.append(_fire_pattern)
 	jobs.append(_fireplace.bind(stove))
 	if id in Sites.CENTRAL_HEARTH:
 		jobs.append(_mantel.bind(stove))
@@ -276,6 +281,7 @@ func _table(index:int) -> void:
 			k.box(table,Vector3(0,Sites.TOP-.127,s*(spec[1]*.5+.009)),Vector3(.623,.287,.035),trim)
 		inn.furniture._candle(k,top,Vector3(0,.035,0),.459,k.mat(GOLD,.36))
 		# Tables keep a candle. No plates or food until a real order.
+		k.batch_town(table)
 	elif index==0:
 		if artist:
 			artist.chart(top)
@@ -288,7 +294,6 @@ func _table(index:int) -> void:
 		else:
 			_crew(top)
 		inn._rug(root,table.position,Vector2(5.64,spec[1]+1.47),trim if artist else TEAL)
-	k.batch_town(table)
 
 func _chair(seat:Node3D) -> void:
 	fittings.seat(seat,Sites.town(id))
@@ -333,7 +338,12 @@ func _chart(top:Node3D) -> void:
 		k.cyl(top,Vector3(0,.108,1.734*side),.097,.097,1.84,BUTTER,9).rotation.z = PI*.5
 	board(top,Vector3(0,-.313,1.969),"ROUTES",1.68,.413)
 
-func _fireplace(piece:Node3D) -> void:
+# A region shares one stone surround, two fixed lanterns and a bed of
+# coals. The moving fire, stove light and work on the mantel stay local.
+func _fire_pattern() -> void:
+	if fittings.masonry:
+		return
+	var piece:Node3D = k.group(root,"Stone pattern")
 	k.box(piece,Vector3(0,1.89,-.34),Vector3(3.16,3.86,.916),BRICK,.06)
 	k.box(piece,Vector3(0,.957,.11),Vector3(2.49,1.8,.67),IRON)
 	for side:float in [-1.,1.]:
@@ -343,16 +353,21 @@ func _fireplace(piece:Node3D) -> void:
 		k.rod(piece,Vector3(-.99,.163+i*.063,.515),Vector3(.99,.272+i*.063,.726),.125,PINE,8)
 	k.box(piece,Vector3(0,2.16,.128),Vector3(3.55,.228,1.68),PINE,.057)
 	k.box(piece,Vector3(0,.105,.252),Vector3(3.36,.184,1.43),PEBBLE_COLOR,.067)
-	fire = k.group(piece,"Coals",Vector3(0,.39,.54))
-	fire.set_meta(&"animated",true)
-	for i in 7:
-		var p := Vector3((i-3)*.276,.362+.172*cos(i*1.81),0.)
-		k.ball(fire,p,Vector3(.235,p.y+.093,.18),k.mat(HOT,0.,1.45),7)
-		k.ball(fire,p+Vector3(0,-.152,.111),Vector3(.143,p.y*.88,.151),k.mat(GLASS,0.,1.51),7)
-	k.batch(fire)
-	inn._lamp(piece,Vector3(0,1.18,1.051),2.42,5.82,Color("ff7324"))
 	for side:float in [-1.,1.]:
 		lantern(piece,Vector3(side*1.314,2.579,.497),.86,true)
+	fittings.masonry = k.town_mesh(piece)
+	for i in 7:
+		var p := Vector3((i-3)*.276,.362+.172*cos(i*1.81),0.)
+		k.ball(piece,p,Vector3(.235,p.y+.093,.18),k.mat(HOT,0.,1.45),7)
+		k.ball(piece,p+Vector3(0,-.152,.111),Vector3(.143,p.y*.88,.151),k.mat(GLASS,0.,1.51),7)
+	fittings.coals = k.town_mesh(piece)
+	piece.free()
+
+func _fireplace(piece:Node3D) -> void:
+	k._piece(piece,Vector3.ZERO,fittings.masonry,null)
+	fire = k._piece(piece,Vector3(0,.39,.54),fittings.coals,null)
+	fire.set_meta(&"animated",true)
+	inn._lamp(piece,Vector3(0,1.18,1.051),2.42,5.82,Color("ff7324"))
 	if kitchen and artist and artist.has_method("hearth"):
 		artist.hearth(piece)
 	elif kitchen:
@@ -483,22 +498,36 @@ func _desk(piece:Node3D) -> void:
 	signs = k.group(piece,"Nameplate",Vector3.FORWARD*.338)
 	board(signs,NAME_SIGN,Sites.CLERKS[id].to_upper()+"   ·   REGISTRAR",4.052,.585)
 
+# On the foot rail the hood hides today's shipment. Mount the line
+# above two short rows of papers, within the close camera's field.
+const STOCK_AT := Vector3(0,2.205,.322)
+const SMALL_PAPER := .807
+const PAPER_BASE := .74
+const ROW_SPACE := .809
+const MARKET_TITLE := 3.049
+
 func _notices(piece:Node3D) -> void:
-	k.box(piece,Vector3(0,1.981,0),Vector3(4.296,2.706,.377),PINE,.051)
-	k.box(piece,Vector3(0,1.892,.167),Vector3(4.072,2.249,.121),cloth)
+	var market:bool = not game.living.public_life.market_note(Sites.town(id)).is_empty()
+	var backing := Vector2(1.761,3.147) if market else Vector2(1.981,2.706)
+	var felt := Vector2(1.632,2.804) if market else Vector2(1.892,2.249)
+	k.box(piece,Vector3(0,backing.x,0),Vector3(4.296,backing.y,.377),PINE,.051)
+	k.box(piece,Vector3(0,felt.x,.167),Vector3(4.072,felt.y,.121),cloth)
 	for row in 2:
+		var y := PAPER_BASE+row*ROW_SPACE if market else 1.347+row*.973
 		for col in 5:
-			var p := Vector3((col-2)*.755,1.347+row*.973,.296)
+			var p := Vector3((col-2)*.755,y,.296)
 			var note := k.group(piece,"Notice",p)
+			if market:
+				note.scale.y = SMALL_PAPER
 			note.rotation.z = sin(float(col*3+row))*.117
 			k.box(note,Vector3.ZERO,Vector3(.664,.849,.036),SHELL if (row+col)%4==0 else PAGE)
 			for line in 4:
 				k.box(note,Vector3(-.037,.217-line*.107,.024),Vector3(.312+.078*cos(line),.038,.017),PINE)
 			k.star(note,Vector3(.168,-.222,.042),.107,[CORAL,NAVY,TEAL][(row+col)%3])
 			k.ball(note,Vector3(0,.383,.05),Vector3.ONE*.049,GOLD)
-	board(piece,Vector3(0,3.36,.261),"LOCAL REQUESTS",3.94)
-	if not game.living.public_life.market_note(Sites.town(id)).is_empty():
-		bulletin = board(piece,Vector3(0,.582,.322),"MARKET   ·   AWAITING NEWS",STOCK.x,STOCK.y,TEAL)
+	board(piece,Vector3(0,MARKET_TITLE if market else 3.36,.261),"LOCAL REQUESTS",3.94)
+	if market:
+		bulletin = board(piece,STOCK_AT,"MARKET   ·   AWAITING NEWS",STOCK.x,STOCK.y,TEAL)
 		refresh_news()
 	for side:float in [-1.,1.]:
 		k.box(piece,Vector3(side*1.896,1.685,-.07),Vector3(.218,3.374,.427),BRONZE)

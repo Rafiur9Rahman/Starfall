@@ -35,6 +35,8 @@ var pane:Mesh
 var glass:ShaderMaterial
 var offset:Vector3
 var housing:Mesh
+var masonry:Mesh
+var coals:Mesh
 var mouldings := {}
 var chairs := {}
 
