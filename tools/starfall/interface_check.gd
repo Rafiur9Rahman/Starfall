@@ -228,9 +228,8 @@ func _rooms() -> void:
 	if not _test("Back" in hud.cancel.text and "breakfast" in hud.speech.text,"checkout confirmation before release"):
 		return
 	await _keyboard(KEY_ESCAPE)
-	_test(scene.story.room_key==inn.KEY.CARRIED,"cancel preserves the room")
-	if not hud.panel.visible:
-		await _button(ACT)
+	_test(scene.story.room_key==inn.KEY.CARRIED and hud.panel.visible and "Return key" in hud.choices[0].text,
+			"cancel returns to the reception choices and preserves the room")
 	await _button(ACT)
 	await _button(ACT)
 	if not _test(scene.story.room_key==inn.KEY.RETURNED,"second confirmation releases key"):
@@ -253,11 +252,40 @@ func _rooms() -> void:
 	await _tick(SETTLE)
 	_test("Book Oak" in hud.choices[0].text and scene.story.coins==saved,"mouse opens the real priced quote")
 	_conversation("price")
+	await _button(BACK)
+	_test(hud.panel.visible and "Oak again" in hud.choices[0].text and scene.story.coins==saved
+			and scene.story.room_key==inn.KEY.RETURNED,"B returns to the room list with no booking")
+	await _button(ACT)
+	await _keyboard(KEY_ESCAPE)
+	_test(hud.panel.visible and "Oak again" in hud.choices[0].text and scene.story.coins==saved
+			and scene.story.room_key==inn.KEY.RETURNED,"Esc also backs out of the price by one step")
+	await _button(ACT)
 	await _button(ACT)
 	await _tick(SETTLE)
 	_test(scene.story.room_key==inn.KEY.CARRIED and scene.story.coins==saved-money.ROOM[0]
 			and hud.balance.text==money.wallet(scene.story.coins),"one purchase, live change")
 	inn.answer(scene.story,"desk","return")
+	var flour = scene.story.flour
+	var before:Dictionary = flour.snapshot()
+	var purse:int = scene.story.coins
+	flour.choose(flour.TAKE)
+	await _button(ACT)
+	await _button(DOWN)
+	await _button(ACT)
+	await _button(ACT)
+	_test("Book Oak" in hud.choices[0].text,"a flour carrier can still review the price")
+	await _button(BACK)
+	await _keyboard(KEY_ESCAPE)
+	_test(hud.panel.visible and "Hand over the flour" in hud.choices[0].text and flour.carrying()
+			and scene.story.coins==purse,"price to rooms to parcel, no payment or handover")
+	await _button(BACK)
+	_test(not hud.panel.visible and flour.carrying(),"leave with the parcel")
+	flour.restore(before)
+	await _button(ACT)
+	await _button(ACT)
+	scene.dining.recovery_notice()
+	_test(not hud.panel.visible and not inn.focus and scene.story.coins==purse and scene.story.room_key==inn.KEY.RETURNED,
+			"recovery dismisses the entire room quote without a booking")
 
 func _street() -> void:
 	scene._travel(true,false)

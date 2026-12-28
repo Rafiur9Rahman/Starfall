@@ -18,7 +18,7 @@ const BAGGAGE_HALF := .56
 const QUOTE := "quote_"
 const BOOK := "book_"
 const RELEASE := "release"
-const BACK := "rooms"
+const BACK := Story.Flour.ROOMS
 const HEARTH_REACH := 1.87
 const SHELF_REACH := 1.89
 const KEY_REACH := 1.83
@@ -35,6 +35,7 @@ const FLOOR_EPS := .025
 const LANDING_VIEW := 3.4
 const STAIR_END := Vector3(Inn.STAIR_X,0,Inn.FOOT)
 const FIRST_WELCOME := "Welcome to the Sleeping Stag! Take your whistle to Orchard Stables for a free horse. You can keep your key."
+const RIDER_WELCOME := "Welcome to the Sleeping Stag! Is your horse settling in? Come sit by the fire. There’s always soup on the stove."
 const GREETING := "Breakfast is by the fire until 11. Hand in your key here or drop it by the exit."
 const KEY_DROP := "Check out & open door"
 # Both shoulders stay inside the west wall, even at the desk's far end.
@@ -64,6 +65,8 @@ const BELL := Inn.DESK+Vector3.LEFT*1.10
 var house := Inn.new()
 var _returning_downstairs := false
 var focus := ""
+var _desk_review := false
+var _rooms_from_delivery := false
 var angles := PackedFloat32Array()
 var open := {}
 var ferns: Array[Node3D] = []
@@ -351,8 +354,8 @@ func transfer(body, story, action: String, id: String) -> String:
 	return "%s   ·   %s  ×%d"%["Took" if taking else "Stored",Goods.ITEMS[id].name,count]
 
 func _welcome(story) -> String:
-	if story.arrival and not story.arrival.welcomed and not story.horse:
-		return FIRST_WELCOME
+	if story.arrival and not story.arrival.welcomed:
+		return RIDER_WELCOME if story.horse else FIRST_WELCOME
 	var jobs = story.evening
 	if jobs.ready_to_serve(story.bag):
 		return "Oh, I know that smell. Leave it at the end of the long table by the fire, would you? The late shift is due any minute."
@@ -372,6 +375,8 @@ func _welcome(story) -> String:
 		return "There’s a plate of biscuits by the fire. Someone remembered the late shift tonight. Help yourself."
 	if not story.chest.is_empty():
 		return "Your bags are still here. Look for the little leather case on this desk. You can collect them even after you check out."
+	if story.arrival and not story.checkout_due:
+		return "Your room is yours until you return the key. Pull up a chair by the fire for a hot meal."
 	return GREETING
 
 func vacant(story, id: int) -> bool:
@@ -387,10 +392,10 @@ func vacant(story, id: int) -> bool:
 func _quote(story, id: int) -> Dictionary:
 	var title: String = Inn.DOOR_NAMES[id]
 	if not vacant(story,id):
-		return {line=title+" was just taken. Can I show you another room?",options=[[BACK,"See rooms"]]}
+		return {line=title+" was just taken. Can I show you another room?",options=[[BACK,"See rooms"]],cancel="Back"}
 	var cost: int = Money.ROOM[id]
 	var line := "%s costs %s for this stay. No nightly charge. Breakfast is served from 07:00 to 11:00."%[title,Money.amount(cost)]
-	return {line=line,options=[[BOOK+str(id),"Book "+title+"   ·   −"+Money.short(cost)+"   ·   "+Money.after(story.coins,cost),story.coins>=cost],[BACK,"Other rooms"]],cancel="Leave"}
+	return {line=line,options=[[BOOK+str(id),"Book "+title+"   ·   −"+Money.short(cost)+"   ·   "+Money.after(story.coins,cost),story.coins>=cost],[BACK,"Other rooms"]],cancel="Back"}
 
 # Confirmation changes the presentation only. The host keeps the original
 # desk interaction open and checks the exact room again on payment.
@@ -399,15 +404,30 @@ func confirm_desk(action: String) -> bool:
 		return false
 	var story = game.story
 	var offer: Dictionary
-	if action==RELEASE:
-		offer = {line="Returning the key ends room access. I’ll keep your luggage and today’s breakfast is still yours until 11:00.",
-				options=[["return","Check out of "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"]],cancel="Back"}
-	elif action==BACK or action==Story.Flour.ROOMS:
+	# The flour offer can lead to a room list, then a price. Back unwinds
+	# those same pages without ending the conversation or sending an order.
+	if not action and _desk_review:
+		action = BACK
+	_desk_review = false
+	if not action and _rooms_from_delivery:
+		_rooms_from_delivery = false
+		offer = page(story,"desk")
+	elif action==RELEASE:
+		_desk_review = true
+		var line := "Returning the key ends room access. I’ll keep your luggage here."
+		if story.last_breakfast!=game.world_time.day and game.world_time.hour()<Story.Meals.BREAKFAST_END:
+			line += " Today’s breakfast is still yours until 11:00."
+		offer = {line=line,options=[["return","Check out of "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"]],cancel="Back"}
+	elif action==BACK:
+		_rooms_from_delivery = story.flour.carrying()
 		offer = page(story,"desk",true)
+		if _rooms_from_delivery:
+			offer.cancel = "Back"
 	elif action.begins_with(QUOTE):
 		var id := action.trim_prefix(QUOTE).to_int()
 		if action!=QUOTE+str(id) or id<0 or id>=Story.ROOMS:
 			return false
+		_desk_review = true
 		offer = _quote(story,id)
 	else:
 		return false
@@ -440,6 +460,8 @@ func page(story, which: String, rooms := false) -> Dictionary:
 			options = [[RELEASE,"Return key   ·   "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"],["find_guild","Where’s the guild?"]]
 		"book":
 			text = "Room %s. Your first night is on us. Breakfast by the fire, 07:00–11:00. Return your key at reception or by the market door."%_name(story.room_id)
+			if story.arrival:
+				text = "Room %s. Your key is with you. Keep it to come and go, or return it at reception. Breakfast by the fire, 07:00–11:00."%_name(story.room_id)
 			if story.evening.pinned:
 				text = "Room %s. "%_name(story.room_id)+story.evening.instructions(story.evening.pinned,story.bag)
 			options = [["candle","Blow out candle" if story.candle_lit else "Light candle"],["","Close book"]]
@@ -542,20 +564,30 @@ func guide(story, p: Vector3) -> Array:
 		return [place,"Room %s   ·   Check-out is optional"%Inn.DOOR_NAMES[story.room_id],Inn.DESK]
 	return [place,"Walk to Lantern Market",game.Passage.INSIDE]
 
-func show_page(which: String) -> void:
+func show_page(which: String, ticket:Dictionary={}) -> void:
 	if which=="chest":
 		game.actor.velocity = Vector3.ZERO
 		game.bag.open_storage()
 		return
 	game.fx.page(which)
 	focus = which
+	_desk_review = false
+	_rooms_from_delivery = false
 	game.restore_mouse = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	game.actor.velocity = Vector3.ZERO
 	game.hints.hide()
 	var offer := page(game.story,which)
+	if which=="breakfast" and ticket:
+		# Retain the apron and supper actions. Only the two food orders
+		# need one-use replies, issued by this guest's host.
+		for option in offer.options:
+			if option[0]==PACK_BREAD:
+				option[0] = ticket.pack
+			elif option[0]=="eat":
+				option[0] = ticket.eat
 	game.hud.show_page("board",offer)
-	if which=="desk" and offer.line==FIRST_WELCOME:
+	if which=="desk" and offer.line in [FIRST_WELCOME,RIDER_WELCOME]:
 		game.story.arrival.welcomed = true
 		game._save()
 	game.hud.nameplate.text = {"desk":"Innkeeper","book":"Guest book",

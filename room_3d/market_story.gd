@@ -201,7 +201,10 @@ func objective() -> String:
 	if order.active():
 		return "Mara’s apples   %d/%d   ·   In box %d"%[order.delivered,order.REQUIRED,bag.get("apple",0)]
 	match permit:
-		FIRST: return "Meet Mara outside the bakery"
+		FIRST:
+			if arrival:
+				return "Explore   ·   Item Box → Whistle" if not horse else "Explore Starfall"
+			return "Meet Mara outside the bakery"
 		READING: return "Copy the names from the board" if seeking_witness else "Find Toma or visit Ink & Quill"
 		FILED: return "Bring the seal to Mara"
 		DELAYED: return "See Toma again" if found_notice else "Check the square’s notice board"
@@ -223,6 +226,11 @@ func target() -> String:
 	if order.active():
 		return MARA
 	match permit:
+		FIRST:
+			# On a new solo visit meeting Mara is a choice. Leave the
+			# compass free until the visitor takes work or sets a pin.
+			if arrival:
+				return ""
 		READING: return BOARD if seeking_witness else TOMA
 		DELAYED: return TOMA if found_notice else BOARD
 		OPEN:

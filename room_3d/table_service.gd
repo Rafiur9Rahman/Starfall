@@ -290,7 +290,8 @@ func recovery_notice() -> void:
 	if room.bag.is_open():
 		room.bag.close()
 	if room.hud.panel.visible:
-		room._respond("")
+		# Recovery leaves the interaction entirely, even from a price review.
+		room._respond("",true)
 	room.interact_queued = false
 	room.hud.reveal()
 	room.hud.notify(REVIVED)

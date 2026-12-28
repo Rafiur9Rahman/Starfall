@@ -514,7 +514,7 @@ func _select(id: String) -> void:
 	label(_detail,Rect2(122,77,209,23),"Yours   ·   No space used" if id==STARTER else "In box   × %d"%_count(id),16,MUTED)
 	var summary: String = stock.get("detail","Reserved for Toma. Find him beside the fountain in Central Square.")
 	if id==STARTER:
-		summary = "Your Adventurer’s sword. Draw it on foot at the training yard, in wild habitats or underground."
+		summary = "On foot in the training yard, wild habitats or dungeons."
 	var info := label(_detail,Rect2(24,116,318,58),summary,17,PAPER)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var details := "Delivery reward   ·   %s"%Money.amount(room.story.LUNCH_TIP)

@@ -63,10 +63,9 @@ func _use() -> void:
 	await frames(5)
 
 func _setup_depth() -> void:
-	room.party._solo()
-	room.party._close_journal("adventurer")
+	room.party._start_journey(room.look.duplicate())
 	await frames(18)
-	room.lodge.use(room,room.story,"key")
+	verify(room.save_path==Slots.path(1) and room.story.room_key==Story.KeyState.CARRIED,"confirmed solo Adventurer has a real slot and key")
 	room.lodge.answer(room.story,"desk","return")
 	room.world_time.weather_seed = GUIDE_SEED
 	room._travel(true,false)

@@ -262,7 +262,11 @@ func _interact(number: int, m: Member) -> void:
 		if furnishing in room.Lodging.DIALOGUES:
 			m.speaker = furnishing
 			body.actor.velocity = Vector3.ZERO
-			session.cue(number,"lodge",furnishing)
+			if furnishing=="breakfast":
+				room.town.kitchens.issue(m.food_offer,furnishing,room.world_time)
+				session.cue(number,"breakfast",JSON.stringify(m.food_offer))
+			else:
+				session.cue(number,"lodge",furnishing)
 			return
 		if furnishing!=room.Lodging.SEAT:
 			var result: String = room.lodge.use(body,m.story,furnishing)
@@ -300,9 +304,13 @@ func _sound(number: int, action: String) -> void:
 func answer(number: int, action: String) -> void:
 	var m: Member = members[number]
 	var who := m.speaker
-	if room.town.kitchens.owns(who):
-		# Do not dismiss a newer page on a repeated or out-of-order answer.
-		if action and action!=m.food_offer.get("eat") and action!=m.food_offer.get("pack"):
+	var kitchen = room.town.kitchens
+	var food_reply := action.begins_with(kitchen.EAT_TICKET) or action.begins_with(kitchen.PACK_TICKET)
+	# No expired offer can close another page or order from it.
+	if food_reply and not kitchen.matches(m.food_offer,who,action):
+		return
+	if kitchen.owns(who):
+		if action and not food_reply:
 			return
 		m.speaker = ""
 		var receipt:String = room.town.kitchens.serve(m.food_offer,who,action,m.body,m.story,room.world_time)
@@ -312,6 +320,15 @@ func answer(number: int, action: String) -> void:
 		elif action:
 			session.cue(number,"notice","The offer changed   ·   Check the counter again")
 		return
+	if who=="breakfast":
+		if action in ["eat",room.Lodging.PACK_BREAD]:
+			return
+		if food_reply:
+			action = "eat" if action==m.food_offer.eat else room.Lodging.PACK_BREAD
+			if m.food_offer.day!=room.world_time.day:
+				session.cue(number,"notice","It’s a new day. Check the table again.")
+				action = ""
+		m.food_offer.clear()
 	m.speaker = ""
 	if who in room.Lodging.DIALOGUES:
 		if action.is_empty() or m.body.outside or m.body.in_guild or room.lodge.target(m.body,m.story)!=who:

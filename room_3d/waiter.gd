@@ -46,7 +46,7 @@ var turn_to := 0.0
 var codes := PackedInt32Array()
 var fractions := PackedFloat32Array()
 var quotes := PackedInt32Array()
-var _serial := 0
+var _serial := RandomNumberGenerator.new().randi_range(0,MAX_QUOTE)
 var _ready := false
 var arrivals := 0
 

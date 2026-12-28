@@ -12,6 +12,8 @@ const OAK := "Starfall"
 const SUN := "Suncrest"
 const COUNTER := "food/"
 const PACK := "loaf"
+const EAT_TICKET := "plate/"
+const PACK_TICKET := "pack/"
 const HOT_FROM := 6.
 const PACKED_FROM := 20.
 const PRICE := Money.SILVER
@@ -39,7 +41,9 @@ const RECIPES := {
 		line="The pier hands taught us to squeeze a little lime over the rice just before serving."}
 }
 var counters := {}
-var _serial := 0
+# Tickets are transient. A new session starts in its own range and does
+# not consume random numbers from the world's weather or journey streams.
+var _serial := RandomNumberGenerator.new().randi()
 
 func build(town) -> void:
 	for city:String in RECIPES:
@@ -90,13 +94,19 @@ func prompt(who:String) -> String:
 # A ticket exists only between opening this counter and replying. In a
 # party each member has their own ticket, issued and consumed on the host.
 # A stale packet from the previous visit cannot use a new quote.
-func offer(ticket:Dictionary, who:String, story, clock) -> Dictionary:
-	var city := who.trim_prefix(COUNTER)
-	var late := packed(clock)
-	var recipe := fare(city,late)
+func issue(ticket:Dictionary, who:String, clock) -> void:
 	_serial += 1
 	ticket.clear()
-	ticket.merge({at=who,day=clock.day,late=late,eat="plate/"+str(_serial),pack="pack/"+str(_serial)})
+	ticket.merge({at=who,day=clock.day,late=packed(clock),eat=EAT_TICKET+str(_serial),pack=PACK_TICKET+str(_serial)})
+
+func matches(ticket:Dictionary, who:String, action:String) -> bool:
+	return ticket.get("at","")==who and (action==ticket.get("eat") or action==ticket.get("pack"))
+
+func offer(ticket:Dictionary, who:String, story, clock) -> Dictionary:
+	issue(ticket,who,clock)
+	var city := who.trim_prefix(COUNTER)
+	var late:bool = ticket.late
+	var recipe := fare(city,late)
 	var line:String = RECIPES[city].line
 	if late:
 		line = "Tonight’s parcel by the lamp holds a %s. Leave a Silver in the dish to eat here, or buy a loaf for later."%recipe.title.to_lower()

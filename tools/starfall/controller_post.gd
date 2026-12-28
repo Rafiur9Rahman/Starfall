@@ -81,7 +81,7 @@ func _to(point:Vector2) -> bool:
 	await _stop()
 	return _test(_feet().distance_to(point)<STOP*2.,"reach "+str(point)+" on foot at "+str(_feet()))
 
-func _inn() -> bool:
+func _downstairs() -> bool:
 	var inn = scene.lodge.Inn
 	if not _test(scene.story.room_key==scene.lodge.KEY.CARRIED and
 			not scene.lodge.house.keys[scene.story.room_id].visible,"first key already carried"):
@@ -94,6 +94,11 @@ func _inn() -> bool:
 			Vector2(inn.STAIR_X,inn.FOOT+1.),Vector2(0.,inn.FOOT+1.)]:
 		if not await _to(point):
 			return false
+	return true
+
+func _inn() -> bool:
+	if not await _downstairs():
+		return false
 	await _button(ACT)
 	await _tick(EQUIP_TICKS)
 	if not _test(scene.passage.opening,"open the door with the key "+_focus()):

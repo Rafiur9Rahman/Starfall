@@ -55,8 +55,8 @@ func _play(resume:bool) -> void:
 		await _button(ACT)
 		if not _test(story.bag.get(HERB,0)==i+1,"pick sprig "+str(i+1)+" at "+str(_feet())):
 			return
-	await _button(BAG)
-	await _button(PREV)
+	if not await _open_guild_card():
+		return
 	await _button(DOWN)
 	await _button(RIGHT)
 	if not _test(_focus()=="Mark "+LOBBY,"card offers return route, selected "+_focus()):

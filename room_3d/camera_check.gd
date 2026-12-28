@@ -35,17 +35,21 @@ func _ready() -> void:
 	room.save_path = ""
 	await _wait(SETTLE)
 	await _press(JOY_BUTTON_A)
-	if room.party.menu.creator:
-		room.party.menu.creator._save.grab_focus()
+	var editor = room.party.menu.creator
+	if editor:
+		await _press(JOY_BUTTON_DPAD_DOWN)
+		await _press(JOY_BUTTON_DPAD_DOWN)
 		await _press(JOY_BUTTON_A)
-	var register = room.party.menu.journal
-	_check(register!=null and ("start at the lodge with 5 Gold") in register._intro.text,
-			"fresh register states the starting balance and lodge")
-	if register:
-		await _press(JOY_BUTTON_A)
+	var ready:bool = editor and editor._confirm.has_focus() and not room.party.menu.journal
+	_check(ready and editor._review.find_children("*","Label",true,false).any(func(label):
+		return "Sleeping Stag" in label.text and "5 Gold" in label.text and "Oak" in label.text),
+		"new solo review states the starting balance and lodge")
+	if ready:
 		await _press(JOY_BUTTON_A)
 	await _wait(SETTLE)
 	_check(not room.party.menu.is_open() and room.story.coins==Story.START_COIN,"free start")
+	_check(room.story.arrival and not room.orbit.assist_outdoors and room.story.room_key==Story.KeyState.CARRIED,
+			"manual outdoor camera and first bedroom unlocked")
 	await _wallet()
 	for id in Story.ROOMS:
 		for sprint in [false,true]:

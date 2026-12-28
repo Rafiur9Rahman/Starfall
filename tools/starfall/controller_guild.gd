@@ -145,10 +145,16 @@ func _save_walk() -> void:
 	await _tick(FINISH_TICKS)
 	_test(_returned() and "Continue Game" in _focus(),"saved in transit")
 
-func _card() -> bool:
+func _open_guild_card() -> bool:
 	await _button(BAG)
 	await _button(PREV)
-	if not _test(scene.bag.tab==scene.bag.Tab.GUILD,"guild card after restart"):
+	if not _test(scene.bag.tab==scene.bag.Tab.WHISTLE,"whistle still available after joining the guild"):
+		return false
+	await _button(PREV)
+	return _test(scene.bag.tab==scene.bag.Tab.GUILD,"LB reaches guild card from Whistle")
+
+func _card() -> bool:
+	if not await _open_guild_card():
 		return false
 	await _button(DOWN)
 	if not _test(_focus()=="Mark "+Tin.OVEN,"card offers the onward leg "+_focus()):

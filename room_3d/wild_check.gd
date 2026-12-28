@@ -79,6 +79,9 @@ func _place(p:Vector2,to:=Vector2.ZERO,wait:=SETTLE) -> void:
 	await frames(wait)
 
 func _fresh() -> void:
+	# Retain coverage for the original Citizen loadout and key. F6's
+	# unregistered room must be given its own disposable target file.
+	room.save_path = Slots.path(1)
 	room.party._solo()
 	room.party._close_journal("citizen")
 	await frames(18)

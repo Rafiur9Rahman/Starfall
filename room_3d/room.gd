@@ -676,16 +676,18 @@ func _neighbour_reply(who: String, topic := "") -> void:
 	hud.nameplate.text = who.capitalize()
 	hud.role.text = Town.Neighbours.PLANS[who][0]
 
-func _respond(action: String) -> void:
+func _respond(action: String, dismiss := false) -> void:
 	if not hud.panel.visible:
 		return
 	if town.chatting==Story.Whistle.VISIT:
+		if dismiss:
+			whistle.confirming = false
 		whistle.choose(self,action)
 		return
 	if town.chatting==town.supper.INVITE:
 		town.supper.accept(action)
 		return
-	if lodge.confirm_desk(action):
+	if not dismiss and lodge.confirm_desk(action):
 		return
 	if action==Story.Apron.VIEW and lodge.focus=="breakfast":
 		hud.cloth.unfold(story)

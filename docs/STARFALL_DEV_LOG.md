@@ -3610,3 +3610,36 @@ There was no shutdown error on Linux in either build.
   surface with loot across a restart. Neither the clean Welcome source
   run nor this Linux run logged the Windows audio shutdown error. Keep
   that error open for a native retest.
+
+## 28 December 2026 — Breakfast from the door and back through reception
+
+* A new input-only route starts at the title, reads Cinderbell’s card,
+  walks down from Oak and meets the innkeeper. It cancels a key return,
+  checks out, sits for the roll, watches the actual arm and plate, stays
+  for twelve more seconds, opens service again and stands deliberately.
+  A second process reads the save. All 38 assertions passed. The fresh
+  objective points to the whistle while the lamp, journal and jobs remain
+  optional. A player who has already chosen a horse gets a different hello.
+* The first Windows package preflight passed on Linux, including its PCK,
+  both graphical title loops and the ride and mine restarts. Include
+  breakfast in the next package check. A source pointer check initially
+  refused the wrong test profile. Using the source driver’s `--trails`
+  switch inside the disposable root passed keyboard entry, Escape, safe
+  recapture and bag isolation.
+* Reviewed six breakfast frames at 1280 × 720. Shortened the sword copy
+  to separate it from the pad legend. Back at a price or key review now
+  returns to reception. Carrying Bess’s sack adds a page below the room
+  list. B and Esc step back without delivering or paying. Hospital recovery
+  dismisses the whole review. The expanded interface run passed 165 checks.
+* The development sweep exposed old entry assumptions in camera and
+  hollows, and the previous LB shortcut in two Guild routes. Exercise the
+  reviewed solo start, preserve a Citizen fixture and verify the Whistle
+  tab on the way to the Guild card. Camera (46), hollows (59), wild (119),
+  wardjob (302) and delivery (105) passed on rerun. The last two walked
+  through hand-in and restart with exactly one payment each.
+* Standing roll and packed loaf purchases at the Stag now require a host
+  offer as well as proximity. Rejecting a stale reply leaves a newer
+  conversation open. The first ticket for each service uses independent
+  randomness, leaving weather and the timetable deterministic. Expanded
+  the four-player kitchen restart to exercise an old and an unquoted
+  request alongside a fresh order. The full campaign remains to be checked.

@@ -811,9 +811,11 @@ func _cue(kind: String, detail: String) -> void:
 				respond("")
 			else:
 				room.guild.show_page(detail)
-		"lodge":
+		"lodge","breakfast":
 			if menu.is_open() or room.bag.is_open() or room.atlas.visible:
 				respond("")
+			elif kind=="breakfast":
+				room.lodge.show_page("breakfast",JSON.parse_string(detail))
 			else:
 				room.lodge.show_page(detail)
 		"talk","toma_start","toma_reply","life":

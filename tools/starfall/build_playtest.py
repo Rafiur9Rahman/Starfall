@@ -283,7 +283,7 @@ def build(root, args):
         if args.welcome or args.oak:
             check_welcome(root / name, command, args.film)
             if args.oak:
-                for route in ("oak", "mine"):
+                for route in ("breakfast", "oak", "mine"):
                     play_twice(root / (route + "-" + name), command, f"controller_{route}.gd",
                                "CONTROLLER START", frames=POST_FRAMES)
         elif args.living or both:

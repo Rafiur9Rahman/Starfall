@@ -3,6 +3,7 @@ extends Control
 signal saved(look: Dictionary)
 signal cancelled
 
+const Money := preload("res://room_3d/money.gd")
 const Looks := preload("res://room_3d/character_look.gd")
 const Stage := preload("res://room_3d/character_stage.gd")
 const SERIF := preload("res://data/theme/shop_serif.tres")
@@ -101,7 +102,7 @@ func _build_review() -> void:
 	_review_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label(_review,Rect2(660,171,552,36),"Adventurer",22,GOLD)
 	var ticket := _label(_review,Rect2(660,239,552,106),
-			"The Sleeping Stag     ·     Oak\nDay 1     ·     07:00",23,PAPER,true)
+			"The Sleeping Stag     ·     Oak\nDay 1     ·     07:00     ·     "+Money.amount(Money.START),23,PAPER,true)
 	ticket.add_theme_stylebox_override("normal",_box(PLUM,EDGE))
 	_label(_review,Rect2(660,366,552,81),
 			"Your key is in your pocket. There’s a roll by the fire\nuntil 11:00. Take your whistle to Orchard Stables\nwhen you’re ready to pick a horse.",18,PAPER)

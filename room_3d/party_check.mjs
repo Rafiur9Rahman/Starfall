@@ -246,17 +246,19 @@ async function kitchenParty() {
   let completed = 0;
   for (const [id, record] of entries) {
     const previous = record.story, current = restored.players[id]?.story;
-    if (!current || current.coins !== previous.coins || JSON.stringify(current.bag) !== JSON.stringify(previous.bag)
-        || previous.last_breakfast || current.checkout_day !== previous.checkout_day)
+    if (!current || previous.last_breakfast || current.checkout_day !== previous.checkout_day)
       throw Error('Changed kitchen receipt on reconnect');
     if (current.last_breakfast) {
-      if (current.last_breakfast !== 1 || current.checkout_day !== 1 || current.coins !== 500)
-        throw Error('Unexpected breakfast charge or day');
+      if (current.last_breakfast !== 1 || current.checkout_day !== 1 || previous.coins !== 500 ||
+          Object.keys(previous.bag).length || current.coins !== 474 || current.bag.loaf !== 1 || Object.keys(current.bag).length !== 1)
+        throw Error('Unexpected breakfast day, charge or packed loaf');
       completed++;
+    } else if (current.coins !== previous.coins || JSON.stringify(current.bag) !== JSON.stringify(previous.bag)) {
+      throw Error('Changed street receipt after changing seats');
     }
   }
   if (completed !== 1) throw Error('Expected a single breakfast across both visits');
-  console.log('PASS four food orders, distant counters, cancelled and replayed tickets, slot swap, one saved breakfast');
+  console.log('PASS four diners, distant counters, cancelled and replayed tickets, slot swap, one saved breakfast and one packed loaf');
 }
 
 async function welcomeParty() {
