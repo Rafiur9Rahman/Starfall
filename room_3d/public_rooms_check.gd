@@ -66,9 +66,30 @@ func _ready() -> void:
 		if earlier!=errors or not room.outside:
 			verify(false,"interrupted the visit in "+city)
 			break
+	await _leave_while_loading()
 	print("PUBLIC ROOMS failures: ",errors)
-	await finish_audio_check()
 	get_tree().quit(int(errors>0))
+
+# A player can go back to the title as soon as two windows are
+# requested. Teardown still owes the loader one get per request.
+func _leave_while_loading() -> void:
+	var branch = room.shops.branches
+	for id:String in Sites.IDS:
+		if branch._loading.size()>=2:
+			break
+		branch._request_view(id)
+	var retry:Array = branch._loading.keys()
+	verify(retry.size()>=2,"two pending windows on exit")
+	await finish_audio_check()
+	verify(branch._loading.is_empty() and branch._views.is_empty(),"release windows even on immediate exit")
+	var next := preload("res://room_3d/branch_rooms.gd").new()
+	for id:String in retry:
+		next._anchor = Sites.step(id)
+		next._request_view(id)
+		if next._loading.has(id):
+			next._collect_view(id)
+		verify(next._views.get(id) is Texture2D,"fresh street view after immediate exit · "+id)
+	next.close_views()
 
 # Both the walking and mounted tests start outside. Keep the pre-existing
 # capital cutaways and weather windows in the totals on either route.

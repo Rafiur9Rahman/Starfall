@@ -4505,3 +4505,18 @@ hosted groups with changed guest slots. Four separate positions, bags,
 horses, purses, time and Tess's place on the pass survived both rounds.
 This was a host save exercise without sockets. A warning when one
 window was still loading on shutdown is being checked separately.
+
+## 28 December 2026 · Close both windows when going back to the title
+
+A session that ended immediately on the seafront still had a pending
+background request for the street image outside the Guild. The loader
+held a reference even after teardown. A new regression deliberately
+left two requests outstanding. Before the fix, two objects remained.
+
+Poll while inside too. On departure, collect each outstanding request
+once, even if the street art never became visible, then drop the two
+local sheets. The seven-town run passed 905 checks including immediate
+exit and loading both images again. All 471 mounted checks passed in
+the preceding placement run. The separate Oak → Halls → Halls
+exercise with the 41 groups and solo saves also passed again, with
+no errors or shutdown warnings.

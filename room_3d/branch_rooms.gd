@@ -107,10 +107,7 @@ func prepare_near(feet:Vector2,delta:float) -> void:
 			if distance<WARM*WARM:
 				_near.append(id)
 		_near.sort_custom(_closer)
-	if not _loading.is_empty():
-		for id:String in _loading.keys():
-			if ResourceLoader.load_threaded_get_status(_loading[id])!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-				_collect_view(id)
+	_poll_views()
 	if _near.is_empty():
 		return
 	# The street and the dining room share the same frame. Leave the
@@ -140,6 +137,20 @@ func _request_view(id:String) -> void:
 	var path := Windows.sheet(id)
 	if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path)==OK:
 		_loading[id] = path
+
+func _poll_views() -> void:
+	if not _loading.is_empty():
+		for id:String in _loading.keys():
+			if ResourceLoader.load_threaded_get_status(_loading[id])!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				_collect_view(id)
+
+# Leaving for the title can interrupt both requests. Balance each
+# threaded request even if the next game will visit the same room.
+func close_views() -> void:
+	for path:String in _loading.values():
+		ResourceLoader.load_threaded_get(path)
+	_loading.clear()
+	_views.clear()
 
 func _collect_view(id:String) -> void:
 	var view := ResourceLoader.load_threaded_get(_loading[id])
@@ -174,6 +185,7 @@ func visit(id:String) -> void:
 	game.dining.visit(id)
 
 func update_view(id:String,delta:float) -> void:
+	_poll_views()
 	if art.has(id):
 		art[id].advance(delta)
 

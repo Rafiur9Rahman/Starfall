@@ -1082,6 +1082,7 @@ func _notification(what: int) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _exit_tree() -> void:
+	shops.branches.close_views()
 	if _solo_running and not save_path.is_empty() and not story.save_locked:
 		_capture_solo()
 		if story.save(save_path) != OK:
