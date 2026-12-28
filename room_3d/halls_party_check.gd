@@ -1,0 +1,335 @@
+extends "living_party_check.gd"
+## Four independent games, one host. Move the fixtures between landmarks
+## and up to the furniture. Use the real portal, seats, RPCs and menus.
+const Food := preload("res://room_3d/travel_kitchens.gd")
+const Meals := Food.Meals
+const Sites := Meals.Branch
+const Waiter := preload("res://room_3d/waiter.gd")
+const LIGHT := "light_kitchen"
+const DEST := {"host":"star_pier","guest":"shift_kitchen","late":"reading_hall","fourth":"mill_bakery"}
+const NIGHT := {"host":"cap_terrace","guest":"beacon_inn","late":"sail_hall","fourth":"arch_kitchen"}
+const HATCH := Vector3(1.41,0.,1.41)
+const SWAP := ["host","fourth","guest","late"]
+const HUNGER := 19*Meals.POINT
+const LUNCH := 12.*H
+const SITTING := 1.27
+const APPROACH := 1.67
+const RETURN := Vector3(0.,0.,5.92)
+const COST := Food.PRICE
+const ORDER_TIME := 85.
+const PORTAL_TIME := 26.
+const SETTLE := .36
+var ticket := Vector2i.ZERO
+
+func _sessions() -> void:
+	room.set_camera_assist(true,false)
+	match scene_id:
+		"": await _together()
+		"rejoin":
+			await _ready_at(LIGHT)
+			await until(func():return room.dining.code(_chair(LIGHT,3))==0,"old place cleared")
+			_signal("back-in-room")
+		"regional": await _apart()
+
+func _verify_owner() -> void:
+	var slots := FIRST_PARTY if scene_id=="rejoin" else SWAP
+	verify(party.slot==slots.find(role) and not room.story.arrival and not room.occupied,
+			"restored without solo bonuses or a reserved seat")
+	verify(room.story.coins==_balance() and room.story.bag.is_empty() and not room.story.order.member,
+			"private balance after return")
+	verify(not room.outside and room.shop_id==LIGHT and room._free(room.actor.position),
+			"safe landing inside Lighthouse Kitchen")
+	print("HALLS slot ",party.slot+1," on ",scene_id," · ",room.story.coins," Copper")
+
+func _balance() -> int:
+	return START if role=="fourth" else START-COST
+
+func _ready_at(site:String) -> void:
+	await until(func():return room.shop_id==site and not room.outside and not room.occupied and room.dining.staff[site].set_piece.furnished,"a local kitchen at "+site,PORTAL_TIME)
+
+func _cross(id:String,entering:bool) -> void:
+	if entering:
+		await until(func():return room.outside and room.town.nearest()==id,"on the mat at "+id,PORTAL_TIME)
+	else:
+		var door := Sites.origin(id)+RETURN
+		await until(func():return room.shop_id==id and room.actor.position.distance_to(door)<NEAR,
+				"by the exit at "+id,PORTAL_TIME)
+	await press()
+	await until(func():return room.portal.id==id and room.portal.swing==1. and room.portal.opening,
+			"open the door by hand · "+id)
+	verify(room.outside==entering and room.occupied==null,"opening the door does not cross it")
+	Input.action_press(&"move_up")
+	await until(func():return room.outside!=entering,"walk across "+id,PORTAL_TIME)
+	Input.action_release(&"move_up")
+	await get_tree().create_timer(SETTLE).timeout
+	verify(room.shop_id==(id if entering else "") and not room.portal.opening,"arrive on the other side")
+	if not entering:
+		verify(room.actor.position.distance_to(BridgePlan.base(Sites.step(id)))<3.,
+				"exit into the right town · "+id)
+
+func _chair(id:String,index:int) -> Node3D:
+	return room.dining.staff[id].chairs[index]
+
+func _position(number:int,id:String,index:int) -> void:
+	var seat := _chair(id,index)
+	place(number,seat.global_position+Vector3.BACK*SITTING)
+	verify(members[number].body.nearest_chair()==seat,"a clear approach to seat "+str(index))
+
+func _sit(id:String,index:int) -> void:
+	var chair := _chair(id,index)
+	await until(func():return room.nearest_chair()==chair and not room.occupied,"in front of chair "+str(index))
+	await pad(JOY_BUTTON_A)
+	await until(func():return room.sit_amount==1. and room.occupied==chair and room.dining.quote(chair).y>0,
+			"sit at "+id+" seat "+str(index))
+	verify(room.dining.code(chair)==0 and not room.model.dining,"start without a plate")
+
+func _order(id:String) -> void:
+	var chair:Node3D = room.occupied
+	ticket = room.dining.quote(chair)
+	await pad(JOY_BUTTON_X)
+	await until(func():return room.hud.panel.visible and room.town.chatting=="meal","menu from the seat")
+	verify(Food.fare(Sites.town(id),false).title in room.hud.choices[0].text,"the local recipe")
+	await pad(JOY_BUTTON_A)
+	await until(func():return room.dining.code(chair)<0 and room.dining.quote(chair).y==0,
+			"one order in the kitchen")
+	party.dine(Meals.MENU[id][0],ticket)
+	print("HALLS queued ",id," ",Meals.MENU[id][0]," · ",room.story.coins)
+
+func _eat(id:String,balance:int,interrupt:=false) -> void:
+	var chair:Node3D = room.occupied
+	var server:Waiter = room.dining.staff[id]
+	var dish:String = Meals.MENU[id][0]
+	await until(func():return server.focus==chair and server.to_deliver==dish and server.set_piece.tray.visible,
+			"the server brings the right dish",ORDER_TIME)
+	await until(func():return room.model.dining and room.dining.code(chair)>0 and server.set_piece.settings[chair][dish].visible,"a bite from the right plate",ORDER_TIME)
+	verify(room.story.coins==balance and room.story.satiety<=HUNGER,"no charge on the first bite")
+	if interrupt:
+		print("HALLS left during chowder, still unpaid")
+		party.leave()
+		return
+	await until(func():return room.story.coins==balance-COST and room.dining.code(chair)==0 and room.dining.quote(chair).y>0,"paid at the last bite")
+	party.dine(dish,ticket)
+	await until(func():return "Check your seat" in room.hud.toast.text,"decline the previous bill")
+	verify(room.sitting and room.occupied==chair and not room.model.dining and
+			not server.set_piece.settings[chair][dish].visible and room.story.satiety>Meals.LOW and
+			room.story.bag.is_empty(),"finished once and stayed seated")
+	print("HALLS finished ",dish," still seated · ",room.story.coins)
+
+func _together() -> void:
+	if role=="host":
+		await until(func():return marker("lighthouse"),"admission",GROUP_WAIT)
+		verify_roster()
+		_time(LUNCH)
+		for number in 4:
+			members[number].story.satiety = HUNGER
+			_point(number,Sites.step(LIGHT))
+			party.send_market(number,"")
+		_signal("by-the-light")
+	else:
+		await until(func():return marker("by-the-light"),"group by the door",GROUP_WAIT)
+	await _cross(LIGHT,true)
+	_signal(role+"-inside")
+	if role=="host":
+		await until(func():return _all("inside"),"four arrivals",PORTAL_TIME)
+		for number in 4:
+			_position(number,LIGHT,0 if number==1 else number)
+		_signal("at-table")
+	else:
+		await until(func():return marker("at-table"),"gather by the table")
+	if role=="guest":
+		await until(func():return marker("claimed") and room.nearest_chair()==_chair(LIGHT,0),
+				"arrive at the host's seat")
+		await press()
+		await until(func():return "using this seat" in room.hud.toast.text,"host refuses second occupant")
+		verify(not room.occupied,"no second body sat")
+		_signal("another-place")
+	await _sit(LIGHT,party.slot)
+	_signal(role+"-seated")
+	if role=="host":
+		_signal("claimed")
+		await until(func():return marker("another-place"),"seat conflict")
+		_position(1,LIGHT,1)
+		await until(func():return _all("seated"),"four ready at once")
+		verify(room.dining.staff[LIGHT].visits.size()==4,"one room, four customers")
+		_signal("supper")
+	else:
+		await until(func():return marker("supper"),"four at table",PORTAL_TIME)
+	if role!="fourth":
+		await until(func():return marker("first-ticket"),"first order on its way")
+	await _order(LIGHT)
+	if role=="fourth":
+		_signal("first-ticket")
+		await _eat(LIGHT,START,true)
+		return
+	if role=="host":
+		await until(func():return room.dining.staff[LIGHT].arrivals==4,"four orders, no duplicate")
+		await until(func():return not members.has(3),"vacate during the first bite",ORDER_TIME)
+		var seat := _chair(LIGHT,3)
+		verify(room.dining.code(seat)==0 and room.dining.quote(seat).y==0 and
+				not room.dining.staff[LIGHT].visits.has(seat),"clear the abandoned place")
+		_signal("vacant")
+	await _eat(LIGHT,START)
+	if role!="host":
+		_signal(role+"-paid")
+		return
+	await until(func():return marker("guest-paid") and marker("late-paid") and marker("back-in-room"),
+			"three receipts, fourth reconnected",RALLY)
+	for i in 4:
+		var m = members[i]
+		verify(m.body.sitting==(i!=3) and m.story.coins==START-(COST if i!=3 else 0) and m.story.bag.is_empty(),
+				"private final charge "+str(i))
+	verify(room.dining.staff[LIGHT].arrivals==4,"replays never created an order")
+	print("HALLS three paid meals, live reconnect, everyone in Tideglass")
+	party.leave()
+
+func _apart() -> void:
+	var id:String = DEST[role]
+	if role=="host":
+		await until(func():return marker("regional"),"travellers return",GROUP_WAIT)
+		for i in 4:
+			place(i,Sites.origin(LIGHT)+RETURN)
+		_signal("leave-light")
+	else:
+		await until(func():return marker("leave-light"),"back at the entrance",GROUP_WAIT)
+	await _cross(LIGHT,false)
+	_signal(role+"-outside")
+	if role=="host":
+		await until(func():return _all("outside"),"friends made it out")
+		_time(maxf(sky.elapsed_seconds(),LUNCH+H))
+		for number in 4:
+			members[number].story.satiety = HUNGER
+			_point(number,Sites.step(DEST[SWAP[number]]))
+			party.send_market(number,"")
+		_signal("divided")
+	else:
+		await until(func():return marker("divided"),"meet again in four towns")
+	await _cross(id,true)
+	_signal(role+"-there")
+	if role=="host":
+		await until(func():return _all("there"),"split party")
+		for number in 4:
+			var site:String = DEST[SWAP[number]]
+			if site in Sites.HALLS:
+				place(number,Sites.origin(site)+Sites.desk(site)+Vector3.BACK*APPROACH)
+			else:
+				_position(number,site,0)
+				verify(room.dining.staff[site].set_piece.furnished==(number==0),
+						"host has no remote dining scenery for "+site)
+		_signal("dinner")
+	else:
+		await until(func():return marker("dinner"),"local seats and desk")
+	if role=="late":
+		await _register_at(id)
+	else:
+		await _sit(id,0)
+		await _order(id)
+		await _eat(id,_balance())
+		await press()
+		await until(func():return not room.occupied,"get up by choice")
+	_signal(role+"-settled")
+	if role=="host":
+		await until(func():return _all("settled"),"everyone finished",ORDER_TIME)
+		for i in 4:
+			var shop:String = DEST[SWAP[i]]
+			var m = members[i]
+			verify(m.story.order.member==(shop in Sites.HALLS) and not m.speaker and not m.body.occupied,
+					"individual membership and no stranded interaction")
+			place(i,Sites.origin(shop)+RETURN)
+		_signal("depart")
+	else:
+		await until(func():return marker("depart"),"host ready for closing",ORDER_TIME)
+	await _cross(id,false)
+	_signal(role+"-done")
+	if role=="host":
+		await until(func():return _all("done"),"safe exit for all")
+		print("HALLS three kitchens and the reading hall settled, four landing points")
+	await _shelter()
+
+func _register_at(id:String) -> void:
+	var desk = room.hud.papers.desk
+	await until(func():return room.shops.target(room)==room.shops.branches.office(id),"regional registrar")
+	await pad(JOY_BUTTON_A)
+	await until(func():return desk.active and desk.city==Sites.town(id),"Crownmere desk")
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_A)
+	await until(func():return room.story.order.member and not room.hud.panel.visible,"real registration")
+	verify(room.story.coins==_balance()-StartStory.Order.FEE,"one membership fee")
+	print("HALLS Crownmere registrar issued one card")
+
+# Day one has rain between the evening lamps and the clearing at ten.
+# Split again and check all three remaining menus and a second branch.
+func _shelter() -> void:
+	var id:String = NIGHT[role]
+	if role=="host":
+		_time(RAIN_HOUR*H)
+		for i in 4:
+			members[i].story.satiety = HUNGER
+			_point(i,Sites.step(NIGHT[SWAP[i]]))
+			party.send_market(i,"")
+		_signal("shower")
+	else:
+		await until(func():return marker("shower"),"evening")
+	await until(func():return room.outside and room.town.raining and Meals.packed(sky),
+			"rain and the night shift")
+	await _cross(id,true)
+	_signal(role+"-shelter")
+	if role=="host":
+		await until(func():return _all("shelter"),"four shelters")
+		for i in 4:
+			var site:String = NIGHT[SWAP[i]]
+			var target := Sites.board(site)+Vector3.BACK*APPROACH if site in Sites.HALLS else Sites.bar(site)+HATCH
+			place(i,Sites.origin(site)+target)
+		_signal("lamps")
+	else:
+		await until(func():return marker("lamps"),"ready at the hatches")
+	if role=="late":
+		var desk = room.hud.papers.desk
+		await until(func():return room.shops.target(room)==room.shops.branches.office(id),"second board")
+		await press()
+		await until(func():return desk.active and desk.city==Sites.town(id),"Driftlight notice board")
+		verify(room.story.order.member and room.story.coins==_balance()-StartStory.Order.FEE,
+				"Crownmere card still valid on the island")
+		await pad(JOY_BUTTON_B)
+		await until(func():return not room.hud.panel.visible,"leave the board")
+		print("HALLS one card from Crownmere to Driftlight")
+	else:
+		await _night_meal(id)
+	_signal(role+"-dry")
+	if role=="host":
+		await until(func():return _all("dry"),"night purchases settled")
+		for i in 4:
+			var m = members[i]
+			var site:String = NIGHT[SWAP[i]]
+			verify(not m.speaker and not m.body.occupied,"no counter held")
+			place(i,Sites.origin(site)+RETURN)
+		_signal("goodnight")
+	else:
+		await until(func():return marker("goodnight"),"leave together")
+	await _cross(id,false)
+	_signal(role+"-street")
+	if role=="host":
+		await until(func():return _all("street"),"outside in the rain")
+		print("HALLS seven kitchens, two Guilds, no separate visit to the capital")
+		party.leave()
+
+func _night_meal(id:String) -> void:
+	var counter := Food.COUNTER+Sites.town(id)
+	await until(func():return room.shops.target(room)==counter,"night counter")
+	var replies := []
+	room.hud.chosen.connect(func(action:String):replies.append(action))
+	await press()
+	await until(func():return room.town.chatting==counter and room.hud.panel.visible,"late offer "+counter)
+	verify(Food.fare(Sites.town(id),true).title in room.hud.choices[0].text,"correct late portion")
+	var pack := role=="guest"
+	if pack:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	var price:int = StartStory.Goods.ITEMS.loaf.buy if pack else COST
+	var balance:int = _balance()-COST-price
+	await until(func():return room.story.coins==balance and not room.hud.panel.visible,"late charge")
+	verify(not replies.is_empty(),"observed the hatch reply")
+	party.respond(replies.back())
+	await get_tree().create_timer(SETTLE).timeout
+	verify(room.story.coins==balance and room.story.bag==({loaf=1} if pack else {}) and
+			(room.story.satiety>Meals.LOW)!=pack,"replay and inventory at the indoor hatch")
+	print("HALLS rain · ",id," ",room.story.bag," · ",balance)

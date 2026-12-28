@@ -18,7 +18,8 @@ const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--de
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
-const privatePack = ['--living-pack', '--combat-pack', '--guild-pack', '--kitchens-pack', '--welcome-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const privatePack = ['--living-pack', '--combat-pack', '--guild-pack', '--kitchens-pack', '--welcome-pack', '--halls-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const halls = ['--halls','--halls-pack'].includes(process.argv[2]);
 const kitchens = ['--kitchens','--kitchens-pack'].includes(process.argv[2]);
 const welcome = ['--welcome','--welcome-packs','--welcome-pack'].includes(process.argv[2]);
 const trades = ['--trades','--trades-packs'].includes(process.argv[2]);
@@ -31,10 +32,10 @@ const wild = ['--wild','--wild-packs'].includes(process.argv[2]);
 const living = ['--living','--living-pack'].includes(process.argv[2]);
 const relay = process.argv[2] === '--relay';
 const keeper = process.argv[2] === '--keeper';
-const test = kitchens ? 'kitchen' : welcome ? 'welcome' : trades ? 'quay' : homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
+const test = halls ? 'halls' : kitchens ? 'kitchen' : welcome ? 'welcome' : trades ? 'quay' : homes ? 'cottage' : depths ? 'depth' : branches ? 'branch' : guild ? 'guild' : keeper ? 'keeper' : relay ? 'relay' : living ? 'living' : wild ? 'wild' : combat ? 'combat' : road ? 'suncrest' : '';
 const scene = 'res://room_3d/'+(test ? test+'_' : '')+'party_check.tscn';
 // The original campaign uses 18 full processes across three launches.
-const timeoutMs = !test ? 1_320_000 : welcome ? 1_080_000 : relay ? 960_000 : living ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
+const timeoutMs = !test ? 1_320_000 : welcome ? 1_080_000 : relay ? 960_000 : living || halls ? 780_000 : 480_000, pollMs = 40, historyLines = 20, maxFps = 60;
 const temp = realpathSync(tmpdir());
 const sandbox = mkdtempSync(join(temp, 'starfall-party-'));
 const hostProfile = join(sandbox, 'host');
@@ -97,6 +98,7 @@ function launch(role, port, resume = false) {
       if (/\bERROR:|^FATAL:|^\[FAIL\]|^FAIL(?:ED)?\b/.test(line)) failure ||= role + ' ' + line;
       if ((living || relay || keeper) && line.startsWith('LIFE ')) console.log(line);
       if (combat && line.startsWith('YARD ')) console.log(line);
+      if (halls && line.startsWith('HALLS ')) console.log(role, line);
       if (kitchens && line.startsWith('KITCHEN ')) console.log(line);
       if (welcome && line.startsWith('MENU ')) console.log(role, line);
       if (trades && line.startsWith('STORE ')) console.log(line);
@@ -223,6 +225,12 @@ async function stage(name,order,resume) {
   for (const role of order) await start(role,port,resume);
   for (const peer of peers) peer.canExit = true;
   writeFileSync(join(hostProfile,name),'');
+  if (halls && name === 'lighthouse') {
+    await waitFor('mid-meal departure', () =>
+      peers.find(p => p.role === 'fourth').closed && existsSync(join(hostProfile,'vacant')));
+    const returning = await start('fourth',port,'rejoin');
+    returning.canExit = true;
+  }
   if (trades && name === 'counter') {
     await waitFor('open quote released on disconnect', () =>
       peers.find(p => p.role === 'fourth').closed && existsSync(join(hostProfile,'shopper-away')));
@@ -235,6 +243,36 @@ async function stage(name,order,resume) {
   }
   await waitFor('the '+name+' checkpoint', () => peers.every(peer => peer.closed));
   return JSON.parse(readFileSync(hostSave(),'utf8'));
+}
+
+async function hallsParty() {
+  const lunch = await stage('lighthouse',['host','guest','late','fourth'],false);
+  const outing = await stage('regional',['host','fourth','guest','late'],'regional');
+  if (Object.keys(lunch.players).length !== 4 || Object.keys(outing.players).length !== 4)
+    throw Error('Missing travellers');
+  const start = 500, silver = 10;
+  const due = Object.values(lunch.players).map(p => p.story.coins);
+  if (due.filter(x => x === start - silver).length !== 3 || !due.includes(start))
+    throw Error('Expected three chowders and one interrupted meal');
+  let cards = 0, loaves = 0;
+  const loaf = 26;
+  for (const [id, record] of Object.entries(lunch.players)) {
+    const first = record.story, next = outing.players[id]?.story;
+    if (!next || first.shop_id !== 'light_kitchen' || first.outside || first.guild.member ||
+        next.shop_id || !next.outside || Object.keys(first.bag).length)
+      throw Error('Wrong location, registration or inventory saved');
+    // One traveller goes to two halls. The other three pay for
+    // a seated meal, then either a night portion or a packed loaf.
+    const pack = next.bag.loaf === 1;
+    if (next.guild.member) cards++;
+    if (pack) loaves++;
+    const night = next.guild.member ? 0 : pack ? loaf : silver;
+    if (Object.keys(next.bag).length !== Number(pack) || (pack && next.guild.member) ||
+        first.coins - next.coins !== silver + night)
+      throw Error('Incorrect regional bill on disk');
+  }
+  if (cards !== 1 || loaves !== 1) throw Error('Expected one travelling member and one loaf');
+  console.log('PASS shared chair, four seated orders, interrupted bite, live reconnect, slot swap, seven kitchens, rain, one saved loaf and one Guild card');
 }
 
 async function kitchenParty() {
@@ -624,7 +662,8 @@ async function market() {
 }
 
 try {
-  if (kitchens) await kitchenParty();
+  if (halls) await hallsParty();
+  else if (kitchens) await kitchenParty();
   else if (welcome) await welcomeParty();
   else if (trades) await stores();
   else if (homes) await cottages();

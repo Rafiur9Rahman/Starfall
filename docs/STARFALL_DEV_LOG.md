@@ -4019,3 +4019,22 @@ There was no shutdown error on Linux in either build.
   scale. Town life peaked at 5,365, footfalls at 6,320, weather at
   3,701 and interactions at 4,212. Each run produced audio. Listening
   in the Windows build is still open.
+
+## 28 December 2026 · Four for chowder
+
+* Added `node room_3d/party_check.mjs --halls`. Nine Linux Godot
+  processes over two sessions on loopback. The host fixture sets the
+  clock, hunger and positions by doors and furniture. Players use the
+  real latches, directional input, chair claims, menus and network.
+  Four ordered together after a seat conflict. Three stayed seated with
+  490 Copper each. One left during a bite and came back to the running
+  game with 500 and no chair reservation. Replaying the ticket after
+  payment did nothing.
+* After reopening and swapping slots the four left Tideglass, ordered
+  at Star Pier, Mill Bakery and Forge Kitchen and registered in Crownmere.
+  At 20:21 in the rain they used Bell Landing, Arch Kitchen and Beacon
+  Hearth and read the Driftlight board with the same card. The last save
+  held one loaf and one membership with four independent balances and
+  safe outdoor positions. Corrected the first disk check's mistaken
+  Gold conversion. The game charges 10 Copper per Silver. The rerun
+  passed in 184 s. This tests Linux processes on one machine.
