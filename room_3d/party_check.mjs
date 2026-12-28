@@ -5,7 +5,7 @@ import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { godot as defaultGodot, testEnvironment } from '../tools/astra/test-profile.mjs';
+import { godot as defaultGodot, testEnvironment, partyCheckpoint } from '../tools/astra/test-profile.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -168,17 +168,8 @@ async function cleanup() {
   }
 }
 
-// Resolve the checkpoint written by this isolated host. A scenario
-// (e.g. the older Underways trip) can run on a newer pair of packs.
 function hostSave() {
-  const names = ['Oracle Inc'];
-  if (privatePack || packs) {
-    for (const build of ['North Bridge', 'Living World', 'Eight Guilds', 'Underways', 'Clover Row', 'Quay Stores', 'Welcome', 'Oak and Road'])
-      names.push('Starfall ' + build + ' playtest');
-  }
-  const files = names.map(name => join(hostProfile,'Godot/app_userdata',name,'starfall_coop.json')).filter(existsSync);
-  if (files.length !== 1) throw Error('Expected one isolated host checkpoint, found ' + files.length);
-  return files[0];
+  return partyCheckpoint(hostProfile, Boolean(privatePack || packs));
 }
 
 async function suncrest() {

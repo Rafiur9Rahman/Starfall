@@ -5028,3 +5028,11 @@ four pairs of outward-facing names on the actual streamed sign.
   the first four metres. A bakery flag and the roof opposite accounted
   for the last fourteen blocked views. Facing the gap at 45 degrees
   cleared all fourteen on the rerun.
+
+## 28 December 2026 · Separate pack checkpoints
+
+The party test used a list of older playtest names when inspecting
+a packed host save. It now requires one regular host checkpoint in
+the isolated Godot folder. The tests cover a current pack, the
+ordinary source folder and the ambiguous case. Neither the game's
+save format nor its loading policy changed.

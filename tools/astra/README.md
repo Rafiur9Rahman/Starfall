@@ -77,6 +77,12 @@ recorded stock and second checkpoint.
 
 ### Halls and Watch checks
 
+Run `node --test tools/astra/test-profile.test.mjs` to check how the
+multiplayer launcher locates the host save. Source tests use their
+temporary Oracle Inc folder. Pack tests also recognise the pack's own
+playtest folder. They stop if the host has no matching checkpoint or
+more than one. These checks use synthetic files under a fresh test host.
+
 See the [ride and room guide](../../docs/STARFALL_HALLS.md).
 Use a fresh temporary profile. Run the suites one at a time.
 
