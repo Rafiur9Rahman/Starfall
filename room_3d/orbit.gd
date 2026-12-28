@@ -382,6 +382,7 @@ func _clear_view(eye: Camera3D = null) -> void:
 	for piece in blocking:
 		if not faded.has(piece):
 			var close_detail:bool = piece==cook or piece.has_meta(&"raised_work")
+			_inscriptions(piece,false)
 			faded[piece] = _ghost_furniture(piece,SERVER_ALPHA if close_detail else FADE_ALPHA)
 	for piece in faded.keys():
 		if piece not in blocking:
@@ -392,7 +393,15 @@ func _clear_view(eye: Camera3D = null) -> void:
 					entry[0].material_override = entry[2]
 				else:
 					entry[0].set_surface_override_material(entry[1],entry[2])
+			_inscriptions(piece,true)
 			faded.erase(piece)
+
+# Label3D is independent of the batched paint. A faded notice board
+# should never leave floating words in front of the player.
+func _inscriptions(piece: Node3D,shown:bool) -> void:
+	if is_instance_valid(piece) and piece.has_meta(&"inscriptions"):
+		for tag:Label3D in piece.get_meta(&"inscriptions"):
+			tag.visible = shown
 
 # Furniture can be a single material or a combined mesh with many surfaces.
 # Use per-instance overrides so fading a pot never affects other displays.

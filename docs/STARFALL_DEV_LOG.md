@@ -4883,3 +4883,20 @@ positions per room, two low camera angles kept the lining and three
 higher ones cut it away before the lens reached any timber. Also
 checked all seven price boards by the stoves. Public rooms passed
 2,292 checks and the Pier Walk controller passed 112 with resume.
+
+## 28 December 2026 · Looking past a notice board
+
+At Crownmere's reading hall a view through the back of the board
+could leave “LOCAL REQUESTS” over the hood. At Driftlight a corner
+of the menu caught the same line of sight. Include the name rails,
+chimney plates and printed notices in the local tests. When the
+wood fades, its lettering clears as well. Walk round to read the
+notice again. No change to stock, service range or physical boards.
+
+A private angle survey used free positions at floor level and the
+actual lens, directed back through the centre of a label. Of 14
+rooms, 12 had positions for this check. All 277 aligned views
+originally left visible text in the path. None did after the change.
+Verified 26 pairs of matching captures in Linux GL. Five positions
+from this survey stay in the game tests, including news from Bryn.
+Public rooms passed 2,300 checks, camera passed 46.

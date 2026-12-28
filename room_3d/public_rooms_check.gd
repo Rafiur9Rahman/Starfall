@@ -456,11 +456,41 @@ func _check_fittings(id:String,inside:bool) -> void:
 			room.orbit.indoor_cutaway(lens)
 			verify(clear and display.is_visible_in_tree(),"clear the exit view and keep the %s solid · %s"%[part,id])
 		_rafters(root,id,lens)
+		_read_sign(root,id,lens)
 		_over_table(id,lens)
 		if id=="mill_bakery":
 			_bakery_aisle(id,lens)
 		lens.global_transform = view
 		room.orbit.indoor_cutaway(lens)
+
+# Poses reached at floor level behind the display. Look down past the
+# name or stock line, then come around and read it from the aisle.
+const WALK_BEHIND := {
+	"grain_lodge":["Registrar/Nameplate",Vector3(-3.183,0,-.401)],
+	"bell_nursery":["Board",Vector3(7.133,0,-6.309)],
+	"reading_hall":["Board",Vector3(9.195,0,-4.98)],
+	"star_pier":["Bar/Menu",Vector3(7.813,0,-6.352)],
+	"mill_bakery":["Fire/Chimney crown",Vector3(-3.1,0,-5.997)]
+}
+
+func _read_sign(root:Node3D,id:String,lens:Camera3D) -> void:
+	if id not in WALK_BEHIND:
+		return
+	var part:Node3D = root.get_node(WALK_BEHIND[id][0])
+	var tag:Label3D = part.find_children("*","Label3D",true,false)[0]
+	if id=="bell_nursery":
+		tag = room.shops.branches.art[id].bulletin
+	var feet:Vector3 = room.actor.position
+	room.actor.position = root.to_global(WALK_BEHIND[id][1])
+	var free:bool = room._free(room.actor.position)
+	var head:Vector3 = room.actor.position+Vector3.UP*room.orbit.HEAD
+	lens.global_position = head.lerp(tag.global_position,1.85)
+	room.orbit.indoor_cutaway(lens)
+	var clear := not tag.is_visible_in_tree()
+	room.actor.position = feet
+	lens.global_position = tag.to_global(Vector3.BACK*2.5)
+	room.orbit.indoor_cutaway(lens)
+	verify(free and clear and tag.is_visible_in_tree(),"lettering follows the display in both directions · "+id)
 
 # Follow the same visibility rule as the walls. At the hinge height
 # even an angled turn should clear the entire beam and all its trim.

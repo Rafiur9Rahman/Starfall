@@ -116,10 +116,16 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 		jobs.append(_notices.bind(root.get_node("Board")))
 		jobs.append_array(_clerk(root.get_node("Clerk")))
 	jobs.append(_supports)
-	jobs.append(_lights)
+	jobs.append(_wire)
 	return jobs
 
-func _lights() -> void:
+func _wire() -> void:
+	# The name rail and notice board can overhang their collision
+	# shapes. Keep the lettering with its wood, even at grazing angles.
+	_measure(signs,signs)
+	_printed(root.get_node("Fire"))
+	if not kitchen:
+		_printed(root.get_node("Board"))
 	game.shops.Windows.wire(id,root,game.town.weather)
 	root.visibility_changed.connect(_visible)
 	_visible()
@@ -363,7 +369,7 @@ func _table(index:int) -> void:
 			_crew(top)
 		_mat(table,Vector2(5.64,spec[1]+1.47),trim if artist else TEAL)
 	if not kitchen:
-		_worktop(table,top)
+		_measure(table,top)
 
 # The table's physics shape ends at the writing surface. Readers can
 # still disappear behind the loom, printing press or a tall model.
@@ -394,22 +400,32 @@ func _taper(table:Node3D,top:Node3D,index:int) -> void:
 	sight_boxes[wick] = fittings.taper.get_aabb().grow(HOOD_MARGIN)
 	wick.set_meta(&"raised_work",true)
 
-func _worktop(table:Node3D,top:Node3D) -> void:
+func _printed(piece:Node3D) -> void:
+	_measure(piece,piece)
+	piece.set_meta(&"inscriptions",piece.find_children("*","Label3D",true,false))
+
+func _measure(piece:Node3D,detail:Node3D) -> void:
 	var box := AABB()
-	var local := table.global_transform.affine_inverse()
-	for part:MeshInstance3D in top.find_children("*","MeshInstance3D",true,false):
+	var local := piece.global_transform.affine_inverse()
+	for part:MeshInstance3D in detail.find_children("*","MeshInstance3D",true,false):
 		var size := (local*part.global_transform)*part.get_aabb()
 		if size.end.y>Sites.TOP+RAISED:
 			box = box.merge(size) if box.has_surface() else size
 	if box.has_surface():
-		sight_boxes[table] = box.grow(HOOD_MARGIN)
-		table.set_meta(&"raised_work",true)
+		sight_boxes[piece] = box.grow(HOOD_MARGIN)
+		piece.set_meta(&"raised_work",true)
 
 func obscure(target:Vector3,eye:Vector3,blocking:Array) -> void:
 	for part:Node3D in sight_boxes:
 		if part==game.occupied or part in blocking or not part.is_visible_in_tree():
 			continue
 		var hit:Variant = sight_boxes[part].intersects_segment(part.to_local(target),part.to_local(eye))
+		if part==signs:
+			# The ordinary wall cutaway restores the rail at the start
+			# of the next view. Keep desk papers and diners in place.
+			if hit!=null:
+				signs.hide()
+			continue
 		if hit!=null or (part in candle_tables and candle_tables[part] in blocking):
 			blocking.append(part)
 
