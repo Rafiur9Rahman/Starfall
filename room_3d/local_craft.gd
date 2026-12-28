@@ -25,7 +25,6 @@ var walls:Color
 var rug:Color
 var braid:Color
 var apron := PAPER
-var dish:String
 var fire_sign:String
 
 func start(place,address:String) -> void:

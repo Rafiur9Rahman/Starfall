@@ -23,7 +23,6 @@ func _style() -> void:
 	rug = JADE if kitchen else Color("2b5739")
 	braid = Color("f3ac4a") if kitchen else Color("a1bb68")
 	apron = DEW
-	dish = "MUSHROOM BROTH"
 	fire_sign = "THYME & CAPS"
 
 func roof(front,root:Node3D) -> void:

@@ -36,6 +36,11 @@ var fire:Node3D
 var puffs:Array[Node3D] = []
 var elapsed := 0.
 var artist
+var menu:Label3D
+var late := false
+const Food := preload("res://room_3d/travel_kitchens.gd")
+const MENU := Vector2(4.37,.562)
+const STOCK := Vector2(3.78,.52)
 var bulletin:Label3D
 var until_news := 0.
 const NEWS_SECONDS := .5
@@ -390,7 +395,7 @@ func _kitchen(piece:Node3D) -> void:
 		var foot := Vector3.RIGHT*side*2.144
 		k.cyl(signs,foot+Vector3.UP*1.729,.052,.071,2.496,PINE,7)
 		k.cyl(signs,foot+Vector3.UP*2.471,.096,.096,.092,GOLD,7)
-	board(signs,Vector3(0,2.838,.07),(artist.dish if artist else "CHOWDER")+"   ·   1 SILVER",4.37,.562)
+	menu = board(signs,Vector3(0,2.838,.07),_offering(),MENU.x,MENU.y)
 	k.batch_town(signs)
 	cutaways.append(signs)
 
@@ -459,7 +464,7 @@ func _notices(piece:Node3D) -> void:
 			k.ball(note,Vector3(0,.383,.05),Vector3.ONE*.049,GOLD)
 	board(piece,Vector3(0,3.36,.261),"LOCAL REQUESTS",3.94)
 	if not game.living.public_life.market_note(Sites.town(id)).is_empty():
-		bulletin = board(piece,Vector3(0,.582,.322),"MARKET   ·   AWAITING NEWS",3.78,.52,TEAL)
+		bulletin = board(piece,Vector3(0,.582,.322),"MARKET   ·   AWAITING NEWS",STOCK.x,STOCK.y,TEAL)
 		refresh_news()
 	for side:float in [-1.,1.]:
 		k.box(piece,Vector3(side*1.896,1.685,-.07),Vector3(.218,3.374,.427),BRONZE)
@@ -473,12 +478,25 @@ func _clerk(piece:Node3D) -> Array[Callable]:
 	inn._shade(clerk,Vector2.ONE*1.26)
 	return clerk.build_steps(k,clerk.name.to_lower(),Sites.registrar(id))
 
+# No second menu or stock record. Both boards read what the original
+# till and the residents' deliveries say, also when returning at night.
+func _offering() -> String:
+	late = Meals.packed(game.world_time)
+	var fare := Food.fare(Sites.town(id),late)
+	return (fare.title+"   ·   "+Meals.Money.amount(fare.price)).to_upper()
+
 func refresh_news() -> void:
+	if menu and late!=Meals.packed(game.world_time):
+		_fit(menu,_offering(),MENU.x,MENU.y)
 	if bulletin:
-		bulletin.text = game.living.public_life.market_note(Sites.town(id)).to_upper()
+		var words:String = game.living.public_life.market_note(Sites.town(id)).to_upper()
+		if words and words!=bulletin.text:
+			_fit(bulletin,words,STOCK.x,STOCK.y)
 		until_news = NEWS_SECONDS
 
 func advance(delta:float) -> void:
+	if menu and late!=Meals.packed(game.world_time):
+		refresh_news()
 	if bulletin:
 		until_news -= delta
 		if until_news<=0.:

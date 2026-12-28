@@ -23,7 +23,6 @@ func _style() -> void:
 	rug = PLUM if kitchen else FIR
 	braid = Color("589299") if kitchen else HIGHLAND
 	apron = HIGHLAND
-	dish = "HIGH PASS STEW"
 	fire_sign = "HOT STEW"
 
 func survey(base:Vector3,basis:Basis) -> void:

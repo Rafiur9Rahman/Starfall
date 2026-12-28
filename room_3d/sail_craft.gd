@@ -29,7 +29,6 @@ func _style() -> void:
 	walls = SEA if kitchen else Color("265071")
 	rug = REEF if kitchen else SEA
 	braid = SAND if kitchen else SUNSET
-	dish = "CITRUS RICE"
 	apron = SUNSET
 	fire_sign = "LIME & SEA SALT"
 

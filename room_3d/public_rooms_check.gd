@@ -303,6 +303,7 @@ func _lunch(id:String,city:String) -> bool:
 		verify(false,"sit at the chosen seat in "+city)
 		return false
 	await ask(server)
+	_check_price(id,false)
 	var dish:String = Meals.MENU[id][0]
 	var quote:Vector2i = room.dining.quote(seat)
 	var coins:int = room.story.coins
@@ -340,6 +341,7 @@ func _last_sitting(server:Waiter,dish:String) -> void:
 		"reorder on the last minute of the day shift without paying early")
 	await wait_for_food(server,dish)
 	verify(Meals.packed(clock) and room.dining.code(seat)>0,"bring the last hot order after closing")
+	_check_price(server.site,true)
 	await _finish(server,dish)
 	var quote:Vector2i = room.dining.quote(seat)
 	var result:String = room.dining.request(room,room.story,dish,quote)
@@ -443,7 +445,17 @@ func _closed_tables(id:String) -> void:
 	await frames(SEAT_TICKS)
 	await _inside(Vector3(0,0,at.z))
 
+func _check_price(id:String,late:bool) -> void:
+	var label:Label3D = room.shops.branches.art[id].menu
+	var dish := Food.fare(Sites.town(id),late)
+	var text:String = dish.title.to_upper()
+	var coins:String = Story.Money.amount(BAR_FEE).to_upper()
+	var width := label.font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size).x*label.pixel_size
+	verify(label.visible and text in label.text and coins in label.text and width<room.shops.branches.Decor.MENU.x,
+		"fitted price board matches "+text+" · "+id)
+
 func _hatch(id:String,city:String) -> void:
+	_check_price(id,true)
 	var s = room.story
 	s.satiety = TARGET
 	s.bag = _full_box()

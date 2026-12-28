@@ -4167,3 +4167,13 @@ There was no shutdown error on Linux in either build.
   the hot meal after 20:00, paid once on the last of the three bites,
   then tried to order again with a fresh ticket. The hatch stayed
   open, the third table order was refused. Both portions took 2.50 s.
+
+## 28 December 2026 · Turn the menu at closing
+
+* The chalkboard inside still advertised the hot dish at night.
+  Remove the duplicate dish strings. Set the sign with the real till's
+  title and price on arrival and when service changes. Fit the letters
+  to the board when the market stock line changes as well. There is
+  no kitchen update loop in a distant town.
+* Passed 810 room assertions, including the 14 sign readings, the
+  Cinderstep change in the same visit and both 2.5-second portions.

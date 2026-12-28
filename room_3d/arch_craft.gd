@@ -25,7 +25,6 @@ func _style() -> void:
 	walls = Color("e0a978") if kitchen else Color("965d73")
 	rug = IRIS if kitchen else INK_BLUE
 	braid = Color("ffc953") if kitchen else INLAY
-	dish = "LEEK TART"
 	apron = IRIS
 	fire_sign = "BAKE AT NOON"
 

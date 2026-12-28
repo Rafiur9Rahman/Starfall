@@ -23,7 +23,6 @@ func _style() -> void:
 	rug = Color("423849") if kitchen else BLUE
 	braid = SPARK if kitchen else COPPER
 	apron = PATINA
-	dish = "HEARTH BEANS"
 	fire_sign = "SHIFT POT"
 
 func roof(front,root:Node3D) -> void:

@@ -25,14 +25,18 @@ func board(root:Node3D,p:Vector3,text:String,width:float,h:=.59,tint:=NAVY) -> L
 	k.box(root,p+Vector3.BACK*.055,Vector3(width-.046,h-.047,.09),GOLD,.033)
 	k.box(root,p+Vector3.BACK*.108,Vector3(width-.12,h-.118,.05),tint,.018)
 	var tag:Label3D = town._text(root,text,p+Vector3.BACK*.143,PIXEL,false)
-	var letters := tag.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,tag.font_size)
-	tag.pixel_size = minf((h-.14)/letters.y,(width-.37)/(letters.x+8.))
+	_fit(tag,text,width,h)
 	tag.shaded = false
 	tag.modulate = BUTTER
 	tag.outline_modulate = INK
 	for side:float in [-1.,1.]:
 		k.ball(root,p+Vector3(side*(width*.5-.116),0,.14),Vector3.ONE*.035,GOLD,6)
 	return tag
+
+func _fit(tag:Label3D,text:String,width:float,height:float) -> void:
+	var letters := tag.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,tag.font_size)
+	tag.pixel_size = minf((height-.14)/letters.y,(width-.37)/(letters.x+8.))
+	tag.text = text
 
 func lantern(root:Node3D,p:Vector3,scale:=1.,interior:=false) -> void:
 	var glass := k.mat(GLASS,0,1.32) if interior else k.lantern(FLAME,2.7)
