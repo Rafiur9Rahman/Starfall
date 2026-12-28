@@ -115,6 +115,25 @@ func _pair(city:String,food:String,hall:String) -> void:
 	if not await _leave(food):
 		return
 	verify(room.outside and room.story.order.member and room._free(room.actor.position),"return to the same street in "+city)
+	await _restore_beside_server(food)
+
+# A diner might have saved while a server was across the room. Check
+# that a cold restore at their home point falls back to the clear entry.
+func _restore_beside_server(site:String) -> void:
+	var server:Waiter = room.dining.staff[site]
+	var blocker := server.set_piece.lane.blocker
+	var saved := blocker.global_position
+	var test = room._feet_at(saved)
+	test.collision_mask = room.FURNITURE_LAYER|room.PERIMETER_LAYER
+	verify(server.state==Waiter.Phase.HOME and blocker.collision_layer==0 and blocker.collision_mask==0
+			and room.get_world_3d().direct_space_state.intersect_shape(test,1).is_empty(),
+			"inactive server leaves a free landing in "+site)
+	room.guild.place(room,room.story,true,saved,false,site)
+	verify(room.actor.position.is_equal_approx(Sites.origin(site)+Doors.ENTRY) and not room._free(saved)
+			and room._free(room.actor.position),"wake before checking a saved landing in "+site)
+	room.guild.place(room,room.story,false,Vector3.INF,false,site)
+	await frames(2)
+	verify(blocker.collision_layer==0 and blocker.collision_mask==0,"last visitor out of "+site)
 
 # Sample the assisted camera without giving it any extra room. A
 # player's shoulder and zoom can change, but never the saved settings.
@@ -195,6 +214,9 @@ func _enter(id:String) -> bool:
 # The six panes share the frame and day/night atlas but need individual
 # projections. A hidden room keeps no live binding to that street.
 func _check_fittings(id:String,inside:bool) -> void:
+	if inside and id in Sites.KITCHENS:
+		var person:Node3D = room.dining.staff[id].set_piece.staff
+		verify(not room._free(person.global_position),"server has a solid place in "+id)
 	var root:Node3D = room.shops.roots[id]
 	var windows:Array = room.town.weather._windows
 	var frames := 0
@@ -329,7 +351,7 @@ func _lunch(id:String,city:String) -> bool:
 	await pad(JOY_BUTTON_A)
 	await wait_for_food(server,dish)
 	lunch_seat = seat
-	lunch_update = server.pack()
+	lunch_update = room.dining.for_viewer(PackedFloat32Array(),room)
 	await _finish(server,dish)
 	var response:String = room.dining.request(room,room.story,dish,quote)
 	verify(room.story.coins==coins-BAR_FEE and room.dining.code(seat)==0 and "Order taken" not in response,"old quote cannot buy two lunches")
@@ -339,7 +361,28 @@ func _lunch(id:String,city:String) -> bool:
 	await pad(JOY_BUTTON_A)
 	await frames(SEAT_TICKS)
 	verify(not room.occupied and room._free(room.actor.position),"stand at will · "+id)
+	if id=="light_kitchen":
+		await _stand_early(server)
 	return room.occupied==null
+
+func _waiting_at_bar(server:Waiter) -> bool:
+	var cook := server.set_piece.staff
+	return server.state==Waiter.Phase.HOME and is_zero_approx(server.speed) and is_zero_approx(cook._walk) and (
+		is_zero_approx(angle_difference(cook.rotation.y,Sites.angle(server.site,"Bar"))))
+
+func _stand_early(server:Waiter) -> void:
+	await pad(JOY_BUTTON_A)
+	await frames(SEAT_TICKS)
+	await ask(server)
+	await pad(JOY_BUTTON_A)
+	await frames(SEAT_TICKS)
+	var returning := server.state==Waiter.Phase.RETURN
+	for i in TICK_LIMIT:
+		if _waiting_at_bar(server):
+			break
+		await frames(1)
+	verify(returning and _waiting_at_bar(server) and not room.occupied,
+		"server finishes the walk and turns back to the room after a greeting")
 
 # Pitch and zoom samples include both sides of Della and an elevated
 # reverse shot. Exercise the same greeting in the same simulation tick.
@@ -462,17 +505,24 @@ func _register(id:String,city:String) -> bool:
 func _revisit(id:String) -> void:
 	var server:Waiter = room.dining.staff[id]
 	var staff := server.set_piece.staff
-	var now := server.pack()
+	var now:PackedFloat32Array = room.dining.for_viewer(PackedFloat32Array(),room)
+	verify(now.size()==server.packet_size()+1,"one regional kitchen on admission · "+id)
 	var here := staff.position
 	var plate:Node3D = server.set_piece.settings[lunch_seat][Meals.MENU[id][0]]
+	verify(_waiting_at_bar(server),"server at rest and facing into "+id)
 	verify(server.visits.is_empty() and not plate.visible,"empty kitchen before returning · "+id)
 	server.begin_view()
-	server.receive(lunch_update,0,room.dining)
+	var wrong := lunch_update.duplicate()
+	wrong[0] = room.dining.ALL.find(Meals.TEA)
+	room.dining.receive_kitchen(wrong)
+	room.dining.receive_kitchen(lunch_update.slice(0,lunch_update.size()-1))
+	verify(not staff.visible and not plate.visible,"ignore other rooms and incomplete service data · "+id)
+	room.dining.receive_kitchen(lunch_update)
 	verify(staff.visible and staff.position.distance_to(here)>1. and plate.visible,"first view includes a real plate · "+id)
 	server.begin_view()
 	verify(not staff.visible and not plate.visible and room.dining.quote(lunch_seat).y==0,
 		"discard the previous view and ticket · "+id)
-	server.receive(now,0,room.dining)
+	room.dining.receive_kitchen(now)
 	verify(staff.visible and staff.position.is_equal_approx(here) and not plate.visible,
 		"resume at the current host position before the first interpolation · "+id)
 

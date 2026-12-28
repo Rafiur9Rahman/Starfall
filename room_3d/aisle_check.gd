@@ -29,6 +29,8 @@ func _ready() -> void:
 	await frames(SETTLE_TICKS)
 	room.outside = false
 	for id:String in Meals.Branch.KITCHENS:
+		room.shop_id = id
+		room.dining.enter(room)
 		var server:Waiter = room.dining.staff[id]
 		var before := Vector3i(waits,detours,cancelled)
 		for chair:Node3D in server.chairs:

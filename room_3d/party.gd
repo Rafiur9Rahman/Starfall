@@ -379,8 +379,13 @@ func _identify(pem: String, signature: PackedByteArray) -> void:
 	_slots[id] = number
 	play.add_member(number,appearance)
 	var cooldowns := progress.arrive(self,number,key)
-	_welcome.rpc_id(id,number,existing,play.members[number].story.snapshot(),
-		room.world_time.snapshot(),cooldowns,play.pack_players())
+	# A returning diner needs the current tray and server in the same
+	# reliable snapshot as the seats. Later frames can arrive out of order
+	# with respect to admission, or be lost altogether.
+	var diner = play.members[number]
+	var kitchen:PackedFloat32Array = room.dining.for_viewer(PackedFloat32Array(),diner.body)
+	_welcome.rpc_id(id,number,existing,diner.story.snapshot(),
+		room.world_time.snapshot(),cooldowns,play.pack_players(),kitchen)
 	_cottages.rpc_id(id,room.housing.book.view(key,false))
 	_wares.rpc_id(id,room.retail.counter(key))
 	if room.hud.save_warning.visible:
@@ -397,7 +402,7 @@ func _identify(pem: String, signature: PackedByteArray) -> void:
 
 @rpc("authority","call_remote","reliable")
 func _welcome(number: int, others: Dictionary, market: Dictionary, world: Dictionary,
-		cooldowns: Dictionary, poses: PackedFloat32Array) -> void:
+		cooldowns: Dictionary, poses: PackedFloat32Array, kitchen: PackedFloat32Array) -> void:
 	if hosting or active or _waiting <= 0.0 or number <= 0 or number >= Menu.CAPACITY:
 		return
 	if not others.has(HOST_SLOT) or others.has(number) or others.size() >= Menu.CAPACITY:
@@ -415,6 +420,7 @@ func _welcome(number: int, others: Dictionary, market: Dictionary, world: Dictio
 	for other in others:
 		play.add_member(other,others[other])
 	play.receive(poses)
+	room.dining.receive_kitchen(kitchen)
 	room.orbit._frame(1.0)
 	for item in cooldowns:
 		if item in Goods.GATHERABLE and Goods.valid_count(cooldowns[item],room.forage.COOLDOWN_MS):

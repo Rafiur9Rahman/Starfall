@@ -23,6 +23,17 @@ var ticket := Vector2i.ZERO
 
 func _sessions() -> void:
 	room.set_camera_assist(true,false)
+	if scene_id:
+		# The first packet can snap a returning guest from the invisible
+		# hatch pose to a server who is already walking. Query the physics
+		# space after that transform has had one complete physics step.
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var staff:Node3D = room.dining.staff[LIGHT].set_piece.staff
+		verify(staff.is_visible_in_tree() and not room._free(staff.global_position),
+				"one solid Lighthouse server on restore")
+		if not failed:
+			print("HALLS first view ",_awake()," solid after the first physics step")
 	match scene_id:
 		"": await _together()
 		"rejoin":
@@ -39,6 +50,11 @@ func _verify_owner() -> void:
 			"private balance after return")
 	verify(not room.outside and room.shop_id==LIGHT and room._free(room.actor.position),
 			"safe landing inside Lighthouse Kitchen")
+	var blocker:CharacterBody3D = room.dining.staff[LIGHT].set_piece.lane.blocker
+	verify(room.dining.staff[LIGHT].set_piece.staff.is_visible_in_tree(),
+			"the first reliable view includes the server")
+	verify(blocker.collision_layer==room.FURNITURE_LAYER and blocker.collision_mask!=0 and _awake()==1,
+			"only this kitchen is active on the first frame")
 	print("HALLS slot ",party.slot+1," on ",scene_id," · ",room.story.coins," Copper")
 
 func _balance() -> int:
@@ -215,9 +231,12 @@ func _apart() -> void:
 				_position(number,site,0)
 				verify(room.dining.staff[site].set_piece.furnished==(number==0),
 						"host has no remote dining scenery for "+site)
+		verify(_awake()==3,"host covers all three kitchens, including both remote diners")
 		_signal("dinner")
 	else:
 		await until(func():return marker("dinner"),"local seats and desk")
+	if role!="host":
+		verify(_awake()==(0 if role=="late" else 1),"only the local server is solid on a guest")
 	if role=="late":
 		await _register_at(id)
 	else:
@@ -247,6 +266,14 @@ func _apart() -> void:
 	await _four_roads()
 	await _shelter()
 
+func _awake() -> int:
+	var count := 0
+	for site:String in Sites.KITCHENS:
+		var node:CharacterBody3D = room.dining.staff[site].set_piece.lane.blocker
+		if node.collision_mask and node.collision_layer:
+			count += 1
+	return count
+
 # Return after the last observer left this kitchen. No service packets
 # for it went to this guest during the interval in the street.
 func _second_visit() -> void:
@@ -257,10 +284,11 @@ func _second_visit() -> void:
 		await until(func():return server.state==Waiter.Phase.HOME and server.visits.is_empty(),
 				"server returns after the last diner",PORTAL_TIME)
 		await get_tree().create_timer(SETTLE*3.).timeout
+		await until(func():return _awake()==0,"release all three after the return journeys",PORTAL_TIME)
 		_point(number,Sites.step(site))
 		_signal("return-to-forge")
 		await until(func():return marker("kitchen-again"),"back through the latch",ORDER_TIME)
-		verify(not server.set_piece.furnished and members[number].body.shop_id==site,
+		verify(_awake()==1 and not server.set_piece.furnished and members[number].body.shop_id==site,
 			"no remote preparation or host actor duplication on revisit")
 		place(number,Sites.origin(site)+RETURN)
 		_signal("forge-exit")
@@ -268,12 +296,14 @@ func _second_visit() -> void:
 		_signal("next-shelter")
 	elif role=="guest":
 		await until(func():return marker("return-to-forge"),"away from the server",ORDER_TIME)
+		verify(_awake()==0,"no stale server on the guest after leaving")
 		var balance:int = room.story.coins
 		await _cross(site,true)
 		var seat := _chair(site,0)
 		var tray:Node3D = server.set_piece.settings[seat][Meals.MENU[site][0]]
 		await until(func():return server.set_piece.staff.is_visible_in_tree(),"fresh service view")
-		verify(server.set_piece.staff.position.distance_to(server.set_piece.home)<NEAR and
+		verify(is_zero_approx(server.speed) and is_zero_approx(angle_difference(server.set_piece.staff.rotation.y,Sites.angle(site,"Bar"))) and
+			server.set_piece.staff.position.distance_to(server.set_piece.home)<NEAR and
 			not tray.visible and not server.set_piece.tray.visible and server.focus==null and
 			room.dining.code(seat)==0 and room.dining.quote(seat).y==0 and room.story.coins==balance,
 			"empty table, no bill and one server at the hatch")

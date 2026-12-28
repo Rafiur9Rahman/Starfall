@@ -178,11 +178,17 @@ func _footprint() -> void:
 		var lives:PackedFloat32Array = life.pack(body)
 		var packet:PackedFloat32Array = service.for_viewer(capital,body) if regional else capital
 		verify(packet==capital,"a road observer receives no remote table service")
+		if regional:
+			verify(service.for_viewer(PackedFloat32Array(),body).is_empty(),"no kitchen in a road admission")
 		counts.append(lives.to_byte_array().size())
 		meal_bytes.append(packet.to_byte_array().size())
 	var dressing := []
 	var duties := []
 	if regional:
+		for site in service.ALL:
+			if site not in service.VENUES:
+				var blocker:CharacterBody3D = service.staff[site].set_piece.lane.blocker
+				verify(blocker.collision_layer==0 and blocker.collision_mask==0,"no server collision in empty "+site)
 		dressing = room.shops.branches.art.keys()
 		duties = room.town.watch.active.keys()
 		verify(dressing.is_empty(),"no dining room or registrar built at four remote viewpoints")

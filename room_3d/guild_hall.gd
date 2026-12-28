@@ -281,6 +281,7 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 			size = game.Shops.Stores.SIZE
 			entry = game.Shops.Stores.ENTRY
 	body.shop_id = shop if entering else ""
+	game.dining.enter(body)
 	story.shop_id = body.shop_id
 	body.in_tavern = entering and tavern
 	story.in_tavern = body.in_tavern

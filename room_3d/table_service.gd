@@ -16,6 +16,7 @@ const VENUES := [Meals.LODGE,Meals.CAFE,Meals.TEA]
 const ALL := VENUES + Meals.Branch.KITCHENS
 var room
 var staff := {}
+var _working:Array[Waiter] = []
 var packet_size := 0
 var _old_mouse := Input.MOUSE_MODE_CAPTURED
 var _offer := Vector2i.ZERO
@@ -258,9 +259,42 @@ func host(delta: float, members: Dictionary) -> void:
 	for member in members.values():
 		_present(member.body)
 
+# Activate physical service before checking a saved landing. On the host
+# this includes remote diners even when their room has never been drawn.
+func enter(body) -> void:
+	if body.shop_id not in Meals.Branch.KITCHENS or (body!=room and room.town.party_guest):
+		return
+	var server:Waiter = staff[body.shop_id]
+	if server not in _working:
+		server.set_piece.lane.on_shift(true)
+		_working.append(server)
+
+func _occupied(site:String) -> bool:
+	if room.shop_id==site:
+		return true
+	if room.town.party_active and not room.town.party_guest:
+		var members:Dictionary = room.party.play.members
+		for slot in members:
+			if members[slot].body.shop_id==site:
+				return true
+	return false
+
+func _close(index:int) -> void:
+	var server := _working[index]
+	server.speed = 0.
+	server.set_piece.close_room()
+	_working.remove_at(index)
+
 func _advance(delta:float) -> void:
-	for server:Waiter in staff.values():
-		if server.site in VENUES or not server.visits.is_empty() or server.state!=Waiter.Phase.HOME:
+	for site in VENUES:
+		staff[site].advance(delta,self)
+	for i in range(_working.size()-1,-1,-1):
+		var server := _working[i]
+		if server.visits.is_empty() and server.state==Waiter.Phase.HOME and not _occupied(server.site):
+			_close(i)
+		else:
+			# Visitors on foot can still see the last few steps and the turn
+			# back to face the room after the last seated diner stands up.
 			server.advance(delta,self)
 
 func visit(site:String) -> void:
@@ -387,6 +421,9 @@ func receive(data: PackedFloat32Array) -> void:
 		var server: Waiter = staff[venue]
 		server.receive(data,offset,self)
 		offset += server.packet_size()
+	receive_kitchen(data,offset)
+
+func receive_kitchen(data:PackedFloat32Array,offset:=0) -> void:
 	if room.shop_id in Meals.Branch.KITCHENS:
 		var local:Waiter = staff[room.shop_id]
 		if data.size()==offset+1+local.packet_size() and int(data[offset])==ALL.find(room.shop_id):
@@ -397,5 +434,8 @@ func follow(delta: float) -> void:
 		_present(m.body)
 	for site in VENUES:
 		staff[site].follow(delta)
-	if room.shop_id in Meals.Branch.KITCHENS:
-		staff[room.shop_id].follow(delta)
+	for i in range(_working.size()-1,-1,-1):
+		if _working[i].site==room.shop_id:
+			_working[i].follow(delta)
+		else:
+			_close(i)

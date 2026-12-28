@@ -15,12 +15,11 @@ var detour := Vector3.INF
 var cooldown := 0.0
 var visitors := PackedVector3Array()
 
-func attach(scene, parent: Node3D, person: Node3D) -> void:
+func attach(scene, parent: Node3D, person: Node3D, working := true) -> void:
 	room = scene
 	floor_root = parent
 	gap = room.FOOT_RADIUS+RADIUS+SPACE
 	blocker.name = "PersonalSpace"
-	blocker.collision_mask = room.FURNITURE_LAYER|room.PERIMETER_LAYER
 	blocker.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var hit := CollisionShape3D.new()
 	var body := CapsuleShape3D.new()
@@ -30,10 +29,11 @@ func attach(scene, parent: Node3D, person: Node3D) -> void:
 	hit.shape = body
 	blocker.add_child(hit)
 	person.add_child(blocker)
-	on_shift(true)
+	on_shift(working)
 
 func on_shift(value: bool) -> void:
 	blocker.collision_layer = room.FURNITURE_LAYER if value else 0
+	blocker.collision_mask = (room.FURNITURE_LAYER|room.PERIMETER_LAYER) if value else 0
 
 func reset() -> void:
 	detour = Vector3.INF

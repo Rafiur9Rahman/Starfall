@@ -46,7 +46,7 @@ func build(game, venue: String) -> void:
 		staff.name = Meals.HOSTS[site]
 		staff.position = home
 		staff.rotation.y = Meals.Branch.angle(site,"Bar")
-		lane.attach(game,root,staff)
+		lane.attach(game,root,staff,false)
 		for chair in game.shops.chairs[site]:
 			settings[chair] = {}
 		# The authority only needs feet, orders and aisle clearance. Build
@@ -70,6 +70,14 @@ func build(game, venue: String) -> void:
 	if site==Meals.TEA:
 		lane.on_shift(game.town.juno_inside)
 	furnish(game)
+
+func close_room() -> void:
+	lane.on_shift(false)
+	# The last steps home may have been off camera. Drop a cached stride
+	# or tray before this room is shown again.
+	staff.rotation.y = Meals.Branch.angle(site,"Bar")
+	if furnished:
+		pose(maxf(Resident.WALK_BLEND,Resident.SPEECH_BLEND),0.,false,"")
 
 func prepare(game) -> Array[Callable]:
 	var jobs := staff.build_steps(k,staff.name.to_lower(),Meals.Branch.cook(site))

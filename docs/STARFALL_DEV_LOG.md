@@ -4368,3 +4368,44 @@ and the disposable profile. The five direct launches (Halls, standard,
 Living World, combat and Suncrest) each returned the expected 2 without
 a resource or script error. The live runners still use separate profiles
 and real loopback connections.
+
+## 28 December 2026 · An empty dining room and the first view back
+
+The Oak comparison stopped on the first pair with identical traveller
+work, but 29 enabled bodies against 22. The seven regional servers had
+no visitors, movement or artwork. Their aisle blockers were still live.
+Leave those layers and masks off until someone enters. Wake the blocker
+**before** checking a saved landing. The host runs each active kitchen
+until the last visitor leaves and the server finishes walking home.
+A guest needs one local kitchen at most. Chairs and walls stay solid.
+
+Leaving during Della’s greeting exposed a second problem. After 180
+ticks she had reached the hatch, yet speed was still 1.82 m/s. Returning
+to the room showed a stride frozen at full extension and her back to
+the door. Complete the turn while anyone is watching. Release the last
+stride and tray on retirement. The same walk finished facing the room,
+speed zero and both feet at rest, including on re-entry.
+
+Under ENet a new pose can reach the client before the next physics
+space update. Check the layer and visible actor at admission, then the
+capsule after a full physics step. A slot swap caught a different race.
+The seat assignments arrived on the reliable channel while the first
+server update could still be in transit. Include one tagged kitchen
+snapshot in the welcome for a diner, an empty array for every other
+arrival. Reuse the same reader at 30 Hz. This belongs to the new
+0.24.0 protocol 43. Solo and hosted saves need no new fields.
+
+* 901 public room assertions. Every server’s home position was a valid
+  landing while dormant, then blocked on restore. The player used the
+  clear doorway. Reject a short packet or a packet for the wrong room.
+  208 capital dining, 63 aisle, 85 hosted save and nine scale assertions
+  also passed. 529 schedules had 22 enabled bodies and four active
+  travellers.
+* Four independent processes on Linux, five minutes. All five restored
+  views had exactly one visible solid server. Three paid 10 Copper,
+  the interrupted diner kept 500 and returned in the second slot. Three
+  regional servers remained solid for the split party on the host.
+  Each guest had only the occupied local kitchen or none in the Guild.
+  All blockers retired on departure. The next Forge visit had no
+  stale place, tray or charge. Four road conversations, night purchases
+  in rain and the final world save all passed.
