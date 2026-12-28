@@ -1,5 +1,6 @@
-// Compare the committed game against Highroads in two disposable exports of
-// the source tree. Neither tree gets the owner's profile or an open socket.
+// Compare the committed game with Highroads, or run --oak for matched
+// populations on both sides of the regional building work. Both modes use
+// isolated archives, four host bodies and no open socket.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
@@ -8,7 +9,9 @@ import { stripVTControlCharacters } from 'node:util';
 import { godot, testEnvironment } from '../astra/test-profile.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
-const base = 'e5b1da907306b801770ab171b4714d9c6bc033d6';
+const matched = process.argv[2] === '--oak';
+if (process.argv.length !== (matched ? 3 : 2)) throw Error('Use measure_living.mjs [--oak]');
+const base = matched ? '65107f113aa3d5a285961c6191c288f1304321ca' : 'e5b1da907306b801770ab171b4714d9c6bc033d6';
 const temp = realpathSync(tmpdir());
 const scratch = mkdtempSync(join(temp, 'StarfallChecks-scale-'));
 const trials = [
@@ -16,6 +19,7 @@ const trials = [
   [512, 1024, 0, 'base'],
   [1024, 'base', 512, 0],
 ];
+const paired = [[0,512,1024],[512,1024,0],[1024,512,0],[0,1024,512]];
 function run(cmd,args,cwd,profile) {
   const result = spawnSync(cmd,args, { cwd, encoding: 'utf8', windowsHide: true,
     env: profile ? testEnvironment(profile) : process.env, timeout: 300_000 });
@@ -47,15 +51,41 @@ try {
   }
   console.log(JSON.stringify({base,sha,cpu:cpus()[0].model,godot:launch(current,['--version']).trim()}));
   for (const directory of [current,original]) launch(directory,['--import']);
-  for (const [i,order] of trials.entries()) {
-    for (const test of order) {
-      const reference = test === 'base';
-      const args = reference ? ['--reference'] : ['--population',String(test)];
-      const log = launch(reference ? original : current, ['--fixed-fps','60','--scene',
-        'res://room_3d/life_scale_check.tscn','--quit-after','2600','--',...args]);
-      if (!log.includes('LIFE SCALE failures: 0')) throw Error(log.slice(-4000));
-      const sample = JSON.parse(log.match(/^SCALE (.+)$/m)[1]);
-      console.log(JSON.stringify({round:i+1,...sample,followUp:reference ? null : JSON.parse(log.match(/^DISTANT (.+)$/m)[1])}));
+  function take(dir,round,test) {
+    const reference = test === 'base';
+    const args = reference ? ['--reference'] : ['--population',String(test)];
+    if (matched) args.push('--footprint');
+    const log = launch(dir, ['--fixed-fps','60','--scene',
+      'res://room_3d/life_scale_check.tscn','--quit-after','2600','--',...args]);
+    if (!log.includes('LIFE SCALE failures: 0')) throw Error(log.slice(-4000));
+    const read = label => JSON.parse(log.match(new RegExp('^'+label+' (.+)$','m'))[1]);
+    const sample = {round,...read('SCALE'),followUp:reference ? null : read('DISTANT')};
+    if (matched) {
+      sample.revision = dir === original ? base : sha;
+      sample.views = read('VIEWS');
+    }
+    console.log(JSON.stringify(sample));
+    return sample;
+  }
+  if (matched) {
+    // Match the gameplay results, active set and player payload. The
+    // geometry, idle nodes, memory and time are measured independently.
+    function work(s) {
+      return JSON.stringify([s.population,s.scene_bodies_start,s.scene_bodies_end,s.work,
+        s.active_mean,s.active_peak,s.drawn_mean,s.awake_ids,s.peak_due,s.followUp.detail,
+        s.followUp.dispatches,s.followUp.events,s.followUp.searches,s.views.traveller_bytes,
+        s.views.meal_bytes]);
+    }
+    for (const [i,order] of paired.entries()) {
+      for (const size of order) {
+        const dirs = (i===1 || i===2) ? [current,original] : [original,current];
+        const [a,b] = dirs.map(dir=>take(dir,i+1,size));
+        if (work(a)!==work(b)) throw Error('Different simulation or road payload, extra '+size);
+      }
+    }
+  } else {
+    for (const [i,order] of trials.entries()) {
+      for (const test of order) take(test==='base' ? original : current,i+1,test);
     }
   }
 } finally {

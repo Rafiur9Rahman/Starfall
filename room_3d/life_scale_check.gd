@@ -59,6 +59,8 @@ func _ready() -> void:
 			smallest = minf(smallest,room.town.visitors[i].position.distance_to(room.town.visitors[j].position))
 	verify(smallest>600.,"separate districts across the survey, closest %.1f m"%smallest)
 	await _sample()
+	if "--footprint" in args and not reference:
+		_footprint()
 	if not reference:
 		_distant()
 	# No exit checkpoint for synthetic people.
@@ -161,6 +163,37 @@ func _stats(data:PackedInt64Array) -> Dictionary:
 		total += v
 	return {mean=float(total)/data.size(),p50=data[data.size()/2],p95=data[floori(.95*data.size())],
 			p99=data[floori(.99*data.size())],max=data[-1]}
+
+# Called outside the timed loop. Only compare the numerical payload,
+# excluding ENet framing and player and weather updates. Oak and Halls
+# must offer the same compact public records to four road observers.
+func _footprint() -> void:
+	var service = room.dining
+	var capital:PackedFloat32Array = service.pack()
+	var regional:bool = service.has_method("for_viewer")
+	var counts := []
+	var meal_bytes := []
+	for i in PITCHES.size():
+		var body = room.party.play.members[i].body
+		var lives:PackedFloat32Array = life.pack(body)
+		var packet:PackedFloat32Array = service.for_viewer(capital,body) if regional else capital
+		verify(packet==capital,"a road observer receives no remote table service")
+		counts.append(lives.to_byte_array().size())
+		meal_bytes.append(packet.to_byte_array().size())
+	var dressing := []
+	var duties := []
+	if regional:
+		dressing = room.shops.branches.art.keys()
+		duties = room.town.watch.active.keys()
+		verify(dressing.is_empty(),"no dining room or registrar built at four remote viewpoints")
+		for key in duties:
+			var post = room.town.watch.posts[key]
+			var stream = room.town.stream
+			var range_m:float = stream.FAR_METRES[stream.distance]+stream.PREFETCH_METRES+stream.CELL_METRES*sqrt(2.)
+			verify(PITCHES[0].distance_to(post.feet)<range_m,"only the host's local scenery")
+	print("VIEWS ",JSON.stringify({traveller_bytes=counts,meal_bytes=meal_bytes,
+			room_art=dressing,local_posts=duties,nodes=get_tree().get_node_count(),
+			cells=room.town.stream.active.size(),static_bytes=OS.get_static_memory_usage()}))
 
 func _distant() -> void:
 	var env = life.table

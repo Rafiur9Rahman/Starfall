@@ -4302,3 +4302,16 @@ Individual hitches remain a concern on approach.
   match Oak. A wider assisted camera survey found a steep angle 4.62 m
   out from Mill Bakery, behind the checked handle and step back.
   Investigate the sightline without moving the old cottage.
+
+## 28 December 2026 · Compare living schedules with Oak
+
+Add `--oak` to the existing traveller benchmark for matched runs at
+17, 529 and 1,041 schedules on both trees. The ordinary Highroads
+comparison remains available. Count the arrays for each road observer
+after the timed interval. Compare active people, event work and
+payload sizes within each pair. A first 529-schedule Halls probe gave
+each road observer 36 bytes of nearby traveller data and the existing
+312-byte capital service array, with no regional table data. One
+local post (Bluebell Hill), no built regional rooms, four active
+travellers and no new searches during the interval. Four repeated
+pairs at each population follow on the final game.
