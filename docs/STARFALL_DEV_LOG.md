@@ -4466,3 +4466,20 @@ from the failed hand-in, one skillet and a 40 Copper purchase debit.
 The reader kept the 40 Copper payment and had no pan. Confirm the bag
 and balance using the returning identity and check the two snapshots
 on disk after changing slots.
+
+## 28 December 2026 · Replay the same ride in Oak and Halls
+
+Move the short stick input on a bend into a shared controller driver.
+Use the same full title, Item Box, Honey and map path for the normal
+Halls trip and a separate uninterrupted gallop benchmark. Keep the
+original Oak test intact. No riding or clock change. The new 64 m
+driver reached Tideglass in 3,845 ticks, covering 919.28 m in 64.083 s
+with no stalled ticks. The normal Halls round trip and Continue passed.
+
+`node tools/starfall/measure_pier.mjs` compares six rides across
+the three view settings. `--full` rotates the order for six pairs per
+setting. `--draw` adds a separate graphics check. `--trace` includes
+the actual frame rows and logs. The comparison uses the same temporary
+Git archive and profile code as `measure_living.mjs --oak`. The printed
+revision is the committed tree. Neither runner needs the player's
+own profile.

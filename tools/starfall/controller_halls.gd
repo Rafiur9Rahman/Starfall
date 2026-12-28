@@ -1,4 +1,4 @@
-extends "controller_oak.gd"
+extends "controller_pier.gd"
 ## Real title, stables, east gate, meal, membership and ride back. Drive
 ## only through Godot input. No clock changes, position fixes or grants.
 const SUPPER := "light_kitchen"
@@ -50,20 +50,6 @@ func _play(resume:bool) -> void:
 	await _button(ACT)
 	await _tick(FINISH_TICKS)
 	_test(_returned() and "Continue Game" in _focus(),"back at the title with a valid save")
-
-# The original instrument gallops after each map dot. A 45-degree
-# bend at full speed can carry the horse past the dot and into a loop.
-# Ease the simulated stick during turns. No change to riding physics.
-const BEND_DOT := .976
-const STICK_ON_BEND := .79
-
-func _steer(v:Vector2) -> void:
-	if not v.is_zero_approx() and scene.ride.mounted:
-		var speed:Vector3 = scene.actor.velocity
-		var heading := Vector2(speed.x,speed.z).normalized()
-		if heading.dot(v.rotated(-scene.orbit.yaw))<BEND_DOT:
-			v *= STICK_ON_BEND
-	super._steer(v)
 
 # Pause halfway along the selected map route, leaving the pin intact.
 const BREAK_POST := "post/Pier Orchard"
