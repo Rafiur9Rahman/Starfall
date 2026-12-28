@@ -106,6 +106,22 @@ static func packed(clock) -> bool:
 static func percent(story) -> int:
 	return ceili(float(story.satiety)/POINT)
 
+# A regional meal can only fill the space left in the meter. Quote
+# what the diner would gain now. Keep the full recipe on the map.
+static func almost_full(story) -> bool:
+	return story.satiety<CAP and CAP-story.satiety<POINT
+
+static func serving_gain(story, points:int) -> String:
+	if story.satiety>=CAP:
+		return "Full"
+	if almost_full(story):
+		return "<1% gain"
+	var space := floori(float(CAP-story.satiety)/POINT)
+	return "+%d%%"%mini(points,space)
+
+static func serving_warning(price:int) -> String:
+	return "Less than 1%% left to fill. A serving still costs %s."%Money.amount(price)
+
 static func rest_percent(story) -> int:
 	return ceili(float(story.rest)*100.0/REST_CAP)
 
@@ -223,10 +239,13 @@ static func page(story, site: String, clock=null) -> Dictionary:
 		var price := "Free" if data.price==0 else "%s"%Money.amount(data.price)
 		if data.price>Money.SILVER and data.price%Money.SILVER!=0:
 			price = Money.short(data.price)
-		options.append([dish,"%s   ·   %s   +%d%%"%[data.title,price,data.points],can_order(story,site,dish,clock)])
+		var gain := serving_gain(story,data.points) if site in Branch.KITCHENS else "+%d%%"%data.points
+		options.append([dish,"%s   ·   %s   %s"%[data.title,price,gain],can_order(story,site,dish,clock)])
 	var line: String = GREETING[site]+"\nFullness   ·   %d%%"%percent(story)
 	if site in Branch.KITCHENS and story.coins<Money.SILVER:
 		line = "Stay and rest. Open the map and choose Food to find free fruit along the road."
+	elif site in Branch.KITCHENS and almost_full(story):
+		line = serving_warning(Money.SILVER)+" Stay as long as you like."
 	if site==TEA and story.tea_order:
 		line = "Another "+FARE[story.tea_order].title.to_lower()+"? The lemon and honey also comes with biscuits."
 	if site==LODGE:

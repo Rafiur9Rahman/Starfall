@@ -4819,3 +4819,19 @@ Camera checks passed 46. The expanded sight and Suncrest checks passed
 164 and 120 respectively, including the new rain, reply and restoration
 checks. A second process loaded the flour on the bank and made the
 354.91 m return from that save. Checked in disposable profiles.
+
+## 28 December 2026 · Is there room for another bowl?
+
+A diner can finish a paid portion and open the menu again before a
+whole point of appetite has returned. The meter rounded to 100%, yet
+the next bowl advertised the full 44 points. Quote the room left when
+ordering at a regional table or counter, including the night parcel.
+When there is less than one point left show **<1% gain** and warn that
+a serving still costs a Silver. Keep the recipe on the map. Eligibility,
+prices, meal credits and the host's final receipt are unchanged.
+
+In a disposable GDScript build, kitchens passed 179 checks covering
+all seven menus, dining passed 208 and the Pier Walk controller and
+resume passed 112. The buyer opened the second order, saw the warning
+and backed out with 490 Copper remaining from 500. The day’s Guild
+registration comes later on this route.

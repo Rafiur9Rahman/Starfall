@@ -37,6 +37,7 @@ func _ready() -> void:
 	await _prompt()
 	for city:String in Food.RECIPES:
 		await _approach_counter(city)
+	_portions()
 	await _closing()
 	room.world_time.seconds = NIGHT*Clock.HOUR_SECONDS
 	room.refresh_weather()
@@ -214,6 +215,40 @@ func _approach_counter(city:String) -> void:
 	var disk := Story.new()
 	verify(disk.restore(temp_path)=="" and disk.coins==s.coins and absi(disk.satiety-s.satiety)<=1,"counter receipt saved in "+city)
 	print("MEAL ",city,"  ",recipe.title,"  ",recipe.price," copper  +",recipe.points,"  last point ",room.actor.position)
+
+# An order at a table, a daytime takeaway and a night parcel all
+# quote the room left to eat. Keep the price and host rule identical.
+func _portions() -> void:
+	var meal:Food = room.town.kitchens
+	var clock = room.world_time
+	var hour:float = clock.seconds
+	var s = room.story
+	var balance:int = s.coins
+	var full:int = s.satiety
+	s.coins = Food.PRICE
+	for site:String in Meals.Branch.KITCHENS:
+		var city := Meals.Branch.town(site)
+		var pin := Food.COUNTER+city
+		for space:int in [Meals.CAP,3*Meals.POINT,Meals.POINT,Meals.POINT-1,1,0]:
+			s.satiety = Meals.CAP-space
+			var visible := mini(Meals.RECIPES[city].points,100-Meals.percent(s))
+			var gain := "+%d%%"%visible if visible else ("<1% gain" if space else "Full")
+			clock.seconds = DAY*Clock.HOUR_SECONDS
+			var day := Meals.page(s,site,clock)
+			var hot := meal.offer({},pin,s,clock)
+			clock.seconds = NIGHT*Clock.HOUR_SECONDS
+			var late := meal.offer({},pin,s,clock)
+			var match_gain := true
+			for offer:Dictionary in [day,hot,late]:
+				var choice:Array = offer.options[0]
+				match_gain = match_gain and choice[1].ends_with(gain) and choice[2]==(space>0)
+				if space and not visible:
+					match_gain = match_gain and "Less than 1%" in offer.line and "1 Silver" in offer.line
+			verify(match_gain and s.coins==Food.PRICE and s.satiety==Meals.CAP-space,
+				"seated and takeaway previews at "+city+" · "+gain)
+	s.coins = balance
+	s.satiety = full
+	clock.seconds = hour
 
 func _closing() -> void:
 	var s = room.story

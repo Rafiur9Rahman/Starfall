@@ -239,6 +239,7 @@ func _dine() -> bool:
 		return false
 	await _button(ORDER_FOOD)
 	_test("chowder" in _focus(),"open another order at the same seat")
+	_test("<1% gain" in _focus() and s.coins==paid,"show the space left after supper without charging again")
 	await _button(BACK)
 	await _button(ACT)
 	if not await _wait_for(func():return not scene.occupied,"stand by choice"):

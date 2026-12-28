@@ -101,7 +101,9 @@ func offer(ticket:Dictionary, who:String, story, clock) -> Dictionary:
 		line = "Short of Coin? You can pick fruit for free. Open your map and choose Food to find the nearest trees."
 	elif story.satiety==Meals.CAP:
 		line = "Already full? Pack a fruit loaf for your next stretch of road."
-	var title := "Eat %s   ·   %s   +%d%%"%[recipe.title,Money.short(PRICE),recipe.points]
+	elif Meals.almost_full(story):
+		line = Meals.serving_warning(PRICE)
+	var title := "Eat %s   ·   %s   %s"%[recipe.title,Money.short(PRICE),Meals.serving_gain(story,recipe.points)]
 	return {who=who,title=name_for(city),role="Packed meals" if late else "Hot food",
 		line=line+"\nFullness   ·   %d%%"%Meals.percent(story),
 		options=[[ticket.eat,title,story.coins>=PRICE and story.satiety<Meals.CAP],pack_option(story,ticket.pack)],cancel="No thanks"}
