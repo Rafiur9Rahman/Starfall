@@ -4433,3 +4433,20 @@ collected the horn and hide in Tideglass and received 140 Copper.
 Replaying the reply did nothing. The other guest returned inside Bell
 Nursery. Check both saved room IDs and all four balances. Use the same
 test in the private package through `--desks-pack`.
+
+## 28 December 2026 · A warning for one road
+
+Keep the isolated hostile in the tower scene. There is no present-day
+habitat in reach. In the four-game ENet run, mark a clear spot beside
+Foxglove Bend and send the two ordinary warning messages to its lookout.
+The client checked the local direction, draw and release. The host was
+at Pier Orchard, over a kilometre away, with no Foxglove scenery. Its
+own post, Snowcap and Quartz Ridge all stayed quiet. There was no
+spawn, hit, reward or quest action. The check covers delivery of the
+visual signals. It does not demonstrate a live monster attack.
+
+The four approaches were 324.58, 324.70, 323.92 and 324.96 m on foot.
+All four held sprint. The member who registered at the reading hall
+instead of having lunch took 122.7 s on the High Pass. The three
+diners took about 45.4 s. Keep the longer timeout for that conversation
+and check the separate satiety values before setting out.

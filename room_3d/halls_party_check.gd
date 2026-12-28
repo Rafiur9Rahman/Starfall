@@ -332,6 +332,7 @@ func _register_at(id:String) -> void:
 const Posts := preload("res://room_3d/watch_plan.gd")
 const SENTRIES := {"host":"Pier Orchard","guest":"Foxglove Bend","late":"Snowcap","fourth":"Quartz Ridge"}
 const ROAD_RUN := 322.
+const DRILL_MARK := Vector3(9.,1.2,7.)
 const CORNER := 2.8
 const WALK_IN := 4.
 const CLOSE_ENOUGH := 2.
@@ -374,6 +375,10 @@ func _meet(post:Posts.Post,lane:PackedVector2Array) -> void:
 	var begin := Time.get_ticks_msec()
 	var wallet:int = room.story.coins
 	var pin:String = room.atlas.routes.label
+	# All four hold sprint. The reader chose registration instead of
+	# dinner. The host must keep this one player at walking speed.
+	verify(not room.ride.mounted and Meals.can_run(room.story,false)==(role!="late"),
+			"the reading hall visitor still needs a meal")
 	Input.action_press(&"sprint")
 	Input.action_press(&"move_up")
 	while Time.get_ticks_msec()-begin<RALLY*1000.:
@@ -435,6 +440,40 @@ func _meet(post:Posts.Post,lane:PackedVector2Array) -> void:
 	if role=="host":
 		await until(func():return _all("road-clear") and _clear_watch(),"all conversations released",PORTAL_TIME)
 
+# The real habitats do not touch a post. The tower scene tests a hostile
+# and the host's decision. Here exercise only the two visual messages
+# with a fixed, empty point off to the side. No encounter or combat RPC.
+func _test_watch_messages(post:Posts.Post) -> void:
+	var watch = room.town.watch
+	var duty = watch.active[post.key]
+	var target:Posts.Post = watch.posts[Posts.PREFIX+SENTRIES.guest]
+	var point := target.rise*DRILL_MARK
+	verify(watch._range.is_empty() and not duty.alarmed(),"no roaming camp at any post")
+	if role=="host":
+		var wild = room.training.field.wildlife
+		verify(not watch.active.has(target.key),"send an alert outside the host view")
+		for m in members.values():
+			verify(point.distance_to(m.body.actor.position)>CLOSE_ENOUGH,"clear test mark")
+		watch._signal(wild,target,point,false)
+		await until(func():return marker("watch-drawn"),"remote lookout has the cue",PORTAL_TIME)
+		watch._signal(wild,target,point,true)
+		await until(func():return marker("watch-released"),"remote lookout stood down",PORTAL_TIME)
+		_signal("watch-finished")
+	elif role=="guest":
+		await until(func():return duty.alarmed() and duty._draw==1.,"host signals this lookout",PORTAL_TIME)
+		verify(duty.to_global(duty._target).distance_to(point)<NEAR,"alert at the intended local mark")
+		_signal("watch-drawn")
+		await until(func():return duty.alarmed() and duty._draw==0.,"host releases the lookout",PORTAL_TIME)
+		_signal("watch-released")
+	else:
+		await until(func():return marker("watch-finished"),"the other lookout returned to watch",PORTAL_TIME)
+	if role!="guest":
+		verify(not duty.alarmed() and duty._target==Vector3.ZERO,"unrelated post remains quiet")
+	_signal(role+"-watch-done")
+	if role=="host":
+		await until(func():return _all("watch-done"),"one remote signal, three quiet posts",PORTAL_TIME)
+		print("HALLS fixture · draw and release at Foxglove Bend, three quiet posts")
+
 func _clear_watch() -> bool:
 	for m in members.values():
 		if m.speaker:
@@ -461,6 +500,7 @@ func _four_roads() -> void:
 	else:
 		await until(func():return marker("walk"),"leave together",PREPARE)
 	await _meet(post,lane)
+	await _test_watch_messages(post)
 
 # Day one has rain between the evening lamps and the clearing at ten.
 # Split again and check all three remaining menus and a second branch.
