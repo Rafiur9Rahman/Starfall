@@ -207,7 +207,7 @@ func _plate(parent: Node3D, dish: String) -> Node3D:
 			k.ball(food,Vector3.UP*.137,Vector3(.186,.101,.144),BISQUE,14)
 			for i in [-1,0,1]:
 				k.ball(food,Vector3(.076*i,.232-.012*abs(i),0),Vector3(.02,.01,.073),CREAM,8).rotation.y = .32
-		"barley","chowder","broth","beans":
+		"barley","chowder","broth","beans","stew":
 			var liquid: Node3D = k.group(plate,"Liquid")
 			k.cyl(dishes,Vector3.UP*.151,.14,.232,.19,POT,16)
 			k.cyl(dishes,Vector3.UP*.246,.218,.226,.018,CREAM,16)
@@ -216,16 +216,29 @@ func _plate(parent: Node3D, dish: String) -> Node3D:
 				"chowder": base = Color("ffd897")
 				"broth": base = Color("bb803e")
 				"beans": base = Color("9d3822")
+				"stew": base = Color("ba5e2a")
 			k.cyl(liquid,Vector3.UP*.256,.199,.199,.01,base,16)
 			for i in 8:
 				var p := Vector3(.127*sin(i*1.78),.264,.09*cos(i*1.78))
 				if dish=="broth" and i%2==0:
 					k.cyl(liquid,p,.014,.009,.041,CREAM,6)
 					k.ball(liquid,p+Vector3.UP*.025,Vector3(.036,.018,.036),BISQUE,8)
+				elif dish=="stew":
+					k.box(liquid,p,Vector3(.047,.039,.049),[CREAM,STRAW,GREEN][i%3],.011).rotation.y = i*1.467
 				elif dish=="beans":
 					k.ball(liquid,p,Vector3(.031,.018,.025),STRAW if i%3 else Color("c35c34"),7).rotation.y = i*1.14
 				else:
 					k.ball(liquid,p,Vector3(.037,.013,.03),GREEN if i%2 else (CREAM if dish=="chowder" else STRAW),6)
+		"leek":
+			k.cyl(food,Vector3.UP*.102,.184,.21,.086,BISQUE,16)
+			k.cyl(food,Vector3.UP*.15,.176,.169,.028,CREAM,16)
+			for i in 11:
+				var p := Vector3(.111*sin(i*2.414),.165,.112*cos(i*1.346))
+				k.cyl(food,p,.032,.035,.014,GREEN,9)
+				k.cyl(food,p+Vector3.UP*.012,.022,.025,.013,STRAW,9)
+			for i in 13:
+				var p := Vector3(.191,.154,0).rotated(Vector3.UP,i*TAU/13.)
+				k.ball(food,p,Vector3(.027,.027,.043),STRAW,8).rotation.y = i*TAU/13.
 		"pie","tart":
 			k.cyl(food,Vector3.UP*.115,.166,.205,.105,BISQUE,16)
 			k.ball(food,Vector3.UP*.154,Vector3(.194,.039,.194),BERRY if dish=="tart" else STRAW,14)

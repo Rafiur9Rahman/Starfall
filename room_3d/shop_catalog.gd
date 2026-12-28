@@ -37,7 +37,9 @@ const NAMES := {"loaf":"Honey Loaf","quill":"Ink & Quill","tea":"Tide & Tea",
 	"light_kitchen":"Lighthouse Kitchen","chart_hall":"Tideglass Guild",
 	"mill_bakery":"Mill Bakery","grain_lodge":"Suncrest Guild",
 	"cap_terrace":"Bell Landing","bell_nursery":"Mossbell Guild",
-	"shift_kitchen":"Forge Kitchen","copper_guild":"Cinderstep Guild"
+	"shift_kitchen":"Forge Kitchen","copper_guild":"Cinderstep Guild",
+	"beacon_inn":"Beacon Hearth","watch_lodge":"Cairnwatch Guild",
+	"arch_kitchen":"Arch Kitchen","reading_hall":"Crownmere Guild"
 }
 const DOORS := {"loaf":Vector3(8,0,-6),"quill":Vector3(24,0,-6),"tea":TEA_DOOR,
 	"florist":Vector3(82,0,6),"tailor":Vector3(94,0,7),"smith":Vector3(105,0,-12),"studio":Vector3(89,0,-17),

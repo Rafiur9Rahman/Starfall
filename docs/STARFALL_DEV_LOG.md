@@ -3923,3 +3923,22 @@ There was no shutdown error on Linux in either build.
   assertions. Also passed Road book (53), dining (181), traffic (59),
   residents (83), kitchens (137) and branch (92). Reviewed all eight rooms in
   engine on Linux. Further towns and hosted visits are next.
+
+## 28 December 2026 · Beacon Hearth and the Arch Court
+
+* Cairnwatch turns its inn away from the wind. Approach from either end
+  of the takeaway stall and walk between the two wooden screens. Mads
+  serves hot stew. The watch lodge has a firelit roster, three signal
+  cloths, a clock driven by world time and a model of the High Pass.
+  Opposite the market in Crownmere are Alda's pie room under a hanging
+  garden and a civic Guild with an open colonnade, reading shelves, an
+  aqueduct table and a moving printing press.
+* Headless walks between each pair of doors measured 46.92 and 47.45 m
+  in Cairnwatch, 43.54 and 43.59 m in Crownmere. Both pairs passed the
+  full visits and the 170 resident paths still match Oak. Actual engine
+  views exposed a lamp in the lodge window, a blocked view under a
+  canopy and ivy on the Guild name. Moved the window perspectives and
+  lowered the ivy, then inspected the new day and night window sheets.
+* The second chart choice now has a regression alongside the dinner
+  directions. The Cinderstep clerk must offer Suncrest Oven, the name
+  on the map. Reran Cinderstep and Crownmere, including both destinations.

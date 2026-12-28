@@ -263,6 +263,8 @@ func _fireplace(piece:Node3D) -> void:
 		k.cyl(piece,Vector3(0,2.059,.49),.604,.602,.037,SAND)
 		_steam(piece,Vector3(0,2.111,.502))
 		board(piece,Vector3(0,3.095,.2),artist.fire_sign if artist else "TODAY’S CATCH",2.44,.535)
+	elif artist and artist.has_method("roster"):
+		artist.roster(piece)
 	else:
 		shield(piece,Vector3(0,3.17,.368),.628)
 	k.batch_town(piece)

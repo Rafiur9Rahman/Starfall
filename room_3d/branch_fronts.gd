@@ -14,7 +14,9 @@ const TRIM := .18
 const LOCAL := {
 	"Suncrest":preload("res://room_3d/mill_craft.gd"),
 	"Mossbell":preload("res://room_3d/moss_craft.gd"),
-	"Cinderstep":preload("res://room_3d/forge_craft.gd")
+	"Cinderstep":preload("res://room_3d/forge_craft.gd"),
+	"Cairnwatch":preload("res://room_3d/cairn_craft.gd"),
+	"Crownmere":preload("res://room_3d/arch_craft.gd")
 }
 var artists := {}
 const SILL := .86

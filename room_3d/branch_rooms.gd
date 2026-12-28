@@ -17,7 +17,9 @@ const ROUTES := {
 	"chart_hall":["Starfall","Look for Della’s yellow awning across the square, west of the lighthouse. For Starfall take the west road past Pier Orchard."],
 	"grain_lodge":["Starfall","Bess sets aside the crisp edges for the schoolchildren. Try an oatcake at the red bakery east of the oven. Take the stone road south for Starfall."],
 	"bell_nursery":["Starfall","We raise a sapling for every bell in that tree. Fern serves mushroom broth just beyond its roots. Bellwood Way runs east to Starfall."],
-	"copper_guild":["Suncrest","Bronn keeps the coals hot by the forge. For late shifts we leave pasties under the lamp. Take the paved road east for Suncrest."]
+	"copper_guild":[Sites.K.Road.PIN,"Bronn keeps the coals hot by the forge. For late shifts we leave pasties under the lamp. Take the paved road east for Suncrest."],
+	"watch_lodge":["Crownmere","Keir checks the three flags at dawn. Follow the red roof west, then round to the sheltered door. The High Pass runs east to Crownmere."],
+	"reading_hall":["Tideglass","Alda grows her mint on the roof of the pie room, under the western arches. Follow the Old Road south to the lighthouse at Tideglass."]
 }
 var game
 var rooms := {}
@@ -55,7 +57,7 @@ func build(shops,root:Node3D,id:String) -> void:
 	_fixture(root,"Fire",Sites.fire(id),Sites.FIRE_SIZE)
 	if id in Sites.KITCHENS:
 		_fixture(root,"Bar",Sites.bar(id),Sites.BAR)
-		_fixture(root,"Pantry",Sites.REAR,Sites.SHELF)
+		_fixture(root,"Pantry",Sites.pantry(id),Sites.SHELF)
 	else:
 		_fixture(root,"Registrar",Sites.desk(id),Sites.DESK_SIZE)
 		_fixture(root,"Board",Sites.board(id),Sites.NOTICE_SIZE)

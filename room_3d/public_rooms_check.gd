@@ -278,6 +278,14 @@ func _register(id:String,city:String) -> bool:
 	var title:String = room.atlas.TABLE_PIN+Doors.NAMES[meal]
 	verify(room.atlas.routes.label==title and room.atlas.routes.goal.is_equal_approx(Sites.step(meal)),
 		"asking marks the dining door · "+city)
+	await pad(JOY_BUTTON_A)
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	await pad(JOY_BUTTON_A)
+	var target:String = room.shops.branches.ROUTES[id][0]
+	if target=="Starfall":
+		target = "Sleeping Stag"
+	verify(room.atlas.routes.label==target and room.atlas.routes.goal.is_equal_approx(room.atlas.places[target]),
+		"choose a road from the chart · "+city+" → "+target)
 	return await _inside(Vector3(chart.x,0,DESK_AISLE))
 
 func _hatch(id:String,city:String) -> void:

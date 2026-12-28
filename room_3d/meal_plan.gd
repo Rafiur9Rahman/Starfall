@@ -46,12 +46,16 @@ const RECIPES := {
 const NAMES := {LODGE:"The Sleeping Stag",CAFE:"Honey Loaf",TEA:"Tide & Tea",
 	"light_kitchen":RECIPES.Tideglass.name,"mill_bakery":RECIPES.Suncrest.name,
 	"cap_terrace":RECIPES.Mossbell.name,
-	"shift_kitchen":RECIPES.Cinderstep.name
+	"shift_kitchen":RECIPES.Cinderstep.name,
+	"beacon_inn":RECIPES.Cairnwatch.name,
+	"arch_kitchen":RECIPES.Crownmere.name
 }
 const HOSTS := {LODGE:"Bea",CAFE:"Mina",TEA:"Juno",
 	"light_kitchen":"Della","mill_bakery":"Clove",
 	"cap_terrace":"Fern",
-	"shift_kitchen":"Bronn"
+	"shift_kitchen":"Bronn",
+	"beacon_inn":"Mads",
+	"arch_kitchen":"Alda"
 }
 const MENU := {
 	LODGE:["bread","barley","pie"],
@@ -59,7 +63,9 @@ const MENU := {
 	TEA:["lemon","mint","spice","biscuits"],
 	"light_kitchen":["chowder"],"mill_bakery":["oatcake"],
 	"cap_terrace":["broth"],
-	"shift_kitchen":["beans"]
+	"shift_kitchen":["beans"],
+	"beacon_inn":["stew"],
+	"arch_kitchen":["leek"]
 }
 const FARE := {
 	"bread":{title="Breakfast roll",price=0,points=25},
@@ -75,14 +81,18 @@ const FARE := {
 	"chowder":{title=RECIPES.Tideglass.hot,price=Money.SILVER,points=RECIPES.Tideglass.points},
 	"oatcake":{title=RECIPES.Suncrest.hot,price=Money.SILVER,points=RECIPES.Suncrest.points},
 	"broth":{title=RECIPES.Mossbell.hot,price=Money.SILVER,points=RECIPES.Mossbell.points},
-	"beans":{title=RECIPES.Cinderstep.hot,price=Money.SILVER,points=RECIPES.Cinderstep.points}
+	"beans":{title=RECIPES.Cinderstep.hot,price=Money.SILVER,points=RECIPES.Cinderstep.points},
+	"stew":{title=RECIPES.Cairnwatch.hot,price=Money.SILVER,points=RECIPES.Cairnwatch.points},
+	"leek":{title=RECIPES.Crownmere.hot,price=Money.SILVER,points=RECIPES.Crownmere.points}
 }
-const IDS := ["","bread","barley","pie","toast","stack","tart","lemon","mint","spice","biscuits","chowder","oatcake","broth","beans"]
+const IDS := ["","bread","barley","pie","toast","stack","tart","lemon","mint","spice","biscuits","chowder","oatcake","broth","beans","stew","leek"]
 const GREETING := {LODGE:"Fancy something hot? I can bring it to your seat.",CAFE:"Welcome! What would you like me to bring you?",TEA:"What would you like? I can bring biscuits with the lemon and honey tea.",
 	"light_kitchen":"Come in from the salt wind. I’ll bring your chowder to the table.",
 	"mill_bakery":"You’re just in time. The oatcakes are still warm. Shall I bring you one?",
 	"cap_terrace":"I’ve just picked the thyme. Shall I ladle you some mushroom broth?",
-	"shift_kitchen":"The early shift left me a good fire. Can I bring you a bowl of beans?"
+	"shift_kitchen":"The early shift left me a good fire. Can I bring you a bowl of beans?",
+	"beacon_inn":"Cold hands? Hold the bowl by the rim. There’s a turnip in here just for you.",
+	"arch_kitchen":"Pies for the evening, tarts for the day. Would you like a slice while the pastry’s warm?"
 }
 
 static func packed(clock) -> bool:
