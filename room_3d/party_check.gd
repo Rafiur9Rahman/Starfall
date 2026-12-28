@@ -60,13 +60,22 @@ const PROFILES := {
 	"rejoin":[4,"Sol"], "flow":[5,"Iris"], "full":[0,"Finn"], "invalid":[1,"Lark"],
 }
 
-var room = Scene.instantiate()
+var room
 var party
 var members: Dictionary
 var role: String
 var signals_dir: String
 var failed := false
 var guest_doors := 0
+
+# Build after the disposable-profile checks. A rejected launch never
+# enters the tree and cannot clean up the scene's unattached fixtures.
+func _open_room() -> void:
+	room = Scene.instantiate()
+	add_child(room)
+	room.setup_menu()
+	party = room.party
+	members = party.play.members
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -93,11 +102,8 @@ func _ready() -> void:
 	if role == "flow":
 		await menu_flow(args[1].to_int())
 		return
-	add_child(room)
-	room.setup_menu()
-	party = room.party
+	_open_room()
 	party.port = args[1].to_int()
-	members = party.play.members
 	await get_tree().process_frame
 	verify(party.menu.is_open(),"menu at launch")
 	verify(room.look == local,"loaded saved character at launch")
@@ -225,6 +231,7 @@ func pad(button: JoyButton) -> void:
 
 func menu_flow(port: int) -> void:
 	# Run beside the current scene to survive its real leave / reload cycle.
+	room = Scene.instantiate()
 	var fixture = room.Story.new()
 	# This established solo world, like an actual first save, already has
 	# Bess's notice up. Verify it is unaffected by hosting and leaving.
@@ -481,11 +488,8 @@ func restart(port: int, morning: bool) -> void:
 			not FileAccess.file_exists(Looks.FILE) or FileAccess.file_exists(SAVE)):
 		verify(false,"expected the previous isolated co-op profile")
 		return
-	add_child(room)
-	room.setup_menu()
-	party = room.party
+	_open_room()
 	party.port = port
-	members = party.play.members
 	await get_tree().physics_frame
 	if morning:
 		await next_morning()
@@ -1149,10 +1153,7 @@ func claim_chair() -> void:
 # Optional rendered layout review. Stand-ins here allow reproducible camera
 # angles. The normal test above uses independent processes and actual sockets.
 func preview() -> void:
-	add_child(room)
-	room.setup_menu()
-	party = room.party
-	members = party.play.members
+	_open_room()
 	await shot("home")
 	party.menu._show_settings(party.menu.show_home)
 	await shot("settings")

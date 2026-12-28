@@ -4357,3 +4357,14 @@ the previous watch on moving to the night fixtures. Rain, meals,
 one card in two Guilds and the final save passed. The markers
 place players between test sections. These walks use real movement
 and four client views in headless Godot with no GPU timing.
+
+## 28 December 2026 · Keep the test launchers isolated
+
+An intentionally incomplete Godot launch correctly declined the profile
+but printed resource leaks on exit. The shared party driver had already
+created an entire room, including unattached nodes that need its normal
+startup to find their parents. Create it after checking the arguments
+and the disposable profile. The five direct launches (Halls, standard,
+Living World, combat and Suncrest) each returned the expected 2 without
+a resource or script error. The live runners still use separate profiles
+and real loopback connections.

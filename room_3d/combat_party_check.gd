@@ -27,7 +27,6 @@ var _last_input := {}
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() not in [3,4] or not args[2].contains("starfall-party-"):
-		room.free()
 		get_tree().quit(2)
 		return
 	role = args[0]
@@ -36,16 +35,12 @@ func _ready() -> void:
 	var profile := signals_dir.get_base_dir().path_join(role)
 	if role not in FIRST_PARTY or not ProjectSettings.globalize_path(SAVE).replace("\\","/").begins_with(profile+"/") or (
 			FileAccess.file_exists(SAVE) or FileAccess.file_exists(Looks.FILE)!=resumed):
-		room.free()
 		verify(false,"must use isolated test profiles")
 		return
 	if not resumed:
 		verify(Looks.save(character(role))==OK,"test appearance")
-	add_child(room)
-	room.setup_menu()
-	party = room.party
+	_open_room()
 	party.port = args[1].to_int()
-	members = party.play.members
 	room.set_view_distance(0,false)
 	await get_tree().physics_frame
 	if role=="host":

@@ -32,7 +32,6 @@ var before := {}
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() not in [3,4] or not args[2].contains("starfall-party-"):
-		room.free()
 		get_tree().quit(2)
 		return
 	role = args[0]
@@ -41,15 +40,11 @@ func _ready() -> void:
 	scene_id = args[3] if args.size()==4 else ""
 	if role not in FIRST_PARTY or not ProjectSettings.globalize_path(SAVE).replace("\\","/").begins_with(profile+"/") or (
 			FileAccess.file_exists(SAVE) or FileAccess.file_exists(Looks.FILE)==scene_id.is_empty()):
-		room.free()
 		verify(false,"expected isolated profile at "+scene_id)
 		return
 	if scene_id.is_empty():
 		verify(Looks.save(character(role))==OK,"test profile")
-	add_child(room)
-	room.setup_menu()
-	party = room.party
-	members = party.play.members
+	_open_room()
 	party.port = args[1].to_int()
 	life = room.living
 	sky = room.world_time
