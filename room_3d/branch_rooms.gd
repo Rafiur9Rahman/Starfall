@@ -22,6 +22,8 @@ const ROUTES := {
 	"reading_hall":["Tideglass","Alda grows her mint on the roof of the pie room, under the western arches. Follow the Old Road south to the lighthouse at Tideglass."],
 	"sail_hall":["Tideglass","Rilla keeps a place under sailcloth by the stage, west of here. Head east to the Island Steps and follow the paved way up to Tideglass."]
 }
+# Meshes only. No seats, orders or light sources shared across rooms.
+var fittings := Decor.Fittings.new()
 var game
 var rooms := {}
 var seats := {}

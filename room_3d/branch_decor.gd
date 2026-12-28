@@ -20,6 +20,20 @@ const PLANK := Color("94502f")
 const BRICK := Color("98513d")
 const PAGE := Color("ffedbe")
 const PANEL_GAP := .16
+# These carvings and drapes are identical across the public rooms. Bake
+# each once per game, in local metres. The brass lanterns here are the
+# unlit housings. Each room still owns its lighting and moving door.
+class Fittings:
+	var sash:Mesh
+	var pane:Mesh
+	var glass:ShaderMaterial
+	var offset:Vector3
+	var lantern:Mesh
+	var chair:Mesh
+	var mouldings := {}
+
+var fittings:Fittings
+var front:Node3D
 var game
 var inn:Inn
 var root:Node3D
@@ -39,6 +53,7 @@ var trim := SAND
 
 func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 	game = scene
+	fittings = game.shops.branches.fittings
 	use(game.town)
 	root = space
 	id = site
@@ -55,7 +70,13 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 		trim = artist.braid
 	if artist and kitchen:
 		game.dining.staff[id].set_piece.staff.uniform = artist.apron
-	var jobs:Array[Callable] = [_floor,_front,_side.bind(-1.),_side.bind(1.),_rear]
+	var jobs:Array[Callable] = [_floor]
+	if not fittings.sash:
+		jobs.append(_joinery)
+	for span:Vector2 in PANELS:
+		if not fittings.mouldings.has(span):
+			jobs.append(_cut.bind(span))
+	jobs.append_array([_front,_hinge,_side.bind(-1.),_side.bind(1.),_rear])
 	for i in Sites.tables(id).size():
 		jobs.append(_table.bind(i))
 	for seat:Node3D in chairs:
@@ -86,31 +107,74 @@ func _floor() -> void:
 	else:
 		inn._rug(root,Vector3.BACK*.82,Vector2(3.39,11.86),cloth)
 
+func _joinery() -> void:
+	if fittings.sash:
+		return
+	var part := k.group(root,"Window pattern") as Node3D
+	var glass := inn._window(part,0.)
+	fittings.pane = glass.mesh
+	fittings.offset = part.to_local(glass.global_position)
+	fittings.glass = glass.material_override
+	# This one template is never a live pane. Windows.wire registers only
+	# the new materials and attaches the local offset for each weather view.
+	inn.architecture.windows.erase(fittings.glass)
+	fittings.sash = k.town_mesh(part)
+	part.free()
+	var lamp := k.group(root,"Lantern pattern") as Node3D
+	inn.architecture._lantern(lamp,0.,0.)
+	fittings.lantern = k.town_mesh(lamp)
+	lamp.free()
+
+func _window(wall:Node3D,x:float,lamp:Vector3) -> void:
+	var at := Vector3.RIGHT*x
+	k._piece(wall,at,fittings.sash,null)
+	k._piece(wall,at+fittings.offset,fittings.pane,fittings.glass.duplicate())
+	k._piece(wall,lamp,fittings.lantern,null)
+
+# Each profile is indexed by its span and half-opening. No duplicate
+# bake if two kitchens are being prepared in alternating frames.
+const ENTRANCE := Vector2(Plan.SIZE.x,Inn.DOOR_HALF)
+const SIDE := Vector2(Plan.SIZE.y,0.)
+const REAR := Vector2(Plan.SIZE.x,0.)
+const PANELS := [ENTRANCE,SIDE,REAR]
+
+func _cut(span:Vector2) -> void:
+	if not fittings.mouldings.has(span):
+		var part := k.group(root,"Timber pattern")
+		inn._panelling(part,span.x,span.y)
+		fittings.mouldings[span] = k.town_mesh(part)
+		part.free()
+
+func _wall(at:Vector3,yaw:float,span:Vector2) -> Node3D:
+	return inn._wall(root,at,yaw,span.x,wall_color,span.y>0.,true,span.y,fittings.mouldings[span])
+
 func _front() -> void:
-	var front := inn._wall(root,Plan.EXIT,PI,Plan.SIZE.x,wall_color,true,true)
-	var arch := Inn.Architecture.new()
-	arch.k = k
-	arch._door(front)
-	game.town.entries.display(id,arch,false)
+	front = _wall(Plan.EXIT,PI,ENTRANCE)
 	board(front,Vector3(0,3.64,.286),"EXIT   ·   "+Sites.town(id).to_upper(),4.21,.635)
 	for side:float in [-1.,1.]:
-		inn._window(front,side*4.71)
-		inn.architecture._lantern(front,side*1.59,2.97)
+		_window(front,side*4.71,Vector3(side*1.59,2.97,0))
 	k.batch_town(front)
 
+func _hinge() -> void:
+	var arch := Inn.Architecture.new()
+	arch.k = k
+	var passage := k.group(front,"Passage") as Node3D
+	arch._door(passage)
+	game.town.entries.display(id,arch,false)
+	k.batch_town(passage)
+
 func _side(side:float) -> void:
-	var wall := inn._wall(root,Vector3.RIGHT*side*Plan.SIZE.x*.5,-side*PI*.5,Plan.SIZE.y,wall_color,false,true)
+	var wall := _wall(Vector3.RIGHT*side*Plan.SIZE.x*.5,-side*PI*.5,SIDE)
 	for sign_side:float in [-1.,1.]:
-		inn._window(wall,sign_side*3.84)
-		inn.architecture._lantern(wall,sign_side*2.21,3.07)
+		_window(wall,sign_side*3.84,Vector3(sign_side*2.21,3.07,0.))
 		k.box(wall,Vector3(sign_side*5.476,2.6,.09),Vector3(.186,3.25,.31),PINE)
 	_wall_piece(wall,side)
 	k.batch_town(wall)
 
 func _rear() -> void:
-	var rear := inn._wall(root,-Plan.EXIT,0,Plan.SIZE.x,wall_color,false,true)
+	var rear := _wall(-Plan.EXIT,0,REAR)
 	for side:float in [-1.,1.]:
-		inn.architecture._lantern(rear,side*2.69,3.03)
+		k._piece(rear,Vector3(side*2.69,3.03,0),fittings.lantern,null)
 	board(rear,Vector3(0,3.76,.286),Plan.NAMES[id].to_upper(),6.15,.708)
 	if artist:
 		artist.rear(rear)
@@ -190,10 +254,14 @@ func _table(index:int) -> void:
 	k.batch_town(table)
 
 func _chair(seat:Node3D) -> void:
-	inn.furniture.chair(k,seat,false)
+	if not fittings.chair:
+		var frame := k.group(seat,"Chair pattern") as Node3D
+		inn.furniture.chair(k,frame,false)
+		k.star(frame,Vector3(0,1.073,-.454),.136,GOLD)
+		fittings.chair = k.town_mesh(frame)
+		frame.free()
+	k._piece(seat,Vector3.ZERO,fittings.chair,null)
 	k.box(seat,Vector3(0,1.076,-.374),Vector3(.683,.472,.147),cloth,.072)
-	k.star(seat,Vector3(0,1.073,-.454),.136,GOLD)
-	k.batch_town(seat)
 	inn._shade(seat,Vector2(1.47,1.36))
 
 func _crew(top:Node3D) -> void:

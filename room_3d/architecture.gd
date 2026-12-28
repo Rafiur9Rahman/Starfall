@@ -132,7 +132,7 @@ func _pillar(parent: Node3D, x: float) -> void:
 		k.box(parent,Vector3(x,h,.125),Vector3(.335,.15,.37),EDGE,.018)
 		k.box(parent,Vector3(x,h+.067,.125),Vector3(.34,.028,.38),k.BRASS)
 
-func _window(parent: Node3D,x: float, district: int, moon: bool) -> void:
+func _window(parent: Node3D,x: float, district: int, moon: bool) -> MeshInstance3D:
 	var root: Node3D = k.group(parent,"Sapphire glass",Vector3(x,SILL,.052))
 	var pane := ShaderMaterial.new()
 	pane.shader = preload("res://room_3d/glass.gdshader")
@@ -171,6 +171,7 @@ func _window(parent: Node3D,x: float, district: int, moon: bool) -> void:
 		k.box(root,Vector3(0,h,.05),Vector3(WINDOW_W,.062,.08),PANEL)
 	k.box(root,Vector3(0,-.026,.117),Vector3(WINDOW_W+.21,.14,.35),EDGE,.025)
 	k.star(root,Vector3(0,spring,.122),.141,k.GOLD,8)
+	return glass
 
 func _drape(parent: Node3D, x: float) -> void:
 	var root: Node3D = k.group(parent,"Gathered silk",Vector3(x,0,.246))

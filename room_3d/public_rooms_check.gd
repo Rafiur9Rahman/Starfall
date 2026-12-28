@@ -26,6 +26,8 @@ const MILL_WALKS := {
 		Vector2(38,-972),Vector2(36,-974),Vector2(36,-976),Vector2(35,-977),Vector2(32,-977)]
 }
 
+var ordinary_windows := 0
+
 func _ready() -> void:
 	if not ProjectSettings.globalize_path("user://").replace("\\","/").contains("/StarfallChecks-"):
 		get_tree().quit(2)
@@ -39,6 +41,7 @@ func _ready() -> void:
 	room.set_camera_assist(false,false)
 	room._travel(true,false)
 	await frames(6)
+	ordinary_windows = room.town.weather._windows.size()
 	_walks()
 	for key:String in MILL_WALKS:
 		var turns:Array[Vector2] = []
@@ -161,7 +164,28 @@ func _enter(id:String) -> bool:
 	verify(okay and room._free(room.actor.position) and is_equal_approx(zoom,room.orbit.desired_distance),"manual entrance to "+id)
 	var root:Node3D = room.shops.roots[id]
 	verify(root.get_meta(&"view_sheet","")==id and root.get_meta(&"pane_count",0)>=6,"views of the local street in "+id)
+	_check_fittings(id, true)
 	return okay
+
+# The six panes share the frame and day/night atlas but need individual
+# projections. A hidden room keeps no live binding to that street.
+func _check_fittings(id:String,inside:bool) -> void:
+	var root:Node3D = room.shops.roots[id]
+	var windows:Array = room.town.weather._windows
+	var frames := 0
+	var panes := {}
+	var correct := true
+	for piece:MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		if piece.mesh==room.shops.branches.fittings.chair:
+			frames += 1
+		var mat := piece.material_override as ShaderMaterial
+		if mat and mat.shader==room.shops.Windows.VIEW:
+			correct = correct and not panes.has(mat) and windows.has(mat)==inside
+			correct = correct and (mat.get_shader_parameter("street")!=null)==inside
+			panes[mat] = true
+	verify(frames==room.shops.chairs[id].size() and frames>0,"one frame per chair · "+id)
+	verify(correct and panes.size()==6 and windows.size()==ordinary_windows+(6 if inside else 0),
+		"six independent street views only while indoors · "+id)
 
 func _inside(end:Vector3) -> bool:
 	var goal := Sites.origin(room.shop_id)+end
@@ -186,6 +210,7 @@ func _leave(id:String) -> bool:
 	await through_public_door()
 	var okay:bool = room.outside and room.actor.position.distance_to(Town.Layout.base(Sites.step(id)))<1.5
 	verify(okay and not room.shops.roots[id].has_meta(&"view_sheet"),"step outside and release the view · "+id)
+	_check_fittings(id, false)
 	await frames(DOOR_TICKS)
 	return okay
 

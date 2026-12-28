@@ -4053,3 +4053,20 @@ There was no shutdown error on Linux in either build.
   return ride. The meal and membership remained paid once. The traveller
   still had the Oak key, biscuit and Honey. Check the exported runtime
   separately. Windows and a physical pad are still for the owner.
+
+## 28 December 2026 · Preparing rooms on approach
+
+* Reuse window frames, lamp housings, wood panelling and chair frames.
+  Split the moving door into a separate builder. Keep all projections,
+  hinges, light sources, upholstery and orders local to the room.
+* Built all fourteen on top of an unvisited game, with no drawing. The
+  earlier run added 7,881 nodes and 85.34 MiB of Godot static memory. The
+  first shared version added 7,461 and 50.91 MiB. Builder steps totalled
+  2,254 and 1,055 ms respectively. Those are single comparisons for
+  tuning, independent of the mounted frame timings. Recheck after art.
+* Inspected the new woodwork in Tideglass, Cairnwatch and Crownmere.
+  Passed 574 public room checks. Count the panes, chair frames, texture
+  bindings and live weather updates during each visit and after leaving.
+  Six independent views per room. No extra windows in the weather list
+  outside. A nearby room can retain its preloaded street sheet until
+  the visitor leaves that part of town.

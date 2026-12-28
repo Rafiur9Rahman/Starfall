@@ -214,8 +214,8 @@ func on_rug(point: Vector3) -> bool:
 			return true
 	return false
 
-func _window(wall: Node3D, x: float) -> void:
-	architecture._window(wall,x,architecture.windows.size(),false)
+func _window(wall: Node3D, x: float) -> MeshInstance3D:
+	var pane := architecture._window(wall,x,architecture.windows.size(),false)
 	var glass: ShaderMaterial = architecture.windows.back()
 	glass.set_shader_parameter("sky_top",Color("667ec2"))
 	glass.set_shader_parameter("horizon",Color("ffb584"))
@@ -228,10 +228,11 @@ func _window(wall: Node3D, x: float) -> void:
 			kit.rod(drape,tie,top,.096,tint)
 			kit.rod(drape,tie,Vector3(fold*.072,1.07,.05),.083,tint)
 		kit.cyl(drape,Vector3(0,1.94,0),.18,.18,.10,GOLD)
+	return pane
 
 # Each wall faces local +Z. Orbit can cut away the whole wall with its fittings.
 func _wall(parent: Node3D, at: Vector3, yaw: float, width: float, tint: Color,
-		opening := false, scenery_only := false, half_width := DOOR_HALF) -> Node3D:
+		opening := false, scenery_only := false, half_width := DOOR_HALF, panels:Mesh = null) -> Node3D:
 	var wall := kit.group(parent,"Wall",at)
 	wall.rotation.y = yaw
 	walls.append(wall)
@@ -240,9 +241,23 @@ func _wall(parent: Node3D, at: Vector3, yaw: float, width: float, tint: Color,
 	for side in [-1,1]:
 		var centre: float = side*(gap+span*.5)
 		kit.box(wall,Vector3(centre,RISE*.5,-.11),Vector3(span,RISE,.22),tint)
-		kit.box(wall,Vector3(centre,.57,.01),Vector3(span,1.14,.10),TIMBER)
 		if not scenery_only:
 			_block(wall,Vector3(span,RISE,WALL_DEPTH),Vector3(centre,0,WALL_OFFSET),true)
+	if opening:
+		kit.box(wall,Vector3(0,(RISE+DOOR_HEIGHT)*.5,-.11),Vector3(gap*2,RISE-DOOR_HEIGHT,.22),tint)
+	if panels:
+		kit._piece(wall,Vector3.ZERO,panels,null)
+	else:
+		_panelling(wall,width,gap)
+	return wall
+
+# Only unpainted timber and brass. Different wall colours and light rigs
+# can use the same mouldings, even on opposite sides of the room.
+func _panelling(wall:Node3D,width:float,gap:float) -> void:
+	var span := width*.5-gap
+	for side in [-1,1]:
+		var centre:float = side*(gap+span*.5)
+		kit.box(wall,Vector3(centre,.57,.01),Vector3(span,1.14,.10),TIMBER)
 		var count := maxi(1,roundi(span/.68))
 		var step := span/count
 		for i in count:
@@ -251,11 +266,8 @@ func _wall(parent: Node3D, at: Vector3, yaw: float, width: float, tint: Color,
 		for trim in [[.12,.13,.16,OAK],[1.05,.10,.16,EDGE],[1.12,.035,.17,GOLD]]:
 			kit.box(wall,Vector3(centre,trim[0],.04),Vector3(span,trim[1],trim[2]),trim[3],.012)
 		architecture._pillar(wall,side*(width*.5-.09))
-	if opening:
-		kit.box(wall,Vector3(0,(RISE+DOOR_HEIGHT)*.5,-.11),Vector3(gap*2,RISE-DOOR_HEIGHT,.22),tint)
 	for trim in [[4.18,.14,OAK],[4.28,.045,kit.BRASS],[4.46,.30,TIMBER],[4.62,.06,EDGE]]:
 		kit.box(wall,Vector3(0,trim[0],0),Vector3(width,trim[1],.27),trim[2],.014)
-	return wall
 
 func _table(root: Node3D, at: Vector3, size: Vector3) -> Node3D:
 	var table := kit.group(root,"Oak table",at)
