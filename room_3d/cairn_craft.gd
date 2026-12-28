@@ -277,17 +277,9 @@ func rack(root:Node3D,p:Vector3) -> void:
 			k.cyl(root,base+Vector3.RIGHT*.073*j,.208,.206,.026,FLEECE,8).rotation.z = PI*.5
 
 func hearth(parent:Node3D) -> void:
-	k.cyl(parent,Vector3(0,1.628,.492),.571,.767,.72,DARK,10)
-	k.cyl(parent,Vector3(0,1.989,.492),.824,.824,.091,BRONZE,10)
-	k.cyl(parent,Vector3(0,2.037,.492),.705,.699,.036,COPPER_SOUP,10)
-	for i in 9:
-		var p := Vector3(.531*sin(i*2.134),2.074,.622+.43*cos(i*2.134))
-		k.box(parent,p,Vector3(.128,.078,.147),FLEECE if i%2 else GREEN,.014)
 	var rack_root := k.group(parent,"Drying rack",Vector3(0,3.754,.343))
 	for side in [-1,1]:
 		_signal(rack_root,Vector3.RIGHT*side*.588,2 if side>0 else 0,.77)
-
-const COPPER_SOUP := Color("a43b22")
 
 func flooring(inn,root:Node3D,mat:ShaderMaterial) -> void:
 	mat.set_shader_parameter("oak",Color("6f443c"))

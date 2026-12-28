@@ -318,11 +318,11 @@ func rack(root:Node3D,p:Vector3) -> void:
 	for i in range(-1,2):
 		_tart(root,p+Vector3.RIGHT*i*1.011,1.139)
 
-func hearth(parent:Node3D) -> void:
+func hearth(parent:Node3D,baking:Node3D) -> void:
 	arch(parent,Vector3(0,2.681,.481),.889,MASON,.237,.417)
 	k.cyl(parent,Vector3(0,2.653,.486),.817,.817,.135,INK,16).rotation.x = PI*.5
 	for i in range(-1,2):
-		_tart(parent,Vector3(i*.513,2.332,.729),.574)
+		_tart(baking,Vector3(i*.513,2.332,.729),.574)
 	board(parent,Vector3(0,3.76,.471),"PIE ROOM",2.326,.454,rug)
 
 func flooring(inn,root:Node3D,mat:ShaderMaterial) -> void:

@@ -277,7 +277,7 @@ func rack(root:Node3D,p:Vector3) -> void:
 	for i in 4:
 		_bag(root,p+Vector3((i-1.5)*.79,0,0),.758,FLOUR if i%2 else HONEY)
 
-func hearth(parent:Node3D) -> void:
+func hearth(parent:Node3D,baking:Node3D) -> void:
 	# Stone dome and an open iron mouth above the shared coals.
 	k.cyl(parent,Vector3(0,2.302,-.038),1.41,1.366,.27,BRICK,13).scale.z = .641
 	k.ball(parent,Vector3(0,2.365,-.071),Vector3(1.396,1.154,.876),BLEACHED,13)
@@ -285,7 +285,7 @@ func hearth(parent:Node3D) -> void:
 	k.box(parent,Vector3(0,2.461,.696),Vector3(1.12,.433,.097),DARK)
 	arch(parent,Vector3(0,2.642,.74),.632,BRICK,.179,.166)
 	for i in [-1,0,1]:
-		_bun(parent,Vector3(i*.334,2.535,.824),.819)
+		_bun(baking,Vector3(i*.334,2.535,.824),.819)
 	_wheat(parent,Vector3(0,3.489,.487),.923)
 
 func flooring(inn,root:Node3D,mat:ShaderMaterial) -> void:

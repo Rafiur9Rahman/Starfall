@@ -37,7 +37,9 @@ var glass:ShaderMaterial
 var offset:Vector3
 var housing:Mesh
 var masonry:Mesh
+var surrounds:Dictionary[String,Mesh] = {}
 var coals:Mesh
+var taper:Mesh
 var mouldings := {}
 var chairs := {}
 
@@ -89,6 +91,13 @@ func seat(root:Node3D,city:String) -> void:
 		chairs[city] = k.town_mesh(join)
 		join.free()
 	k._piece(root,Vector3.ZERO,chairs[city],null)
+
+func backrest(city:String) -> AABB:
+	var bounds:AABB = chairs[city].get_aabb()
+	var far := bounds.end
+	far.z = Furniture.BACK_FACE
+	bounds.end = far
+	return bounds
 
 func _base(root:Node3D,city:String,wood:Color,tint:Color,piping:Color) -> void:
 	var depth := Furniture.SEAT_FRONT-Furniture.BACK_FACE

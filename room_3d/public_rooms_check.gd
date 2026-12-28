@@ -418,6 +418,19 @@ func _check_fittings(id:String,inside:bool) -> void:
 	verify(correct and panes.size()==PANES_PER_VISIT and windows.size()==ordinary_windows+(PANES_PER_VISIT if inside else 0),
 		"six independent street views only while indoors · "+id)
 	var art = room.shops.branches.art[id]
+	var stove = art.stove
+	var fittings = room.shops.branches.fittings
+	var surround:Mesh = fittings.surrounds.get(Sites.town(id))
+	var local := false
+	for part in stove.fire.get_parent().get_children():
+		if part is MeshInstance3D and part.mesh==surround:
+			local = true
+	verify(local and stove.fire.mesh==fittings.coals and stove.fire.is_visible_in_tree()==inside,
+		"one local surround and a shared fire visible only during the visit · "+id)
+	if id in Sites.KITCHENS:
+		var closed := Meals.packed(room.world_time)
+		verify(stove.cooking.is_visible_in_tree()==(inside and not closed) and
+			stove.cover.is_visible_in_tree()==(inside and closed),"match the counter on arrival and release · "+id)
 	var sign:Node3D = art.signs
 	var faces:int = CUTS_PER_VISIT+2*Sites.BAYS.get(id,[]).size()
 	var total := ordinary_walls+(faces if inside else 0)
@@ -442,10 +455,34 @@ func _check_fittings(id:String,inside:bool) -> void:
 			lens.global_position = root.to_global(Vector3(0,4,9.))
 			room.orbit.indoor_cutaway(lens)
 			verify(clear and display.is_visible_in_tree(),"clear the exit view and keep the %s solid · %s"%[part,id])
-		if id in Sites.HALLS:
-			_over_table(id,lens)
+		_over_table(id,lens)
+		if id=="mill_bakery":
+			_bakery_aisle(id,lens)
 		lens.global_transform = view
 		room.orbit.indoor_cutaway(lens)
+
+# Looking from the aisle at the bakery oven. The centre of the lens
+# just clears the chair. Its outer spindles still reach the hood.
+const MILL_AISLE := Vector3(2.374,0,-3.129)
+const MILL_EYE := Vector3(1.249,1.794,1.988)
+
+func _bakery_aisle(id:String,lens:Camera3D) -> void:
+	var feet:Vector3 = room.actor.position
+	var pos := Sites.origin(id)
+	room.actor.position = pos+MILL_AISLE
+	lens.global_position = pos+MILL_EYE
+	room.orbit.indoor_cutaway(lens)
+	var faded := 0
+	for chair:Node3D in room.shops.chairs[id]:
+		if chair in room.orbit.faded:
+			faded += 1
+	lens.global_position = room.actor.position+Vector3.UP*HIGH_VIEW
+	room.orbit.indoor_cutaway(lens)
+	var restored := true
+	for chair:Node3D in room.shops.chairs[id]:
+		restored = restored and chair not in room.orbit.faded
+	verify(room._free(room.actor.position) and faded==1 and restored,"clear just the spindle between the baker and the lens")
+	room.actor.position = feet
 
 # An over-table view can pass through a press or loom without ever
 # crossing its legs. Look through each town's craft, then directly up
@@ -456,11 +493,13 @@ const BEYOND_WORK := 1.54
 
 func _over_table(id:String,lens:Camera3D) -> void:
 	var art = room.shops.branches.art[id]
-	var work:Node3D = room.shops.roots[id].get_node(CRAFT_TABLE)
-	verify(work in art.benches,"measure the raised work · "+id)
-	if work not in art.benches:
+	var work:Node3D = room.shops.roots[id].get_node(CRAFT_TABLE if id in Sites.HALLS else "Candle0")
+	if id in Sites.KITCHENS:
+		verify(art.candle_tables.size()==Sites.tables(id).size(),"each table keeps an independent taper · "+id)
+	verify(work in art.sight_boxes,"measure the raised work · "+id)
+	if work not in art.sight_boxes:
 		return
-	var centre:Vector3 = work.to_global(art.benches[work].get_center())
+	var centre:Vector3 = work.to_global(art.sight_boxes[work].get_center())
 	var head:Vector3 = room.actor.position+Vector3.UP*room.orbit.HEAD
 	lens.global_position = head.lerp(centre,BEYOND_WORK)
 	room.orbit.indoor_cutaway(lens)
@@ -926,7 +965,14 @@ func _closed_tables(id:String) -> void:
 	await _inside(Vector3(0,0,at.z))
 
 func _check_price(id:String,late:bool) -> void:
-	var label:Label3D = room.shops.branches.art[id].menu
+	var art = room.shops.branches.art[id]
+	var stove = art.stove
+	verify(stove.cooking.is_visible_in_tree()!=late and stove.cover.is_visible_in_tree()==late and
+		(stove.heat==stove.DAMPED)==late,"bank the fire with the menu · "+id)
+	for puff:Node3D in stove.steam:
+		verify(puff.visible and puff.is_visible_in_tree()!=late and puff.position.y<stove.SILLS,
+			"steam stays below the mantel and stops after hours · "+id)
+	var label:Label3D = art.menu
 	var dish := Food.fare(Sites.town(id),late)
 	var text:String = dish.title.to_upper()
 	var coins:String = Story.Money.amount(BAR_FEE).to_upper()

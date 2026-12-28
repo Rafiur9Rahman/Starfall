@@ -14,7 +14,6 @@ const IRON := Color("28243a")
 const LEAF := Color("55944c")
 const SAND := Color("f6ac55")
 const FROST := Color("77bfe2")
-const HOT := Color("ff6324")
 const MAP := Color("51afbd")
 const PLANK := Color("94502f")
 const BRICK := Color("98513d")
@@ -32,8 +31,7 @@ var root:Node3D
 var id:String
 var kitchen:bool
 var clerk:Resident
-var fire:Node3D
-var puffs:Array[Node3D] = []
+var stove := preload("res://room_3d/public_hearth.gd").new()
 var elapsed := 0.
 var artist
 var menu:Label3D
@@ -99,12 +97,15 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 			jobs.append(k.batch_town.bind(root.get_node("Table"+str(i))))
 	for seat:Node3D in chairs:
 		jobs.append(_chair.bind(seat))
-	var stove := root.get_node("Fire") as Node3D
+	var fireplace := root.get_node("Fire") as Node3D
+	stove.use(town)
 	if not fittings.masonry:
-		jobs.append(_fire_pattern)
-	jobs.append(_fireplace.bind(stove))
+		jobs.append(stove.pattern.bind(root,fittings))
+	if not fittings.surrounds.has(city):
+		jobs.append(stove.surround.bind(root,fittings,city))
+	jobs.append(_fireplace.bind(fireplace))
 	if id in Sites.CENTRAL_HEARTH:
-		jobs.append(_mantel.bind(stove))
+		jobs.append(_mantel.bind(fireplace))
 	if kitchen:
 		jobs.append(_kitchen.bind(root.get_node("Bar")))
 		jobs.append(_pantry.bind(root.get_node("Pantry")))
@@ -341,7 +342,7 @@ func _table(index:int) -> void:
 		for s:float in [-1.,1.]:
 			k.box(top,Vector3(s*.239,.025,0),Vector3(.031,.019,spec[1]+.031),cloth)
 			k.box(table,Vector3(0,Sites.TOP-.127,s*(spec[1]*.5+.009)),Vector3(.623,.287,.035),trim)
-		inn.furniture._candle(k,top,Vector3(0,.035,0),.459,k.mat(GOLD,.36))
+		_taper(table,top,index)
 		# Tables keep a candle. No plates or food until a real order.
 		k.batch_town(table)
 	elif index==0:
@@ -368,7 +369,27 @@ func _table(index:int) -> void:
 # margin for the hood and for moving parts such as the printer's platen.
 const RAISED := .291
 const HOOD_MARGIN := .237
-var benches:Dictionary[Node3D,AABB] = {}
+var sight_boxes:Dictionary[Node3D,AABB] = {}
+
+# A camera can clear the table but look through a candle at the end
+# of the aisle. Keep each taper separate from the cloth and guest's
+# plate. Reuse one mesh in all seven rooms, with a local paint override.
+const TAPER_HEIGHT := .459
+const RUNNER_TOP := .035
+var candle_tables:Dictionary[Node3D,Node3D] = {}
+
+func _taper(table:Node3D,top:Node3D,index:int) -> void:
+	var wick := k.group(root,"Candle"+str(index))
+	wick.transform = table.transform*top.transform
+	if not fittings.taper:
+		var holder := k.group(wick,"Brass pattern")
+		inn.furniture._candle(k,holder,Vector3.UP*RUNNER_TOP,TAPER_HEIGHT,k.mat(GOLD,.36))
+		fittings.taper = k.town_mesh(holder)
+		holder.free()
+	k._piece(wick,Vector3.ZERO,fittings.taper,null)
+	candle_tables[wick] = table
+	sight_boxes[wick] = fittings.taper.get_aabb().grow(HOOD_MARGIN)
+	wick.set_meta(&"raised_work",true)
 
 func _worktop(table:Node3D,top:Node3D) -> void:
 	var box := AABB()
@@ -378,16 +399,16 @@ func _worktop(table:Node3D,top:Node3D) -> void:
 		if size.end.y>Sites.TOP+RAISED:
 			box = box.merge(size) if box.has_surface() else size
 	if box.has_surface():
-		benches[table] = box.grow(HOOD_MARGIN)
+		sight_boxes[table] = box.grow(HOOD_MARGIN)
 		table.set_meta(&"raised_work",true)
 
 func obscure(target:Vector3,eye:Vector3,blocking:Array) -> void:
-	for table:Node3D in benches:
-		if not table.is_visible_in_tree() or table in blocking:
+	for part:Node3D in sight_boxes:
+		if part==game.occupied or part in blocking or not part.is_visible_in_tree():
 			continue
-		var hit:Variant = benches[table].intersects_segment(table.to_local(target),table.to_local(eye))
-		if hit!=null:
-			blocking.append(table)
+		var hit:Variant = sight_boxes[part].intersects_segment(part.to_local(target),part.to_local(eye))
+		if hit!=null or (part in candle_tables and candle_tables[part] in blocking):
+			blocking.append(part)
 
 func _mat(table:Node3D,span:Vector2,dye:Color) -> void:
 	# Square-cut mats run with the boards under the work surfaces.
@@ -396,8 +417,13 @@ func _mat(table:Node3D,span:Vector2,dye:Color) -> void:
 		span = Vector2(span.y,span.x)
 	inn._rug(root,table.position,span,dye)
 
+# At a low pitch, a grazing spindle can hide the edge of the hood
+# even when the centre ray clears the chair. Crop to the back rail
+# so the arms and cushion do not blank the player's own view.
 func _chair(seat:Node3D) -> void:
-	fittings.seat(seat,Sites.town(id))
+	var city := Sites.town(id)
+	fittings.seat(seat,city)
+	sight_boxes[seat] = fittings.backrest(city).grow(HOOD_MARGIN)
 	inn._shade(seat,Vector2(1.47,1.36))
 
 func _crew(top:Node3D) -> void:
@@ -439,48 +465,9 @@ func _chart(top:Node3D) -> void:
 		k.cyl(top,Vector3(0,.108,1.734*side),.097,.097,1.84,BUTTER,9).rotation.z = PI*.5
 	board(top,Vector3(0,-.313,1.969),"ROUTES",1.68,.413)
 
-# A region shares one stone surround, two fixed lanterns and a bed of
-# coals. The moving fire, stove light and work on the mantel stay local.
-func _fire_pattern() -> void:
-	if fittings.masonry:
-		return
-	var piece:Node3D = k.group(root,"Stone pattern")
-	k.box(piece,Vector3(0,1.89,-.34),Vector3(3.16,3.86,.916),BRICK,.06)
-	k.box(piece,Vector3(0,.957,.11),Vector3(2.49,1.8,.67),IRON)
-	for side:float in [-1.,1.]:
-		for i in 6:
-			k.box(piece,Vector3(1.344*side,.18+i*.353,.352),Vector3(.64,.343,.917),BRONZE if i%2 else BRICK,.043)
-	for i in 4:
-		k.rod(piece,Vector3(-.99,.163+i*.063,.515),Vector3(.99,.272+i*.063,.726),.125,PINE,8)
-	k.box(piece,Vector3(0,2.16,.128),Vector3(3.55,.228,1.68),PINE,.057)
-	k.box(piece,Vector3(0,.105,.252),Vector3(3.36,.184,1.43),PEBBLE_COLOR,.067)
-	for side:float in [-1.,1.]:
-		lantern(piece,Vector3(side*1.314,2.579,.497),.86,true)
-	fittings.masonry = k.town_mesh(piece)
-	for i in 7:
-		var p := Vector3((i-3)*.276,.362+.172*cos(i*1.81),0.)
-		k.ball(piece,p,Vector3(.235,p.y+.093,.18),k.mat(HOT,0.,1.45),7)
-		k.ball(piece,p+Vector3(0,-.152,.111),Vector3(.143,p.y*.88,.151),k.mat(GLASS,0.,1.51),7)
-	fittings.coals = k.town_mesh(piece)
-	piece.free()
-
 func _fireplace(piece:Node3D) -> void:
-	k._piece(piece,Vector3.ZERO,fittings.masonry,null)
-	fire = k._piece(piece,Vector3(0,.39,.54),fittings.coals,null)
-	fire.set_meta(&"animated",true)
+	stove.build(piece,fittings,Sites.town(id),kitchen,artist)
 	inn._lamp(root,piece.transform*Vector3(0,1.18,1.051),2.42,5.82,Color("ff7324"))
-	if kitchen and artist and artist.has_method("hearth"):
-		artist.hearth(piece)
-	elif kitchen:
-		k.cyl(piece,Vector3(0,1.723,.49),.538,.681,.538,IRON)
-		k.cyl(piece,Vector3(0,2.005,.49),.701,.715,.083,BRONZE)
-		k.cyl(piece,Vector3(0,2.059,.49),.604,.602,.037,SAND)
-		_steam(piece,Vector3(0,2.111,.502))
-		board(piece,Vector3(0,3.095,.2),artist.fire_sign if artist else "TODAY’S CATCH",2.44,.535)
-	elif artist and artist.has_method("roster"):
-		artist.roster(piece)
-	else:
-		shield(piece,Vector3(0,3.17,.368),.628)
 	k.batch_town(piece)
 
 # Move the name off the back wall when a central oven stands in front
@@ -497,15 +484,6 @@ func _mantel(piece:Node3D) -> void:
 		k.rod(hood,Vector3(s*1.319,-.846,-.867),Vector3(s*2.497,-.053,0),.124,rim,7)
 	board(hood,Vector3.ZERO,Plan.NAMES[id].to_upper(),PLATE_WIDTH,.723,wall_color.darkened(.61))
 	k.batch_town(hood)
-
-const PEBBLE_COLOR := Color("584756")
-
-func _steam(piece:Node3D,p:Vector3) -> void:
-	for i in 5:
-		var puff := k.group(piece,"Warm air",p)
-		puff.set_meta(&"animated",true)
-		k.ball(puff,Vector3.ZERO,Vector3(.126,.136,.124),PAGE,7)
-		puffs.append(puff)
 
 func _kitchen(piece:Node3D) -> void:
 	var top := _top(piece,Sites.BAR)
@@ -646,6 +624,7 @@ func _clerk(piece:Node3D) -> Array[Callable]:
 # till and the residents' deliveries say, also when returning at night.
 func _offering() -> String:
 	late = Meals.packed(game.world_time)
+	stove.set_supper(late)
 	var fare := Food.fare(Sites.town(id),late)
 	return (fare.title+"   ·   "+Meals.Money.amount(fare.price)).to_upper()
 
@@ -674,10 +653,4 @@ func advance(delta:float) -> void:
 	elapsed += delta
 	if artist:
 		artist.advance(elapsed)
-	fire.scale.y = 1.+.084*sin(elapsed*7.5)+.053*sin(elapsed*11.1)
-	for i in puffs.size():
-		var phase := fmod(elapsed*.69+float(i)/puffs.size(),1.)
-		var puff := puffs[i]
-		puff.position.y = 2.136+.88*phase
-		puff.position.x = (i-2)*.15+.096*sin(elapsed*2.+i)
-		puff.scale = Vector3.ONE*maxf(.01,sin(phase*PI))
+	stove.advance(elapsed)

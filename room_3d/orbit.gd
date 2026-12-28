@@ -375,7 +375,7 @@ func _clear_view(eye: Camera3D = null) -> void:
 			cook = server.set_piece.staff
 			if not blocking.has(cook) and cook.head_in_view_line(target,eye.global_position):
 				blocking.append(cook)
-	if _guide_lodge and room.shop_id in room.Shops.Branch.HALLS:
+	if _guide_lodge and room.shop_id in room.Shops.Branch.IDS:
 		var art = room.shops.branches.art.get(room.shop_id)
 		if art:
 			art.obscure(target,eye.global_position,blocking)

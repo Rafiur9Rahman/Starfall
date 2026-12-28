@@ -4849,3 +4849,21 @@ at three places on the bend. In a temporary copy with the old foliage
 the two riding zooms each failed with assistance on and off. All other
 165 checks passed. With the change all 169 passed. Also reviewed the
 matching Linux GL views. Use a physical pad to check the turn on PC.
+
+## 28 December 2026 · From simmer to supper
+
+Seven day and night comparisons showed a lintel clipping the stew and
+a candle covering the player. Use a shared base and coal bed, one
+surround per town and individual ironwork, dishes, lids and steam.
+At 20:00 the same change that updates the sign banks the fire and
+covers the pot or oven. Check the morning reopening too. No second
+clock or vendor. The Guilds keep their fires and local crests or roster.
+
+Fade the taper separately from the plate and use the top of the
+carved backrest to check an edge of the hood. Keep the player's own
+chair under the sitting camera rules. At the mill a spindle passed
+5 cm clear of the centre ray but still covered part of the player.
+Rechecked that pose and the candle in Linux GL. The new tests passed
+2,269 public room checks, 46 camera and 169 sight checks. Inspected
+stoves in every room, with a second view after closing in all seven
+kitchens. Tested on temporary profiles.
