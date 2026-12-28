@@ -9,6 +9,8 @@ import { godot, testEnvironment } from './test-profile.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const fps = 60, cameraFps = 120, frameLimit = 12000, timeoutMs = 300_000, detailLimit = 8;
+// Simulated pad input, all 112 chairs, all three bites on the 56 dining orders.
+const seats = {frames: 250_000, timeout: 1_800_000};
 const longRoutes = ['post','delivery','guard','wardjob','mine','oak','halls','publicrooms','saddles','doors','outing','tradewalk','homewalk'];
 const [requested = 'both', ...extra] = process.argv.slice(2);
 const scope = requested === '--all' ? 'all' : requested;
@@ -22,13 +24,13 @@ const temp = realpathSync(tmpdir());
 function launch(name, profile, resume = false) {
   const [scene, marker, route] = suites[name];
   const entry = scene.endsWith('.gd') ? ['--script', 'res://'+scene] : ['--scene', 'res://'+scene+'.tscn'];
-  const frames = name === 'publicrooms' ? 82000 : name === 'suncrest' ? 62000 : longRoutes.includes(name) ? 48000 :
+  const frames = name === 'seats' ? seats.frames : name === 'publicrooms' ? 82000 : name === 'suncrest' ? 62000 : longRoutes.includes(name) ? 48000 :
     ['stable','town'].includes(name) ? 21000 : frameLimit;
   const result = spawnSync(godot, [
     '--headless', '--path', root, '--fixed-fps', String(name === 'camera' ? cameraFps : fps),
     ...entry, '--quit-after', String(frames),
     ...(resume ? ['--', '--resume'] : route ? ['--', route] : []),
-  ], { env: testEnvironment(profile), windowsHide: true, timeout: name === 'suncrest' || longRoutes.includes(name) ? 600_000 : timeoutMs, encoding: 'utf8' });
+  ], { env: testEnvironment(profile), windowsHide: true, timeout: name === 'seats' ? seats.timeout : name === 'suncrest' || longRoutes.includes(name) ? 600_000 : timeoutMs, encoding: 'utf8' });
   if (result.error) throw result.error;
   const lines = stripVTControlCharacters(result.stdout + '\n' + result.stderr).split(/\r?\n/).filter(Boolean);
   if (process.env.STARFALL_CHECK_TRACE === '1') {

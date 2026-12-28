@@ -4697,3 +4697,18 @@ prep and the return to the bar, without a queue. Dining 208 passed.
 A final fraction of a stride (0.0047 blend at the fifth chowder seat)
 could leave the server frozen just shy of rest. Finish the pose before
 letting the animation sleep. Retried all eight Tideglass seats.
+
+## 28 December 2026 · A visit to all 112 seats
+
+Added `node tools/astra/check.mjs seats`. Relocate to each inside mat
+in a disposable solo game. Drive the sticks both ways from there and
+use the same face buttons as a player. A fresh noon for each kitchen
+keeps the daytime menu open. The fixture sets an appetite for each
+meal and starts with exactly 56 Silver in Copper.
+
+The tour through the new arrangements at a9f32ad ran for 154,324 fixed
+ticks, about 2,292 m inside. All 56 orders reached their chairs. Each
+portion shrank over 2.5 s, the payment happened once and the player
+stayed seated. All 56 Guild chairs opened their own Road book page
+and returned to the seat without registration. Finished with an empty
+purse. Recheck the tour after moving any counters, displays or tables.
