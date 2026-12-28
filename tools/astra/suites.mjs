@@ -12,6 +12,7 @@ export const suites = {
   homewalk: ['tools/starfall/controller_home.gd', 'CONTROLLER START failures: 0'],
   breakfast: ['tools/starfall/controller_breakfast.gd', 'CONTROLLER START failures: 0'],
   oak: ['tools/starfall/controller_oak.gd', 'CONTROLLER START failures: 0'],
+  outing: ['tools/starfall/controller_outing.gd', 'CONTROLLER START failures: 0'],
   mine: ['tools/starfall/controller_mine.gd', 'CONTROLLER START failures: 0'],
   company: ['room_3d/company_check', 'COMPANY failures: 0'],
   underways: ['room_3d/underways_check', 'UNDERWAYS failures: 0'],

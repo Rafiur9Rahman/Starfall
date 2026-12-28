@@ -1,4 +1,23 @@
-# The opening · 0.23.0 technical preview
+# The opening · 0.23.1 private playtest
+
+[Oak and Road](STARFALL_OAK.md) keeps the 45-second picture, audio and
+welcome from the 0.23.0 preview. The optional-story explanation remains
+in the welcome. The film overlay now shows just the title and controls.
+
+**New Game** opens the name and look editor. **Review character**
+shows your traveller, 07:00 in Oak, 5 Gold and the whistle. **B / Esc**
+returns to the editor with the draft intact. Only **Confirm & start**
+enters a fresh Adventurer slot. **Continue Game** still requires selecting
+an existing slot. The HUD retains Coin throughout play. Older saves
+and hosted characters retain their register, appearance and possessions.
+
+In the world, **Esc**, **F2** and **Start** open the menu. Back closes
+one layer. When editing a name or address, cancelling leaves the field
+first. Resuming a host keeps friends connected. Leaving is deliberate.
+The film and historical Welcome export instructions below refer to the
+0.23.0 branch. Use the [private 0.23.1 procedure](STARFALL_OAK.md#private-build)
+on this branch.
+
 
 The project opens `room_3d/opening.tscn`. Its native Control takes input
 before loading media. It reads local options and the slot index. It has
@@ -8,7 +27,7 @@ The game consumes that gesture through release. Focus loss pauses the media.
 The title uses an in-game still on Low, with reduced motion or if video
 is unavailable. Closing the film frees its player. Music and ambience stay
 on their own buses in the menus and fade before the room opens. The menu
-uses the existing character, register, settings and save validation pages.
+uses the character, review, settings and save validation pages.
 Confirming a game sends a one-use choice through the scene tree to Party,
 which owns admission, slot validation and actual play. Returning skips
 the film. F6 on the room and developer shortcuts remain available.
@@ -189,7 +208,7 @@ node room_3d/party_check.mjs --welcome
 ```
 
 The interface driver enters through the production title, settings, New
-Game, character and origin. It stages the camera, places the player at
+Game, character and solo review. It stages the camera, places the player at
 the marks and sets a few clock and balance extremes. It uses the actual
 input routes for the conversation, quotes, payment and shop. With the
 isolated graphical setup above, pass

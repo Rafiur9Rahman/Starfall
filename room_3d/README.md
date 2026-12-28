@@ -1,6 +1,13 @@
-# Starfall 3D · Welcome
+# Starfall 3D · Oak and Road
 
-**0.23.0 technical preview.** [The opening and C3 interface](../docs/STARFALL_OPENING.md)
+**0.23.1 private Windows playtest.** See [the first morning](#your-first-morning),
+[regional food](#sit-down-to-eat) and [the short route](../tools/starfall/quick_oak.txt).
+Extract the full ZIP. Run **Starfall.exe** with **Starfall.pck** beside it.
+The private profile is **Starfall Oak and Road playtest**. Keep your regular
+saves, Welcome folder and friend keys separate. Source F5 still uses ordinary
+Starfall data. Everyone in a party needs protocol 42.
+
+**Previous 0.23.0 technical preview.** [The opening and C3 interface](../docs/STARFALL_OPENING.md)
 bring the film, welcome and new conversation layout to the existing
 world. The main story is entirely optional and still in development.
 The private Windows and Mac builds use **Starfall Welcome playtest**.
@@ -61,21 +68,23 @@ Tess's night walk, the lantern fitting and the hollow bell.
 
 ## The Sleeping Stag
 
-**Continue Game** lists existing journeys by character, day, location and wallet. **New Game** opens the character editor. Choose a look, name and outfit. **Next** opens the register. **B** returns to the previous screen without writing a save. A slot is created when you confirm a background or explicitly select **Decide later**. Pause a solo game to edit that traveller. Use **Settings → Co-op look** at the title for your multiplayer appearance.
+**Continue Game** lists the saved travellers, day and location. Your balance stays on the HUD. **New Game** opens the character editor. Name and dress your traveller, choose **Review character**, then **Confirm & start**. B or Esc returns one step and leaves the slot untouched. Press **Esc / F2 / Start** during play to pause solo or open the co-op menu. Back resumes hosting. Leaving a session is a separate action.
 
 Under **Settings**, **Assisted** moves the outdoor camera in when scenery blocks the player. **Manual** holds your chosen angle and zoom. Turn **Doors & stairs** on or off separately. Place a waypoint, compare another and replace it without closing the map. **X** clears the pin. **B**, **Esc** or **Map** returns to play. The default is Nightfall. Use a fresh desktop export for the current lodge and shop interiors.
 
 - Use **E / A** near a chair or bed. Press again to stand or wake. Rest ends after ten seconds and the world clock keeps running.
-- Take the gold key from the stand beside the open book. Use the desk again to read the book and toggle the candle. For private storage look for the leather case at reception downstairs. It opens your bag and luggage side by side. All items left in the old bedroom chest are here. Use the D-pad or arrows to choose an item. **A / Enter** moves one, **X / Space** moves as many as fit, **Y / Tab** changes sides, and **B / Esc** closes the case. Take off an accessory before storing the worn copy.
+- In a fresh solo save you have the key. If a hosted or older stay left it beside the book, take it first. The bedroom desk lets you read the book or toggle the candle. For private storage look for the leather case at reception downstairs. It opens your bag and luggage side by side. All items left in the old bedroom chest are here. Use the D-pad or arrows to choose an item. **A / Enter** moves one, **X / Space** moves as many as fit, **Y / Tab** changes sides, and **B / Esc** closes the case. Take off an accessory before storing the worn copy.
 - Open your numbered door with **A / E** and push forward to cross. The bedroom view starts 5.4 m back. The camera turns along the hall and down the stairs. Use the right stick or mouse to take over at any point. **LB / RB** or the wheel sets your own zoom. **R3** looks along your character's heading. Friends can meet at the table or outside. The other bedrooms stay locked to you.
-- Check out at reception or with **Check out & open door**. The first stay is free. A new booking stays yours during outings until you sleep. Acorn and Moon cost **7 Silver**, Oak and Sun **1 Gold**. Reception keeps your luggage even after checkout.
-- Every traveller wakes at **07:00** on their first day. Collect the gold key from its stand, sit downstairs and order one included breakfast roll with **X / F** before **11:00** and before checking out.
+- Choose **Return key** at reception, then confirm. Room access ends immediately. The market door can also offer **Check out & open door** after a night in the bed. The first stay is free. A new booking stays yours during outings until you sleep. Acorn and Moon cost **7 Silver**, Oak and Sun **1 Gold**. Reception keeps your luggage even after checkout.
+- Guests have one included roll each morning from **07:00 until 11:00**. Turning in the key preserves this morning’s roll. Booking again does not give another. Order before the cut-off and finish at your seat.
 
 ### Your first morning
 
-A fresh character begins with 5 Gold at the lodge. Existing characters keep their balance. Both lower panels stay visible while you choose a reply. Your exact balance sits beside the time and day, above the bowl and moon.
+You start solo in **Oak** as an Adventurer at **07:00** with **5 Gold**, a room key, a whistle and Cinderbell. Your outdoor camera starts in Manual. Choose Assisted in Settings to remember it for this traveller. The starting sword takes no space. Safe streets, the training loan kit and the rules for drawing equipment still apply.
 
-At the register, preview a background with the D-pad or arrows and confirm with **A / Enter** or the mouse. **Decide later** begins without a background. **F2 / Start → Journal** reopens the register or lets you switch jobs. You keep your progress and receive each starting grant once. You can do both jobs.
+Walk straight out, stop for breakfast or press **Y / I** and go to **Whistle**. Mark Orchard Stables. You can choose your horse before checking out or meeting Nell. From the capital, zoom out twice on **View / M**, mark **Tideglass** and head east to Lighthouse Square. Try **Food** on the map, or take the Bellhorn Glade route towards Orchard Mine. The story and first-evening jobs are optional.
+
+Hosted games keep the register and **Decide later**. Older travellers retain their character, origin, balance, room, equipment and horse. **Journal** lets you track a job. Both jobs remain available.
 
 - **Adventurer** receives a pocket journal and honey biscuit. Follow the banners past the guild to North Bridge, light the beacon or check the wick, then report to Nell inside the guild. No membership fee applies.
 - **Citizen** receives an apple and lavender. Take the apple to the orders board by Nia’s oven at Honey Loaf. Carry the honey biscuit back to the end of the lodge dining table by the fire. The basket east of the lodge has spare apples.
@@ -88,9 +97,11 @@ The lodge tablecloth has four empty squares. Follow the clues on the cloth or re
 
 ### Sit down to eat
 
-Press **E / A** at a free chair in the lodge, Honey Loaf or Tide & Tea. Use **F / X** to order. Stay seated while Bea, Mina or Juno brings your meal. The bill comes with the food. Show a room key at the lodge for one free breakfast roll between 07:00 and 11:00 per day.
+Press **E / A** at a free chair in the lodge, Honey Loaf or Tide & Tea. Use **F / X** to order. Bea, Mina or Juno comes to your table. Three bites take 2.5 seconds after the plate arrives. The last bite settles the meal. Stand early to cancel. After the plate clears, sit as long as you like. **F / X** orders again and **E / A** stands up.
 
-Fullness starts at 75% and drains faster when running. At 25% you can still walk and ride. Eat to sprint again. Buy a meal or eat a snack from your Item Box. If it’s full, you can eat fresh fruit where you find it. After three minutes at zero, you wake at Lantern Hospital with 30% Fullness, the same possessions and the same wallet. Rest drops separately. Ten seconds in your lodge bed restores it without moving the shared clock ahead.
+Use **M → F** or **View → R3** for a reachable kitchen. Press again for fruit. Under 1 Silver, fruit comes first where available. **Enter / A** changes the pin. Back keeps the previous route. Each town has a **1 Silver** meal at all hours. Try the Sleeping Stag, the oven in Suncrest or a striped stall by a regional square. Besides hot dishes and late parcels, every stop can sell a fruit loaf to carry. [Prices and menus](../docs/STARFALL_OAK.md#food-on-the-road).
+
+Fullness starts at 75%. In a minute of play, walking costs 5 points, sprinting 6.25 above the 25% limit and riding 2.5 even at a gallop. Eat the honey biscuit from your Item Box for 27 points. If the box is full, you can eat fresh fruit where you pick it. After three minutes at zero, you wake at Lantern Hospital with 30% Fullness, the same possessions and the same wallet. Rest drops separately. Ten seconds in your lodge bed restores it without moving the shared clock ahead.
 
 ## The Adventurers’ Guild and Northern Road
 
@@ -269,16 +280,16 @@ Near Mara, Toma or Dain the button opens their counter. Try the apple basket eas
 - Select the pin, courier bag, practice sword or shield and choose **Equip accessory**. Take off the equipped copy before selling, storing or trading it. These shop pieces are cosmetic. North Bridge lends its own working kit.
 
 - In co-op, stand within 4 m of a friend on the same side of the door. Choose **Friends**, select them and wait for them to accept. Each side can offer one stack, money or both. Use left and right on each row to change it. Gifts also require both confirmations. An edit clears both approvals. Either player can cancel. Invitations expire after 30 seconds and open trades after two minutes of inactivity.
-- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build. Quay Stores uses party protocol 41.
+- **Solo** keeps your bag and worn item in the same checkpoint as your money. Pre-lodge saves start upstairs once and retain their wallet, equipment, permit and deliveries. **Co-op** keeps each player's goods and money in the host's world, including the results of confirmed trades. Unfinished offers cancel on disconnect. All players need the same build. Oak and Road uses party protocol 42.
 
 ## Phase 7 · Choose a character
 
-Choose **New Game** and pick Wayfarer, Tidekeeper, Ember, Briar, Skylark or Nightfall. Choose **Next** to see the register. You can edit a solo character from pause. At the title, **Settings → Co-op look** and **Save character** change your multiplayer profile. Nightfall is the default.
+Choose **New Game** and pick Wayfarer, Tidekeeper, Ember, Briar, Skylark or Nightfall. Choose **Review character** to check your solo start and **Confirm & start** to make the save. You can edit a solo character from pause. At the title, **Settings → Co-op look** and **Save character** change your multiplayer profile. Nightfall is the default.
 
 - **Customise** lets you mix all eight outfits, including the hoodie and plate armour, with eight hair or hood choices, ten hair colours, eight skin tones and ten fabric dyes. The hood covers your face and hair. Clothing is cosmetic and keeps the same collision shape, speed and seating.
 - Use the D-pad or arrow keys to move. Press **A** or **Enter** to choose and left or right to cycle a row. Click **Name** to type or use the controller letter pad. A chosen name stays in place when you change presets.
 - Drag the model or use the right stick to turn. **LB** and **RB** turn in steps. Click **Pose** or press **X** to see idle, walk and run. **B** or **Esc** goes back one screen. Backing out of Starting looks discards the draft.
-- One character lives in `user://starfall_character.cfg` per local user profile. Save before choosing solo, host or join. Return to the main menu to change it again. All windows under the same Windows account share that file. Solo saves, view distance, wallets and character choices are separate.
+- Each solo slot keeps its own appearance. **Settings → Co-op look** changes the profile in `user://starfall_character.cfg` for network games. All windows under the same Windows account share that file.
 
 ## Phase 6 · Play with friends
 
@@ -306,7 +317,7 @@ Open **Settings → View distance** at the main menu or press **F2** or controll
 
 Downstairs, approach the front door opposite the hearth. Press **A** on a controller or **E** on the keyboard to open it. With **Doors & stairs** enabled, the view turns towards the door. Push the left stick forward or press **W** to walk through. You can also press interact again or step away to close it. A short fade covers the change of scale between the lodge and street. Your chosen zoom and tilt carry across.
 
-When you step outside, the view opens down the street. Keep holding forward to walk straight out. Let go and push forward again to follow the new view. If a tree, awning or roof blocks the lens, the camera moves in, lifts or looks around it. The scenery stays solid. Once clear, the view returns to your selected zoom. Use the right stick or mouse to take over, **R3** to face along your heading and **Home** to restore the street view.
+When you step outside, the view opens down the street. Keep holding forward to walk straight out. Let go and push forward again to follow the new view. In Assisted mode, if a tree, awning or roof blocks the lens, the camera moves in, lifts or looks around it. The scenery stays solid. Once clear, the view returns to your selected zoom. Use the right stick or mouse to take over, **R3** to face along your heading and **Home** to restore the street view.
 
 Meet Mara at Honey Loaf, outside by the red awning or at the counter in rain. Look for Toma near the fountain in Central Square or inside The Starling. The market board stands between the bakery and Ink & Quill. Browse **Around town** with Tab or either shoulder button. To come home, approach the Sleeping Stag sign, open the door and step through.
 
@@ -331,7 +342,7 @@ Look for marked entrances. Use **E / A** to open a public door, then walk across
 
 ### An afternoon in the capital
 
-* **Orchard Stables.** At Windmill Farm, approach Bramble, Honey, Lark or Ink. **E / A** shows the temperament and a price of 8 Gold. Confirm once to own one horse per save. **H / D-pad Left** outdoors, or the Item Box’s Whistle tab, calls or recalls it. Walk close to mount or dismount with **E / A**. Hold **Shift / B** to gallop. Your horse follows you on foot, waits at an obstruction and returns to the whistle when you enter a building. **F / X** beside it also recalls it. Friends can choose the same coat and keep separate horses.
+* **Orchard Stables.** At Windmill Farm, approach Bramble, Honey, Lark or Ink. **E / A** shows the temperament. A fresh solo whistle includes one free permanent choice. Back lets you look at another horse before confirming. Hosted and older travellers keep the 8 Gold price and existing bonds. **H / D-pad Left** outdoors, or the Item Box’s Whistle tab, calls or recalls it. Walk close to mount or dismount with **E / A**. Hold **Shift / B** to gallop. Your horse follows you on foot, waits at an obstruction and returns to the whistle when you enter a building. **F / X** beside it also recalls it. Friends can choose the same coat and keep separate horses.
 * **Mill yard.** Take a pear and an orange from the orchard to Sorrel under the awning. Look for Fen at the kitchen. The mill stall is open from 06:00 to 21:30.
 * **A garden sign.** Find Pella in the market and Kit on Artisan Row. The two garden sites are Riverside and Artisan. Help with the sign and come back for lunch. A pocket journal gives you a place to press a flower.
 * **Festival Green.** Join Zella’s rehearsal in the afternoon. Follow her invitation to Tide & Tea. From 21:00 to 23:30, Juno saves a table for Zella and Lyra. Take the third chair and use **F / X** to join in.
@@ -376,7 +387,7 @@ Talk to neighbours along the way. Their lines change with the hour and weather. 
 | Q and R, Page Up and Page Down | Turn and tilt without a mouse |
 | 0, Home or middle click | Restore the starting angle and distance (13 m) |
 | F1 | Show or hide controls |
-| F2 or controller Start | Game menu and host address |
+| Esc, F2 or controller Start | Game menu and host address |
 | F11 or Alt+Enter | Toggle fullscreen |
 
 The two lounge chairs, both desk chairs and the blue window bench are usable. Approach the street benches from the front. Sitting turns you toward the view. Take over at any time with the mouse or right stick. Try the south bank of the river for a view of the ferry. Stand up onto the nearest clear floor in front of the seat or beside it.
@@ -629,6 +640,13 @@ $godot = "$HOME/Desktop/Godot_v4.7.2-stable_win64_console.exe"
 & $godot --path . --fixed-fps 60 --scene res://room_3d/town_check.tscn -- --capture
 & $godot --path . --fixed-fps 60 --disable-vsync --scene res://room_3d/town_check.tscn -- --visibility
 ```
+
+## Oak and Road file map
+
+- `character_creator.gd`, `party_menu.gd`, `party.gd`, `room.gd` and `market_story.gd` handle the review, slot admission, legacy migration and camera choice. The hosted profile never imports the solo arrival record.
+- `lodging.gd`, `meal_plan.gd`, `table_service.gd`, `waiter.gd`, `dining_set.gd` and `oracle_model.gd` share the meal clock and saved breakfast state.
+- `travel_kitchens.gd` contains local dishes, prices, late hours and the stalls. `town_atlas.gd`, `town_routes.gd` and `forage.gd` preview reachable food. `party_play.gd` checks the host's copy of each offer.
+- `horse_whistle.gd`, `riding.gd`, `bag.gd` and `combat_range.gd` connect the personal whistle and sword to the existing controls.
 
 ## Welcome file map
 

@@ -238,7 +238,7 @@ func _draft_back() -> void:
 			"held review press cannot confirm"):
 		return
 	if "--pictures" in options:
-		_photo("review")
+		await _portrait("review",editor.stage)
 	for down in [true,true,false]:
 		var press := InputEventJoypadButton.new()
 		press.device = PAD
@@ -299,8 +299,7 @@ func _journey() -> void:
 	await _button(ACT)
 	_test(scene.menu._page==scene.menu.Page.SAVES and is_instance_valid(scene._preview),"real saved slot preview")
 	if "--pictures" in options:
-		await _tick(STABLE_TICKS)
-		_photo("slots")
+		await _portrait("slots",scene._preview)
 	await _button(BACK)
 	await _tick(STABLE_TICKS)
 	_test(_at_home("Continue Game") and not is_instance_valid(scene._preview),"Back discards only the preview")
@@ -316,6 +315,17 @@ func _resume() -> void:
 	if not failures:
 		_test(scene.training.prefer_box and scene.Slots.numbers().size()==1 and
 				not scene.story.evening.origin.is_empty(),"saved origin and equipment survive restart")
+
+func _portrait(label:String,stage) -> void:
+	# UPDATE_WHEN_VISIBLE needs the parent to draw the texture first
+	# when the regular render loop is disabled for test captures.
+	RenderingServer.force_draw(false)
+	await _tick(STABLE_TICKS)
+	_photo(label)
+	var model:Image = stage.display.get_texture().get_image()
+	var bounds := model.get_used_rect().size
+	_test(bounds.y>model.get_height()/2 and bounds.x>model.get_width()/5,
+			label+" visible character "+str(bounds))
 
 func _photo(label:String) -> Image:
 	RenderingServer.force_draw(false)

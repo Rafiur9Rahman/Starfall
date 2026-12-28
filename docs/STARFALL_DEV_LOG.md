@@ -3657,3 +3657,22 @@ There was no shutdown error on Linux in either build.
   and Suncrest 119, including the return across the old boundary and an
   unpaid flour checkpoint. Added optional review and saved slot captures
   to the opening test. Use separate disposable profiles for these views.
+
+## 28 December 2026 — A detour with a chosen pin
+
+* A repeatable input-only outing now covers the longer walk. Leave
+  Oak, walk 920.56 m to Tideglass, double back 249.13 m towards the Stag,
+  then return 250.31 m to the lighthouse. Time advanced normally at
+  60 fixed ticks per second. The 30% prompt appeared at 16:00 with
+  Tideglass marked. At the sprint limit the reminder followed the
+  general warning at 17:03 and 24.72% with the Stag over 850 m away.
+* Both Food previews preserved that manual route. The biscuit from the
+  Item Box restored 27 points and sprint without spending Coin. Confirming
+  the counter then changed the pin. Walked another 15.77 m, ate one bowl
+  and spent one Silver. The first run passed. Retest the extra assertion
+  that the counter preserves the entire bag on both versions of the trip.
+* In a forced single draw the character pedestals were blank. Those
+  3D viewports update only when the parent has drawn their texture.
+  The graphical check now draws again and measures both transparent
+  images. Review showed 199 × 402 pixels of character bounds and the save
+  picker 199 × 401. No change to in-game rendering was necessary.

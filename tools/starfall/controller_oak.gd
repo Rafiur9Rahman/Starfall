@@ -174,10 +174,11 @@ func _meal() -> bool:
 		return false
 	await _picture("chowder")
 	var before := _stamp_fare()
+	var carried:Dictionary = s.bag.duplicate()
 	await _button(ACT)
 	await _tick(MENU_TICKS)
-	return _test(s.coins==s.START_COIN-s.Money.SILVER and absf(_stamp_fare()-minf(before+44.,100.))<.1,
-			"one Silver, one bowl and the original biscuit "+str(s.bag))
+	return _test(s.coins==s.START_COIN-s.Money.SILVER and s.bag==carried and absf(_stamp_fare()-minf(before+44.,100.))<.1,
+			"one Silver and one bowl, carried goods "+str(s.bag))
 
 func _picture(label:String) -> void:
 	if not pictures:

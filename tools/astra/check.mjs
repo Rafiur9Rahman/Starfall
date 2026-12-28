@@ -9,6 +9,7 @@ import { godot, testEnvironment } from './test-profile.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const fps = 60, cameraFps = 120, frameLimit = 12000, timeoutMs = 300_000, detailLimit = 8;
+const longRoutes = ['post','delivery','guard','wardjob','mine','oak','outing','tradewalk','homewalk'];
 const [requested = 'both', ...extra] = process.argv.slice(2);
 const scope = requested === '--all' ? 'all' : requested;
 if (extra.length || !scopes.includes(scope)) {
@@ -21,13 +22,13 @@ const temp = realpathSync(tmpdir());
 function launch(name, profile, resume = false) {
   const [scene, marker, route] = suites[name];
   const entry = scene.endsWith('.gd') ? ['--script', 'res://'+scene] : ['--scene', 'res://'+scene+'.tscn'];
-  const frames = name === 'suncrest' ? 62000 : ['post','delivery','guard','wardjob','mine','oak','tradewalk','homewalk'].includes(name) ? 48000 :
+  const frames = name === 'suncrest' ? 62000 : longRoutes.includes(name) ? 48000 :
     ['stable','town'].includes(name) ? 21000 : frameLimit;
   const result = spawnSync(godot, [
     '--headless', '--path', root, '--fixed-fps', String(name === 'camera' ? cameraFps : fps),
     ...entry, '--quit-after', String(frames),
     ...(resume ? ['--', '--resume'] : route ? ['--', route] : []),
-  ], { env: testEnvironment(profile), windowsHide: true, timeout: ['suncrest','post','delivery','guard','wardjob','mine','oak','tradewalk','homewalk'].includes(name) ? 600_000 : timeoutMs, encoding: 'utf8' });
+  ], { env: testEnvironment(profile), windowsHide: true, timeout: name === 'suncrest' || longRoutes.includes(name) ? 600_000 : timeoutMs, encoding: 'utf8' });
   if (result.error) throw result.error;
   const lines = stripVTControlCharacters(result.stdout + '\n' + result.stderr).split(/\r?\n/).filter(Boolean);
   if (process.env.STARFALL_CHECK_TRACE === '1') {
