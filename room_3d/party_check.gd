@@ -291,6 +291,8 @@ func menu_flow(port: int) -> void:
 	await pad(JOY_BUTTON_A)
 	verify(room.party.menu._page == room.party.menu.Page.SAVES,"choose the existing solo slot")
 	await pad(JOY_BUTTON_A)
+	verify(room.story.appetite_clock<.1,"only input frames since the solo restore")
+	fixture.appetite_clock = room.story.appetite_clock
 	verify(not room.party.menu.is_open() and room.story.snapshot() == fixture.snapshot(),"restored previous solo progress")
 	verify(room.look == character(role) and Looks.load_player() == room.look,"same character back in solo")
 	verify(FileAccess.get_file_as_bytes(SAVE) == original and not FileAccess.file_exists(SAVE+".bak"),"solo save byte-for-byte unchanged")

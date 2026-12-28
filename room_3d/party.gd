@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 41
+const PROTOCOL := 42
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -20,6 +20,7 @@ const UPDATE_HZ := 30.0
 const Entry := preload("res://room_3d/game_entry.gd")
 const RETURN_MESSAGE := Entry.RETURN_MESSAGE
 var _from_title := false
+var _journal_from_pause := false
 const FULL := "This game is full. All four places are taken."
 const INVALID_LOOK := "Couldn’t join. Choose a valid character and try again."
 const FAILED := "Couldn’t join. Check the host’s address and network."
@@ -60,7 +61,6 @@ func build(scene) -> void:
 	menu.set_saved_world(progress.exists(),Visitor.last_host(),has_solo)
 	menu.display_requested.connect(room.orbit.fullscreen)
 	menu.solo_requested.connect(_solo)
-	menu.register_requested.connect(_preview_register)
 	menu.start_requested.connect(_start_journey)
 	menu.host_requested.connect(host)
 	menu.join_requested.connect(join)
@@ -87,7 +87,7 @@ func build(scene) -> void:
 		var request:Dictionary = get_tree().get_meta(Entry.CHOICE)
 		get_tree().remove_meta(Entry.CHOICE)
 		match request.kind:
-			Entry.NEW: _start_journey(request.look,request.origin)
+			Entry.NEW: _start_journey(request.look)
 			Entry.SAVED: _solo(request.number)
 			Entry.HOST: host()
 			Entry.JOIN: join(request.address)
@@ -132,18 +132,16 @@ func _training_visit() -> void:
 	_resume()
 	room.training.visit()
 
-func _preview_register(look: Dictionary) -> void:
-	# The register is a preview. No game, timer, save slot or profile is live.
-	var arrival = room.Story.new()
-	menu.show_journal(look,arrival,room.lodge._name(arrival.room_id),true)
-
-func _start_journey(look: Dictionary, origin: String) -> void:
+func _start_journey(look: Dictionary) -> void:
+	if active or room._solo_running or _leaving:
+		return
 	room.apply_look(look)
-	room.begin_solo(Menu.Slots.next_free())
+	room.begin_solo(Menu.Slots.next_free(),true)
 	if not room._solo_running:
 		return
 	menu.character = look.duplicate()
-	_close_journal(origin)
+	_resume()
+	room._save()
 
 # A failed admission must also release the room it just loaded. In a
 # direct room test there is no opening scene to return to.
@@ -174,10 +172,17 @@ func _open_journal() -> void:
 		_resume()
 		room.hud.notify("The save could not be loaded. The journal is unavailable.")
 		return
+	_journal_from_pause = menu.is_open() and menu._page==Menu.Page.PAUSE
 	_overlay(true)
 	menu.show_journal(room.look,room.story,room.lodge._name(room.story.room_id))
 
 func _close_journal(action: String) -> void:
+	if _journal_from_pause and not action:
+		_journal_from_pause = false
+		menu.close_menu()
+		_pause()
+		return
+	_journal_from_pause = false
 	_resume()
 	if action.is_empty():
 		return
@@ -212,7 +217,7 @@ func _record_choice(number: int, action: String) -> void:
 func handle_menu(event: InputEvent) -> bool:
 	if room.hud.panel.visible or room.bag.is_open() or room.atlas.visible:
 		return false
-	var toggle: bool = (event is InputEventKey and event.pressed and event.keycode == KEY_F2) or (
+	var toggle: bool = (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_F2,KEY_ESCAPE]) or (
 			event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START)
 	if menu.is_open():
 		if toggle or event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and
@@ -225,10 +230,13 @@ func handle_menu(event: InputEvent) -> bool:
 		return true
 	if not toggle:
 		return false
+	_pause()
+	return true
+
+func _pause() -> void:
 	_overlay(true)
 	menu.visit_checks_out = room.lodge.needs_checkout(room,room.story,true)
 	menu.show_pause(hosting,address,play.members.size())
-	return true
 
 func _lan_address() -> String:
 	var networks := PackedStringArray()

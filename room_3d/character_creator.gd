@@ -27,6 +27,10 @@ const TURN_STEP := PI/4
 var draft: Dictionary
 var stage := Stage.new()
 var _panel := Control.new()
+var _editor := Control.new()
+var _review: Control
+var _review_name: Label
+var _confirm: Button
 var _picks := Control.new()
 var _custom := Control.new()
 var _title: Label
@@ -67,21 +71,51 @@ func build(look: Dictionary) -> void:
 	surface.position = Vector2(618,26)
 	surface.size = Vector2(636,668)
 	surface.add_theme_stylebox_override("panel",_box(Color("1e192ffb"),Color("8c695b"),1,22))
-	_label(_panel,Rect2(660,52,255,50),"New Game" if new_journey else "Character",32,PAPER,true,HORIZONTAL_ALIGNMENT_LEFT)
-	_name = _button(_panel,Rect2(900,56,312,47),"",_edit_name)
+	_panel.add_child(_editor)
+	_label(_editor,Rect2(660,52,255,50),"New Game" if new_journey else "Character",32,PAPER,true,HORIZONTAL_ALIGNMENT_LEFT)
+	_name = _button(_editor,Rect2(900,56,312,47),"",_edit_name)
 	_name.clip_text = true
-	_tabs.append(_button(_panel,Rect2(660,126,270,54),"Starting looks",_switch.bind(false)))
-	_tabs.append(_button(_panel,Rect2(942,126,270,54),"Customise",_switch.bind(true)))
-	_panel.add_child(_picks)
-	_panel.add_child(_custom)
+	_tabs.append(_button(_editor,Rect2(660,126,270,54),"Starting looks",_switch.bind(false)))
+	_tabs.append(_button(_editor,Rect2(942,126,270,54),"Customise",_switch.bind(true)))
+	_editor.add_child(_picks)
+	_editor.add_child(_custom)
 	_build_cards()
 	_build_rows()
-	_hint = _label(_panel,Rect2(654,548,564,45),"",16,MUTED)
-	_back = _button(_panel,Rect2(660,610,158,55),"Back",back)
-	_save = _button(_panel,Rect2(830,610,382,55),"Next   ·   Choose your path" if new_journey else "Save character",_commit,true)
+	_hint = _label(_editor,Rect2(654,548,564,45),"",16,MUTED)
+	_back = _button(_editor,Rect2(660,610,158,55),"Back",back)
+	_save = _button(_editor,Rect2(830,610,382,55),"Review character" if new_journey else "Save character",_commit,true)
 	_error = _label(_panel,Rect2(652,664,570,26),"",15,Color("ffa29e"))
+	if new_journey:
+		_build_review()
 	_switch(false)
 	_refresh()
+
+# Review shares the dressed traveller and the live draft. Stepping back
+# preserves the tab, edits, chosen name and pose without opening a slot.
+func _build_review() -> void:
+	_review = Control.new()
+	_panel.add_child(_review)
+	_review.hide()
+	_label(_review,Rect2(660,64,552,30),"N E W   G A M E      /      S O L O",16,MINT)
+	_review_name = _label(_review,Rect2(660,103,552,68),"",40,PAPER,true)
+	_review_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_label(_review,Rect2(660,171,552,36),"Adventurer",22,GOLD)
+	var ticket := _label(_review,Rect2(660,239,552,106),
+			"The Sleeping Stag     ·     Oak\nDay 1     ·     07:00",23,PAPER,true)
+	ticket.add_theme_stylebox_override("normal",_box(PLUM,EDGE))
+	_label(_review,Rect2(660,366,552,81),
+			"Your key is in your pocket. There’s a roll by the fire\nuntil 11:00. Take your whistle to Orchard Stables\nwhen you’re ready to pick a horse.",18,PAPER)
+	_label(_review,Rect2(660,474,552,33),"Explore at your own pace. Jobs can wait.",17,MINT)
+	_label(_review,Rect2(660,548,552,40),"Starting creates a separate solo save.",16,MUTED)
+	var previous := _button(_review,Rect2(660,610,158,55),"Back",back)
+	_confirm = _button(_review,Rect2(830,610,382,55),"Confirm & start",_start,true)
+	previous.focus_neighbor_right = previous.get_path_to(_confirm)
+	_confirm.focus_neighbor_left = _confirm.get_path_to(previous)
+
+func _start() -> void:
+	if new_journey and _review.is_visible_in_tree():
+		_review.hide()
+		saved.emit(draft)
 
 func _resize() -> void:
 	_panel.scale = Vector2.ONE * minf(size.x/Stage.CANVAS.x,size.y/Stage.CANVAS.y)
@@ -122,6 +156,7 @@ func _button(parent: Control, rect: Rect2, words: String, action: Callable, prim
 	button.size = rect.size
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	button.pressed.connect(action)
+	button.gui_input.connect(_accept.bind(button))
 	button.add_theme_font_size_override("font_size",19 if primary else 17)
 	for state in ["normal","hover","pressed","focus"]:
 		var lit: bool = state != "normal"
@@ -137,6 +172,11 @@ func _button(parent: Control, rect: Rect2, words: String, action: Callable, prim
 		button.add_theme_stylebox_override(state,box)
 		button.add_theme_color_override("font_"+("" if state == "normal" else state+"_")+"color",INK if primary else PAPER)
 	return button
+
+func _accept(event: InputEvent, button: Button) -> void:
+	if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A and event.pressed:
+		button.accept_event()
+		button.pressed.emit()
 
 func _build_cards() -> void:
 	for i in Looks.PRESETS.size():
@@ -249,6 +289,12 @@ func _next_pose() -> void:
 	_pose.text = "Pose   ·   "+Stage.POSES[stage.pose]
 
 func _commit() -> void:
+	if new_journey:
+		_editor.hide()
+		_review_name.text = draft.name
+		_review.show()
+		_confirm.grab_focus()
+		return
 	if profile and Looks.save(draft) != OK:
 		_error.text = "Couldn’t save your character. Check your storage and try again."
 		return
@@ -257,6 +303,10 @@ func _commit() -> void:
 func back() -> void:
 	if _keyboard:
 		_close_name()
+	elif new_journey and _review.is_visible_in_tree():
+		_review.hide()
+		_editor.show()
+		_save.grab_focus()
 	elif _custom.visible:
 		_switch(false)
 	else:
@@ -265,12 +315,11 @@ func back() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not event.is_pressed():
 		return
-	var focus := get_viewport().gui_get_focus_owner()
+	if event is InputEventKey and event.echo and event.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE,KEY_SPACE]:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventJoypadButton:
-		if event.button_index == JOY_BUTTON_A and focus is Button and is_ancestor_of(focus):
-			get_viewport().set_input_as_handled()
-			focus.pressed.emit()
-		elif not _keyboard and event.button_index == JOY_BUTTON_X:
+		if not _keyboard and event.button_index == JOY_BUTTON_X:
 			get_viewport().set_input_as_handled()
 			_next_pose()
 		elif not _keyboard and event.button_index in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:

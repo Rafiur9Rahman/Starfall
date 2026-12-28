@@ -242,8 +242,7 @@ func _menu(message:="") -> void:
 		menu.effects_selected.connect(_preference.bind("effects"))
 		menu.display_requested.connect(Settings.toggle_fullscreen)
 		menu.preview_requested.connect(_preview_slot)
-		menu.register_requested.connect(_register)
-		menu.start_requested.connect(func(look,origin): _play({kind=Entry.NEW,look=look,origin=origin}))
+		menu.start_requested.connect(func(look): _play({kind=Entry.NEW,look=look}))
 		menu.solo_requested.connect(func(number): _play({kind=Entry.SAVED,number=number}))
 		menu.host_requested.connect(func(): _play({kind=Entry.HOST}))
 		menu.join_requested.connect(func(address): _play({kind=Entry.JOIN,address=address}))
@@ -255,12 +254,6 @@ func _preference(value,key:String) -> void:
 	view.apply_audio()
 	if view.write()!=OK:
 		menu.show_home("Could not save settings. Applied for this visit.")
-
-func _register(look:Dictionary) -> void:
-	var arrival = load("res://room_3d/market_story.gd").new()
-	var inn = load("res://room_3d/lodge_set.gd")
-	var number:int = arrival.room_id
-	menu.show_journal(look,arrival,"%02d · %s"%[number+1,inn.DOOR_NAMES[number]],true)
 
 func _preview_slot(look:Dictionary) -> void:
 	if not is_instance_valid(_preview) or _preview_page!=menu._column:

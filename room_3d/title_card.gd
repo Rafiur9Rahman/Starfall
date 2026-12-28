@@ -12,7 +12,6 @@ const WIDTH := 542.
 const HEIGHT := 524.
 const TITLE := "Starfall"
 const PROMISE := "A world of your own."
-const OPTIONAL := "The main story is entirely optional."
 const START := "Press to start"
 const LOADING := "Opening Starfall…"
 const SAFE := 24.
@@ -21,7 +20,6 @@ var loading := false
 var _invite := Label.new()
 var _hint := Label.new()
 var _world := Label.new()
-var _story := Label.new()
 var _name := Label.new()
 var _badge := Label.new()
 var _centre:Vector2
@@ -34,7 +32,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_make_label(_name,TITLE,LIGHT,true)
 	_make_label(_world,PROMISE,LIGHT,true)
-	_make_label(_story,OPTIONAL,MINT)
 	_make_label(_invite,START,LIGHT)
 	_make_label(_badge,button,LIGHT)
 	_make_label(_hint,"",LIGHT)
@@ -83,7 +80,6 @@ func _layout() -> void:
 	_name.add_theme_constant_override("shadow_outline_size",roundi(8.*_scale))
 	_position(_name,0.,-76.,96.)
 	_position(_world,0.,23.,25.)
-	_position(_story,0.,63.,19.)
 	_badge.visible = not loading
 	_badge.text = button
 	_hint.text = ""
@@ -95,11 +91,11 @@ func _layout() -> void:
 	_invite.text = LOADING if loading else START
 	var controller := button in ["A","×"]
 	var key_width := 36. if controller else 65.
-	_pill = Rect2(_centre+Vector2(-124.,131.)*_scale,Vector2(248.,60.)*_scale)
+	_pill = Rect2(_centre+Vector2(-124.,92.)*_scale,Vector2(248.,60.)*_scale)
 	_button = Rect2(_pill.position+Vector2(15.,12.)*_scale,Vector2(key_width,36.)*_scale)
-	_position(_badge,-109.+key_width*.5,161.,21. if controller else 16.)
-	_position(_invite,0. if loading else (key_width*.50+7.),161.,21.)
-	_position(_hint,0.,222.,16.)
+	_position(_badge,-109.+key_width*.5,122.,21. if controller else 16.)
+	_position(_invite,0. if loading else (key_width*.50+7.),122.,21.)
+	_position(_hint,0.,183.,16.)
 	queue_redraw()
 
 func _star(at:Vector2,radius:float,tint:Color,points:=4) -> void:

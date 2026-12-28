@@ -266,7 +266,9 @@ func _protected(path:String,original:PackedByteArray) -> void:
 			"both existing worlds appear before validation"):
 		return
 	await _button(ACT)
-	if not _test(menu._page==menu.Page.SAVES and menu._preview_money.text=="Cannot play this save",
+	var row := root.gui_get_focus_owner()
+	if not _test(menu._page==menu.Page.SAVES and row is Button and
+			row.find_children("*","Label",true,false).any(func(label): return "Needs a newer version" in label.text),
 			"later solo version is reserved and labelled"):
 		return
 	await _button(ACT)

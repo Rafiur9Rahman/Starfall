@@ -238,13 +238,17 @@ func set_camera_assist(enabled: bool, persist := true) -> void:
 	if party:
 		party.menu.assist_outdoors = enabled
 	if persist:
-		_save_preferences()
+		if _solo_running and story.arrival:
+			story.arrival.assisted = enabled
+			_save()
+		else:
+			preferences.assist = enabled
+			_save_preferences()
 
 # These controls belong to this device and never travel with a co-op save.
 func _save_preferences() -> void:
 	preferences.config.set_value("training","bow_from_box",training.prefer_box)
 	preferences.guide = orbit.guide_entries
-	preferences.assist = orbit.assist_outdoors
 	preferences.distance = town.stream.distance
 	preferences.ambience = ambience
 	preferences.effects = effects
@@ -252,19 +256,24 @@ func _save_preferences() -> void:
 	if preferences.write()!=OK:
 		hud.notify("Could not save settings. Applied for this visit.")
 
-func begin_solo(slot: int = 0) -> void:
+func begin_solo(slot: int = 0, fresh := false) -> void:
+	if fresh and (slot<Slots.FIRST or Slots.occupied(slot) or not story.start_adventurer()):
+		party.entry_error("Couldn’t start a new game. Existing saves are untouched.")
+		return
 	ride.release(self)
 	_horse_request = ""
 	if slot > 0:
 		save_path = Slots.path(slot)
 	elif get_tree().current_scene == self:
 		save_path = Story.SAVE
-	var message := story.restore(save_path)
+	var message := "Welcome to Oak   ·   Room key and supplies in your Item Box" if fresh else story.restore(save_path)
 	if slot > 0 and story.save_locked:
 		save_path = ""
 		party.entry_error("Couldn’t open that save. Its files are untouched.")
 		return
 	_solo_running = true
+	if story.arrival:
+		set_camera_assist(story.arrival.assisted,false)
 	if not story.traveller.is_empty():
 		apply_look(story.traveller)
 	elif slot == Slots.FIRST and Slots.occupied(slot):

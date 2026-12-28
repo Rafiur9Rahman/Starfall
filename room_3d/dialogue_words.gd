@@ -8,7 +8,7 @@ const WRAP := TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.
 const PLACES := [
 	"North Bridge","Suncrest","Sleeping Stag","Lantern Market","The Starling",
 	"Central Square","Honey Loaf","Ink & Quill","Adventurers’ Guild","Starfall Harbour",
-	"Windmill Farm","Bluebell Hollow","Mossbell","Cairnwatch","Driftlight",
+	"Orchard Stables","Windmill Farm","Bluebell Hollow","Mossbell","Cairnwatch","Driftlight",
 	"Crownmere","Tideglass","Cinderstep","Bellhorn Glade","Ember Camp","Orchard Mine","Tide & Tea","South Quay",
 	"Bell Landing","Arch Court","Star Pier","Bellwood Way","Forest Pass","Copper Ascent",
 	"High Pass","Old Road","Pier Walk","Foundry Trail","Kingsway","Lantern Causeway","Island Steps","Northern Road"

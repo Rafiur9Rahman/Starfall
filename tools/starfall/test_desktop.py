@@ -31,7 +31,7 @@ PREVIOUS = {
     "361f3cab00e9cbf46ea41dfa97a00a08d4649ec69e55bf04c5c1aae75c5521fc": ("0.12.0", [16, 15]),
     "88debc92bb8254571b2f15d21976e60c9662d2d811734fb81e74fabde5647077": ("0.13.0", [20, 19]),
 }
-SOLO_SCHEMA, HOST_SCHEMA = 30, 29
+SOLO_SCHEMA, HOST_SCHEMA = 31, 30
 NEW_ORDER = {"stage": 0, "slice": ""}
 COPPER_PER_GOLD = 100
 MIGRATION = ("migration-solo.json", "migration-hosted.json")
@@ -372,6 +372,8 @@ def check_upgrade(root, previous, packs, release, schemas):
         for story in [upgraded[0], upgraded[1]["shared"],
                       *(record["story"] for record in upgraded[1]["players"].values())]:
             require(story["version"] == SOLO_SCHEMA, f"Wrong story version in {label}")
+            require("arrival" not in story and story["checkout_day"] == 0 and story["appetite_clock"] == 0,
+                    "Older characters retain their stay without new solo entitlements")
             tin = story["guild"]["tin"]
             if writer >= (0, 18, 0):
                 # compare_fields already checks custody per player.

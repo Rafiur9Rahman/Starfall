@@ -86,6 +86,9 @@ func _ready() -> void:
 	await click(editor._save)
 	verify(menu.creator == null and room.look.preset == 4 and room.look.name == "Ro" and
 			room.look == Looks.load_player(),"save directly from a starting card")
+	verify(menu._page==menu.Page.SETTINGS and menu._coop_look.has_focus(),"co-op look returns one layer to settings")
+	await pad(JOY_BUTTON_B)
+	verify(menu._page==menu.Page.HOME,"settings back goes home")
 	await _edit_coop()
 	editor = menu.creator
 	await pad(JOY_BUTTON_DPAD_UP)

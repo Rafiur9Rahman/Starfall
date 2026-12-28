@@ -14,6 +14,8 @@ const POINT := CAP/100
 const START := 75*POINT
 const LOW := 25*POINT
 const SPRINT_BONUS := .25
+const RIDE_RATE := .5
+const TICK_EPSILON := 1.e-8
 const RESTORE := {"loaf":46,"nuts":13,"apple":15,"biscuit":27,"pear":17,"orange":14,"game_meat":42,"rings":24}
 const LODGE := "inn"
 const CAFE := "loaf"
@@ -61,16 +63,26 @@ static func rest_tick(story, delta: float, seconds_in_bed: float, sleep_duration
 		story.rest_clock += spent
 		story.rest = maxi(0,story.rest-spent)
 
-static func tick(story, delta: float, running: bool) -> bool:
-	story.appetite_clock += delta*(1.0+SPRINT_BONUS if running and story.satiety>LOW else 1.0)
-	if story.appetite_clock<1.0:
-		return false
-	var spend := floori(story.appetite_clock)
-	story.appetite_clock -= spend
+# A point of hunger is a second on foot. Split a long tick at the sprint
+# threshold and at empty so neither modifier touches the recovery clock.
+static func tick(story, delta: float, running: bool, mounted := false) -> bool:
 	var before: int = story.satiety
-	story.satiety = maxi(0,before-spend)
-	if before==0:
-		story.hungry_seconds = mini(GRACE,story.hungry_seconds+spend)
+	var fraction: float = story.appetite_clock
+	var rate := RIDE_RATE if mounted and before>0 else 1.0
+	var cost := delta*rate
+	if running and not mounted and before>LOW:
+		var sprint_time := (before-LOW-fraction)/(1.+SPRINT_BONUS)
+		cost += minf(delta,sprint_time)*SPRINT_BONUS
+	if fraction+cost>=before-TICK_EPSILON:
+		var empty_time := maxf(0.,fraction+cost-before)/rate
+		var grace := floori(empty_time+TICK_EPSILON)
+		story.satiety = 0
+		story.hungry_seconds = mini(GRACE,story.hungry_seconds+grace)
+		story.appetite_clock = maxf(0.,empty_time-grace)
+	else:
+		var spend := floori(fraction+cost+TICK_EPSILON)
+		story.satiety -= spend
+		story.appetite_clock = maxf(0.,fraction+cost-spend)
 	return before>LOW and story.satiety<=LOW
 
 static func restore(story, amount: int) -> void:
@@ -87,14 +99,21 @@ static func snack(story, id: String) -> String:
 	restore(story,RESTORE[id])
 	return "Fullness   ·   %d%%"%percent(story)
 
+static func _guest(story, day: int) -> bool:
+	return day>0 and (story.room_key==story.KeyState.CARRIED or story.checkout_day==day)
+
 static func guest_morning(story, clock) -> bool:
-	return clock!=null and story.room_key==story.KeyState.CARRIED and clock.hour()>=BREAKFAST_START and clock.hour()<BREAKFAST_END and story.last_breakfast!=clock.day
+	return clock!=null and _guest(story,clock.day) and clock.hour()>=BREAKFAST_START and clock.hour()<BREAKFAST_END and story.last_breakfast!=clock.day
 
 static func hours(story, clock) -> String:
-	if story.room_key!=story.KeyState.CARRIED:
-		return "Guests with a room key get one breakfast roll each morning, "+BREAKFAST_HOURS+"."
 	if clock and story.last_breakfast==clock.day:
-		return "You’ve had today’s roll. Breakfast starts again at 07:00."
+		return "You’ve had today’s roll. You’re welcome to stay."
+	if clock and story.room_key==story.KeyState.RETURNED and story.checkout_day==clock.day:
+		if clock.hour()>=BREAKFAST_END:
+			return "Breakfast is over for today. There’s always something hot on the stove."
+		return "I’ve saved your roll, even after checkout. Breakfast is served "+BREAKFAST_HOURS+"."
+	if story.room_key!=story.KeyState.CARRIED:
+		return "Our guests get one breakfast roll each morning, "+BREAKFAST_HOURS+"."
 	if not guest_morning(story,clock):
 		return "Your room includes a breakfast roll each morning, "+BREAKFAST_HOURS+"."
 	return "Your room includes a warm roll. I can bring one until 11:00."
@@ -106,7 +125,7 @@ static func serve(story, site: String, dish: String, clock=null, reserved_day:=0
 	if dish=="bread" and reserved_day>0:
 		# A server may arrive after the kitchen closes. Only a ticket created
 		# by the host during service can override the hour, never a client.
-		if site!=LODGE or not clock or reserved_day!=clock.day or story.last_breakfast==reserved_day or story.room_key!=story.KeyState.CARRIED or story.satiety>=CAP:
+		if site!=LODGE or not clock or reserved_day!=clock.day or story.last_breakfast==reserved_day or not _guest(story,reserved_day) or story.satiety>=CAP:
 			return ""
 	elif not can_order(story,site,dish,clock):
 		return ""

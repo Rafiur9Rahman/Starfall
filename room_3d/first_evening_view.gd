@@ -35,10 +35,8 @@ var _items := HBoxContainer.new()
 var _selected := 0
 var _story
 var _picking := true
-var _starting := false
 
-func build(look: Dictionary, story, bedroom: String, starting := false) -> void:
-	_starting = starting
+func build(look: Dictionary, story, bedroom: String) -> void:
 	_story = story
 	_picking = not story.evening.signed_in()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -84,18 +82,9 @@ func build(look: Dictionary, story, bedroom: String, starting := false) -> void:
 	_items.size = Vector2(CONTENT_WIDTH,58)
 	_items.add_theme_constant_override("separation",14)
 	panel.add_child(_items)
-	if starting:
-		_action(cancel,Rect2(INSET,560,98,55),false)
-		cancel.text = "Back"
-		var later := Button.new()
-		_action(later,Rect2(INSET+110,560,150,55),false)
-		later.text = "Decide later"
-		later.pressed.connect(decided.emit.bind(Evening.LATER))
-		_action(confirm,Rect2(INSET+272,560,CONTENT_WIDTH-272,55),true)
-	else:
-		_action(cancel,Rect2(INSET,560,162,55),false)
-		cancel.text = "Decide later" if _picking else "Close"
-		_action(confirm,Rect2(INSET+178,560,CONTENT_WIDTH-178,55),true)
+	_action(cancel,Rect2(INSET,560,162,55),false)
+	cancel.text = "Decide later" if _picking else "Close"
+	_action(confirm,Rect2(INSET+178,560,CONTENT_WIDTH-178,55),true)
 	cancel.pressed.connect(_cancel)
 	confirm.pressed.connect(_commit)
 	_selected = Evening.JOBS.find(story.evening.pinned)
@@ -266,10 +255,10 @@ func _commit() -> void:
 	decided.emit(BACKGROUNDS[_selected] if _picking else (Evening.UNPIN if _story.evening.pinned==job else job))
 
 func _cancel() -> void:
-	decided.emit(Evening.LATER if not _starting and _story.evening.origin=="" else "")
+	decided.emit(Evening.LATER if _story.evening.origin=="" else "")
 
 func back() -> void:
-	if not _starting and confirm.has_focus():
+	if confirm.has_focus():
 		cards[_selected].grab_focus()
 	else:
 		_cancel()

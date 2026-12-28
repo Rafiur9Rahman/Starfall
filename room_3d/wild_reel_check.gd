@@ -36,7 +36,8 @@ func _fresh() -> void:
 		return
 	room.set_view_distance(2,false)
 	room.set_camera_assist(false,false)
-	room.party._start_journey(room.look.duplicate(),"citizen")
+	room.party._solo()
+	room.party._close_journal("citizen")
 	await frames(28)
 	room.lodge.use(room,room.story,"key")
 	room.lodge.answer(room.story,"desk","return")

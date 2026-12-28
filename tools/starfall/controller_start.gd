@@ -22,7 +22,7 @@ const TAP_PAUSE := 14
 const REMAINING_AFTER_COMBO := 26
 const TRIGGER_PRESS := .89
 const MENU_STEPS := 5
-const FIRST_VISIT := "Check out & visit the training yard"
+const FIRST_VISIT := "Visit North Bridge training yard"
 const BUTTON_TICKS := 2
 const DRAW_TICKS := 112
 const RELEASE_TICKS := 120
@@ -105,7 +105,7 @@ func _await_room() -> bool:
 		await process_frame
 	return _test(false,"enter the room")
 
-func _solo(resume:bool,citizen:=false) -> void:
+func _solo(resume:bool) -> void:
 	if not _test(scene.scene_file_path==OPENING and scene.menu==null and scene.card.visible,
 			"native title before the world"):
 		return
@@ -126,11 +126,9 @@ func _solo(resume:bool,citizen:=false) -> void:
 		await _button(JOY_BUTTON_DPAD_DOWN)
 		await _button(JOY_BUTTON_DPAD_DOWN)
 		await _button(JOY_BUTTON_A)
-		if not _test(scene.menu.journal!=null and current_scene==scene,"origin preview"):
+		if not _test(scene.menu.creator and scene.menu.creator._confirm.has_focus() and
+				not scene.menu.journal and current_scene==scene,"review before creating a save"):
 			return
-		if citizen:
-			await _button(JOY_BUTTON_DPAD_DOWN)
-		await _button(JOY_BUTTON_A)
 		await _button(JOY_BUTTON_A)
 	if not await _await_room():
 		return
@@ -157,13 +155,13 @@ func _play(resume:bool) -> void:
 	for i in MENU_STEPS:
 		await _button(JOY_BUTTON_DPAD_DOWN)
 	var focus := root.gui_get_focus_owner()
-	if not _test(focus is Button and FIRST_VISIT in focus.text,"five steps to the shortcut with a checkout warning"):
+	if not _test(focus is Button and FIRST_VISIT in focus.text,"five steps to the shortcut, room retained"):
 		return
 	await _button(JOY_BUTTON_A)
 	await _tick(ARRIVAL_TICKS)
-	if not _test(scene.outside and game.mine()!=null and game.panel.visible,"arrived from the title and register"):
+	if not _test(scene.outside and game.mine()!=null and game.panel.visible,"arrived from the title and confirmation"):
 		return
-	_test(scene.story.room_key==scene.lodge.KEY.RETURNED and not scene.story.checkout_due,"shortcut returned the first room key")
+	_test(scene.story.room_key==scene.lodge.KEY.CARRIED and not scene.story.checkout_due,"outing keeps Oak")
 	if "--trails" in OS.get_cmdline_user_args():
 		for place in TRAILS:
 			if not await _trail(place):

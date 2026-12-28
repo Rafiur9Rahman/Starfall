@@ -115,7 +115,7 @@ func greet(server: Waiter) -> void:
 func _visit(body, story, delta: float, number: int) -> void:
 	var before: int = story.satiety
 	var was_fresh: bool = story.rest>Meals.TIRED
-	var hungry := Meals.tick(story,delta,not body.ride.mounted and body.actor.velocity.length()>SPRINT_SPEED)
+	var hungry := Meals.tick(story,delta,body.actor.velocity.length()>SPRINT_SPEED,body.ride.mounted)
 	Meals.rest_tick(story,delta,body.rest_left,room.Lodging.SLEEP_SECONDS)
 	var message := ""
 	if was_fresh and story.rest<=Meals.TIRED:

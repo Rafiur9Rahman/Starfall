@@ -794,7 +794,7 @@ func _old_slot() -> void:
 	verify(s.save(Slots.path(OLD_SLOT))==OK,"write a complete legacy street checkpoint")
 	var old := JSON.parse_string(FileAccess.get_file_as_string(Slots.path(OLD_SLOT))) as Dictionary
 	old.version = OLD_VERSION
-	const ADDED := ["checkout_due","homes","wares"]
+	const ADDED := ["checkout_due","homes","wares","checkout_day","appetite_clock"]
 	for field in ADDED:
 		old.erase(field)
 	var legacy := FileAccess.open(Slots.path(OLD_SLOT),FileAccess.WRITE)

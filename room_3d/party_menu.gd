@@ -17,8 +17,7 @@ signal distance_selected(index: int)
 signal ambience_selected(level: int)
 signal effects_selected(level: int)
 signal music_selected(level: int)
-signal register_requested(look: Dictionary)
-signal start_requested(look: Dictionary, origin: String)
+signal start_requested(look: Dictionary)
 signal character_saved(look: Dictionary)
 signal journal_requested
 signal journal_decided(action: String)
@@ -26,7 +25,6 @@ signal journal_decided(action: String)
 var road_day
 var road_reader:Callable
 var _road_page := 0
-const Money := preload("res://room_3d/money.gd")
 const Slots := preload("res://room_3d/save_index.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const Note := preload("res://room_3d/welcome_note.gd")
@@ -103,14 +101,12 @@ var _has_solo := false
 var visit_checks_out := false
 enum Edit { PROFILE, SLOT, NEW }
 var _edit := Edit.PROFILE
-var _draft: Dictionary = {}
 var _preview_kit: Kit
 var _coop_look: Button
 var _display: Button
 var assist_outdoors := true
 var guide_entries := true
 var _guidance: Button
-var _preview_money: Label
 var _camera: Button
 var _motion: Button
 var _interface: Button
@@ -122,6 +118,7 @@ var _address := LOOPBACK
 var _field: LineEdit
 var _error: Label
 var _fresh_address := true
+var _held := {}
 
 func build(kit: Kit, corners = null) -> void:
 	# Reuse the game’s immutable meshes and dyes for the live traveller.
@@ -149,6 +146,8 @@ func build(kit: Kit, corners = null) -> void:
 	_veil.draw.connect(_backdrop)
 	_veil.resized.connect(_resize)
 	get_window().size_changed.connect(_sync_display)
+	get_window().focus_exited.connect(func(): _held.clear())
+	Input.joy_connection_changed.connect(_pad_changed)
 	get_window().size_changed.connect(_alert_margin)
 	_alert_margin()
 	_resize()
@@ -301,6 +300,24 @@ func _button(parent: Container, words: String, action: Callable, detail := "") -
 			box.border_color = Color.WHITE if Settings.high_contrast else GOLD
 		button.add_theme_stylebox_override(state,box)
 	return button
+
+func _pad_changed(device: int, _connected: bool) -> void:
+	for key: Vector2i in _held.keys():
+		if key.x==device:
+			_held.erase(key)
+
+# Consume a second report of the same down edge before the newly focused
+# control can see it. Movement (including B to sprint) stays with the room.
+func _input(event: InputEvent) -> void:
+	if not event is InputEventJoypadButton or event.button_index not in [JOY_BUTTON_A,JOY_BUTTON_START,JOY_BUTTON_B]:
+		return
+	var key := Vector2i(event.device,event.button_index)
+	if not event.pressed:
+		_held.erase(key)
+	elif _held.has(key):
+		get_viewport().set_input_as_handled()
+	elif is_open() or event.button_index==JOY_BUTTON_START:
+		_held[key] = true
 
 func _gamepad_select(event: InputEvent, button: Button) -> void:
 	# In this project ui_accept has keyboard bindings only. Keep the extra
@@ -476,7 +493,6 @@ func _show_saves(page: int = 0, select: int = 0) -> void:
 			row.add_theme_color_override("font_color",COLOURS[2])
 		if focus == null or id == select:
 			focus = row
-	_preview_money = _label("",16,MINT)
 	var actions := HBoxContainer.new()
 	_column.add_child(actions)
 	if page > 0:
@@ -487,9 +503,8 @@ func _show_saves(page: int = 0, select: int = 0) -> void:
 	focus.grab_focus()
 
 func _preview_slot(info: Dictionary) -> void:
-	if _page != Page.SAVES or not is_instance_valid(_preview_money):
+	if _page != Page.SAVES:
 		return
-	_preview_money.text = "Cannot play this save" if info.locked else "Wallet   ·   "+Money.wallet(info.coins)
 	preview_requested.emit(character if info.locked else info.look)
 
 func _quit() -> void:
@@ -498,7 +513,6 @@ func _quit() -> void:
 		get_tree().quit()
 
 func _new_game() -> void:
-	_draft = character.duplicate()
 	_open_character(Edit.NEW)
 
 func _open_character(mode: Edit) -> void:
@@ -513,13 +527,12 @@ func _open_character(mode: Edit) -> void:
 	creator.cancelled.connect(_finish_character)
 	creator.profile = mode == Edit.PROFILE
 	creator.new_journey = mode == Edit.NEW
-	creator.build(_draft if mode == Edit.NEW else character)
+	creator.build(character)
 
 func _save_character(look: Dictionary) -> void:
 	if _edit == Edit.NEW:
-		_draft = look.duplicate()
 		_discard_creator()
-		register_requested.emit(_draft)
+		start_requested.emit(look)
 		return
 	character = look.duplicate()
 	character_saved.emit(character)
@@ -534,10 +547,10 @@ func _finish_character() -> void:
 	_discard_creator()
 	match _edit:
 		Edit.SLOT: show_pause(false,"",0)
-		Edit.PROFILE: _settings_return.call()
-		Edit.NEW:
-			_draft = {}
-			show_home()
+		Edit.PROFILE:
+			_show_settings(_settings_return,true)
+			_coop_look.grab_focus()
+		Edit.NEW: show_home()
 
 func _join_screen() -> void:
 	_screen(Page.JOIN,"S T A R F A L L","Join a game")
@@ -869,7 +882,7 @@ func clear_party() -> void:
 	_chip.hide()
 	_chip.text = ""
 
-func show_journal(look: Dictionary, story, bedroom: String, starting := false) -> void:
+func show_journal(look: Dictionary, story, bedroom: String) -> void:
 	if journal:
 		return
 	_dismiss_note()
@@ -879,20 +892,8 @@ func show_journal(look: Dictionary, story, bedroom: String, starting := false) -
 	journal = load("res://room_3d/first_evening_view.gd").new()
 	journal.stage.kit = _preview_kit
 	add_child(journal)
-	if starting:
-		journal.decided.connect(_start_or_back)
-	else:
-		journal.decided.connect(journal_decided.emit)
-	journal.build(look,story,bedroom,starting)
-
-func _start_or_back(origin: String) -> void:
-	close_menu()
-	if origin.is_empty():
-		_open_character(Edit.NEW)
-		return
-	var traveller := _draft
-	_draft = {}
-	start_requested.emit(traveller,origin)
+	journal.decided.connect(journal_decided.emit)
+	journal.build(look,story,bedroom)
 
 func close_menu() -> void:
 	_dismiss_note()

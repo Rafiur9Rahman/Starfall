@@ -63,7 +63,8 @@ func _use() -> void:
 	await frames(5)
 
 func _setup_depth() -> void:
-	room.party._start_journey(room.look.duplicate(),"adventurer")
+	room.party._solo()
+	room.party._close_journal("adventurer")
 	await frames(18)
 	room.lodge.use(room,room.story,"key")
 	room.lodge.answer(room.story,"desk","return")

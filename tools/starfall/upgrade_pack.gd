@@ -6,7 +6,7 @@ const HOSTED := "user://migration-hosted.json"
 const CLOCK := {day=11,seconds=65101.75,seed=457}
 const GUESTS := 4
 const BASE_COIN := 17
-const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0","0.22.0"]
+const PREVIOUS := ["0.11.1","0.12.0","0.13.0","0.14.0","0.15.0","0.15.1","0.16.0","0.16.1","0.17.0","0.18.0","0.19.0","0.19.1","0.20.0","0.21.0","0.22.0","0.23.0"]
 
 func _since(version: String) -> bool:
 	var release: String = ProjectSettings.get_setting("application/config/version")

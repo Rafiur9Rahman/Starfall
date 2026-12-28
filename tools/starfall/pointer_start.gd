@@ -36,22 +36,19 @@ func _play(_resume:bool) -> void:
 	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _key(KEY_ESCAPE)
-	if not _test(scene.menu.creator!=null,"Escape returns to the character"):
+	if not _test(scene.menu.creator!=null and scene.menu.creator._save.has_focus(),"Escape returns to the character"):
 		return
-	await _key(KEY_DOWN)
-	await _key(KEY_DOWN)
-	await _key(KEY_ENTER)
 	await _key(KEY_ENTER)
 	await _key(KEY_ENTER)
 	if not await _await_room():
 		return
-	if not _test(scene._solo_running and not scene.hud.panel.visible,"keyboard confirms origin"):
+	if not _test(scene._solo_running and not scene.hud.panel.visible,"keyboard confirms Adventurer"):
 		return
 	await _key(KEY_F2)
 	for i in MENU_STEPS:
 		await _key(KEY_DOWN)
 	var focus := root.gui_get_focus_owner()
-	if not _test(focus is Button and FIRST_VISIT in focus.text,"keyboard reaches shortcut with a checkout warning"):
+	if not _test(focus is Button and FIRST_VISIT in focus.text,"keyboard reaches shortcut without checkout"):
 		return
 	await _key(KEY_ENTER)
 	await _tick(ARRIVAL_TICKS)
@@ -64,11 +61,13 @@ func _play(_resume:bool) -> void:
 	await _key(KEY_3)
 	await _tick(EQUIP_TICKS)
 	await _key(KEY_ESCAPE)
-	_test(Input.mouse_mode==Input.MOUSE_MODE_VISIBLE,"Escape unlocks the mouse")
+	_test(Input.mouse_mode==Input.MOUSE_MODE_VISIBLE and scene.party.menu.is_open(),"Escape pauses and unlocks the mouse")
 	await _mouse(MOUSE_BUTTON_LEFT,true)
 	await _mouse(MOUSE_BUTTON_LEFT,false)
 	await _tick(DRAW_TICKS)
-	_test(Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and not f.held and f.shot.is_empty()
+	_test(scene.party.menu.is_open() and not f.held and field.hits==hits,"click over the dimmed world stays in the menu")
+	await _key(KEY_ESCAPE)
+	_test(not scene.party.menu.is_open() and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and not f.held and f.shot.is_empty()
 			and field.hits==hits and f.state==game.Fighter.State.REST,"capture click is harmless")
 	await _mouse(MOUSE_BUTTON_RIGHT,true)
 	await _mouse(MOUSE_BUTTON_LEFT,true)

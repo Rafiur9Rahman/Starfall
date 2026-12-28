@@ -32,7 +32,7 @@ func _play(resume:bool) -> void:
 	inn = scene.lodge
 	money = scene.Story.Money
 	await _shot("bedroom")
-	inn.use(scene,scene.story,"key")
+	_test(scene.story.room_key==inn.KEY.CARRIED and not inn.house.keys[0].visible,"already carrying Oak key")
 	inn.place(scene,scene.story,DESK_MARK)
 	_view(.63,.25)
 	scene.welcomed = true
@@ -196,9 +196,9 @@ func _reception() -> void:
 	_conversation("reception",true)
 	if root.get_visible_rect().size.is_equal_approx(Vector2(1280,720)):
 		_compare()
-	_test(hud.speech.marks.size()==2 and "North Bridge" in hud.speech.text and "Suncrest" in hud.speech.text,
-			"directions emphasise both names")
-	_test(_focused(hud.choices[0]) and hud.choices[0].text=="Check out of Oak" and
+	_test(hud.speech.marks.size()==2 and "Orchard Stables" in hud.speech.text and "Sleeping Stag" in hud.speech.text,
+			"first welcome emphasises both real locations")
+	_test(_focused(hud.choices[0]) and hud.choices[0].text=="Return key   ·   Oak" and
 			hud.choices[0].get_node("Shortcut").text=="A","first real controller choice")
 	var eye:Camera3D = scene.orbit.lens
 	var fov := eye.fov
@@ -219,7 +219,11 @@ func _reception() -> void:
 	_test(not hud.panel.visible and scene.story.room_key==inn.KEY.CARRIED and not hello.visible,"Keep my room, no repeated greeting")
 
 func _rooms() -> void:
+	_test(not scene.story.evening.pinned,"a fresh Adventurer chooses whether to track the lamp")
+	scene.story.evening.choose(scene.story,scene.Story.Evening.WATCH)
 	await _keyboard(KEY_E)
+	_test(hud.speech.marks.size()==2 and "North Bridge" in hud.speech.text and "Suncrest" in hud.speech.text,
+			"tracking the beacon gives the original directions")
 	await _keyboard(KEY_1)
 	if not _test("Back" in hud.cancel.text and "breakfast" in hud.speech.text,"checkout confirmation before release"):
 		return

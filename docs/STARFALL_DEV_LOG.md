@@ -3457,3 +3457,55 @@ positions. These checks leave native Windows and Mac startup, real
 controllers, hotplug, scaling, first outdoor frame times, listening to
 the mix and co-op between separate devices for personal review.
 There was no publication, protocol change or additional story work.
+
+## 28 December 2026 — Oak and the road · Cloud playtest
+
+The private branch starts from Welcome `91bf079`. The separate worktree
+and disposable Godot profiles keep that build, its saves and its review
+files intact. The aim is a morning at the Stag and a self-directed ride
+to Tideglass or the mine. Story writing, more buildings and changes to
+the online starting paths stay outside this pass.
+
+Before any game edits, Godot 4.7.2 on Linux passed the 39 `mine` checks,
+including the second launch, surface return and loot. There was no audio
+resource error in this run. This leaves the Windows shutdown report open.
+
+### A confirmed arrival, a key and a morning
+
+* In 0.23.1 the live character stays on screen for a solo confirmation.
+  A fresh save starts as an Adventurer in Oak with a key, supplies and no
+  pinned job. The camera starts manual and remembers a change to Assisted
+  in this slot. Saving a sound setting cannot overwrite the old device
+  choice. A cancelled draft creates no slot. Co-op and undecided legacy
+  visits keep the register. The film keeps its title and start hint. The
+  welcome still explains optional story. Wallet totals stay in the HUD.
+* The solo-only arrival record stays out of hosted snapshots. Story 31
+  and hosted 30 carry the actual checkout day and the fraction of hunger
+  already spent. Protocol 42 keeps older clients from misreading the
+  changes. In the migration I guarded against resetting shop tills from
+  0.22 and 0.23. A damaged version beside new fields triggered a failure
+  in the first run. The corrected reader rejects it and tries the backup.
+* Returning a key releases the bed. Luggage and today's included roll
+  remain available. The kitchen and the table share a day stamp. The
+  server honours a roll accepted by 10:59:59 on the same day. A new stay
+  cannot buy a second breakfast. First-day solo outings can keep the key.
+* A mounted rider spends half a walking second per second, including at
+  a gallop. The tick splits at the sprint limit and at empty. In the
+  60 Hz test, 60 seconds cost 5 / 6.25 / 2.5 / 2.5 percentage points for
+  walk / sprint / ride / gallop. A 67-second gallop cost 2.7917, including
+  the fraction saved for next time. Empty still starts a real 180-second
+  grace period. This tests elapsed time independently of the road.
+
+Godot headless passed opening (63), slots (59), character (89), welcome
+(75), interface (159), saves (85), evening (107), needs (65), lodge and
+the previous dining regression (111). These include injected controller
+and keyboard events, a held confirmation, Back on Leave, two launches and
+a Citizen save. Shortening the key action brought reply width back to 298
+at 1280 × 720. The report below covers the later change to seated service.
+The old source writer check now imports one historical version at a time
+to keep temporary disk space bounded.
+
+The controller mine route also passed twice through the new title, with
+a save between launches (38 checks). Leaving no longer requires a desk
+detour. This is why the input sequence differs from the 39-check baseline.
+There was no shutdown error on Linux in either build.

@@ -7,7 +7,8 @@ const Forage := preload("res://room_3d/forage.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const Index := preload("res://room_3d/save_index.gd")
 const SAVE := Index.HOSTED
-const VERSION := 29
+const VERSION := 30
+const FIRST_WARES := 29
 const FIRST_HOMES := 28
 const FIRST_DEPTHS := 27
 const FIRST_LIVING := 24
@@ -146,7 +147,9 @@ func load_game() -> Error:
 				data.get("players") is Dictionary and data.get("shared") is Dictionary):
 			# A damaged version number must never make us discard an existing
 			# till, lease or deed by applying the defaults for an older world.
-			if data.has("wares") or (data.version<FIRST_HOMES and data.has("homes")):
+			if (data.version<FIRST_WARES and data.has("wares")) or (data.version<FIRST_HOMES and data.has("homes")):
+				continue
+			if data.version==FIRST_WARES and data.shared.get("version")!=Market.FIRST_WARES:
 				continue
 			# Upgrade in memory. Preserve the original backup until a verified save.
 			if data.version==FIRST_HABITATS:
@@ -160,7 +163,8 @@ func load_game() -> Error:
 				data.depths = Market.DepthLog.from_trails(data.get("habitats"),data.get("world"))
 			if data.version<FIRST_HOMES:
 				data.homes = {}
-			data.wares = Market.Store.new().snapshot()
+			if data.version<FIRST_WARES:
+				data.wares = Market.Store.new().snapshot()
 			Market.upgrade(data.shared)
 			for record in data.players.values():
 				if record is Dictionary and record.get("story") is Dictionary:

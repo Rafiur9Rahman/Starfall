@@ -34,6 +34,7 @@ const SERVING_POINT := Inn.DINING+Vector3.BACK*2.38
 const FLOOR_EPS := .025
 const LANDING_VIEW := 3.4
 const STAIR_END := Vector3(Inn.STAIR_X,0,Inn.FOOT)
+const FIRST_WELCOME := "Welcome to the Sleeping Stag! Take your whistle to Orchard Stables for a free horse. You can keep your key."
 const GREETING := "Breakfast is by the fire until 11. Hand in your key here or drop it by the exit."
 const KEY_DROP := "Check out & open door"
 # Both shoulders stay inside the west wall, even at the desk's far end.
@@ -272,13 +273,20 @@ func needs_checkout(body,story,shortcut := false) -> bool:
 	return (shortcut and story.room_key==KEY.ON_DESK) or (story.room_key==KEY.CARRIED and story.checkout_due)
 
 func check_out(story) -> String:
+	if story.room_key==KEY.RETURNED:
+		return ""
+	story.checkout_day = game.world_time.day
 	story.room_key = KEY.RETURNED
 	story.checkout_due = false
+	if Story.Meals.guest_morning(story,game.world_time):
+		return "Checked out   ·   Your roll is here until 11:00   ·   Luggage at reception"
 	return "Checked out   ·   Luggage stays at reception"
 
 func use(body,story,which: String) -> String:
 	match which:
 		"key":
+			if story.room_key!=KEY.ON_DESK:
+				return ""
 			story.checkout_due = true
 			story.room_key = KEY.CARRIED
 			return "Room key   ·   "+_name(story.room_id)
@@ -341,6 +349,8 @@ func transfer(body, story, action: String, id: String) -> String:
 	return "%s   ·   %s  ×%d"%["Took" if taking else "Stored",Goods.ITEMS[id].name,count]
 
 func _welcome(story) -> String:
+	if story.arrival and not story.arrival.welcomed and not story.horse:
+		return FIRST_WELCOME
 	var jobs = story.evening
 	if jobs.ready_to_serve(story.bag):
 		return "Oh, I know that smell. Leave it at the end of the long table by the fire, would you? The late shift is due any minute."
@@ -388,7 +398,7 @@ func confirm_desk(action: String) -> bool:
 	var story = game.story
 	var offer: Dictionary
 	if action==RELEASE:
-		offer = {line="Checking out frees the bed and ends breakfast service. Your luggage stays here at reception.",
+		offer = {line="Returning the key ends room access. I’ll keep your luggage and today’s breakfast is still yours until 11:00.",
 				options=[["return","Check out of "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"]],cancel="Back"}
 	elif action==BACK or action==Story.Flour.ROOMS:
 		offer = page(story,"desk",true)
@@ -425,7 +435,7 @@ func page(story, which: String, rooms := false) -> Dictionary:
 				options.append(["find_guild","Where’s the guild?"])
 				return {line=text,options=options,cancel="Not tonight"}
 			text = _welcome(story)
-			options = [[RELEASE,"Check out of "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"],["find_guild","Where’s the guild?"]]
+			options = [[RELEASE,"Return key   ·   "+Inn.DOOR_NAMES[story.room_id]],["","Keep my room"],["find_guild","Where’s the guild?"]]
 		"book":
 			text = "Room %s. Your first night is on us. Breakfast by the fire, 07:00–11:00. Return your key at reception or by the market door."%_name(story.room_id)
 			if story.evening.pinned:
@@ -522,6 +532,8 @@ func guide(story, p: Vector3) -> Array:
 	if story.apron.waiting(story)>=0 and not game.passage.opening:
 		var note := "Table note  ·  Check-out optional" if story.room_key==KEY.CARRIED else "A note at the table"
 		return [place,note,SERVING_POINT]
+	if story.arrival and not game.passage.opening and Story.Meals.guest_morning(story,game.world_time):
+		return [place,"Breakfast until 11:00",SERVING_POINT]
 	if story.room_key==KEY.CARRIED and not game.passage.opening:
 		return [place,"Room %s   ·   Check-out is optional"%Inn.DOOR_NAMES[story.room_id],Inn.DESK]
 	return [place,"Walk to Lantern Market",game.Passage.INSIDE]
@@ -537,7 +549,11 @@ func show_page(which: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	game.actor.velocity = Vector3.ZERO
 	game.hints.hide()
-	game.hud.show_page("board",page(game.story,which))
+	var offer := page(game.story,which)
+	game.hud.show_page("board",offer)
+	if which=="desk" and offer.line==FIRST_WELCOME:
+		game.story.arrival.welcomed = true
+		game._save()
 	game.hud.nameplate.text = {"desk":"Innkeeper","book":"Guest book",
 		"window":"From your window","breakfast":"Dining table","shelf":"The bookshelf"}[which]
 	if which=="breakfast" and (game.story.evening.ready_to_serve(game.story.bag) or game.story.evening.supper):
@@ -606,7 +622,10 @@ func update_view(delta: float) -> void:
 	elif p.y<=FLOOR_EPS:
 		if _returning_downstairs and not game.welcomed and p.distance_to(STAIR_END)<WELCOME_REACH and game.story.room_key==KEY.CARRIED:
 			game.welcomed = true
-			game.hud.notify(GREETING if needs_checkout(game,game.story) else "Your room is booked. Keep your key until you sleep.")
+			if game.story.arrival:
+				game.hud.notify("Welcome to the Stag   ·   Keep your key or return it at reception")
+			else:
+				game.hud.notify(GREETING if needs_checkout(game,game.story) else "Your room is booked. Keep your key until you sleep.")
 		_returning_downstairs = false
 	open.clear()
 	for key in house.rack_keys:

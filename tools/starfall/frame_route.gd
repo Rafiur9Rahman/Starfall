@@ -58,7 +58,7 @@ func _start() -> void:
 		scene = current_scene
 		await _tick(FRAMES_HZ)
 		print("OPENING ",(Time.get_ticks_usec()-started)*.001," ms to ",FRAMES_HZ," frames")
-		await _solo(false,true)
+		await _solo(false)
 		if failures:
 			quit(1)
 			return
@@ -75,11 +75,9 @@ func _start() -> void:
 	room.set_entry_guidance(morning,false)
 	if not opening:
 		await _sample("title",FRAMES_HZ)
-		if morning and room.party.has_method("_start_journey"):
-			room.party._start_journey(room.look.duplicate(),"citizen")
-		else:
-			room.party._solo()
-			room.party._close_journal("citizen")
+		# Preserve the Citizen fixture on both benchmark revisions.
+		room.party._solo()
+		room.party._close_journal("citizen")
 	await _sample("begin",FRAMES_HZ)
 	if not shortcut:
 		# Stand in for a player who took the key and handed it back.

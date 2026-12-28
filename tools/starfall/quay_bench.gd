@@ -40,7 +40,7 @@ func _run() -> void:
 	if opening:
 		scene = current_scene
 		await _tick(STARTUP_TICKS)
-		await _solo(false,true)
+		await _solo(false)
 		if failures:
 			quit(1)
 			return

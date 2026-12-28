@@ -416,6 +416,7 @@ func traverse() -> void:
 	verify(home.rest>=room.story.rest and home.rest-room.story.rest<=2,"rest saved at the doorway")
 	home.rest = room.story.rest
 	home.satiety = room.story.satiety
+	home.appetite_clock = room.story.appetite_clock
 	verify(home==room.story.snapshot() and not loaded.outside,"home checkpoint")
 	await doorway()
 	verify(room.town.bakery_open.visible and room.outside,"revisit open stall")
@@ -774,6 +775,7 @@ func northern_visit(capture: bool) -> void:
 	verify(room.story.rest<=previous.rest,"walking uses rest")
 	previous.rest = room.story.rest
 	previous.satiety = room.story.satiety
+	previous.appetite_clock = room.story.appetite_clock
 	verify(room.story.snapshot()==previous and room.town.north.route.is_empty(),"directions preserve existing errand")
 
 func follow_markers(goal: String, capture: bool) -> bool:

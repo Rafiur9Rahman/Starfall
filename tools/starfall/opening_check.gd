@@ -92,6 +92,9 @@ func _click(at:Vector2,down:bool) -> void:
 
 func _gates() -> void:
 	_test(_no_save() and not scene.menu and not scene.has_node("Town"),"no world or checkpoint at idle")
+	_test(scene.card._world.text=="A world of your own." and
+			not scene.card.find_children("*","Label",true,false).any(func(l): return "optional" in l.text),
+			"the story explanation stays off the film")
 	await _key(KEY_ENTER,true)
 	if not _test(_at_home(),"first Enter opens only home"):
 		return
@@ -133,8 +136,9 @@ func _gates() -> void:
 	await _pad(OTHER,true)
 	await _pad(OTHER,false)
 	_test(scene.menu.creator!=null,"fresh A from the new controller can select")
-	await _button(BACK)
 	await _pad(PAD,false)
+	await _draft_back()
+	await _button(BACK)
 	_test(_at_home() and _no_save(),"back to New Game, no draft written")
 	await _fresh()
 	await _button(JOY_BUTTON_START)
@@ -205,8 +209,75 @@ func _preferences() -> void:
 			not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"SFX")),"separate muted buses")
 	_test(_no_save(),"view, sound and accessibility do not start a game")
 
+func _tap_key(code:Key) -> void:
+	await _key(code,true)
+	await _key(code,false)
+
+func _draft_back() -> void:
+	var editor = scene.menu.creator
+	if not editor:
+		return
+	for key in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_UP,ACT]:
+		await _button(key)
+	if not _test(editor._keyboard!=null,"enter name editor"):
+		return
+	await _key(KEY_ESCAPE,true)
+	await _key(KEY_ESCAPE,true,true)
+	await _key(KEY_ESCAPE,false)
+	_test(not editor._keyboard and editor._name.has_focus() and _no_save(),"Esc leaves name entry once")
+	for key in [DOWN,JOY_BUTTON_DPAD_RIGHT,ACT,JOY_BUTTON_DPAD_RIGHT]:
+		await _button(key)
+	var draft:Dictionary = editor.draft.duplicate()
+	_test(editor._custom.visible,"customisation before review")
+	for i in editor.ROWS.size():
+		await _button(DOWN)
+	await _pad(PAD,true)
+	await _pad(PAD,true)
+	await _pad(PAD,false)
+	if not _test(_no_save() and editor._confirm.has_focus() and not scene.menu.journal,
+			"held review press cannot confirm"):
+		return
+	for down in [true,true,false]:
+		var press := InputEventJoypadButton.new()
+		press.device = PAD
+		press.button_index = BACK
+		press.pressed = down
+		await _event(press)
+	_test(editor._custom.visible and editor._save.has_focus() and editor.draft==draft and _no_save(),
+			"one B returns to Customise and keeps the draft")
+	await _tap_key(KEY_ENTER)
+	await _tap_key(KEY_ESCAPE)
+	_test(editor._save.has_focus() and editor._custom.visible and _no_save(),"Esc returns from review")
+	await _tap_key(KEY_ESCAPE)
+	_test(editor._picks.visible and _no_save(),"Esc leaves Customise without saving")
+
+func _back_layers() -> void:
+	var pause = scene.party.menu
+	await _key(KEY_ESCAPE,true)
+	await _key(KEY_ESCAPE,true,true)
+	await _key(KEY_ESCAPE,false)
+	if not _test(pause.is_open() and pause._page==pause.Page.PAUSE and root.gui_get_focus_owner().text=="Resume",
+			"Esc pauses once like Start"):
+		return
+	await _button(DOWN)
+	await _button(ACT)
+	_test(pause.journal!=null,"open the journal")
+	await _button(BACK)
+	_test(pause.is_open() and not pause.journal and pause._page==pause.Page.PAUSE,"journal back goes to pause")
+	await _button(DOWN)
+	await _button(DOWN)
+	_test(root.gui_get_focus_owner().text=="Main menu","leave highlighted")
+	await _tap_key(KEY_ESCAPE)
+	_test(not pause.is_open() and scene._solo_running,"Esc on leave resumes play")
+	await _tap_key(KEY_F2)
+	await _button(JOY_BUTTON_START)
+	_test(not pause.is_open() and scene.Slots.numbers().size()==1,"F2 and Start share a pause menu")
+
 func _journey() -> void:
 	await _solo(false)
+	if failures:
+		return
+	await _back_layers()
 	if failures:
 		return
 	var stamp:Dictionary = scene.story.traveller.duplicate()

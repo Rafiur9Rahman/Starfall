@@ -26,7 +26,7 @@ const OPEN := "open"
 const METHODS := ["copy","witness","original"]
 const Homes := preload("res://room_3d/cottage_book.gd")
 const Store := preload("res://room_3d/quay_store.gd")
-const VERSION := 30
+const VERSION := 31
 const FIRST_HOMES := 29
 const FIRST_WARES := 30
 const DepthLog := preload("res://room_3d/deep_log.gd")
@@ -76,6 +76,9 @@ var street_point := []
 const Looks := preload("res://room_3d/character_look.gd")
 # Local only. Player appearance never enters a hosted wallet.
 var traveller := {}
+# Only a confirmed solo New Game creates this record. It stays outside
+# snapshot(), the personal state used by the host and its guests.
+var arrival := {}
 const SAVE := Looks.LEGACY_GAME
 
 var coins := START_COIN
@@ -91,6 +94,7 @@ var horse := ""
 var rest := Meals.REST_CAP
 var hungry_seconds := 0
 var last_breakfast := 0
+var checkout_day := 0
 var rest_clock := 0.0
 var appetite_clock := 0.0
 var seeking_witness := false
@@ -110,6 +114,20 @@ var saved_homes := {}
 var saved_wares := Store.new().snapshot()
 var finds := Share.new()
 var saved_living := {}
+
+func start_adventurer() -> bool:
+	if evening.origin or arrival or room_key!=KeyState.ON_DESK or horse:
+		return false
+	if not evening.choose(self,Evening.ADVENTURER):
+		return false
+	evening.pinned = ""
+	arrival = {assisted=false,welcomed=false}
+	room_key = KeyState.CARRIED
+	return true
+
+static func _valid_arrival(record, origin: String) -> bool:
+	return record is Dictionary and (record.is_empty() or (origin==Evening.ADVENTURER and
+			record.size()==2 and record.get("assisted") is bool and record.get("welcomed") is bool))
 
 func price() -> int:
 	return FRIEND_PRICE if gifted else ROLL_PRICE
@@ -443,7 +461,8 @@ func act(who: String, action: String) -> String:
 
 func snapshot() -> Dictionary:
 	return {"version":VERSION,"finds":finds.snapshot(),"memories":memories.snapshot(),"flour":flour.snapshot(),"apron":apron.snapshot(),"ward":ward.snapshot(),"ties":ties.snapshot(),"after":after.snapshot(),"satiety":satiety,
-		"horse":horse,"rest":rest,"hungry_seconds":hungry_seconds,"last_breakfast":last_breakfast,"evening":evening.snapshot(),"coins":coins,"permit":permit,"method":method,
+		"horse":horse,"rest":rest,"hungry_seconds":hungry_seconds,"last_breakfast":last_breakfast,"checkout_day":checkout_day,"appetite_clock":appetite_clock,
+		"evening":evening.snapshot(),"coins":coins,"permit":permit,"method":method,
 		"toma":toma.snapshot(),"late_table":late_table,"bee_bags":bee_bags,
 		"guild":order.snapshot(),"in_guild":in_guild,"in_tavern":in_tavern,"shop_id":shop_id,"tea_order":tea_order,"bread_sign":bread_sign,
 		"box_slots":box_slots,"bag":bag.duplicate(),"equipped":equipped,
@@ -453,6 +472,9 @@ func snapshot() -> Dictionary:
 		"deliveries":deliveries,"outside":outside}
 
 static func upgrade(data: Dictionary) -> void:
+	if data.get("version")==FIRST_WARES and (data.has("checkout_day") or data.has("appetite_clock")):
+		# A corrupt adjacent version must not reset an existing entitlement.
+		return
 	if data.get("version") == 1:
 		data.version = 2
 		data.bag = {}
@@ -566,6 +588,10 @@ static func upgrade(data: Dictionary) -> void:
 	# JSON supplies floats. Array membership distinguishes 29.0 from 29
 	# even though numeric equality considers them the same version.
 	if data.get("version")==28 or data.get("version")==FIRST_HOMES:
+		data.version = FIRST_WARES
+	if data.get("version")==FIRST_WARES:
+		data.checkout_day = 0
+		data.appetite_clock = 0.0
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
@@ -579,6 +605,11 @@ func _valid(data: Dictionary) -> bool:
 		return false
 	if not Goods.valid_count(data.get("rest"),Meals.REST_CAP) or not Goods.valid_count(data.get("last_breakfast"),WorldTime.MAX_DAY):
 		return false
+	if not Goods.valid_count(data.get("checkout_day"),WorldTime.MAX_DAY):
+		return false
+	var fraction = data.get("appetite_clock")
+	if not (fraction is float or fraction is int) or not is_finite(fraction) or fraction<0 or fraction>=1:
+		return false
 	if not Goods.valid_count(data.get("hungry_seconds"),Meals.GRACE) or (data.satiety>0 and data.hungry_seconds>0):
 		return false
 	var shape := snapshot()
@@ -589,7 +620,7 @@ func _valid(data: Dictionary) -> bool:
 		if shape[key] is int:
 			if not Goods.valid_count(value,MAX_DELIVERIES if key == "deliveries" else Goods.MAX_COIN):
 				return false
-		elif typeof(value) != typeof(shape[key]):
+		elif key!="appetite_clock" and typeof(value) != typeof(shape[key]):
 			return false
 	if int(data.box_slots) not in Goods.SPACES or data.bag.size()>int(data.box_slots):
 		return false
@@ -638,6 +669,8 @@ func _restore_bag(data: Dictionary) -> void:
 	rest = int(data.rest)
 	hungry_seconds = int(data.hungry_seconds)
 	last_breakfast = int(data.last_breakfast)
+	checkout_day = int(data.checkout_day)
+	appetite_clock = float(data.appetite_clock)
 	box_slots = int(data.box_slots)
 	tea_order = data.tea_order
 	bread_sign = data.bread_sign
@@ -679,6 +712,8 @@ func restore(path: String) -> String:
 		# version was damaged. Try the backup as one coherent checkpoint.
 		if (data.version<FIRST_HOMES and data.has("homes")) or (data.version<FIRST_WARES and data.has("wares")):
 			continue
+		if data.version<VERSION and data.has("arrival"):
+			continue
 		if not Goods.valid_cooldowns(data.get("cooldowns",{})):
 			continue
 		if data.version<FIRST_HOMES:
@@ -689,6 +724,8 @@ func restore(path: String) -> String:
 		if not Store.valid(data.get("wares"),data.get("world")):
 			continue
 		if not Homes.valid(data.get("homes")) or not _valid(data):
+			continue
+		if not _valid_arrival(data.get("arrival",{}),data.evening.origin):
 			continue
 		if not Order.Tin.manifest_matches(data.guild.tin,[data.guild.tin]):
 			continue
@@ -712,6 +749,7 @@ func restore(path: String) -> String:
 		if street is Array and street.size()==3 and street.all(func(v): return (v is float or v is int) and is_finite(v)) and absf(street[2])<=TAU:
 			street_point = street
 		traveller = Looks.from_checkpoint(data.get("traveller"))
+		arrival = data.get("arrival",{})
 		saved_time = data.get("world",{})
 		saved_cooldowns = data.get("cooldowns",{})
 		for item in saved_cooldowns:
@@ -723,7 +761,7 @@ func restore(path: String) -> String:
 		saved_living = data.get("living",{})
 		var shape := snapshot()
 		for key in shape:
-			if key not in ["version","finds","memories","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","equipped","chest","room_id","room_key","checkout_due","candle_lit"]:
+			if key not in ["version","finds","memories","flour","evening","guild","toma","ties","after","ward","apron","bag","box_slots","horse","rest","hungry_seconds","last_breakfast","checkout_day","appetite_clock","equipped","chest","room_id","room_key","checkout_due","candle_lit"]:
 				set(key, int(data[key]) if shape[key] is int else data[key])
 		_restore_bag(data)
 		save_locked = false
@@ -736,6 +774,8 @@ func save(path: String) -> Error:
 		return OK
 	if save_locked:
 		return ERR_FILE_NO_PERMISSION
+	if not _valid_arrival(arrival,evening.origin):
+		return ERR_INVALID_DATA
 	if not Share.valid(finds.snapshot()) or not Order.Records.valid(order.book.snapshot(),order.member):
 		return ERR_INVALID_DATA
 	var parcel := order.tin.snapshot()
@@ -751,6 +791,8 @@ func save(path: String) -> Error:
 	if not file:
 		return FileAccess.get_open_error()
 	var checkpoint := snapshot()
+	if arrival:
+		checkpoint.arrival = arrival
 	checkpoint.habitats = saved_habitats
 	checkpoint.depths = saved_depths
 	checkpoint.homes = saved_homes

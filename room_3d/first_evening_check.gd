@@ -301,7 +301,11 @@ func _report() -> void:
 	verify(s.act("registrar",Evening.REPORT)=="" and s.evening.choose(s,Evening.WATCH)=="","cannot double-collect or repin a paid job")
 	verify(s.page("registrar").line.contains("watch home"),"Nell remembers the completed report")
 	var restored := Story.new()
-	verify(restored.restore(SLOT)=="" and restored.snapshot()==s.snapshot(),"completed jobs persist")
+	verify(restored.restore(SLOT)=="" and absf(s.appetite_clock-restored.appetite_clock)<.1,
+			"only a few input frames since the report checkpoint")
+	var expected := s.snapshot()
+	expected.appetite_clock = restored.appetite_clock
+	verify(restored.snapshot()==expected,"completed jobs persist")
 	verify(s.act("registrar","register")!="" and s.order.member,"can join guild afterwards")
 
 func shot(label: String) -> void:

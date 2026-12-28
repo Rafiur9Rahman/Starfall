@@ -79,7 +79,8 @@ func _place(p:Vector2,to:=Vector2.ZERO,wait:=SETTLE) -> void:
 	await frames(wait)
 
 func _fresh() -> void:
-	room.party._start_journey(room.look.duplicate(),"citizen")
+	room.party._solo()
+	room.party._close_journal("citizen")
 	await frames(18)
 	var ticks := wild.ticks
 	verify(room._solo_running and ticks==0,"lodge does not simulate either habitat")

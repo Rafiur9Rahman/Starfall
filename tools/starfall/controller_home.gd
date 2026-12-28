@@ -161,7 +161,7 @@ func _play(resume:bool) -> void:
 		if not _test(scene.occupied==null,"stand again") or not await _indoor(origin+Vector3(0,0,3.41)):
 			return
 		if await _leave_house():
-			_test(scene.outside and scene.story.room_key==scene.lodge.KEY.RETURNED,"walk out with lodge rules intact")
+			_test(scene.outside and scene.story.room_key==scene.lodge.KEY.CARRIED,"home purchase keeps the original room")
 		return
 	if not await _inn() or not await _pin_town(ROW):
 		return

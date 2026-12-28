@@ -108,14 +108,14 @@ func _new() -> void:
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_A)
-	verify(menu.journal and not room._solo_running and not Slots.occupied(SECOND),"register is only a preview")
-	if not menu.journal:
+	verify(menu.creator and menu.creator._confirm.has_focus() and not menu.journal and
+			not room._solo_running and not Slots.occupied(SECOND),"review is only a preview")
+	if not menu.creator:
 		return
 	if capture:
-		await shot("choose-path")
-	await _pad(JOY_BUTTON_A)
+		await shot("confirm")
 	await _pad(JOY_BUTTON_DPAD_LEFT)
-	verify(get_viewport().gui_get_focus_owner().text=="Decide later" and not room._solo_running,"controller can defer the background explicitly")
+	verify(get_viewport().gui_get_focus_owner().text=="Back" and not room._solo_running,"controller can cancel the review")
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	await _pad(JOY_BUTTON_B)
 	verify(menu.creator and menu.creator.draft==draft,"B from the confirm button keeps the draft")
@@ -129,11 +129,13 @@ func _new() -> void:
 	await _pad(JOY_BUTTON_DPAD_DOWN)
 	await _pad(JOY_BUTTON_A)
 	await _pad(JOY_BUTTON_A)
-	await _pad(JOY_BUTTON_A)
 	verify(room.look==_new_traveller() and Looks.load_player()==Looks.preset(1),"new solo appearance stays separate from co-op")
 	verify(room._solo_running and not room.outside and room.world_time.day==1 and int(room.world_time.hour())==7,"fresh morning at the lodge")
 	verify(room.story.coins==Story.START_COIN and room.save_path==Slots.path(SECOND),"new money and distinct file")
 	verify(Slots.occupied(SECOND) and room.story.evening.origin==Evening.ADVENTURER,"one save only on begin")
+	verify(not room.story.evening.pinned and room.story.bag=={"journal":1,"biscuit":1},"supplies without tracking a job")
+	verify(room.story.room_key==Story.KeyState.CARRIED and room.story.room_id==0 and not room.story.checkout_due,"Oak, key and freedom to leave")
+	verify(not room.orbit.assist_outdoors and not menu.assist_outdoors,"manual orbit on a new solo start")
 	room.story.memories.mark("rue",room.world_time.day).named = true
 	room.story.coins = NEW_MONEY
 	room.world_time.day = 3
@@ -152,12 +154,17 @@ func _new() -> void:
 	await _pad(JOY_BUTTON_DPAD_UP)
 	verify(get_viewport().gui_get_focus_owner()==menu._camera,"controller reaches camera style")
 	await _pad(JOY_BUTTON_A)
-	verify(not room.orbit.assist_outdoors and "Manual" in menu._camera.text,"camera changed in pause options")
-	var config := ConfigFile.new()
-	verify(config.load(room.VIEW_SETTINGS)==OK and config.get_value("camera","assist_outdoors")==false,"saved device preference")
+	verify(room.orbit.assist_outdoors and "Assisted" in menu._camera.text,"assisted orbit is still available")
+	var choice := Story.new()
+	verify(choice.restore(Slots.path(SECOND))=="" and choice.arrival.assisted,"assisted camera saved for this solo slot")
+	await _pad(JOY_BUTTON_A)
+	verify(not room.orbit.assist_outdoors and "Manual" in menu._camera.text,"back to manual orbit")
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	await _pad(JOY_BUTTON_A)
 	verify(not room.orbit.guide_entries and not room.orbit.assist_outdoors,"guidance toggles separately")
+	var config := ConfigFile.new()
+	verify(config.load(room.VIEW_SETTINGS)==OK and config.get_value("camera","assist_outdoors")==true,
+			"writing a different setting preserves the original camera preference")
 	room.orbit.show_door(true)
 	verify(room.orbit.pan_time==room.orbit.PAN_TIME,"no automatic opening turn with guidance off")
 	await _pad(JOY_BUTTON_A)
@@ -170,7 +177,7 @@ func _resume_old() -> void:
 	verify(Slots.numbers().size()==2,"two real files after restart")
 	var saved := Story.new()
 	saved.restore(Slots.path(SECOND))
-	verify(saved.traveller==_new_traveller() and saved.coins==NEW_MONEY and saved.evening.origin==Evening.ADVENTURER,"new slot after process restart")
+	verify(not saved.arrival.assisted and saved.traveller==_new_traveller() and saved.coins==NEW_MONEY and saved.evening.origin==Evening.ADVENTURER,"new slot after process restart")
 	verify(saved.memories.get_contact("rue").named and saved.saved_living.rue.wages>0,
 			"introduction and post history survive the second launch")
 	var fresh := FileAccess.get_file_as_bytes(Slots.path(SECOND))
@@ -181,6 +188,7 @@ func _resume_old() -> void:
 		await shot("chooser")
 	await _pad(JOY_BUTTON_A)
 	verify(room._solo_running and room.save_path==Story.SAVE and room.story.coins==OLD_MONEY,"controller continues original save")
+	verify(not room.story.arrival and room.orbit.assist_outdoors,"legacy Citizen keeps device camera and ordinary ownership")
 	verify(room.story.memories.contacts.is_empty() and room.living.table.people.rue.wages==0,
 			"the original slot starts without the other character's friendship or wages")
 	verify(room.actor.position.distance_to(Vector3(-132,0,-30))<.02 and absf(room.actor.rotation.y-.72)<.01,"street and facing persist across restart")

@@ -83,10 +83,8 @@ func _to(point:Vector2) -> bool:
 
 func _inn() -> bool:
 	var inn = scene.lodge.Inn
-	if not await _to(Vector2(inn.FIRST_X+.72,inn.ENTRY.z-1.10)):
-		return false
-	await _button(ACT)
-	if not _test(scene.story.room_key==scene.lodge.KEY.CARRIED,"pick up the key"):
+	if not _test(scene.story.room_key==scene.lodge.KEY.CARRIED and
+			not scene.lodge.house.keys[scene.story.room_id].visible,"first key already carried"):
 		return false
 	if not await _to(Vector2(inn.FIRST_X,inn.ENTRY.z-.89)):
 		return false
@@ -97,10 +95,8 @@ func _inn() -> bool:
 		if not await _to(point):
 			return false
 	await _button(ACT)
-	if "Check out" in _focus():
-		await _button(ACT)
 	await _tick(EQUIP_TICKS)
-	if not _test(scene.passage.opening,"check out at the door "+_focus()):
+	if not _test(scene.passage.opening,"open the door with the key "+_focus()):
 		return false
 	_steer(Vector2.UP)
 	for i in WALK_TO_POINT:
@@ -108,7 +104,7 @@ func _inn() -> bool:
 			break
 		await _tick(1)
 	await _stop()
-	return _test(scene.outside and scene.story.room_key==scene.lodge.KEY.RETURNED,"step outside the Sleeping Stag")
+	return _test(scene.outside and scene.story.room_key==scene.lodge.KEY.CARRIED,"step outside the Sleeping Stag, room retained")
 
 func _pin(label:String,oven:bool) -> bool:
 	for id in [JOY_BUTTON_START,DOWN,JOY_BUTTON_DPAD_RIGHT,ACT]:
