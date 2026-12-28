@@ -153,7 +153,7 @@ func _tree(town, poses: Array, p: Vector2, size: float) -> void:
 	# Consume the random angle before excluding a windbreak tree. Other
 	# trees, their collisions and the grass verge stay in their old places.
 	var yard:Rect2 = town.valley.yard.LIMIT
-	if yard.grow(CAMERA_MARGIN).has_point(p) or Sites.reserved(p):
+	if yard.grow(CAMERA_MARGIN).has_point(p) or Sites.reserved(p) or town.watch.reserve_tree(base):
 		return
 	poses.append(Transform3D(frame,base-Vector3.UP*.07))
 	var width := Groves.TREE_RADIUS*size*2

@@ -3975,3 +3975,28 @@ There was no shutdown error on Linux in either build.
   22.24 m from the centre to the dining room, 34.46 m to the Guild and
   35.36 m back. Passed Road book (53), residents (83), traffic (59) and
   highroads (132). All seven pairs now have working interiors.
+
+## 28 December 2026 · Eleven roads on watch
+
+* Put 27 named pairs on the eleven roads. Pier Walk keeps Eastgate,
+  Pier Orchard and West Light. The north has Trough Hill, Bluebell Hill
+  and Three Ways. Harbour ends stand clear of the signal lamps. Three
+  Ways serves both forks. The shortest distance between posts is 93 m.
+  Guards read the actual freight timetable. Freight holds never apply
+  to a player. Shelters and staff retire with local detail. Their
+  foundations and guard positions still block movement at low detail.
+* A coach sweep caught a lamp on the approach to Trough Hill. Moved the
+  post along the original road and checked its foundation, both passing
+  lanes and the new view. The existing eight hostile areas remain out
+  of range. The host test brings one real pursuer into view in isolation.
+  The interruption needs a live target and a clear line from the bow.
+  Retire the alert on loss of the last observer. No killing, loot,
+  standing, quest credit or new encounter on a public road.
+* Passed towers (383), wild (119), living (129), doors (340), public
+  rooms (490) and saddles (239) in disposable Linux profiles. Allow the
+  door runner the long route budget for fourteen more doors. The Stag
+  chart test checks both its snapped position and distance to the pin.
+  All 170 route polylines and lengths still match Oak byte for byte.
+  Inspected the signs in Godot at player height and moved the island
+  posts off the lights. The lamp test uses authored geometry. It does
+  not simulate a second coach driver.

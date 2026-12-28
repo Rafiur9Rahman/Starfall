@@ -15,6 +15,8 @@ const POPULATE := 240
 const ARRIVE := 26
 const MARGIN := .06
 const THREE := ["Eastgate","Pier Orchard","West Light"]
+const MIN_GAP := 92.
+const MAX_FOOTING_SLOPE := .76
 const BLOCK := Vector3(3,8,.48)
 const TARGET := 13.
 const CAMP := Watch.Sites.CAMP
@@ -40,6 +42,7 @@ func _ready() -> void:
 		if post.route==Plan.PIER:
 			pier.append(post.title)
 		_survey(post)
+	_network()
 	verify(pier==THREE,"exactly three staffed posts on the way east")
 	print("HABITAT OVERLAPS ",watch._range.keys())
 	verify(watch._range.is_empty(),"wildlife has no path to these posts")
@@ -48,6 +51,35 @@ func _ready() -> void:
 	await _signal_check()
 	print("ROAD WATCH failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+func _network() -> void:
+	var names := {}
+	var lanes := {}
+	var posts := watch.posts.values()
+	var separated := INF
+	for i in posts.size():
+		var post:Plan.Post = posts[i]
+		names[post.sentry] = post.key
+		lanes[post.route] = lanes.get(post.route,0)+1
+		for j in i:
+			separated = minf(separated,post.feet.distance_to(posts[j].feet))
+	verify(names.size()==posts.size(),"one named sentry at each post")
+	verify(separated>MIN_GAP,"separate posts and shared approaches · %.1f m apart or more"%separated)
+	for i in range(Plan.NORTH,K.HIGHWAYS.size()):
+		var road:String = K.MILE_NAMES[i] if i>=0 else "Northern Road"
+		verify(lanes.get(i,0) in [1,2,3],"%s · %d staffed posts"%[road,lanes.get(i,0)])
+	for day in Watch.Hours.REPAIR_HOURS.size():
+		var times:Array = Watch.Hours.REPAIR_HOURS[day]
+		var opened:float = day*Watch.Hours.D+times[2]*Watch.Hours.H
+		var warning := true
+		for post:Plan.Post in posts:
+			var message:String = watch.advice(post,opened-1.)
+			if post.route==times[0]:
+				warning = warning and Watch.Hours.stamp(opened) in message and "ride through" in message
+			else:
+				warning = warning and message==post.message
+			warning = warning and watch.advice(post,opened)==post.message
+		verify(warning,"human directions follow the freight clock · "+str(K.MILE_NAMES[times[0]]))
 
 func _measure() -> void:
 	var cart = room.living.stand.cart
@@ -76,6 +108,16 @@ func _clear(at:Vector2,direction:Vector2,body:Shape3D,height:float) -> bool:
 
 func _survey(post:Plan.Post) -> void:
 	print("POST ",post.route," | ",post.title," | ",post.distance," | ",post.feet," | ",post.guard," | ",post.sentry)
+	var low := post.rise.origin.y
+	var high := low
+	var sound := true
+	for x:float in [-Plan.FOOT.x*.5,0.,Plan.FOOT.x*.5]:
+		for z:float in [-Plan.FOOT.z*.5,0.,Plan.FOOT.z*.5,Plan.GUARD.z]:
+			var foot := post.point(Vector3(x,0,z))
+			sound = sound and Town.Layout.can_stand(Vector2(foot.x,foot.z),room.FOOT_RADIUS)
+			low = minf(low,foot.y)
+			high = maxf(high,foot.y)
+	verify(sound and high-low<MAX_FOOTING_SLOPE,"firm ground across foundation and shelter · "+post.title)
 	var clear := true
 	var coach_fits := true
 	for i in range(-SAMPLES,SAMPLES+1):
@@ -145,6 +187,7 @@ func _signal_check() -> void:
 	var unit:Wild = group.members[0]
 	var post := Plan.Post.new()
 	var target:Vector2 = unit.point
+	var players := {0:target+Vector2.DOWN*2.}
 	post.init(Plan.PIER,"Fixture","Kit",Plan.Style.CAPITAL,"")
 	post.place([target+Vector2(-TARGET,-TARGET),target+Vector2(TARGET,-TARGET)],1,TARGET,1.,0.)
 	# Look down local +Z. The fixture has no physical body or actor.
@@ -157,32 +200,39 @@ func _signal_check() -> void:
 	var drop := unit.drop
 	verify(health>0 and not group.awake,"isolated inhabited camp")
 	watch._range[CAMP] = [post]
-	watch.check(wild,group,now)
+	watch.check(wild,group,now,players)
 	verify(watch.alerts.is_empty(),"never mark resting creatures")
 	unit.notice(0,target+Vector2.DOWN*2.)
-	watch.check(wild,group,now)
+	watch.check(wild,group,now,players)
 	verify(watch.alerts.is_empty(),"a warning alone cannot draw a shot")
 	unit.change(Wild.Mode.PURSUE)
 	var obstacle:StaticBody3D = room.town._block(room.town,BLOCK)
 	obstacle.position = post.rise.origin.lerp(wild.centre(unit.id),.5)
 	await frames(2)
-	watch.check(wild,group,now)
+	watch.check(wild,group,now,players)
 	verify(watch.alerts.is_empty(),"no line through a wall")
 	obstacle.queue_free()
 	await frames(2)
-	watch.check(wild,group,now)
+	watch.check(wild,group,now,players)
 	verify(watch.alerts.has(post.key) and unit.hp==health,"alert on visible pursuit without immediate damage")
+	now += Watch.DRAW
+	watch.check(wild,group,now,{})
+	verify(watch.alerts.is_empty() and unit.mode==Wild.Mode.PURSUE,"a departed target cancels the shot before group motion")
+	watch.check(wild,group,now,players)
+	watch.stand_down(group.site)
+	verify(watch.alerts.is_empty(),"last observer leaving clears any aim")
+	watch.check(wild,group,now,players)
 	unit.return_home(now)
 	now += Watch.DRAW
-	watch.check(wild,group,now)
+	watch.check(wild,group,now,players)
 	verify(watch.alerts.is_empty() and unit.shelter<now,"cancel if a chase stops before release")
 	unit.notice(0,target+Vector2.DOWN*2.)
 	unit.change(Wild.Mode.WINDUP)
-	watch.check(wild,group,now)
+	watch.check(wild,group,now,players)
 	now += Watch.DRAW+EPS
-	watch.check(wild,group,now)
+	watch.check(wild,group,now,players)
 	verify(unit.mode==Wild.Mode.RETURN and unit.target==Wild.NO_SLOT and unit.shelter>now,"a warning shot breaks the chase")
 	verify(unit.hp==health and unit.drop==drop and group.toll==toll and room.story.coins==coins,"no damage, drop, hunt or dungeon counter")
-	watch.check(wild,group,now)
+	watch.check(wild,group,now,players)
 	verify(watch.alerts.is_empty(),"a single response")
 	watch._range.erase(CAMP)

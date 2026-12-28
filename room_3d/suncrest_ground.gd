@@ -45,6 +45,9 @@ func build(town, ground: Ground) -> void:
 			ground._paint(mask,path[j-1],path[j],radius,Road.LAND.position,KERB)
 	ground._paint(mask,Road.COURT,Road.COURT,Road.COURT_RADIUS,Road.LAND.position)
 	village.footways(ground,mask)
+	# The northern valley predates the highroad texture. Paint only its
+	# three verge paths, on the same mask that the grass and boots read.
+	town.watch.valley_paths(ground,mask)
 	yard.paint_entry(ground,mask)
 	paving = mask.duplicate()
 	yard.paint(ground,mask)

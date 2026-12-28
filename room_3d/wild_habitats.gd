@@ -219,6 +219,7 @@ func _advance(group:Pack,dt:float) -> void:
 	if not _observer(group):
 		if group.awake:
 			group.sleep_at(now)
+			room.town.watch.stand_down(group.site)
 			for unit in group.members:
 				proxies[unit.index].collision_layer = 0
 		return
@@ -238,7 +239,7 @@ func _advance(group:Pack,dt:float) -> void:
 			players[Safety.KEEPER] = Vector2(visitor.x,visitor.z)
 			feet.append(Vector3(visitor.x,room.FOOT_RADIUS+FOOT_GAP,visitor.z))
 	if group.next_think<=dt:
-		room.town.watch.check(self,group,now)
+		room.town.watch.check(self,group,now,players)
 	group.step(dt,now,room.world_time.day,players,feet,_clear,_strike)
 	for unit in group.members:
 		var proxy := proxies[unit.index]

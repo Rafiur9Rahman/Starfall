@@ -284,7 +284,13 @@ func _register(id:String,city:String) -> bool:
 	var target:String = room.shops.branches.ROUTES[id][0]
 	if target=="Starfall":
 		target = "Sleeping Stag"
-	verify(room.atlas.routes.label==target and room.atlas.routes.goal.is_equal_approx(room.atlas.places[target]),
+	# Town pins use the existing navigation grid. The Stag's front
+	# landing is at -2.6 m and its nearest crossing is at -3 m.
+	var landing:Vector2 = room.atlas.places[target]
+	var nearest:Vector2 = room.atlas.routes.nearest(landing)
+	print("CHART ",city," → ",target," at ",room.atlas.routes.goal," map ",landing)
+	verify(room.atlas.routes.label==target and room.atlas.routes.goal.is_equal_approx(nearest)
+			and nearest.distance_to(landing)<room.atlas.routes.ARRIVE,
 		"choose a road from the chart · "+city+" → "+target)
 	return await _inside(Vector3(chart.x,0,DESK_AISLE))
 

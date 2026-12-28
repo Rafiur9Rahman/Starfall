@@ -4,6 +4,17 @@ extends "res://room_3d/public_craft.gd"
 const Plan := preload("res://room_3d/watch_plan.gd")
 const Style := Plan.Style
 const STONE := Color("897486")
+# Keep the same player clearance at every shelter. Above it, roofs and
+# masonry follow the route. The civic dome and the steeper alpine watch
+# rise above the same open shooting gallery.
+const SURFACE := [
+	STONE, STONE, Color("f7cd95"), Color("a97847"), Color("654457"),
+	Color("716d83"), Color("f1c493"), Color("a86d43"), Color("aa5441")
+]
+const RISE := [2.63,1.93,1.93,2.367,1.05,3.68,2.25,1.326,2.048]
+const SNOW := Color("fcf3f8")
+const LEAF := Color("41834d")
+const STACK := Color("473243")
 const CAP := Color("c7a181")
 const JOINT := Color("5b485b")
 const BEAM := Color("884027")
@@ -30,7 +41,7 @@ const DECK := Plan.PLATFORM
 func base(root:Node3D,post:Plan.Post) -> void:
 	root.transform = post.rise
 	var colour:Color = PAINT[post.style][0]
-	var stone := STONE if post.style!=Style.HARBOUR else Color("f7cd95")
+	var stone:Color = SURFACE[post.style]
 	k.box(root,Vector3.UP*(MID-DROP)*.5,Vector3(SIDE*2.,MID+DROP,SIDE*2.),stone,.15)
 	k.box(root,Vector3.UP*(MID+DECK)*.5,Vector3(4.46,DECK-MID,4.46),CHALK,.075)
 	for h:float in [.343,MID,DECK-.429]:
@@ -48,6 +59,8 @@ func base(root:Node3D,post:Plan.Post) -> void:
 		# The water-side watch repeats the light's blue and ivory bands.
 		if post.style==Style.HARBOUR:
 			k.box(wall,Vector3(0,1.71,SIDE),Vector3(3.77,1.03,.058),colour)
+		if n and post.style>=Style.GROVE:
+			_detail(wall,post.style,colour)
 		if n:
 			k.box(wall,Vector3(0,1.91,SIDE),Vector3(.384,1.46,.114),PINE,.05)
 			k.box(wall,Vector3(0,1.91,SIDE+.061),Vector3(.117,1.22,.035),k.lantern(FLAME,.76,true))
@@ -102,15 +115,16 @@ func _cap(root:Node3D,post:Plan.Post) -> void:
 	var paint:Color = PAINT[post.style][2]
 	k.box(r,Vector3.ZERO,Vector3(6.38,.29,6.38),PINE,.053)
 	k.box(r,Vector3.UP*.15,Vector3(6.41,.091,6.41),GOLD)
-	var rise := 2.63 if post.style==Style.CAPITAL else 1.93
-	var octagonal := post.style==Style.HARBOUR
+	var rise:float = RISE[post.style]
+	var octagonal := post.style in [Style.HARBOUR,Style.CIVIC,Style.GROVE]
 	var faces := 8 if octagonal else 4
 	var size := 3.77 if octagonal else 4.785
 	for i in 3:
 		var broad := size-(size-.68)*i/3.
 		var apex := size-(size-.68)*(i+1)/3.
 		var y := .218+rise*i/3.
-		var skin := k.cyl(r,Vector3.UP*(y+rise/6.),broad,apex,rise/3.+.027,paint.lightened(i*.052),faces)
+		var surface := SNOW if post.style==Style.PASS and i>0 else paint.lightened(i*.052)
+		var skin := k.cyl(r,Vector3.UP*(y+rise/6.),broad,apex,rise/3.+.027,surface,faces)
 		var rim := k.cyl(r,Vector3.UP*y,broad+.04,broad+.045,.073,TILE,faces)
 		skin.rotation.y = PI/faces
 		rim.rotation.y = PI/faces
@@ -122,6 +136,7 @@ func _cap(root:Node3D,post:Plan.Post) -> void:
 		for s:float in [-1.,1.]:
 			for t:float in [-1.,1.]:
 				k.rod(r,Vector3(.48*s,rise+.22,.48*t),Vector3(s*3.391,.22,t*3.391),.084,TILE)
+	_regional(r,post.style,rise,paint)
 	var tip := Vector3.UP*(rise+.928)
 	lantern(r,tip,2.11)
 	town._halo(r,tip,4.27,FLAME)
@@ -161,3 +176,96 @@ func shelter(root:Node3D,post:Plan.Post) -> void:
 	k.star(root,Vector3(0,1.79,SIDE+.17),.611,BUTTER)
 	board(root,Vector3(0,3.159,4.723),post.title.to_upper(),4.35,.731,paint)
 	k.batch_town(root)
+
+func _detail(wall:Node3D,style:int,paint:Color) -> void:
+	for s:float in [-1.,1.]:
+		var p := Vector3(s*1.071,1.754,SIDE+.059)
+		match style:
+			Style.GROVE:
+				# Timber shoes rise to curved brass braces at the gallery.
+				for dx in [-.226,.226]:
+					k.box(wall,p+Vector3.RIGHT*dx,Vector3(.171,3.11,.17),BEAM,.022)
+				k.box(wall,p,Vector3(.861,.327,.232),PINE,.042)
+			Style.FOUNDRY:
+				k.box(wall,p,Vector3(.742,3.017,.141),TILE)
+				for j in 6:
+					k.ball(wall,p+Vector3(0,(j-2.5)*.462,.064),Vector3.ONE*.115,BRONZE,7)
+			Style.PASS:
+				k.box(wall,p,Vector3(.889,2.38,.105),paint)
+				k.star(wall,p+Vector3.BACK*.093,.389,SNOW,6)
+			Style.CIVIC:
+				k.cyl(wall,p,.216,.183,3.096,CHALK,9)
+				for h in [-1.33,1.26]:
+					k.cyl(wall,p+Vector3.UP*h,.326,.332,.192,BRONZE,9)
+			Style.ISLES:
+				k.rod(wall,p+Vector3.DOWN*1.83,p+Vector3.UP*1.762,.209,BEAM)
+				for h in [-1.36,1.36]:
+					k.cyl(wall,p+Vector3.UP*h,.24,.243,.281,BUTTER,8)
+			Style.GRAIN:
+				k.rod(wall,p+Vector3.DOWN*1.265,p+Vector3.UP*1.376,.048,GOLD,6)
+				for i in 6:
+					var side := 1. if i%2 else -1.
+					var grain := p+Vector3(.112*side,-.496+i*.296,0)
+					k.ball(wall,grain,Vector3(.116,.26,.077),BUTTER,8).rotation.z = -.653*side
+
+func _regional(r:Node3D,style:int,rise:float,paint:Color) -> void:
+	match style:
+		Style.GROVE:
+			# Little bell cages mark the nursery road.
+			for s:float in [-1.,1.]:
+				var c := Vector3(s*2.523,.106,2.542)
+				for d:float in [-1.,1.]:
+					k.rod(r,c+Vector3.RIGHT*(d*.464),c+Vector3(d*.464,1.938,0),.087,BEAM)
+				k.cyl(r,c+Vector3.UP*2.074,.801,.064,.71,LEAF,8)
+				k.cyl(r,c+Vector3.UP,.489,.251,.729,GOLD,10)
+				k.cyl(r,c+Vector3.UP*.61,.517,.504,.137,BRONZE,10)
+				k.ball(r,c+Vector3.UP*.421,Vector3.ONE*.145,TILE,8)
+				k.rod(r,c+Vector3.UP*1.343,c+Vector3.UP*1.889,.055,BEAM)
+		Style.FOUNDRY:
+			# A copper flue on each side with stout black iron hoops.
+			for s:float in [-1.,1.]:
+				var p := Vector3(2.356*s,0,-1.847)
+				var h := 2.84+.642*s
+				k.cyl(r,p+Vector3.UP*h*.5,.616,.501,h,BRONZE,8)
+				for i in 4:
+					var w := .703-i*.031
+					k.cyl(r,p+Vector3.UP*(h*.34+i*h*.211),w,w,.17,STACK,8)
+				k.cyl(r,p+Vector3.UP*h,.426,.429,.154,STACK,8)
+				k.cyl(r,p+Vector3.UP*(h+.303),.797,.561,.358,BRONZE,8)
+				k.rod(r,p+Vector3.UP*h,p+Vector3.UP*(h+.29),.123,STACK)
+		Style.PASS:
+			for n in 4:
+				var edge := k.group(r,"Snow guard")
+				edge.rotation.y = n*PI*.5
+				k.box(edge,Vector3(0,.327,3.36),Vector3(6.847,.192,.261),SNOW,.051)
+				for i in 6:
+					var h := .27+.491*absf(sin(i*1.33))
+					var p := Vector3(i*1.067-2.69,.281-h*.5,3.396)
+					k.cyl(edge,p,.029,.156,h,SNOW,6)
+		Style.CIVIC:
+			k.ball(r,Vector3.UP*.264,Vector3(3.316,rise+.28,3.316),paint,16)
+			k.cyl(r,Vector3.UP*.738,3.44,3.427,.163,GOLD,16)
+			for i in 8:
+				var p := Vector3.BACK.rotated(Vector3.UP,i*PI*.25)*2.739
+				k.rod(r,p+Vector3.UP*1.76,p*.46+Vector3.UP*2.797,.073,GOLD)
+			k.cyl(r,Vector3.UP*2.647,1.11,1.059,.196,BRONZE,12)
+		Style.ISLES:
+			for s:float in [-1.,1.]:
+				var mast := Vector3(2.519*s,0.,-.338)
+				var top := mast+Vector3.UP*3.916
+				k.rod(r,mast,top,.092,PINE)
+				k.ball(r,top,Vector3.ONE*.198,GOLD,8)
+				k.rod(r,top,mast+Vector3.BACK*3.407,.041,BUTTER,6)
+				k.rod(r,top,mast+Vector3.FORWARD*2.811,.041,BUTTER,6)
+				for i in 9:
+					var w := (9-i)*.154
+					var at := mast+Vector3(-s*w*.5,1.323+.253*i,.138*sin(i*.393))
+					k.box(r,at,Vector3(w,.261,.088),CHALK if i%3 else paint)
+		Style.GRAIN:
+			for s:float in [-1.,1.]:
+				var hip := Vector3(2.434*s,.368,2.562)
+				var crown := hip+Vector3.UP*1.338
+				k.cyl(r,hip+Vector3.UP*.58,.57,.57,1.308,CHALK,8)
+				k.cyl(r,crown,.687,.062,.662,paint,8)
+				k.cyl(r,crown+Vector3.DOWN*.346,.719,.719,.108,BRONZE,8)
+				k.ball(r,crown+Vector3.UP*.361,Vector3.ONE*.114,GOLD,8)

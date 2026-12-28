@@ -1,6 +1,7 @@
 extends RefCounted
 ## Permanent, host-checkable sentries. The watch has no toll, inventory or
 ## contract. Scenery and idle poses are local and can be retired at any time.
+const Hours := preload("res://room_3d/life_plan.gd")
 const Plan := preload("res://room_3d/watch_plan.gd")
 const Craft := preload("res://room_3d/watch_tower.gd")
 const Local := preload("res://room_3d/watch_duty.gd")
@@ -71,6 +72,11 @@ func _place(post:Plan.Post) -> void:
 	town.stream.detail(post.feet,post.title+" guardroom",tower.shelter.bind(post))
 	town.stream.detail(post.feet,post.title+" watch",_staff.bind(post))
 
+func valley_paths(ground,mask:Image) -> void:
+	for post:Plan.Post in posts.values():
+		if post.route==Plan.NORTH:
+			ground._paint(mask,post.mark,Vector2(post.guard.x,post.guard.z),FRONT_WALK.x,Plan.K.Road.LAND.position)
+
 func _cell(p:Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/NEAR),floori(p.z/NEAR))
 
@@ -107,10 +113,18 @@ func _retire(key:String,duty:Node3D) -> void:
 	if active.get(key)==duty:
 		active.erase(key)
 
+# The work parties regulate freight only. A guard never holds up a
+# player. Use the same timetable as the public notice at either end.
+func advice(post:Plan.Post,seconds:float) -> String:
+	var works := Hours.works(seconds)
+	if post.route>=0 and post.route==works[0]:
+		return "Freight resumes at %s on %s. You can walk or ride through now."%[Hours.stamp(works[1]),Plan.K.MILE_NAMES[post.route]]
+	return post.message
+
 func talk(room,who:String) -> void:
 	var post := posts[who]
 	var duty = active.get(who)
-	var line := ALERT if duty and duty.alarmed() else post.message
+	var line := ALERT if duty and duty.alarmed() else advice(post,room.world_time.elapsed_seconds())
 	line += "  Food on the map  ·  "+("R3" if room.hints.using_pad else "F")
 	room.hud.show_page("board",{line=line,options=[],cancel="Safe travels"})
 	room.hud.nameplate.text = post.sentry
@@ -119,13 +133,18 @@ func talk(room,who:String) -> void:
 # Host only. A warning arrow can interrupt a committed pursuer, never
 # deal damage, rally a pack, drop goods or advance a hunt. A lost target,
 # a neutral creature or a blocked sightline cancels the shot.
-func check(wild,group,now:float) -> void:
+func stand_down(site:int) -> void:
+	if _range.has(site):
+		for post:Plan.Post in _range[site]:
+			alerts.erase(post.key)
+
+func check(wild,group,now:float,targets:Dictionary) -> void:
 	if not _range.has(group.site) or wild.game._guest():
 		return
 	for post:Plan.Post in _range[group.site]:
 		if now<_ready_at.get(post.key,0.):
 			continue
-		var unit:Wild = _nearest(group,post)
+		var unit:Wild = _nearest(group,post,targets)
 		if unit==null or not _clear(wild,post,unit):
 			alerts.erase(post.key)
 			continue
@@ -142,11 +161,11 @@ func check(wild,group,now:float) -> void:
 			_ready_at[post.key] = now+RELOAD
 			alerts.erase(post.key)
 
-func _nearest(group,post:Plan.Post) -> Wild:
+func _nearest(group,post:Plan.Post,targets:Dictionary) -> Wild:
 	var best:Wild
 	var limit := Plan.WATCH_RANGE*Plan.WATCH_RANGE
 	for unit:Wild in group.members:
-		if unit.hp<=0 or unit.target==Wild.NO_SLOT or unit.obscured>0.:
+		if unit.hp<=0 or unit.target==Wild.NO_SLOT or unit.obscured>0. or not targets.has(unit.target):
 			continue
 		if unit.mode not in [Mode.PURSUE,Mode.WINDUP,Mode.SWING]:
 			continue
