@@ -272,7 +272,8 @@ func restore_street(point: Vector3, party_slot := -1) -> bool:
 			return false
 	point.y = Town.Layout.street_y(point)
 	if not _free(point):
-		point = town.valley.yard.recover_checkpoint(self,point)
+		var landing := _new_plot(point,party_slot)
+		point = landing if landing.is_finite() else town.valley.yard.recover_checkpoint(self,point)
 		if not point.is_finite():
 			return false
 	actor.position = point
@@ -280,13 +281,35 @@ func restore_street(point: Vector3, party_slot := -1) -> bool:
 	actor.reset_physics_interpolation()
 	return true
 
-func _free(point: Vector3) -> bool:
+# A street saved before the public room or watch was built may pass
+# through a new wall. Only colliders with an explicit nearby landing
+# qualify. Do not turn arbitrary bad coordinates into valid positions.
+const RESUME_GAP := 1.22
+func _new_plot(point:Vector3,slot:int) -> Vector3:
+	var query := _feet_at(point)
+	for hit in get_world_3d().direct_space_state.intersect_shape(query):
+		var wall:Node3D = hit.collider
+		if not wall or not wall.has_meta(&"resume_at"):
+			continue
+		var mat:Vector2 = wall.get_meta(&"resume_at")
+		var offsets := [Vector2.ZERO,Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]
+		for i in offsets.size():
+			var candidate:Vector2 = mat+offsets[(i+maxi(slot,0))%offsets.size()]*RESUME_GAP
+			var ground := Town.Layout.base(candidate)
+			if Town.Layout.can_stand(candidate,FOOT_RADIUS) and _free(ground):
+				return ground
+	return Vector3.INF
+
+func _feet_at(point:Vector3) -> PhysicsShapeQueryParameters3D:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = body_shape
 	query.transform.origin = point+Vector3.UP*BODY_HEIGHT*.5
 	query.collision_mask = actor.collision_mask
 	query.exclude = [actor.get_rid()]
-	return get_world_3d().direct_space_state.intersect_shape(query,1).is_empty()
+	return query
+
+func _free(point: Vector3) -> bool:
+	return get_world_3d().direct_space_state.intersect_shape(_feet_at(point),1).is_empty()
 
 func _seat_floor(local:Vector3) -> Vector3:
 	# A level bench can be on a hill. Start and finish the animation on

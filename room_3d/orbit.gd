@@ -249,6 +249,9 @@ func conversation(who: String) -> void:
 	var angle := deg_to_rad(TALK_PITCH)
 	var facing := TALK_YAW*side
 	var speaker: bool = room.town.speakers.has(who) or who in room.town.locals or who=="toma" or room.living.actors.has(who)
+	# Regional hatches may face either way. A fixed compass direction
+	# can place the camera inside the shelter behind its speaker.
+	speaker = speaker or who in room.town.watch.posts or room.town.kitchens.owns(who) or who in room.town.guild_posts.offices
 	if speaker:
 		facing += atan2(here.x-mark.x,here.z-mark.z)
 	if who in room.town.mill.WORK:

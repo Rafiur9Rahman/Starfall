@@ -575,6 +575,19 @@ func _vault_frame(key:int,data:PackedFloat32Array) -> void:
 	if active and not hosting and not _leaving:
 		room.depths.receive_pose(key,data)
 
+func send_watch(key:String,guard:Vector3,at:Vector3,release:bool) -> void:
+	for id in _slots:
+		if id==SERVER:
+			continue
+		var body = play.members[_slots[id]].body
+		if body.outside and guard.distance_to(body.actor.position)<=room.Town.ANIMATION_RANGE:
+			_watch_cue.rpc_id(id,key,at,release)
+
+@rpc("authority","call_remote","reliable")
+func _watch_cue(key:String,at:Vector3,release:bool) -> void:
+	if active and not hosting and not _leaving:
+		room.town.watch.show_signal(key,at,release)
+
 func send_wildlife(site:int,data:PackedFloat32Array) -> void:
 	const Sites := preload("res://room_3d/wild_sites.gd")
 	for id in _slots:

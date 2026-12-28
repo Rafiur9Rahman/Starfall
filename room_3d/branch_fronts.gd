@@ -31,6 +31,9 @@ func build(place) -> void:
 		shell.rotation.y = PI if id in Sites.NORTH_FACING else 0.
 		shell.position += shell.basis*Vector3(x,0,-site.depth*.5)
 		town.entries.shop_wall(town,shell,size,id,null,base,town.entries.JAMB,-x)
+		for block in shell.get_children():
+			if block is StaticBody3D:
+				block.set_meta(&"resume_at",Sites.step(id))
 		town._footprint(shell,size)
 		town.stream.detail(at,id+" doors",_facade.bind(id,base))
 		town.stream.detail(at,id+" roof",_roof.bind(id,base))
@@ -39,30 +42,20 @@ func build(place) -> void:
 			var counter:Vector3 = town.guild_posts.offices[town.Posts.Orders.code(Sites.town(id))]
 			var office := town._block(town,HATCH) as Node3D
 			office.position = counter+Vector3.BACK*HATCH_INSET
+			office.set_meta(&"resume_at",Sites.step(id))
 			town._footprint(office,HATCH)
 			town.stream.detail(at,id+" express",_express.bind(id,counter))
 
 # Extend the existing signed distance on a few dozen texels at each
 # door. Ground, grass and footfalls read the same stones. Keep the dirt
 # channel and every point beyond the market approaches untouched.
-const PAVE_MARGIN := 2.
 const TREAD := 3.5
 
 func _apron(id:String,at:Vector2,site:Dictionary) -> void:
-	var mask := Sites.K.stones()
-	var sign_z := Sites.facing(id).y
-	var along := Vector2(site.right-site.left,TREAD)*sign_z*.5
+	var front := Sites.facing(id)
+	var along := Vector2(site.right-site.left,TREAD)*front.y*.5
 	var half := Vector2((site.right+site.left)*.5,TREAD*.5+1.)
-	var centre := at+along
-	var edge := half+Vector2.ONE*PAVE_MARGIN
-	for x in range(floori(centre.x-edge.x),ceili(centre.x+edge.x)+1):
-		for z in range(floori(centre.y-edge.y),ceili(centre.y+edge.y)+1):
-			var cell := Vector2i(x,z)-Vector2i(Sites.K.EXTENT.position)
-			var tile := mask.get_pixelv(cell)
-			var d := (Vector2(x,z)-centre).abs()-half
-			var stone := maxf(d.x,d.y)
-			tile.r = maxf(tile.r,(Sites.K.MASK_OFFSET-stone)/Sites.K.MASK_SPAN)
-			mask.set_pixelv(cell,tile)
+	Sites.K.pave(at+along,front,half)
 
 func _orient(root:Node3D,id:String,base:Vector3) -> void:
 	root.position = base

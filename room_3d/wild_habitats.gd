@@ -237,6 +237,8 @@ func _advance(group:Pack,dt:float) -> void:
 		if visitor.is_finite():
 			players[Safety.KEEPER] = Vector2(visitor.x,visitor.z)
 			feet.append(Vector3(visitor.x,room.FOOT_RADIUS+FOOT_GAP,visitor.z))
+	if group.next_think<=dt:
+		room.town.watch.check(self,group,now)
 	group.step(dt,now,room.world_time.day,players,feet,_clear,_strike)
 	for unit in group.members:
 		var proxy := proxies[unit.index]

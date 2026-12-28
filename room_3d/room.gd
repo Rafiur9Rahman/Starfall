@@ -452,7 +452,9 @@ func update_prompts() -> void:
 		if who in town.speakers or who in town.workers:
 			town.contact_name = who
 		prompt = Town.PROMPTS.get(who,"")
-		if town.kitchens.owns(who):
+		if who in town.watch.posts:
+			prompt = "Talk to "+town.watch.posts[who].sentry+"   ·   Road watch"
+		elif town.kitchens.owns(who):
 			prompt = town.kitchens.prompt(who)
 		elif who in town.guild_posts.offices:
 			prompt = Town.Posts.Orders.city_at(who)+" Guild   ·   Local work & services"
@@ -637,6 +639,8 @@ func _talk(who: String, step := "", host_day := 0, private_page := {}) -> void:
 		hud.show_page("board",story.page(who))
 		hud.nameplate.text = story.after.speaker().capitalize()
 		hud.role.text = "After hours"
+	elif who in town.watch.posts:
+		town.watch.talk(self,who)
 	elif who==Shops.Branch.CHART:
 		shops.branches.chart()
 	elif shop_id and who!="kit" and not town.kitchens.owns(who):
@@ -715,6 +719,10 @@ func _respond(action: String, dismiss := false) -> void:
 	if restore_mouse and get_window().has_focus():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	orbit._frame(1.0)
+	if who in town.watch.posts:
+		if party and party.active:
+			party.respond("")
+		return
 	if who==Shops.Branch.CHART:
 		if party and party.active:
 			party.respond("")

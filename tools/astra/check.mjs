@@ -9,7 +9,7 @@ import { godot, testEnvironment } from './test-profile.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const fps = 60, cameraFps = 120, frameLimit = 12000, timeoutMs = 300_000, detailLimit = 8;
-const longRoutes = ['post','delivery','guard','wardjob','mine','oak','outing','tradewalk','homewalk'];
+const longRoutes = ['post','delivery','guard','wardjob','mine','oak','halls','publicrooms','outing','tradewalk','homewalk'];
 const [requested = 'both', ...extra] = process.argv.slice(2);
 const scope = requested === '--all' ? 'all' : requested;
 if (extra.length || !scopes.includes(scope)) {
@@ -22,7 +22,7 @@ const temp = realpathSync(tmpdir());
 function launch(name, profile, resume = false) {
   const [scene, marker, route] = suites[name];
   const entry = scene.endsWith('.gd') ? ['--script', 'res://'+scene] : ['--scene', 'res://'+scene+'.tscn'];
-  const frames = name === 'suncrest' ? 62000 : longRoutes.includes(name) ? 48000 :
+  const frames = name === 'publicrooms' ? 82000 : name === 'suncrest' ? 62000 : longRoutes.includes(name) ? 48000 :
     ['stable','town'].includes(name) ? 21000 : frameLimit;
   const result = spawnSync(godot, [
     '--headless', '--path', root, '--fixed-fps', String(name === 'camera' ? cameraFps : fps),

@@ -119,6 +119,7 @@ var sound := preload("res://room_3d/town_audio.gd").new()
 var wildlife := preload("res://room_3d/wildlife.gd").new()
 var promenade := preload("res://room_3d/south_quay.gd").new()
 var kitchens := preload("res://room_3d/travel_kitchens.gd").new()
+var watch := preload("res://room_3d/road_watch.gd").new()
 var frontage := preload("res://room_3d/branch_fronts.gd").new()
 var arrivals := preload("res://room_3d/regional_streets.gd").new()
 var highlands := preload("res://room_3d/foothills.gd").new()
@@ -205,6 +206,7 @@ func build(room) -> void:
 	arrivals.build(self)
 	kitchens.build(self)
 	frontage.build(self)
+	watch.build(self)
 	preload("res://room_3d/wayside.gd").build(self)
 	_fixtures()
 	ground.light_river(water_lights,moorings)
@@ -1050,6 +1052,8 @@ func _follow_walkers(delta: float) -> void:
 			walker.npc.reset_physics_interpolation()
 
 func marker(who: String) -> Vector3:
+	if who in watch.posts:
+		return watch.posts[who].guard
 	if kitchens.owns(who):
 		return kitchens.counters[who]
 	if who in guild_posts.offices:
@@ -1120,7 +1124,7 @@ func nearest_at(point: Vector3, speaking_to := "") -> String:
 		return "starling"
 	if result.is_empty() and point.distance_to(TOMA)<TALK_RADIUS:
 		return "scribe"
-	return result
+	return result if result else watch.near(point)
 
 func neighbour_at(point: Vector3) -> String:
 	var result := ""

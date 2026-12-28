@@ -1,0 +1,224 @@
+extends "res://room_3d/kitchen_check.gd"
+## Move the fixture between settlements only. In town both journeys, all
+## thresholds, seated orders, board and after-hours counter use real input.
+const Sites := Meals.Branch
+const Doors := preload("res://room_3d/shop_catalog.gd")
+const ARM := 1.27
+const APPROACH := 1.67
+const BEHIND := Vector3(1.41,0,1.41)
+const STEPS := 390
+const CLOSE := .135
+const RETURN := Vector3(0,0,5.92)
+const DESK_AISLE := -3.14
+const BAR_FEE := Story.Money.SILVER
+
+func _ready() -> void:
+	if not ProjectSettings.globalize_path("user://").replace("\\","/").contains("/StarfallChecks-"):
+		get_tree().quit(2)
+		return
+	room.save_path = temp_path
+	add_child(room)
+	await frames(10)
+	verify(room.story.start_adventurer(),"first arrival")
+	room.lodge.check_out(room.story)
+	room.set_view_distance(0,false)
+	room.set_camera_assist(false,false)
+	room._travel(true,false)
+	await frames(6)
+	_walks()
+	var selected := OS.get_cmdline_user_args()
+	for i in Sites.TOWNS.size():
+		var city:String = Sites.TOWNS[i]
+		if "--only" in selected and city not in selected:
+			continue
+		var earlier := errors
+		await _pair(city,Sites.KITCHENS[i],Sites.HALLS[i])
+		if earlier!=errors or not room.outside:
+			verify(false,"interrupted the visit in "+city)
+			break
+	print("PUBLIC ROOMS failures: ",errors)
+	await finish_audio_check()
+	get_tree().quit(int(errors>0))
+
+func _pair(city:String,food:String,hall:String) -> void:
+	var s = room.story
+	s.coins = Story.START_COIN
+	s.satiety = TARGET
+	s.bag.clear()
+	room.world_time.seconds = DAY*Clock.HOUR_SECONDS
+	room.refresh_weather()
+	print("VISIT ",city," ",food," and ",hall)
+	for id in [food,hall]:
+		var point := Sites.door(id)-Sites.facing(id)*3.
+		verify(room.restore_street(Town.Layout.base(point)) and
+			room.actor.position.distance_to(Town.Layout.base(Sites.step(id)))<EPS,
+			"recover a saved position inside the new shell · "+id)
+	await _place_outdoors(Sites.centre(food))
+	if not await _walk_to(food,city+" centre"):
+		return
+	if not await _enter(food) or not await _lunch(food,city) or not await _leave(food):
+		return
+	if not await _walk_to(hall,food) or not await _enter(hall):
+		return
+	if not await _register(hall,city) or not await _leave(hall):
+		return
+	await frames(CLOSE_TICKS)
+	room.world_time.seconds = NIGHT*Clock.HOUR_SECONDS
+	room.refresh_weather()
+	if not await _walk_to(food,hall) or not await _enter(food):
+		return
+	await _hatch(food,city)
+	if not await _leave(food):
+		return
+	verify(room.outside and room.story.order.member and room._free(room.actor.position),"return to the same street in "+city)
+
+func _walk_to(id:String,from:String) -> bool:
+	var matrix = room.atlas.routes
+	var path:PackedVector2Array = matrix.route(room.atlas.location(room),Sites.step(id))
+	if path.is_empty():
+		verify(false,"directions "+from+" to "+id)
+		return false
+	var distance := 0.
+	for i in range(1,path.size()):
+		distance += path[i].distance_to(path[i-1])
+	var okay:bool = await _walk(path) and room.town.nearest()==id
+	print("WALK ",from," → ",id," ",snappedf(distance,.01)," m  at ",room.actor.position," · ",room.town.nearest())
+	verify(okay and room._free(room.actor.position),"reach the correct door from "+from)
+	return okay
+
+func _enter(id:String) -> bool:
+	var zoom:float = room.orbit.desired_distance
+	await through_public_door()
+	var okay:bool = not room.outside and room.shop_id==id
+	verify(okay and room._free(room.actor.position) and is_equal_approx(zoom,room.orbit.desired_distance),"manual entrance to "+id)
+	var root:Node3D = room.shops.roots[id]
+	verify(root.get_meta(&"view_sheet","")==id and root.get_meta(&"pane_count",0)>=6,"views of the local street in "+id)
+	return okay
+
+func _inside(end:Vector3) -> bool:
+	var goal := Sites.origin(room.shop_id)+end
+	for i in STEPS:
+		var delta:Vector3 = goal-room.actor.position
+		if delta.length()<=CLOSE:
+			break
+		steer(Vector2(delta.x,delta.z).normalized().rotated(room.orbit.yaw))
+		await frames(1)
+	steer(Vector2.ZERO)
+	await frames(6)
+	var here:Vector3 = room.actor.position
+	if goal.distance_to(here)<CLOSE*2.:
+		return true
+	verify(false,"walk to %s from %s in %s"%[end,here-Sites.origin(room.shop_id),room.shop_id])
+	return false
+
+func _leave(id:String) -> bool:
+	var point:Vector3 = room.actor.position-Sites.origin(id)
+	if not await _inside(Vector3(0,0,point.z)) or not await _inside(RETURN):
+		return false
+	await through_public_door()
+	var okay:bool = room.outside and room.actor.position.distance_to(Town.Layout.base(Sites.step(id)))<1.5
+	verify(okay and not room.shops.roots[id].has_meta(&"view_sheet"),"step outside and release the view · "+id)
+	await frames(DOOR_TICKS)
+	return okay
+
+func _lunch(id:String,city:String) -> bool:
+	var server:Waiter = room.dining.staff[id]
+	var seat:Node3D
+	var best := INF
+	var clean := true
+	for chair:Node3D in server.chairs:
+		var score := chair.position.distance_squared_to(Doors.ENTRY)
+		if score<best:
+			seat = chair
+			best = score
+		for plate in server.set_piece.settings[chair].values():
+			clean = clean and not plate.visible
+	verify(clean and seat!=null,"empty places stay empty · "+city)
+	if not seat:
+		return false
+	if not await _inside(seat.position+Vector3.BACK*ARM):
+		return false
+	await pad(JOY_BUTTON_A)
+	await frames(SEAT_TICKS)
+	if room.occupied!=seat:
+		verify(false,"sit at the chosen seat in "+city)
+		return false
+	await ask(server)
+	var dish:String = Meals.MENU[id][0]
+	var quote:Vector2i = room.dining.quote(seat)
+	var coins:int = room.story.coins
+	await pad(JOY_BUTTON_X)
+	verify(room.hud.panel.visible and Food.fare(city,false).title in room.hud.choices[0].text and room.story.coins==coins,
+		"read the local menu before paying · "+city)
+	if not room.hud.panel.visible:
+		return false
+	await pad(JOY_BUTTON_A)
+	await wait_for_food(server,dish)
+	await _finish(server,dish)
+	var response:String = room.dining.request(room,room.story,dish,quote)
+	verify(room.story.coins==coins-BAR_FEE and room.dining.code(seat)==0 and "Order taken" not in response,"old quote cannot buy two lunches")
+	await frames(42)
+	await pad(JOY_BUTTON_A)
+	await frames(SEAT_TICKS)
+	verify(not room.occupied and room._free(room.actor.position),"stand at will · "+id)
+	return room.occupied==null
+
+func _register(id:String,city:String) -> bool:
+	var s = room.story
+	var desk = room.hud.papers.desk
+	var fee:int = s.coins
+	var member:bool = s.order.member
+	if not await _inside(Sites.desk(id)+Vector3.BACK*APPROACH):
+		return false
+	await pad(JOY_BUTTON_A)
+	if not desk.active or desk.city!=city:
+		verify(false,"local registrar in "+city)
+		return false
+	if not member:
+		await pad(JOY_BUTTON_A)
+		await pad(JOY_BUTTON_A)
+	else:
+		await pad(JOY_BUTTON_B)
+	verify(s.order.member and s.coins==fee-(0 if member else s.order.FEE),"same membership · "+city)
+	var board := Sites.board(id)+Vector3.BACK*APPROACH
+	if not await _inside(Vector3(board.x,0,DESK_AISLE)) or not await _inside(board):
+		return false
+	await press(KEY_E)
+	verify(desk.active and desk.city==city,"local board · "+city)
+	await press(KEY_ESCAPE)
+	var chart := Sites.chart(id)+Vector3.FORWARD*3.016
+	if not await _inside(chart):
+		return false
+	var old:String = room.atlas.routes.label
+	await pad(JOY_BUTTON_A)
+	verify(room.hud.panel.visible and room.town.chatting==Sites.CHART,"local directions · "+city)
+	await pad(JOY_BUTTON_B)
+	verify(room.atlas.routes.label==old,"declining preserves the trail")
+	return await _inside(Vector3(chart.x,0,DESK_AISLE))
+
+func _hatch(id:String,city:String) -> void:
+	var s = room.story
+	s.satiety = TARGET
+	s.bag = _full_box()
+	for seat:Node3D in room.shops.chairs[id]:
+		seat.set_meta(&"reserved",true)
+	if not await _inside(Sites.bar(id)+BEHIND):
+		return
+	var previous:int = s.coins
+	await press(KEY_E)
+	var title:String = Food.fare(city,true).title
+	if not room.hud.panel.visible:
+		verify(false,"open the indoor night hatch at "+city)
+		return
+	verify(room.hud.choices[1].disabled and title in room.hud.choices[0].text,"hot meal gives way to a parcel after hours at "+city)
+	var action:String = room._food_offer.eat
+	await pad(JOY_BUTTON_A)
+	room._respond(action)
+	verify(s.coins==previous-BAR_FEE and s.bag==_full_box() and s.satiety>TARGET,
+		"one settlement at night with a full box and all chairs taken · "+city)
+	for seat:Node3D in room.shops.chairs[id]:
+		seat.remove_meta(&"reserved")
+	var server := Sites.server(id)
+	verify(not room._free(Sites.origin(id)+server),"cannot walk through the server · "+city)
+	# Go round the person on duty before crossing to the centre aisle.
+	await _inside(Vector3(Sites.bar(id).x+BEHIND.x,0,server.z+APPROACH))

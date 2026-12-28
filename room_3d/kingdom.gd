@@ -136,6 +136,27 @@ static func margin(p: Vector2) -> float:
 		return MASK_OFFSET
 	return MASK_OFFSET-stones().get_pixelv(Vector2i((p-EXTENT.position).round())).r*MASK_SPAN
 
+# Small additions to the stone distance field for public porches, made
+# before the foothills texture and local grass are created. Preserve the
+# danger track channel and the baked map on disk. Half extents in metres.
+const PAVE_MARGIN := 2.
+static func pave(centre:Vector2,forward:Vector2,half:Vector2) -> void:
+	if not outer(centre):
+		return
+	var mask := stones()
+	var radius := half.length()+PAVE_MARGIN
+	var right := forward.orthogonal()
+	for x in range(floori(centre.x-radius),ceili(centre.x+radius)+1):
+		for z in range(floori(centre.y-radius),ceili(centre.y+radius)+1):
+			var delta := Vector2(x,z)-centre
+			var depth := maxf(absf(delta.dot(right))-half.x,absf(delta.dot(forward))-half.y)
+			if depth>PAVE_MARGIN:
+				continue
+			var cell := Vector2i(x,z)-Vector2i(EXTENT.position)
+			var tile := mask.get_pixelv(cell)
+			tile.r = maxf(tile.r,(MASK_OFFSET-depth)/MASK_SPAN)
+			mask.set_pixelv(cell,tile)
+
 static func ground(p:Vector2) -> Vector3:
 	return Vector3(p.x,height(p),p.y) if outer(p) else Road.ground(p)
 

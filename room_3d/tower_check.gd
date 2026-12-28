@@ -1,0 +1,188 @@
+extends "res://room_3d/town_check.gd"
+## The scheduled mail coach still only runs on Northern Road. Measure
+## its built mesh here to test clearance elsewhere without adding a route.
+const Plan := preload("res://room_3d/watch_plan.gd")
+const Watch := preload("res://room_3d/road_watch.gd")
+const Mount := preload("res://room_3d/riding.gd")
+const Wild := Watch.Wild
+const K := Plan.K
+const SECTION := 14.
+const SAMPLE := .54
+const PASSING := 1.68
+const RIM := 2.88
+const SAMPLES := 24
+const POPULATE := 240
+const ARRIVE := 26
+const MARGIN := .06
+const THREE := ["Eastgate","Pier Orchard","West Light"]
+const BLOCK := Vector3(3,8,.48)
+const TARGET := 13.
+const CAMP := Watch.Sites.CAMP
+var watch:Watch
+var coach := BoxShape3D.new()
+var horse := CapsuleShape3D.new()
+var _query := PhysicsShapeQueryParameters3D.new()
+
+func _ready() -> void:
+	if not ProjectSettings.globalize_path("user://").replace("\\","/").contains("/StarfallChecks-"):
+		get_tree().quit(2)
+		return
+	room.save_path = temp_path
+	add_child(room)
+	await frames(8)
+	room.set_view_distance(0,false)
+	room._travel(true,false)
+	await frames(5)
+	watch = room.town.watch
+	_measure()
+	var pier := []
+	for post:Plan.Post in watch.posts.values():
+		if post.route==Plan.PIER:
+			pier.append(post.title)
+		_survey(post)
+	verify(pier==THREE,"exactly three staffed posts on the way east")
+	print("HABITAT OVERLAPS ",watch._range.keys())
+	verify(watch._range.is_empty(),"wildlife has no path to these posts")
+	for post:Plan.Post in watch.posts.values():
+		await _visit(post)
+	await _signal_check()
+	print("ROAD WATCH failures: ",errors)
+	get_tree().quit(int(errors>0))
+
+func _measure() -> void:
+	var cart = room.living.stand.cart
+	var bounds := AABB()
+	for mesh:MeshInstance3D in cart.find_children("*","MeshInstance3D",true,false):
+		var frame:Transform3D = cart.global_transform.affine_inverse()*mesh.global_transform
+		bounds = bounds.merge(frame*mesh.get_aabb())
+	coach.size = bounds.size+Vector3.ONE*MARGIN
+	horse.radius = Mount.RADIUS
+	horse.height = Mount.HEIGHT
+	print("ACTUAL COACH ",bounds," mounted capsule ",horse.radius," x ",horse.height)
+	verify(coach.size.x>1.42 and coach.size.y>2.45 and coach.size.z>4.,"measure the coach, horse, wheels and canopy")
+	_query.collision_mask = Town.STREET
+	_query.exclude = [room.actor.get_rid()]
+
+func _clear(at:Vector2,direction:Vector2,body:Shape3D,height:float) -> bool:
+	var p := Town.Layout.base(at)
+	p.y += height*.5
+	_query.transform = Transform3D(Basis(Vector3.UP,atan2(direction.x,direction.y)),p)
+	_query.shape = body
+	var hits:Array = room.get_world_3d().direct_space_state.intersect_shape(_query,1)
+	if hits:
+		print("CONTACT ",at," with ",hits[0].collider.get_path()," at ",hits[0].collider.global_position)
+		return false
+	return true
+
+func _survey(post:Plan.Post) -> void:
+	print("POST ",post.route," | ",post.title," | ",post.distance," | ",post.feet," | ",post.guard," | ",post.sentry)
+	var clear := true
+	var coach_fits := true
+	for i in range(-SAMPLES,SAMPLES+1):
+		var mark := post.mark+post.along*(i*SAMPLE)
+		for side:float in [-1.,1.]:
+			if clear:
+				clear = _clear(mark+post.turn*side*RIM,post.along*side,horse,horse.height)
+			if coach_fits:
+				coach_fits = _clear(mark+post.turn*side*PASSING,post.along*side,coach,coach.size.y)
+	verify(clear and coach_fits,"both passing lanes before streaming at "+post.title)
+	var on_foot := true
+	for i in SAMPLES+1:
+		var p := post.mark.lerp(post.approach(),i/float(SAMPLES))
+		if not Town.Layout.can_stand(p,room.FOOT_RADIUS) or not _clear(p,post.turn,room.body_shape,room.BODY_HEIGHT):
+			on_foot = false
+			break
+	verify(on_foot and room.town.nearest_at(Town.Layout.base(post.approach()))==post.key,"sentry reachable on foot at "+post.title)
+	verify(room.town.nearest_at(Town.Layout.base(post.mark))!=post.key,"no checkpoint on the lane")
+
+func _visit(post:Plan.Post) -> void:
+	verify(room.restore_street(post.rise.origin) and room.actor.position.distance_to(Town.Layout.base(post.approach()))<EPS,
+		"old checkpoint returns by this shelter · "+post.title)
+	var start := post.mark+post.along*SECTION
+	room.actor.position = Town.Layout.base(start)
+	room.actor.reset_physics_interpolation()
+	await frames(ARRIVE)
+	for tick in POPULATE:
+		if room.town.stream.settled():
+			break
+		await frames(1)
+	await frames(ARRIVE)
+	var duty = watch.active.get(post.key)
+	verify(duty and duty.keeper.is_visible_in_tree() and duty.bow.is_visible_in_tree() and duty.bow.archer,
+		"two on duty at short distance · "+post.title)
+	verify(duty and duty.keeper.global_position.distance_to(post.guard)<EPS and duty.bow.global_position.distance_to(post.rise*Plan.LOOKOUT)<EPS,
+		"ground and gallery aligned · "+post.title)
+	var previous:float = duty.bow.rotation.y if duty else 0.
+	await frames(16)
+	verify(duty and absf(duty.bow.rotation.y-previous)>.0001,"bounded lookout · "+post.title)
+	room.actor.position = Town.Layout.base(post.approach())
+	room.actor.reset_physics_interpolation()
+	await frames(4)
+	var pin:String = room.atlas.routes.label
+	var coins:int = room.story.coins
+	room._talk(post.key)
+	verify(room.hud.panel.visible and room.hud.nameplate.text==post.sentry,"greet "+post.sentry)
+	var lens:Camera3D = room.orbit.lens
+	var faces := [room.actor.position+Vector3.UP*room.town.sight.PAIR_FACE,post.guard+Vector3.UP*room.town.sight.PAIR_FACE]
+	verify(room.town.sight._pair_clear(room.get_world_3d().direct_space_state,faces,lens.global_position,true) and
+		lens.is_position_in_frustum(faces[0]) and lens.is_position_in_frustum(faces[1]),"see both faces outside the shelter · "+post.title)
+	await frames(6)
+	var speech:Rect2 = room.hud.hearth.bubble.get_global_rect()
+	var clear_faces:bool = room.hud.hearth.bubble.is_visible_in_tree()
+	for person:Node3D in [room.actor,duty.keeper if duty else null]:
+		var face:Rect2 = room.hud.hearth._face(lens,person)
+		clear_faces = clear_faces and face.has_area() and not speech.intersects(face) and not room.hud.panel.get_global_rect().intersects(face)
+	verify(clear_faces,"directions leave the watch and visitor in view · "+post.title)
+	room._respond("",true)
+	verify(room.story.coins==coins and room.atlas.routes.label==pin,"directions are optional")
+	verify(watch.active.size()<=2,"retire distant duty cells")
+
+# Place one isolated test observer at an occupied camp, without moving
+# the camps, revising routes, adding a monster or unlocking a request.
+func _signal_check() -> void:
+	var wild = room.training.field.wildlife
+	var group = wild.groups[CAMP]
+	var unit:Wild = group.members[0]
+	var post := Plan.Post.new()
+	var target:Vector2 = unit.point
+	post.init(Plan.PIER,"Fixture","Kit",Plan.Style.CAPITAL,"")
+	post.place([target+Vector2(-TARGET,-TARGET),target+Vector2(TARGET,-TARGET)],1,TARGET,1.,0.)
+	# Look down local +Z. The fixture has no physical body or actor.
+	post.rise.basis = Basis.IDENTITY
+	post.guard = post.rise*Plan.GUARD
+	var now:float = wild.now
+	var coins:int = room.story.coins
+	var health := unit.hp
+	var toll:int = group.toll
+	var drop := unit.drop
+	verify(health>0 and not group.awake,"isolated inhabited camp")
+	watch._range[CAMP] = [post]
+	watch.check(wild,group,now)
+	verify(watch.alerts.is_empty(),"never mark resting creatures")
+	unit.notice(0,target+Vector2.DOWN*2.)
+	watch.check(wild,group,now)
+	verify(watch.alerts.is_empty(),"a warning alone cannot draw a shot")
+	unit.change(Wild.Mode.PURSUE)
+	var obstacle:StaticBody3D = room.town._block(room.town,BLOCK)
+	obstacle.position = post.rise.origin.lerp(wild.centre(unit.id),.5)
+	await frames(2)
+	watch.check(wild,group,now)
+	verify(watch.alerts.is_empty(),"no line through a wall")
+	obstacle.queue_free()
+	await frames(2)
+	watch.check(wild,group,now)
+	verify(watch.alerts.has(post.key) and unit.hp==health,"alert on visible pursuit without immediate damage")
+	unit.return_home(now)
+	now += Watch.DRAW
+	watch.check(wild,group,now)
+	verify(watch.alerts.is_empty() and unit.shelter<now,"cancel if a chase stops before release")
+	unit.notice(0,target+Vector2.DOWN*2.)
+	unit.change(Wild.Mode.WINDUP)
+	watch.check(wild,group,now)
+	now += Watch.DRAW+EPS
+	watch.check(wild,group,now)
+	verify(unit.mode==Wild.Mode.RETURN and unit.target==Wild.NO_SLOT and unit.shelter>now,"a warning shot breaks the chase")
+	verify(unit.hp==health and unit.drop==drop and group.toll==toll and room.story.coins==coins,"no damage, drop, hunt or dungeon counter")
+	watch.check(wild,group,now)
+	verify(watch.alerts.is_empty(),"a single response")
+	watch._range.erase(CAMP)

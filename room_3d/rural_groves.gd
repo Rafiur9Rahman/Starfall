@@ -147,6 +147,8 @@ func build(town,routes) -> void:
 		var group := []
 		for tree:Vector4 in ledger[style]:
 			var p := Vector3(tree.x,tree.y,tree.z)
+			if town.watch.reserve_tree(p):
+				continue
 			var frame := Basis(Vector3.UP,fposmod(p.x+p.z,TAU)).scaled(Vector3.ONE*tree.w)
 			group.append(Transform3D(frame,p-Vector3.UP*.07))
 			var rock := style==Kind.ROCK or style==Kind.LICHEN

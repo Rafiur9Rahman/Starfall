@@ -31,6 +31,94 @@ func _play(_resume:bool) -> void:
 		return
 	await _return_trip()
 
+# Pause halfway along the selected map route, leaving the pin intact.
+const BREAK_POST := "post/Pier Orchard"
+const SIT_TICKS := 95
+const BENCH_FRONT := 1.34
+const ROAD_MARGIN := 3.
+
+func _travel(lane:PackedVector2Array,title:String,fast:bool) -> bool:
+	if title!=TIDE:
+		return await super._travel(lane,title,fast)
+	var watch = scene.town.watch
+	var stop = watch.posts[BREAK_POST]
+	var split := 0
+	var best := INF
+	var at := Vector2.ZERO
+	for i in range(1,lane.size()):
+		var sample := Geometry2D.get_closest_point_to_segment(stop.mark,lane[i-1],lane[i])
+		var gap := sample.distance_to(stop.mark)
+		if gap<best:
+			split = i
+			at = sample
+			best = gap
+	if not _test(split>0 and best<ROAD_MARGIN,"Tideglass trail passes Pier Orchard"):
+		return false
+	var first := lane.slice(0,split)
+	first.append(at)
+	if not await super._travel(first,stop.title,fast) or not await _break(stop):
+		return false
+	var second := lane.slice(split)
+	second.insert(0,at)
+	return await super._travel(second,title,fast)
+
+func _turn_camera(at:Vector2) -> bool:
+	var orbit = scene.orbit
+	var delta := _feet()-at
+	var angle := atan2(delta.x,delta.y)
+	for step in TURN_LIMIT/BUTTON_TICKS:
+		var difference := angle_difference(orbit.yaw,angle)
+		if absf(difference)<LOOK_EPS:
+			break
+		var fraction := clampf(absf(difference)*TURN_RESPONSE/orbit.STICK_RADIANS_PER_SECOND.x,0.,1.)
+		var turn := lerpf(orbit.STICK_DEADZONE,1.,pow(fraction,1./orbit.STICK_CURVE))
+		await _axis(JOY_AXIS_RIGHT_X,-signf(difference)*turn)
+	await _axis(JOY_AXIS_RIGHT_X,0.)
+	await _tick(MENU_TICKS)
+	return _test(absf(angle_difference(orbit.yaw,angle))<LOOK_EPS,"turn to the staffed post with the right stick")
+
+func _break(post) -> bool:
+	var watch = scene.town.watch
+	var stops = watch.Plan.Wayside
+	var before:int = scene.story.coins
+	var pin:String = scene.atlas.routes.label
+	var duty = watch.active.get(post.key)
+	if not _test(duty and duty.keeper.is_visible_in_tree() and duty.bow.is_visible_in_tree(),"both sentries streamed before dismount"):
+		return false
+	if not await _turn_camera(post.feet):
+		return false
+	await _picture("pier_watch")
+	await _button(ACT)
+	await _tick(BRIDLE)
+	if not _test(not scene.ride.mounted and scene.ride.index>=0,"dismount at Pier Orchard"):
+		return false
+	await _button(WHISTLE)
+	await _tick(MENU_TICKS)
+	if not await _to(post.approach()):
+		return false
+	await _button(ACT)
+	if not _test(scene.town.chatting==post.key and scene.hud.panel.visible,"ask Fia about fruit and the Ashwood spur"):
+		return false
+	await _picture("fia")
+	await _button(BACK)
+	var seat:Vector2 = stops.seat(post.route)
+	if not await _to(seat-stops.away(post.route)*BENCH_FRONT):
+		return false
+	await _button(ACT)
+	await _tick(SIT_TICKS)
+	if not _test(scene.sitting and scene.occupied in scene.town.benches,"sit opposite the watch"):
+		return false
+	await _picture("orchard")
+	await _button(ACT)
+	await _tick(SIT_TICKS)
+	if not await _to(post.mark):
+		return false
+	await _button(WHISTLE)
+	await _tick(BRIDLE)
+	await _button(ACT)
+	await _tick(BRIDLE)
+	return _test(scene.ride.mounted and scene.ride.mount_name()==CLAIM and scene.story.coins==before and scene.atlas.routes.label==pin,"remount Honey with the same purse and pin")
+
 func _to_marker(point:Vector2,title:String) -> bool:
 	return await _travel(scene.atlas.routes.route(_feet(),point),title,false)
 

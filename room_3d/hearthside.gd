@@ -114,6 +114,8 @@ func _speaker(room) -> Node3D:
 		if who=="bar":
 			return room.tavern.keeper
 	elif room.outside:
+		if who in town.watch.active:
+			return town.watch.active[who].keeper
 		if who in town.workers:
 			return town.workers[who]
 		if who in town.speakers:

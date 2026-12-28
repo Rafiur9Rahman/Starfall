@@ -3850,3 +3850,28 @@ There was no shutdown error on Linux in either build.
   Cleaned grass off the approach, separated labels and furnished an empty
   corner. Rest signs use the orchard planting rule. Pending the staffed
   road run, other towns, co-op, migration and final performance checks.
+
+## 28 December 2026 · Pier Walk and the second shift
+
+* Eastgate, Pier Orchard and West Light are the three staffed posts.
+  The collision and safe return point exist before the local guard models.
+  The ground guard gives directions on request. The archer watches the
+  road. A view change only affects the observer, never the host’s decision.
+  Leave stone routes and existing habitats alone. No current camp can
+  reach a post. In an isolated test, a wall and a cancelled chase both
+  withheld the shot. A visible, committed goblin chase drew one warning
+  shot and a retreat, with no damage, reward, kill or change to a hunt.
+* Check both travel lanes with the measured coach and mounted shape.
+  Kept the orchard bench, fruit, camera and remount accessible from
+  the controller route. Moved the outdoor conversation view off the
+  tower wall. Its text still crossed both faces in the first retake.
+  Give the dialogue system the actual guard to frame and check the text
+  as well as sight lines. Preserve old saves in a new foundation by
+  finding the nearby public approach for that specific building.
+* Headless checks in Cloud passed for towers (48), hearth (292), sight
+  (157), slots (59), witness reports (30), highroads (132) and the
+  extended title-to-inn controller route (100). The public room walk
+  (76) also tested a night order with a full bag and occupied chairs.
+  The first exit walked straight into the server. Keep that collision
+  covered and take the open aisle around the server. Rendered comparisons
+  to Oak on Linux use the same path and camera at the west entrance.
