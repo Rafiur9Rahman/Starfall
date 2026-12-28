@@ -5049,3 +5049,141 @@ walker moved 0.93–1.41 m down the apron with no sideways drift. The
 input override cleared on release. The reader who skipped a meal took
 123 seconds to reach Snowcap while the three fed runners reached their
 posts in 45 seconds. These are simulated actions over ENet loopback.
+
+## 28 December 2026 · Four roads, then four seats at the same table
+
+Three supplementary tests used fresh Git archives and the real ENet
+launcher. Only the test scenes and launch code changed in those copies.
+All used Godot 4.7.2, Linux, isolated profiles and loopback. The
+instruments and run logs are in the private check archive under `network`.
+
+* Put four players beside Northern Road, Forest Pass, High Pass and
+  Island Steps. The nearest starts were 835.98 m apart. In separate runs
+  at Living World `30c94a3` and Halls `0b3d3a2`, all four players met
+  different residents at about 13:16, accepted in the dialogue and used
+  simulated stick input. The host measured 36.001 m alongside Rue,
+  36.024 m for Bryn and Tess and 36.017 m for Lark, in both versions.
+  Largest resident step on the host was 4.14 cm. The local process
+  frames included up to 26.87 cm in Living World and 33.1 cm in Halls.
+  After a restart with three different guest slots each kept exactly
+  one contact and one walk. No confidence, item or charge for repeating
+  the answer. The world reopened at 13:31.
+* Started four players on the same Phase 5 timetable. Three ENet
+  sessions saved one personal biscuit repayment, a shared delivery,
+  one kept invitation and one shared crust. Opened the same host in
+  Halls twice. Four people read the mill and tin pages at Suncrest.
+  The reader with three days of visits kept the soft middle and the
+  receipt, moving from P3 to P4 for the last reading. The visitor with
+  one shared bite kept the crust. The other two saw no private notes.
+  No duplicate wages or leaked notes in shared progress. A first script
+  compared the receipt array and witness dictionary by object identity.
+  Reproduced that false failure with two parses of identical data.
+  Compared whole memory and bag contents by value, checked that removing
+  either field was detected and reran all five sessions successfully.
+* Whistled up Bramble, Honey, Lark and Ink. Used 64, 220, 104 and
+  220 m view ranges. The host lined the riders up in opposing pairs by
+  the three Pier Walk towers and in single file by Trough Hill on the
+  Northern Road. Sixteen short rides with movement input covered 293.51 m
+  in total with no slide collisions. The closest pair of riders came
+  within 2.87 m, measured centre to centre. Passing the scheduled mail
+  coach with Rue aboard left 3.06 m clear of the wagon and 3.56 m
+  clear of the team after accounting for radii. All four dismounted.
+  Four distinct owned horses, four empty purses and four empty bags.
+
+## 28 December 2026 · All sixteen multiplayer modes with disposable profiles
+
+Ran all 16 multiplayer modes at `0b3d3a2` on this Linux machine without
+any other Godot jobs. Each mode used the regular ENet timers, a fresh
+host and disposable guests. One full pass took 3,495 seconds. No
+retries were needed during this pass.
+
+* `halls` and `kitchens` covered a seat dispute, leaving during a
+  bite, rejoining, rain, all seven rooms, one Guild card and one
+  packed loaf after saving. With the players separated, three could
+  sprint and the reader who skipped lunch walked. On the approach
+  to each of the four chosen watch posts, the bow and ground guards
+  appeared 52.63 to 53.60 m from the base.
+* Default, `suncrest`, `combat` and `wild` covered changed seats,
+  the full Item Box, old rewards, horses and restart in the field.
+  `living`, `keeper` and `relay` covered private promises, Fenn's
+  one rescue after two requests and Tess walking past midnight.
+  P2 returned as P4 to meet her at 03:46. Two buyers tried for the
+  same offer. One sale left one bag after Corin received both.
+* `guild`, `branches` and `desks` included the tin, the escort,
+  one promotion, a delayed delivery and the same receipts after
+  reopening. In a separate rendered ENet session the notice board
+  inside Bell Nursery and the skillet rack outside went from
+  expected stock to three pans, then to two after a purchase.
+* `depths`, `homes`, `trades` and `welcome` included three active
+  floors, a lease contest, a visitor key revoked during an offer,
+  one payment by Willa while the keeper was away and four title
+  menus through a host restart and Rejoin.
+
+For screenshots only, allowed longer test waits, drew the four
+outdoor player views one at a time and extended lost-peer detection
+in the second session of the capture script. A simultaneous software
+draw had dropped a peer. One synchronous frame also took 2.93 seconds
+before the departing player sent their leave action. That finished
+the 2.5-second service and spent the Silver. Repeated the run with
+the action on the first bite before recording the last local picture.
+The host cancelled the interrupted dinner. The ordinary headless run
+reproduced this cancellation. These experiments cover loopback and
+simulated button input. Internet latency, controller feel and native
+Windows behaviour remain open for the PC.
+
+## 28 December 2026 · Shorter steps for the first sight of a lookout
+
+A four-process evening drive on `0b3d3a2` recorded 41.93 ms for
+the keep at Pier Orchard in one headless test. A different run had
+four software GL contexts, a first draw before admission and no full
+scene draws while moving. The gallery there took 80.84 ms. One of the
+other galleries took 89.31 ms. Some long process intervals occurred
+far from a new tower. The host still moved runners by at most 12.26 cm
+on each physics tick. Keep local presentation and shared positions
+separate in the PC review.
+
+* Tried spreading the shapes across updates first. It helped, but
+  baking the whole pattern at the end could still take 65.85 ms in
+  a same-process comparison. Next accumulated the surfaces with
+  each layer. The final design splits the masonry, corner posts,
+  pairs of faces, deck, rails, roof, shelter and store. This keeps
+  material order and saves the same finished geometry. No new
+  timed task or worker thread. Each step takes an existing stream
+  slot and observes the same elapsed-time budget between calls.
+* The cell owns the hidden pattern. Leaving the area mid-build
+  releases its nodes and progress. A replan can keep working on an
+  active cell. Completed visits share one mesh per section. The three
+  recent designs still own no people, lighting or signals. Only the
+  final step registers a visible section with the camera and weather.
+* Four pairs of fresh headless launches exercised all nine designs
+  at two brightness levels. The 54 geometry and material checksums
+  per pair matched before and after. All temporary nodes and halos
+  were released. The median trial's longest cold construction call
+  fell from 14.55 to 6.58 ms. The median total for all nine designs
+  rose from 158.0 to 210.5 ms. Returning uses the same three
+  single-step cache hits per post.
+* Timed both sets of art callbacks in one process with copied
+  primitive caches, alternating which ran first per style. The
+  first comparison driver preloaded the original game before
+  Settings was available. Changed the driver to load both on
+  startup after the autoloads. The final prototype shortened the
+  longest step for 200 of 216 fresh parts headless and 213 of 216
+  with software GL. The GL test also had a single 90.219 ms call.
+  Keep measuring the tails. None of these are frame-rate results.
+* The new interrupted cell test covers all three sections with
+  changing stream anchors. 578 tower checks and 75 scenery checks
+  passed in an isolated copy on Linux with Godot 4.7.2.
+* A single 64 m view ride from the bridge covered 22,234.61 m in
+  94,437 movement ticks through midnight. Honey reached all 27 pairs
+  twice. Both guards were ready at least 52.057 m from the base, with
+  6.81 m to spare between the horse and nearest ground guard centres.
+  Clear head rays at least once on all 54 approaches. The return past
+  Three Ways still gave just 18 clear samples. Slide totals on the
+  capital and mill lanes matched the previous drive. No additional
+  contacts, no halt at a gate. With this result the shorter pauses
+  on first assembly are worth the extra preparation work.
+* The scratch ride ran alongside the menu and public room checks.
+  Halls 112 including Continue, public rooms 2,875, camera 46, book
+  129, Living World 129 and scale 9 passed. No time comparisons
+  with that load. Repeat the full game, networking, camera and
+  packaging checks from the new source checkpoint.

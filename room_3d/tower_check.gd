@@ -51,6 +51,7 @@ func _ready() -> void:
 	for post:Plan.Post in watch.posts.values():
 		await _visit(post)
 	_repeat_post()
+	await _interrupt_watch()
 	await _signal_check()
 	print("ROAD WATCH failures: ",errors)
 	get_tree().quit(int(errors>0))
@@ -406,6 +407,63 @@ func _repeat_post() -> void:
 			root.free()
 			valid = valid and panes.size()==count
 		verify(valid,"reuse the harbour shape with local lettering and retire its lights · "+title)
+
+# Leave halfway through a cold first visit. A return must build all
+# pieces, even if the stream replans between the layers of a tower.
+func _interrupt_watch() -> void:
+	const Stream := preload("res://room_3d/scenery_stream.gd")
+	const LEAVE := 420.
+	const STEP := 1./60.
+	var post := watch.posts[Plan.PREFIX+"Pier Orchard"]
+	var at := post.rise.origin
+	var group := Node3D.new()
+	room.town.add_child(group)
+	var craft := Watch.Craft.new()
+	craft.use(room.town)
+	for name in ["base","gallery","shelter"]:
+		var label:String = name.capitalize()
+		var stream := Stream.new()
+		stream.profile_jobs = true
+		var finish := Callable(craft,name)
+		var lay := Callable(craft,"lay_"+name)
+		stream.detail(post.feet,label,finish.bind(post),lay.bind(post))
+		# Preload the cell. Two load slots are insufficient to build
+		# every layer and then combine them in the first tick.
+		for i in 2:
+			stream.tick(group,at,STEP)
+			if stream.built_detail:
+				break
+		var cell := stream._cell(post.feet)
+		var job:Stream.Detail = stream.catalog[cell].details[0]
+		var partial := job.part
+		verify(partial and not partial.get_child(0).is_visible_in_tree() and
+				not stream.settled() and stream.loaded_details==0,"hide work in progress · "+label)
+		stream.tick(group,at+Vector3.RIGHT*LEAVE,STEP)
+		await frames(2)
+		verify(not is_instance_valid(partial) and not job.part and job.step==0 and
+				stream.active.is_empty() and stream.loaded_details==0,"release an unfinished "+label)
+		var mesh:Mesh
+		for lap in 2:
+			var before := stream.profiled_jobs
+			for tick in ARRIVE:
+				stream.tick(group,at+Vector3.RIGHT*Stream.RESCAN_METRES*(tick%2),STEP)
+				if stream.settled():
+					break
+			var root:Node3D = stream.active[cell].get_child(0)
+			var piece := root.get_child(0) as MeshInstance3D
+			verify(stream.settled() and job.loaded and not job.part and stream.loaded_details==1 and
+					piece and piece.mesh and piece.is_visible_in_tree() and not root.has_node(Watch.Craft.PATTERN),
+					"one finished "+label+" after replan")
+			if lap==0:
+				mesh = piece.mesh
+			var operations := stream.profiled_jobs-before
+			verify(mesh==piece.mesh and (operations>=3 if lap==0 else operations==1),
+					"assemble once, reuse in one step · "+label)
+			stream.tick(group,at+Vector3.RIGHT*LEAVE,STEP)
+			await frames(2)
+			verify(stream.loaded_details==0 and group.get_child_count()==0 and not job.loaded,
+					"retire complete "+label)
+	group.free()
 
 # Place one isolated test observer at an occupied camp, without moving
 # the camps, revising routes, adding a monster or unlocking a request.

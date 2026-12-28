@@ -46,7 +46,45 @@ const TIP := .928
 var patterns := {}
 var _recent:Array[int] = []
 
-func _piece(root:Node3D,post:Plan.Post,build:Callable) -> void:
+# Make the first pattern in short passes. The cell owns the hidden work.
+# Only the final baked mesh can enter the cache or appear on the road.
+const PATTERN := "Watch pattern"
+
+class Pattern extends Node3D:
+	var layers := {}
+
+enum Section { KEEP, GALLERY, SHELTER }
+var _layers := {
+	Section.KEEP: [_masonry,_corners,_windows.bind(0),_windows.bind(2)],
+	Section.GALLERY: [_deck,_rails,_cap],
+	Section.SHELTER: [_shade,_store]
+}
+
+func _lay(root:Node3D,step:int,post:Plan.Post,section:Section) -> bool:
+	var layers:Array = _layers[section]
+	if step>=layers.size() or patterns.get(post.style,{}).has(section):
+		return false
+	var part := root.get_node_or_null(PATTERN) as Pattern
+	if not part:
+		root.transform = post.rise
+		part = Pattern.new()
+		part.name = PATTERN
+		part.hide()
+		root.add_child(part)
+	layers[step].call(part,post)
+	k.add_town_layer(part,part.layers)
+	return true
+
+func lay_base(root:Node3D,step:int,post:Plan.Post) -> bool:
+	return _lay(root,step,post,Section.KEEP)
+
+func lay_gallery(root:Node3D,step:int,post:Plan.Post) -> bool:
+	return _lay(root,step,post,Section.GALLERY)
+
+func lay_shelter(root:Node3D,step:int,post:Plan.Post) -> bool:
+	return _lay(root,step,post,Section.SHELTER)
+
+func _piece(root:Node3D,post:Plan.Post,section:Section) -> void:
 	root.transform = post.rise
 	var style := post.style
 	_recent.erase(style)
@@ -56,13 +94,17 @@ func _piece(root:Node3D,post:Plan.Post,build:Callable) -> void:
 	if not patterns.has(style):
 		patterns[style] = {}
 	var models:Dictionary = patterns[style]
-	var name := build.get_method()
-	if not models.has(name):
-		var part := k.group(root,"Watch pattern") as Node3D
-		build.call(part,post)
-		models[name] = k.town_mesh(part)
+	var part := root.get_node_or_null(PATTERN) as Pattern
+	if not models.has(section):
+		# A direct build outside the stream follows the same recipe.
+		if not part:
+			for step in _layers[section].size():
+				_lay(root,step,post,section)
+			part = root.get_node(PATTERN)
+		models[section] = k.finish_town(part.layers)
+	if part:
 		part.free()
-	k._piece(root,Vector3.ZERO,models[name],null)
+	k._piece(root,Vector3.ZERO,models[section],null)
 
 # At full manual zoom the lens can pass through the gallery across
 # from a fruit tree. The archer uses the same bounds as that gallery.
@@ -75,24 +117,30 @@ func upper_view(model:Node3D,post:Plan.Post) -> void:
 	town.valley.roadside.register_cover(model,post.rise*MASONRY,post.rise*LOFT)
 
 func base(root:Node3D,post:Plan.Post) -> void:
-	_piece(root,post,_base)
+	_piece(root,post,Section.KEEP)
 	town.valley.roadside.register_cover(root,post.rise*MASONRY)
 
-func _base(root:Node3D,post:Plan.Post) -> void:
-	var colour:Color = PAINT[post.style][0]
+func _masonry(root:Node3D,post:Plan.Post) -> void:
 	var stone:Color = SURFACE[post.style]
 	k.box(root,Vector3.UP*(MID-DROP)*.5,Vector3(SIDE*2.,MID+DROP,SIDE*2.),stone,.15)
 	k.box(root,Vector3.UP*(MID+DECK)*.5,Vector3(4.46,DECK-MID,4.46),CHALK,.075)
 	for h:float in [.343,MID,DECK-.429]:
 		k.box(root,Vector3.UP*h,Vector3(4.8,.237,4.8),BEAM if h>1. else JOINT,.063)
 		k.box(root,Vector3.UP*(h+.157),Vector3(4.89,.094,4.89),GOLD if h>1. else CAP)
+
+func _corners(root:Node3D,post:Plan.Post) -> void:
+	var stone:Color = SURFACE[post.style]
 	for side:float in [-1.,1.]:
 		for half:float in [-1.,1.]:
 			var p := Vector3(side*2.091,0,half*2.091)
 			k.box(root,p+Vector3.UP*4.61,Vector3(.447,2.66,.447),PINE,.035)
 			for i in 5:
 				k.box(root,p+Vector3.UP*(.333+.667*i),Vector3(.552,.609,.552),CAP if i%2 else stone,.048)
-	for n in 4:
+
+# Two adjoining faces per pass, preserving the original winding.
+func _windows(root:Node3D,post:Plan.Post,start:int) -> void:
+	var colour:Color = PAINT[post.style][0]
+	for n in range(start,start+2):
 		var wall := k.group(root,"Arrow slit")
 		wall.rotation.y = n*PI*.5
 		# The water-side watch repeats the light's blue and ivory bands.
@@ -122,13 +170,12 @@ func _pennant(root:Node3D,p:Vector3,colour:Color) -> void:
 	k.rod(root,p+Vector3(0,-1.25,.053),p+Vector3(0,-2.27,.053),.027,BUTTER,5)
 
 func gallery(root:Node3D,post:Plan.Post) -> void:
-	_piece(root,post,_gallery)
+	_piece(root,post,Section.GALLERY)
 	upper_view(root,post)
 	var rise:float = RISE[post.style]
 	town._halo(root,Vector3.UP*(Plan.ROOF+rise+TIP),4.27,FLAME)
 
-func _gallery(root:Node3D,post:Plan.Post) -> void:
-	var tint:Color = PAINT[post.style][0]
+func _deck(root:Node3D,_post:Plan.Post) -> void:
 	k.box(root,Vector3.UP*(DECK-.165),Vector3(5.84,.33,5.84),PINE,.094)
 	k.box(root,Vector3.UP*(DECK-.132),Vector3(5.9,.12,5.9),GOLD)
 	for s:float in [-1.,1.]:
@@ -137,6 +184,9 @@ func _gallery(root:Node3D,post:Plan.Post) -> void:
 			k.box(root,p+Vector3.UP*(DECK+1.62),Vector3(.31,3.53,.31),BEAM,.043)
 			k.box(root,p+Vector3.UP*(DECK+2.976),Vector3(.544,.278,.544),GOLD,.044)
 			lantern(root,p+Vector3.UP*(DECK+2.315)+Vector3(.25*s,0,.25*e),1.08)
+
+func _rails(root:Node3D,post:Plan.Post) -> void:
+	var tint:Color = PAINT[post.style][0]
 	for i in 4:
 		var rail := k.group(root,"Gallery",Vector3.UP*DECK)
 		rail.rotation.y = i*PI*.5
@@ -150,7 +200,6 @@ func _gallery(root:Node3D,post:Plan.Post) -> void:
 			k.rod(rail,Vector3(s*2.638,2.172,RAIL),Vector3(s*1.65,3.054,RAIL),.126,BEAM,6)
 		if not i:
 			k.box(rail,Vector3(0,.367,RAIL),Vector3(2.02,.144,.162),BRONZE)
-	_cap(root,post)
 
 func _cap(root:Node3D,post:Plan.Post) -> void:
 	var r := k.group(root,"Beacon roof",Vector3.UP*Plan.ROOF)
@@ -190,7 +239,7 @@ func _cap(root:Node3D,post:Plan.Post) -> void:
 	k.star(r,tip+Vector3(-.455,1.44,.113),.241,GOLD)
 
 func shelter(root:Node3D,post:Plan.Post) -> void:
-	_piece(root,post,_shelter)
+	_piece(root,post,Section.SHELTER)
 	town.valley.roadside.register_cover(root,post.rise*MASONRY,post.rise*SHELTER)
 	for s:float in [-1.,1.]:
 		town._halo(root,_sconce(s),2.81,FLAME)
@@ -200,7 +249,7 @@ func shelter(root:Node3D,post:Plan.Post) -> void:
 func _sconce(side:float) -> Vector3:
 	return Vector3(Plan.LIGHT.x*side,Plan.LIGHT.y,3.96)
 
-func _shelter(root:Node3D,post:Plan.Post) -> void:
+func _shade(root:Node3D,post:Plan.Post) -> void:
 	var paint:Color = PAINT[post.style][0]
 	var shade := k.group(root,"Shelter",Plan.PORCH)
 	shade.rotation.x = .18
@@ -208,6 +257,8 @@ func _shelter(root:Node3D,post:Plan.Post) -> void:
 	for j in range(-6,7):
 		k.box(shade,Vector3(j*.453,.18,.005),Vector3(.447,.204,2.454),paint if j%2 else paint.lightened(.09),.032)
 	k.box(shade,Vector3(0,.083,1.258),Vector3(5.95,.097,.091),GOLD)
+
+func _store(root:Node3D,_post:Plan.Post) -> void:
 	for s:float in [-1.,1.]:
 		var p := Vector3(s*2.39,0,3.96)
 		k.box(root,p+Vector3.UP,Vector3(.279,4.536,.279),PINE,.031)

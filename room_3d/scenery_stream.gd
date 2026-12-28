@@ -27,6 +27,9 @@ class Detail:
 	var at: Vector2
 	var label: String
 	var builder: Callable
+	var prepare: Callable
+	var part: Node3D
+	var step := 0
 	var loaded := false
 	var order: int
 
@@ -75,12 +78,15 @@ func _chunk(at: Vector2) -> Chunk:
 
 # Record only the recipe for a one-off building or attraction. Its root has
 # the town's transform so builders can use the original survey coordinates.
-func detail(at: Vector2, label: String, builder: Callable) -> void:
+# Optional preparation returns true after each layer, false to finish now.
+# Partial assemblies are children of this cell and retire with it.
+func detail(at: Vector2, label: String, builder: Callable, prepare_layer := Callable()) -> void:
 	var job := Detail.new()
 	job.at = at
 	job.order = detail_count
 	job.label = label.validate_node_name()
 	job.builder = builder
+	job.prepare = prepare_layer
 	_chunk(at).details.append(job)
 	detail_count += 1
 
@@ -316,19 +322,27 @@ func tick(town: Node3D, player: Vector3, delta: float, preview := false) -> void
 			_spawn(town,_load.pop_back())
 		elif not _details.is_empty():
 			var job: Detail = _details.pop_back()
-			var root := Node3D.new()
-			root.name = job.label
-			active[_cell(job.at)].add_child(root)
+			var root := job.part
+			if not root:
+				root = Node3D.new()
+				root.name = job.label
+				active[_cell(job.at)].add_child(root)
 			var start_us := Time.get_ticks_usec() if profile_jobs else 0
-			job.builder.call(root)
+			if job.prepare.is_valid() and job.prepare.call(root,job.step):
+				job.part = root
+				job.step += 1
+				_details.push_back(job)
+			else:
+				job.builder.call(root)
+				job.part = null
+				job.loaded = true
+				loaded_details += 1
 			if profile_jobs:
 				profiled_jobs += 1
 				if not job_times.has(job.label):
 					job_times[job.label] = PackedFloat64Array()
 				job_times[job.label].append(Time.get_ticks_usec()-start_us)
 			built_detail = true
-			job.loaded = true
-			loaded_details += 1
 		else:
 			break
 		if Time.get_ticks_usec()-started >= BUILD_BUDGET_USEC:
@@ -404,6 +418,8 @@ func _retire() -> void:
 	for i in mini(MAX_RELEASES,_release.size()):
 		var key: Vector2i = _release.pop_back()
 		for job in catalog[key].details:
+			job.part = null
+			job.step = 0
 			if job.loaded:
 				job.loaded = false
 				loaded_details -= 1

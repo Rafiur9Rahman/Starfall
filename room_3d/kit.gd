@@ -197,25 +197,41 @@ func town_paint() -> StandardMaterial3D:
 # lit windows and polished trim. Never mix indexed primitives with the
 # unindexed triangles from the kit's hand-built bevels and stars.
 func town_mesh(parent: Node3D) -> ArrayMesh:
+	var layers := {}
+	add_town_layer(parent,layers)
+	return finish_town(layers)
+
+class TownSurface:
+	var surface := SurfaceTool.new()
+	var colours := PackedColorArray()
+
+# Keep surface order across construction steps. A staged building can
+# release each set of temporary pieces before starting the next one.
+func add_town_layer(parent: Node3D, layers: Dictionary) -> void:
 	var matte := town_paint()
 	var groups := {}
 	_collect(parent,groups,true)
-	var mesh := ArrayMesh.new()
 	var inverse := parent.global_transform.affine_inverse()
 	for key in groups:
-		var surface := SurfaceTool.new()
-		var colours := PackedColorArray()
+		if not layers.has(key):
+			layers[key] = TownSurface.new()
+		var layer: TownSurface = layers[key]
 		for piece: MeshInstance3D in groups[key]:
-			surface.append_from(piece.mesh,0,inverse*piece.global_transform)
+			layer.surface.append_from(piece.mesh,0,inverse*piece.global_transform)
 			if key[0] == matte or key[0] == canopy_paint:
 				var tint := PackedColorArray()
 				tint.resize(_vertex_count(piece.mesh))
 				tint.fill(piece.material_override.albedo_color)
-				colours.append_array(tint)
+				layer.colours.append_array(tint)
 			piece.free()
-		var arrays := surface.commit_to_arrays()
-		if not colours.is_empty():
-			arrays[Mesh.ARRAY_COLOR] = colours
+
+func finish_town(layers: Dictionary) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for key in layers:
+		var layer: TownSurface = layers[key]
+		var arrays := layer.surface.commit_to_arrays()
+		if not layer.colours.is_empty():
+			arrays[Mesh.ARRAY_COLOR] = layer.colours
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		mesh.surface_set_material(mesh.get_surface_count()-1,key[0])
 	return mesh

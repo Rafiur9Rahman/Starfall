@@ -87,9 +87,9 @@ func _place(post:Plan.Post) -> void:
 			if not _range.has(site):
 				_range[site] = []
 			_range[site].append(post)
-	town.stream.detail(post.feet,post.title+" keep",tower.base.bind(post))
-	town.stream.detail(post.feet,post.title+" gallery",tower.gallery.bind(post))
-	town.stream.detail(post.feet,post.title+" guardroom",tower.shelter.bind(post))
+	town.stream.detail(post.feet,post.title+" keep",tower.base.bind(post),tower.lay_base.bind(post))
+	town.stream.detail(post.feet,post.title+" gallery",tower.gallery.bind(post),tower.lay_gallery.bind(post))
+	town.stream.detail(post.feet,post.title+" guardroom",tower.shelter.bind(post),tower.lay_shelter.bind(post))
 	town.stream.detail(post.feet,post.title+" watch",_staff.bind(post))
 
 func valley_paths(ground,mask:Image) -> void:
