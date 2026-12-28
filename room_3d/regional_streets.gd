@@ -152,15 +152,20 @@ func _tree(town,p:Vector2,style:int,size:float) -> void:
 func _landing(root:Node3D,town,title:String,site:Vector2) -> void:
 	root.position = Layout.base(site)
 	var tint:Array = PALETTE[title]
+	# A long manual orbit from the square can put the lens inside
+	# the gold nameplate. Lift only the poles and canvas out of shot.
+	# Leave the counter, delivery stock and camera settings alone.
+	var cover := k.group(root,"Market awning")
+	cover.set_meta(&"animated",true)
 	k.box(root,Vector3.UP*.56,Vector3(4.12,1.13,1.58),Kit.WOOD,.08)
 	for side in [-1.,1.]:
 		for depth in [-.87,.87]:
-			k.cyl(root,Vector3(side*1.94,1.66,depth),.094,.08,3.41,DARK,6)
+			k.cyl(cover,Vector3(side*1.94,1.66,depth),.094,.08,3.41,DARK,6)
 	for i in 8:
 		var fabric:Color = tint[2] if i%2 else PAPER
 		var x := (i-3.5)*.59
-		k.box(root,Vector3(x,3.14,0),Vector3(.6,.13,2.95),fabric).rotation.x = .19
-		k.box(root,Vector3(x,2.74,1.44),Vector3(.59,.32,.12),fabric)
+		k.box(cover,Vector3(x,3.14,0),Vector3(.6,.13,2.95),fabric).rotation.x = .19
+		k.box(cover,Vector3(x,2.74,1.44),Vector3(.59,.32,.12),fabric)
 		for j in 3:
 			# Keep a clear runner for the changing lots on these three
 			# counters. The rear row and the corners retain the local wares.
@@ -178,9 +183,11 @@ func _landing(root:Node3D,town,title:String,site:Vector2) -> void:
 					k.ball(root,p,Vector3(.145,.166,.385),Color("96cbd7"),7)
 				_:
 					k.cyl(root,p,.17,.17,.43,tint[2] if j%2 else Kit.GOLD,8).rotation.z = PI*.5
-	k.box(root,Vector3(0,3.26,1.15),Vector3(4.08,.68,.18),Kit.GOLD,.045)
-	k.box(root,Vector3(0,3.26,1.24),Vector3(3.99,.59,.12),tint[1])
-	town._text(root,K.LANDINGS[title],Vector3(0,3.25,1.32),.0085,false)
+	k.box(cover,Vector3(0,3.26,1.15),Vector3(4.08,.68,.18),Kit.GOLD,.045)
+	k.box(cover,Vector3(0,3.26,1.24),Vector3(3.99,.59,.12),tint[1])
+	town._text(cover,K.LANDINGS[title],Vector3(0,3.25,1.32),.0085,false)
+	k.batch_town(cover)
+	town.valley.roadside.register_sign(cover,4.76,3.62,3.04)
 	k.batch_town(root)
 
 func _post(town,p:Vector2,yaw:float,title:String,other:String,paint:Color) -> void:

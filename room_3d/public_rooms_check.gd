@@ -181,6 +181,8 @@ func _pair(city:String,food:String,hall:String) -> void:
 			verify(room.town.valley.stone(Sites.door(id)) and room.town.valley.stone(Sites.step(id)),
 					"stone all the way to the mat · "+id)
 	await _place_outdoors(Sites.centre(food))
+	if city=="Tideglass":
+		await _market_canopy()
 	await _directions(city,food,hall)
 	if not await _walk_to(food,city+" centre"):
 		return
@@ -222,6 +224,40 @@ func _restore_beside_server(site:String) -> void:
 	room.guild.place(room,room.story,false,Vector3.INF,false,site)
 	await frames(2)
 	verify(blocker.collision_layer==0 and blocker.collision_mask==0,"last visitor out of "+site)
+
+# Reproduce the wide reverse shot on the two rides into Tideglass.
+# In manual mode the lens was inside Corin's blue nameplate. Preserve
+# the choice of zoom, keep the groceries, and return the cover on turn.
+func _market_canopy() -> void:
+	var orbit = room.orbit
+	var pitch:float = orbit.pitch
+	var at:Vector2 = Sites.K.TIDE
+	await _place_outdoors(at+Vector2(-.298,-1.152))
+	var expected := Town.Layout.base(at+room.town.arrivals.MARKET_EDGE)
+	var cover:Node3D
+	for i in 180:
+		for sign:Node3D in room.town.valley.roadside.signs:
+			if sign.name=="Market awning" and sign.global_position.distance_to(expected)<.1:
+				cover = sign
+				break
+		if cover:
+			break
+		await frames(1)
+	verify(cover!=null,"market cloth streamed beside the kitchen")
+	if cover:
+		orbit.yaw = deg_to_rad(-132.)
+		orbit.pitch = deg_to_rad(10.)
+		orbit.desired_distance = 13.4
+		orbit._frame(1.)
+		await frames(4)
+		verify(not cover.visible and cover.get_parent().is_visible_in_tree() and not orbit.assist_outdoors
+			and is_equal_approx(orbit.distance,13.4),"see the Guild through the awning at full manual zoom")
+		orbit.yaw = 0.
+		orbit._frame(1.)
+		await frames(4)
+		verify(cover.is_visible_in_tree(),"restore the nameplate on turning back to the fish stall")
+	orbit.pitch = pitch
+	await _place_outdoors(at)
 
 # Sample the assisted camera without giving it any extra room. A
 # player's shoulder and zoom can change, but never the saved settings.

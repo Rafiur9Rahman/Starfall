@@ -4642,3 +4642,14 @@ two fittings shared a wall. Switched to one callback per wall.
   and offices. The player and exit are clear.
 * Aisles passed 63 checks on the moved tables, including 3,428 tray
   journeys with 2,059 waits, 1,372 detours and 1,029 cancellations.
+
+## 28 December 2026 · Looking back across Lighthouse Square
+
+Matched the Oak ride at four points and two views on foot. In one
+additional reverse shot, Corin's blue and gold nameplate filled the
+screen in both builds. Assistance cleared it. In manual orbit at
+13.4 m, −132° yaw and 10° pitch the lens was inside the sign.
+The six regional markets now lift their awning assembly out of sight
+when it blocks the player. The till and stock stay in place. Turning
+back restores the name. Checked the same angles in Godot after the fix.
+Public rooms 1,892 and sightlines 157 passed.
