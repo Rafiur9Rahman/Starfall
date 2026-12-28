@@ -156,6 +156,23 @@ func court(root:Node3D) -> void:
 		k.cyl(root,p+Vector3.UP*.68,.496,.098,1.012,GOLD,11).rotation.x = -PI*.5
 		k.cyl(root,p+Vector3(0,.68,.51),.373,.371,.04,GRAIN,11).rotation.x = PI*.5
 
+func counter(root:Node3D,edge:float,height:float) -> void:
+	# Squared pine lintel with a pegged joint and woven bands.
+	var timber := GRAIN if kitchen else FIR
+	var ridge := Vector3(0,height+.328,-.175)
+	k.box(root,ridge,Vector3(edge*2.+.521,.281,.344),timber,.027)
+	for s:float in [-1.,1.]:
+		var foot := Vector3(edge*s,1.011,.051)
+		var corner := Vector3(foot.x,ridge.y,foot.z)
+		k.rod(root,foot,corner,.146,timber,8)
+		k.rod(root,corner-Vector3.UP*.717,corner+Vector3(-.682*s,0,-.168),.103,timber,7)
+		for y in [1.244,2.317]:
+			k.cyl(root,foot+Vector3.UP*(y-foot.y),.164,.166,.237,HIGHLAND,8)
+			k.cyl(root,foot+Vector3.UP*(y-foot.y),.175,.173,.074,SNOW,8)
+		k.cyl(root,corner+Vector3.BACK*.079,.127,.127,.192,SNOW,8).rotation.x = PI*.5
+		if kitchen:
+			_signal(root,corner+Vector3.LEFT*s*.489,1 if s<0 else 2,.506)
+
 func rear(parent:Node3D) -> void:
 	if kitchen:
 		for s:float in [-1.,1.]:

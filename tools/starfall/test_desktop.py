@@ -51,6 +51,7 @@ RUNTIME = (
         "records", "safety", "stand", "talk", "timetable", "tools", "watch")),
     *(f"branch_{part}.gd" for part in ("sites", "fronts", "rooms", "decor")),
     *(f"{place}_craft.gd" for place in ("public", "local", "arch", "cairn", "forge", "mill", "moss", "sail")),
+    "public_joinery.gd",
     "road_watch.gd", "watch_plan.gd", "watch_tower.gd", "watch_duty.gd", "watch_guard.gd",
     *(f"view_{site}.res" for site in ("light_kitchen", "chart_hall", "mill_bakery", "grain_lodge",
                                       "cap_terrace", "bell_nursery", "shift_kitchen", "copper_guild", "beacon_inn",

@@ -124,6 +124,29 @@ func _mill(root:Node3D,p:Vector3,r:float,moving:=false) -> void:
 	if moving:
 		k.batch_town(ax)
 
+func counter(root:Node3D,edge:float,height:float) -> void:
+	var lintel := Vector3(0,height+.25,-.134)
+	var length := edge*2.+.51
+	k.box(root,lintel,Vector3(length,.209,.317),GRAIN)
+	for s:float in [-1.,1.]:
+		var foot := Vector3(edge*s,Sites.BAR.y,-.011)
+		var head := Vector3(foot.x,lintel.y,foot.z)
+		k.box(root,(foot+head)*.5,Vector3(.189,head.y-foot.y,.183),GRAIN)
+		k.box(root,foot+Vector3.UP*.128,Vector3(.239,.251,.244),OPEN if kitchen else GREEN)
+		k.rod(root,head-Vector3.UP*.811,head-Vector3.RIGHT*(s*.653),.078,GRAIN,5)
+	if kitchen:
+		# Miniature of the red tiles over the public oven.
+		for i in 9:
+			var mid := lintel+Vector3((i-4)*length/9.,.222,.131)
+			var colour := OPEN if i%2 else BRICK
+			k.box(root,mid,Vector3(length/9.+.008,.102,.876),colour,.031).rotation.x = .275
+			k.box(root,mid+Vector3(0,-.141,.412),Vector3(length/9.,.104,.132),colour,.036)
+	else:
+		var peak := lintel+Vector3.UP*.889
+		for s:float in [-1.,1.]:
+			k.rod(root,lintel+Vector3.RIGHT*(length*.51*s),peak,.102,GRAIN,6)
+		_wheat(root,peak-Vector3.UP*.418+Vector3.BACK*.237,.961)
+
 func rear(parent:Node3D) -> void:
 	# Proofing racks on both sides of the oven. The centre bay is
 	# occupied by the oven itself, with the name on its lintel.

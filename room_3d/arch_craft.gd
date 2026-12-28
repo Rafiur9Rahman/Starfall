@@ -189,6 +189,21 @@ func _shelf(root:Node3D,p:Vector3,n:int) -> void:
 
 const HAZEL := Color("884137")
 
+func counter(root:Node3D,edge:float,height:float) -> void:
+	# Twin arches carry the shop sign. The centre corbel stops at the
+	# inscription so the cook and clerk have an uninterrupted view.
+	var spring := height-.181
+	var radius := edge*.5
+	for side:float in [-1.,1.]:
+		var pillar := k.group(root,"Arcade",Vector3(side*edge,1.,.167))
+		pillar.scale = Vector3(.529,1.,.542)
+		_column(pillar,Vector3.ZERO,spring-1.)
+		arch(root,Vector3(side*radius,spring,-.177),radius,IVORY,.205,.311)
+		k.box(root,Vector3(side*radius,spring+.375,-.223),Vector3(.849,.443,.162),INK_BLUE)
+		k.star(root,Vector3(side*radius,spring+.585,-.031),.176,GOLD)
+	k.box(root,Vector3(0,spring+.416,-.163),Vector3(.267,.496,.284),MASON)
+	k.cyl(root,Vector3(0,spring+.537,-.167),.196,.19,.089,GOLD,9)
+
 func rear(parent:Node3D) -> void:
 	if kitchen:
 		for s:float in [-1.,1.]:

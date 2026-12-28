@@ -152,6 +152,26 @@ func _cap(parent:Node3D,p:Vector3,m:float) -> void:
 	for a in [0.,2.09,4.19]:
 		k.ball(parent,p+Vector3(.18,.587,0).rotated(Vector3.UP,a)*m,Vector3(.065,.034,.065)*m,PAPER,7)
 
+func counter(root:Node3D,edge:float,height:float) -> void:
+	# Forked saplings support the menu. Nursery bells hang clear of
+	# the name and swing with the ones over the seed ledger.
+	for s:float in [-1.,1.]:
+		var base := Vector3(edge*s,Sites.BAR.y,.059)
+		var joint := Vector3(edge*s-.104*s,height-.548,-.018)
+		var fork := joint+Vector3(.375*s,.757,-.009)
+		var bough := joint+Vector3(-.736*s,.964,-.205)
+		k.rod(root,base,joint,.132,HAZEL,7)
+		k.rod(root,joint,bough,.108,HAZEL,7)
+		k.rod(root,joint,fork,.079,HAZEL,7)
+		k.cyl(root,base+Vector3.UP*.132,.143,.218,.267,POT,8)
+		for i in 6:
+			var p := fork.lerp(bough,i*.248)+Vector3(0,.206+.146*sin(i),.175)
+			k.ball(root,p,Vector3(.353,.204,.276),[DEW,JADE,CANOPY][i%3],8)
+		if kitchen:
+			_cap(root,bough+Vector3(0,.298,.226),.793)
+		else:
+			_bell(root,fork+Vector3(.155*s,.143,.077),.541,true)
+
 func rear(parent:Node3D) -> void:
 	var rail := Vector3(0,3.233,.326)
 	k.rod(parent,rail+Vector3.LEFT*2.213,rail+Vector3.RIGHT*2.213,.072,HAZEL,6)

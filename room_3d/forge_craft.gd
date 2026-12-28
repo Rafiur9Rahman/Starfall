@@ -165,6 +165,26 @@ func _wheel(parent:Node3D,p:Vector3,r:float,animated:=false) -> void:
 	if animated:
 		k.batch_town(ax)
 
+func counter(root:Node3D,edge:float,height:float) -> void:
+	# Two valves and a return line over the pass. The registrar
+	# takes names behind the smaller riveted tool frame.
+	var lintel := Vector3(0,height+.344,-.195)
+	for s:float in [-1.,1.]:
+		var base := Vector3(s*edge,1.033,0.)
+		var shoulder := Vector3(base.x,height+.308,0.)
+		k.rod(root,base,shoulder,.107,COPPER if kitchen else STEEL,8)
+		for y in [1.169,1.544,2.411,height+.31]:
+			k.cyl(root,Vector3(base.x,y,0),.147,.15,.121,IRON,8)
+		if kitchen:
+			var mount := shoulder+Vector3.BACK*.209
+			k.rod(root,shoulder,mount,.052,IRON,6)
+			_wheel(root,mount,.208)
+		else:
+			k.rod(root,shoulder-Vector3.UP*.857,lintel+Vector3.RIGHT*s*1.211,.098,COPPER,6)
+	k.box(root,lintel,Vector3(2.*edge+.46,.293,.241),IRON,.031)
+	for i in 11:
+		k.ball(root,lintel+Vector3((i-5)*edge*.164,.046,.148),Vector3.ONE*.041,GOLD,6)
+
 func rear(parent:Node3D) -> void:
 	if kitchen:
 		k.box(parent,Vector3(0,3.19,.22),Vector3(4.731,.189,.382),IRON)

@@ -4193,3 +4193,18 @@ There was no shutdown error on Linux in either build.
 * Passed the Halls controller route and Continue in a new process.
   Reviewed the first sampled GL recording of the entire journey.
   Automated pad input on Linux. A physical pad remains a PC check.
+
+## 28 December 2026 · Signs for the seven counters
+
+* Bring the street materials into the serving pass and registrar's
+  desk. Fit brass, red tile, forked branches, copper, bound pine,
+  double arches and sailcloth in the seven towns. Split the supports
+  into their own preparation step. Batch their geometry with the name
+  so one camera test still cuts away the entire sign and its posts.
+* The new mushroom caps and arches crossed the kitchen lettering.
+  Mount those two names over the pass and lift four rear plaques
+  above the foliage, arches, lime baskets or rigging. Checked the
+  signage in engine from the aisle, an angled view and a wider lens.
+* The repeat after fitting the rails passed 819 public room checks.
+  The metadata and staging checks passed including the 209 required
+  game files. Include the shared joinery when checking the package.

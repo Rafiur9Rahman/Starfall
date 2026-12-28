@@ -192,6 +192,28 @@ func court(root:Node3D) -> void:
 		k.rod(root,deck,deck+Vector3(0,2.488,PORCH),.065,ROPE)
 		k.rod(root,deck+Vector3.UP*1.44,deck+Vector3(0,2.488,PORCH),.067,PINE)
 
+func counter(root:Node3D,edge:float,height:float) -> void:
+	# Rippling seams over the counter echo the slope of Star Pier.
+	var hoop := SUNSET if kitchen else REEF
+	for s:float in [-1.,1.]:
+		var foot := Vector3(edge*s,1.,.052)
+		var mast := Vector3(foot.x,height+.964,-.074)
+		k.rod(root,foot,mast,.112,DECK,8)
+		k.ball(root,mast,Vector3.ONE*.161,GOLD,9)
+		for i in 3:
+			k.cyl(root,foot+Vector3.UP*(.211+i*.079),.139,.137,.068,ROPE,8)
+		var last := Vector3(0,height+.334,-.067)
+		for i in range(1,6):
+			var t := i*.2
+			var p := Vector3(mast.x*t,height+.334+.577*t*t,mast.z)
+			_cloth(root,last,p,.994,hoop if i==3 else FABRIC)
+			k.rod(root,last+Vector3.BACK*.497,p+Vector3.BACK*.497,.048,hoop,6)
+			last = p
+		if not kitchen:
+			var tie := mast+Vector3(.32*s,-.293,.077)
+			k.rod(root,mast,tie,.048,ROPE,7)
+			lantern(root,tie-Vector3.UP*.277,.72,true)
+
 func rear(parent:Node3D) -> void:
 	if kitchen:
 		for side:float in [-1.,1.]:

@@ -97,6 +97,7 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 		jobs.append(_desk.bind(root.get_node("Registrar")))
 		jobs.append(_notices.bind(root.get_node("Board")))
 		jobs.append_array(_clerk(root.get_node("Clerk")))
+	jobs.append(_supports)
 	jobs.append(_lights)
 	return jobs
 
@@ -193,12 +194,25 @@ func _side(side:float) -> void:
 	_wall_piece(wall,side)
 	k.batch_town(wall)
 
+# A tall arch or pair of saplings in front of the wall would cross
+# the letters. Give those kitchens a name rail on the counter itself.
+const NAME_RAIL := ["cap_terrace","arch_kitchen"]
+const REAR_SIGN := Vector3(0,3.76,.286)
+const HIGH_SIGNS := {
+	"bell_nursery":Vector3(1.266,4.172,.286),
+	"star_pier":Vector3(0,4.172,.286),
+	"sail_hall":Vector3(-1.873,4.172,.286),
+	"reading_hall":Vector3(1.726,4.172,.286)
+}
+const RAIL := Vector3(0,4.22,.168)
+const RAIL_WIDTH := 5.114
+
 func _rear() -> void:
 	var rear := _wall(-Plan.EXIT,0,REAR)
 	for side:float in [-1.,1.]:
 		k._piece(rear,Vector3(side*2.69,3.03,0),fittings.housing,null)
-	if id not in Sites.CENTRAL_HEARTH:
-		board(rear,Vector3(0,3.76,.286),Plan.NAMES[id].to_upper(),6.15,.708)
+	if id not in Sites.CENTRAL_HEARTH and id not in NAME_RAIL:
+		board(rear,HIGH_SIGNS.get(id,REAR_SIGN),Plan.NAMES[id].to_upper(),6.15,.708)
 	if artist:
 		artist.rear(rear)
 	elif kitchen:
@@ -391,11 +405,35 @@ func _kitchen(piece:Node3D) -> void:
 	k.star(top,Vector3.UP*.041,.312,cloth).rotation.x = PI*.5
 	k.batch_town(piece)
 	signs = k.group(piece,"Menu",Vector3.FORWARD*.357)
-	for side:float in [-1.,1.]:
-		var foot := Vector3.RIGHT*side*2.144
-		k.cyl(signs,foot+Vector3.UP*1.729,.052,.071,2.496,PINE,7)
-		k.cyl(signs,foot+Vector3.UP*2.471,.096,.096,.092,GOLD,7)
-	menu = board(signs,Vector3(0,2.838,.07),_offering(),MENU.x,MENU.y)
+	menu = board(signs,BAR_SIGN,_offering(),MENU.x,MENU.y)
+
+# The name and its supports cut away together on the camera side.
+# Split this from the counter so carving an arch or canopy cannot add
+# a second kitchen's worth of work to the same approach frame.
+const BAR_SIGN := Vector3(0,2.838,.07)
+const NAME_SIGN := Vector3(0,2.716,.02)
+const BAR_POST := 2.144
+const DESK_POST := 1.965
+
+func _supports() -> void:
+	var edge := BAR_POST if kitchen else DESK_POST
+	var height := BAR_SIGN.y if kitchen else NAME_SIGN.y
+	if artist:
+		artist.counter(signs,edge,height)
+	else:
+		# The lighthouse fittings use brass sleeves around the uprights.
+		for side:float in [-1.,1.]:
+			var foot := Vector3.RIGHT*side*edge
+			k.cyl(signs,foot+Vector3.UP*1.996,.057,.072,2.21,PINE,7)
+			for y in [1.231,height-.382]:
+				k.cyl(signs,foot+Vector3.UP*y,.099,.099,.102,BRONZE,7)
+			k.ball(signs,foot+Vector3.UP*3.148,Vector3.ONE*.094,GOLD,8)
+	if id in NAME_RAIL:
+		var stain := trim if id=="arch_kitchen" else PINE
+		for side:float in [-1.,1.]:
+			var foot := Vector3(side*edge,BAR_SIGN.y,.004)
+			k.rod(signs,foot,Vector3(foot.x,RAIL.y,.004),.081,stain,7)
+		board(signs,RAIL,Plan.NAMES[id].to_upper(),RAIL_WIDTH,.665,wall_color.darkened(.66))
 	k.batch_town(signs)
 	cutaways.append(signs)
 
@@ -443,11 +481,7 @@ func _desk(piece:Node3D) -> void:
 		k.box(top,Vector3(1.398,.083+.117*i,.04),Vector3(.697,.119,.551),SAND if i%2 else TEAL,.023).rotation.y = sin(i)*.241
 	k.batch_town(piece)
 	signs = k.group(piece,"Nameplate",Vector3.FORWARD*.338)
-	for side:float in [-1.,1.]:
-		k.cyl(signs,Vector3(side*1.965,1.459,0),.056,.057,2.918,PINE,6)
-	board(signs,Vector3(0,2.716,.02),Sites.CLERKS[id].to_upper()+"   ·   REGISTRAR",4.052,.585)
-	k.batch_town(signs)
-	cutaways.append(signs)
+	board(signs,NAME_SIGN,Sites.CLERKS[id].to_upper()+"   ·   REGISTRAR",4.052,.585)
 
 func _notices(piece:Node3D) -> void:
 	k.box(piece,Vector3(0,1.981,0),Vector3(4.296,2.706,.377),PINE,.051)
