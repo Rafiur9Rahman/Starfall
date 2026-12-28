@@ -268,6 +268,9 @@ func visit(site:String) -> void:
 		return
 	var server:Waiter = staff[site]
 	server.set_piece.furnish(room)
+	if room.party and room.party.active and not room.party.hosting:
+		server.begin_view()
+		return
 	for i in server.chairs.size():
 		var dish:String = Meals.IDS[maxi(0,server.codes[i])]
 		server.set_piece.show_plate(server.chairs[i],dish)

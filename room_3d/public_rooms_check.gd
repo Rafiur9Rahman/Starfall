@@ -31,6 +31,8 @@ const CUTS_PER_VISIT := 5
 const SIGN_VIEW := Vector3(0,3,3)
 var ordinary_walls := 0
 var ordinary_windows := 0
+var lunch_update:PackedFloat32Array
+var lunch_seat:Node3D
 
 func _ready() -> void:
 	if not ProjectSettings.globalize_path("user://").replace("\\","/").contains("/StarfallChecks-"):
@@ -96,6 +98,8 @@ func _pair(city:String,food:String,hall:String) -> void:
 	room.refresh_weather()
 	if not await _walk_to(food,hall) or not await _enter(food):
 		return
+	_revisit(food)
+	await _closed_tables(food)
 	await _hatch(food,city)
 	if not await _leave(food):
 		return
@@ -268,6 +272,8 @@ func _lunch(id:String,city:String) -> bool:
 		return false
 	await pad(JOY_BUTTON_A)
 	await wait_for_food(server,dish)
+	lunch_seat = seat
+	lunch_update = server.pack()
 	await _finish(server,dish)
 	var response:String = room.dining.request(room,room.story,dish,quote)
 	verify(room.story.coins==coins-BAR_FEE and room.dining.code(seat)==0 and "Order taken" not in response,"old quote cannot buy two lunches")
@@ -339,6 +345,39 @@ func _register(id:String,city:String) -> bool:
 			and nearest.distance_to(landing)<room.atlas.routes.ARRIVE,
 		"choose a road from the chart · "+city+" → "+target)
 	return await _inside(Vector3(chart.x,0,DESK_AISLE))
+
+# Replay the actual guest packet reader between ticks after a visit.
+# Nobody is in this kitchen, so it is safe to play the old lunch frame
+# then restore the current state before letting the simulation run.
+func _revisit(id:String) -> void:
+	var server:Waiter = room.dining.staff[id]
+	var staff := server.set_piece.staff
+	var now := server.pack()
+	var here := staff.position
+	var plate:Node3D = server.set_piece.settings[lunch_seat][Meals.MENU[id][0]]
+	verify(server.visits.is_empty() and not plate.visible,"empty kitchen before returning · "+id)
+	server.begin_view()
+	server.receive(lunch_update,0,room.dining)
+	verify(staff.visible and staff.position.distance_to(here)>1. and plate.visible,"first view includes a real plate · "+id)
+	server.begin_view()
+	verify(not staff.visible and not plate.visible and room.dining.quote(lunch_seat).y==0,
+		"discard the previous view and ticket · "+id)
+	server.receive(now,0,room.dining)
+	verify(staff.visible and staff.position.is_equal_approx(here) and not plate.visible,
+		"resume at the current host position before the first interpolation · "+id)
+
+func _closed_tables(id:String) -> void:
+	var server:Waiter = room.dining.staff[id]
+	var at := lunch_seat.position+Vector3.BACK*ARM
+	if not await _inside(at):
+		return
+	await pad(JOY_BUTTON_A)
+	await frames(SEAT_TICKS)
+	verify(room.occupied==lunch_seat and server.state==Waiter.Phase.HOME and
+		"Night parcels" in room.dining.hint(),"rest at a table while the server stays by the night hatch · "+id)
+	await pad(JOY_BUTTON_A)
+	await frames(SEAT_TICKS)
+	await _inside(Vector3(0,0,at.z))
 
 func _hatch(id:String,city:String) -> void:
 	var s = room.story

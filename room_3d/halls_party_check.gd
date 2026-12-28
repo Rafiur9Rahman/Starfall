@@ -243,7 +243,46 @@ func _apart() -> void:
 	if role=="host":
 		await until(func():return _all("done"),"safe exit for all")
 		print("HALLS three kitchens and the reading hall settled, four landing points")
+	await _second_visit()
 	await _shelter()
+
+# Return after the last observer left this kitchen. No service packets
+# for it went to this guest during the interval in the street.
+func _second_visit() -> void:
+	var site:String = DEST.guest
+	var server:Waiter = room.dining.staff[site]
+	if role=="host":
+		var number := SWAP.find("guest")
+		await until(func():return server.state==Waiter.Phase.HOME and server.visits.is_empty(),
+				"server returns after the last diner",PORTAL_TIME)
+		await get_tree().create_timer(SETTLE*3.).timeout
+		_point(number,Sites.step(site))
+		_signal("return-to-forge")
+		await until(func():return marker("kitchen-again"),"back through the latch",ORDER_TIME)
+		verify(not server.set_piece.furnished and members[number].body.shop_id==site,
+			"no remote preparation or host actor duplication on revisit")
+		place(number,Sites.origin(site)+RETURN)
+		_signal("forge-exit")
+		await until(func():return marker("forge-out"),"revisit complete",ORDER_TIME)
+		_signal("next-shelter")
+	elif role=="guest":
+		await until(func():return marker("return-to-forge"),"away from the server",ORDER_TIME)
+		var balance:int = room.story.coins
+		await _cross(site,true)
+		var seat := _chair(site,0)
+		var tray:Node3D = server.set_piece.settings[seat][Meals.MENU[site][0]]
+		await until(func():return server.set_piece.staff.is_visible_in_tree(),"fresh service view")
+		verify(server.set_piece.staff.position.distance_to(server.set_piece.home)<NEAR and
+			not tray.visible and not server.set_piece.tray.visible and server.focus==null and
+			room.dining.code(seat)==0 and room.dining.quote(seat).y==0 and room.story.coins==balance,
+			"empty table, no bill and one server at the hatch")
+		print("HALLS revisited Forge Kitchen with a clean table at ",balance," Copper")
+		_signal("kitchen-again")
+		await until(func():return marker("forge-exit"),"return by door")
+		await _cross(site,false)
+		_signal("forge-out")
+	else:
+		await until(func():return marker("next-shelter"),"after the Forge revisit",RALLY)
 
 func _register_at(id:String) -> void:
 	var desk = room.hud.papers.desk

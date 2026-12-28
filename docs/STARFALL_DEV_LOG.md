@@ -4124,3 +4124,19 @@ There was no shutdown error on Linux in either build.
   No extra nodes or halo registrations after retiring the sections.
   Timed these builders only. These numbers exclude patrols, other
   scenery, draw time and loading the initial scene.
+
+## 28 December 2026 · Return to the Forge Kitchen
+
+* A connected guest receives only the regional server they can see.
+  After visiting a different room the guest could briefly see an old
+  tray, chair ticket and server pose. Retire those when entering.
+  Show the server at the first fresh position and start interpolation
+  there. The host keeps the real orders. The cook stays at the hatch
+  for new arrivals after hours, and completes hot orders already placed.
+* The 672 public room assertions include replaying a mid-meal plate
+  and returning to an empty room at all seven kitchens. A fresh host
+  and three guests passed the Halls ENet check in separate profiles.
+  The fourth guest left during chowder and returned unpaid. The three
+  who stayed paid once each. After reopening with new slots, the
+  Cinderstep diner came back through the door after the last visitor
+  left. No old order, surprise charge or duplicate server.

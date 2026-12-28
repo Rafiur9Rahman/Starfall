@@ -144,7 +144,7 @@ func on_round() -> bool:
 			return true
 	return false
 
-func _choose() -> void:
+func _choose(greetings:bool) -> void:
 	# Take the oldest kitchen ticket first. Seating order decides greetings.
 	var first: Node3D
 	var number := 2147483647
@@ -157,6 +157,8 @@ func _choose() -> void:
 		focus = first
 		pause = PREP
 		state = Phase.PREPARE
+		return
+	if not greetings:
 		return
 	for chair in visits:
 		if not visits[chair].greeted and not visits[chair].served:
@@ -239,12 +241,17 @@ func advance(delta: float, service) -> void:
 			_eat(chair,delta,service)
 	if site==Meals.TEA and not service.room.town.juno_inside:
 		return
+	# Finish placed orders after closing. New arrivals at night can
+	# rest at a table while the server stays near the night hatch.
+	var greetings := site not in Meals.Branch.KITCHENS or not Meals.packed(service.room.world_time)
+	if not greetings and state in [Phase.GREET,Phase.ASK]:
+		_return()
 	speed = 0.0
 	pause = maxf(0,pause-delta)
 	match state:
 		Phase.HOME:
 			_look(delta)
-			_choose()
+			_choose(greetings)
 		Phase.PREPARE:
 			_look(delta)
 			if not pause:
@@ -284,6 +291,20 @@ func pack() -> PackedFloat32Array:
 		data.append(quotes[i])
 	return data
 
+# A guest receives this kitchen only while inside. Never animate a
+# journey across the room from an old snapshot, even when a visit was
+# very short. The first current frame supplies the pose and any plates.
+func begin_view() -> void:
+	_ready = false
+	focus = null
+	to_deliver = ""
+	state = Phase.HOME
+	quotes.fill(0)
+	for i in chairs.size():
+		_set_code(i,0)
+	set_piece.staff.hide()
+	set_piece.tray.hide()
+
 func receive(data: PackedFloat32Array, start: int, service) -> void:
 	var previous := state
 	var current := focus
@@ -306,9 +327,14 @@ func receive(data: PackedFloat32Array, start: int, service) -> void:
 	if not _ready:
 		set_piece.staff.position = next_place
 		set_piece.staff.rotation.y = turn_to
+		if site in Meals.Branch.KITCHENS:
+			set_piece.staff.reset_physics_interpolation()
+			set_piece.staff.show()
 		_ready = true
 
 func follow(delta: float) -> void:
+	if not _ready:
+		return
 	var actor := set_piece.staff
 	var t := 1.0-exp(-SMOOTH*delta)
 	actor.position = actor.position.lerp(next_place,t)
