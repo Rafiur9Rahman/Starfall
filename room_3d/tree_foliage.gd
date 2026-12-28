@@ -188,12 +188,12 @@ func broadleaf(palette: Array, base: float, spread: float, depth: float, phase: 
 		spray(top+d*spread*.43+Vector3.UP*depth*.11,angle,spread*.18,palette[3])
 	tuft(hub+offset+Vector3.UP*depth*.51,Vector3(spread*.55,depth*.29,spread*.56),phase,palette[3])
 
-func pine(full := true) -> void:
+func pine(full := true, first_tier := 0) -> void:
 	trunk(.43,3.75,Vector3(.09,0,.03),full)
 	if full:
 		ground(.43,Color("e5b5e9"),4)
 	# Stagger five tiers of boughs with an irregular, drooping outer edge.
-	for tier in FIR_TIERS:
+	for tier in range(first_tier,FIR_TIERS):
 		var n := 9-tier
 		var width := FIR_WIDTH-.36*tier
 		var level := Vector3.UP*(FIR_SKIRT+tier*FIR_LEVEL_GAP)

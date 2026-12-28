@@ -20,6 +20,11 @@ const FAR_EDGE := 26
 const PINE := 0
 const MAPLE := 1
 const LINDEN := 2
+# The inside bend under Eastgate puts the lowest skirt of pine
+# needles at the height of a rider's camera. Limb up just this corner.
+const GATE_PINE := 3
+const GATE_RADIUS := 10.5
+const GATE_SKIRT := 1
 const Foliage := preload("res://room_3d/tree_foliage.gd")
 const AUTUMN := [Color("ac3743"),Color("de5033"),Color("f58132"),Color("ffb943")]
 const LIME := [Color("185344"),Color("287748"),Color("64a736"),Color("abce49")]
@@ -135,7 +140,7 @@ func _new_road(p:Vector2) -> bool:
 
 func _groves(town) -> void:
 	var plan: Layout = town.layout
-	var poses := [[],[],[]]
+	var poses := [[],[],[],[]]
 	# Replacement street trees flank the front yards. They share the same
 	# streaming cell, collision, leaf source and camera volume as the woods.
 	for site in AVENUE:
@@ -174,8 +179,10 @@ func _groves(town) -> void:
 
 func _plant(town, poses: Array, pose: Transform3D, type: int, size: float) -> void:
 	var at := pose.origin
+	if type==PINE and Vector2(at.x,at.z).distance_to(Layout.Region.EAST)<GATE_RADIUS:
+		type = GATE_PINE
 	poses[type].append(pose)
-	if type == PINE:
+	if type==PINE or type==GATE_PINE:
 		town.meadow.perches.append(at+Vector3.UP*GROVE_HEIGHT*size)
 		town.sight.crown(town,at+Vector3.UP*GROVE_HEIGHT*size,1.76*size)
 	else:
@@ -186,8 +193,8 @@ func _plant(town, poses: Array, pose: Transform3D, type: int, size: float) -> vo
 
 func _tree(root: Node3D, type: int) -> void:
 	var tree := Foliage.new()
-	if type==PINE:
-		tree.pine()
+	if type==PINE or type==GATE_PINE:
+		tree.pine(true,GATE_SKIRT if type==GATE_PINE else 0)
 	else:
 		var maple := type==MAPLE
 		tree.trunk(TREE_RADIUS,3.87,Vector3(.13,0,.08))

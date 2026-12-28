@@ -49,6 +49,7 @@ func _ready() -> void:
 	_at(OPEN,90,24,13)
 	verify(not eye.blocked and not eye.recovering, "cut clears stale obstruction")
 	_streets()
+	_eastgate()
 	await _village_views()
 	room.queue_free()
 	await frames(SETTLE_TICKS)
@@ -62,6 +63,44 @@ func _at(p: Vector3, yaw: float, tilt: float, zoom: float) -> void:
 	orbit.pitch = deg_to_rad(tilt)
 	orbit.yaw = deg_to_rad(yaw)
 	orbit._frame(1.0)
+
+# On the ride home the camera passes the inside of the bend. At
+# this height it could enter the first skirt of the seeded pine. Cast
+# against its rendered triangles, including the unassisted camera.
+const EAST_PINE := Vector2(151.1886,-8.5705)
+const BEND := [Vector3(145.13,0,-11.27),Vector3(144.49,0,-10.65),Vector3(143.32,0,-10.14)]
+const RIDER_VIEWS := [5.4,6.4]
+const RIDE_YAW := 88.2
+const RIDE_PITCH := 13.8
+
+func _eastgate() -> void:
+	var stream = room.town.stream
+	var chunk = stream.catalog[stream._cell(EAST_PINE)]
+	var faces := PackedVector3Array()
+	var tree := Transform3D.IDENTITY
+	for style in chunk.by_style:
+		for pose:Transform3D in chunk.by_style[style]:
+			if Vector2(pose.origin.x,pose.origin.z).distance_to(EAST_PINE)<.01:
+				tree = pose
+				faces = stream._meshes[style].get_faces()
+	verify(not faces.is_empty(),"the Eastgate pine still stands on the inside bend")
+	var local := tree.affine_inverse()
+	var height:float = room.ride.CAMERA_LIFT+eye.EYE
+	room.ride.blend = 1.
+	for assisted in [false,true]:
+		room.set_camera_assist(assisted,false)
+		for distance:float in RIDER_VIEWS:
+			var clear := true
+			for p:Vector3 in BEND:
+				_at(p,RIDE_YAW,RIDE_PITCH,distance)
+				var start:Vector3 = local*orbit.lens.global_position
+				for y:float in [-.35,0.,.38]:
+					var end := local*(p+Vector3.UP*(height+y))
+					for i in range(0,faces.size(),3):
+						if Geometry3D.segment_intersects_triangle(start,end,faces[i],faces[i+1],faces[i+2])!=null:
+							clear = false
+			verify(clear,"ride back beneath the pine · zoom %.1f, assist %s"%[distance,assisted])
+	room.ride.blend = 0.
 
 # Actual lens/foot positions from looking back at Forge Kitchen, the
 # Suncrest fruit stall and the bread queue. Keep the original zoom.

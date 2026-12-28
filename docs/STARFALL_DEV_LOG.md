@@ -4835,3 +4835,17 @@ all seven menus, dining passed 208 and the Pier Walk controller and
 resume passed 112. The buyer opened the second order, saw the warning
 and backed out with 490 Copper remaining from 500. The day’s Guild
 registration comes later on this route.
+
+## 28 December 2026 · Eastgate from the saddle
+
+On the way back from Tideglass a low branch reached across the rider
+at the inside of the bend. A trace at the recorded camera pose found
+the seeded pine at (151.189, −8.571). Start the pine canopy one tier
+higher within 10.5 m of Eastgate. Leave every trunk, path, collision
+and random placement intact.
+
+A new sight check casts three lines against the actual canopy triangles
+at three places on the bend. In a temporary copy with the old foliage
+the two riding zooms each failed with assistance on and off. All other
+165 checks passed. With the change all 169 passed. Also reviewed the
+matching Linux GL views. Use a physical pad to check the turn on PC.
