@@ -84,8 +84,7 @@ func build(shops,root:Node3D,id:String) -> void:
 				chair.set_meta(&"public_seat",true)
 				if id in Sites.KITCHENS:
 					chair.set_meta(&"meal_table",id)
-					if z>0.:
-						chair.set_meta(&"south_aisle",true)
+					chair.set_meta(&"tray_route",Sites.serve_path(id,table.transform,side,z))
 				else:
 					chair.set_meta(&"road_page",Book.SHELVES[id][index])
 				seats[id].append(chair)

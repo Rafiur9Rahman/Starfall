@@ -181,7 +181,11 @@ func greet(server: Waiter) -> void:
 	if server.site in Meals.Branch.KITCHENS and Meals.packed(room.world_time):
 		return
 	if server.focus and server.focus==seat(room) and not room.hud.panel.visible and not room.town.supper.invited(room):
-		room.hud.hearth.welcome(server.set_piece.staff,Meals.HOSTS[server.site],Meals.GREETING[server.site],WELCOME_TIME)
+		var host:String = Meals.HOSTS[server.site]
+		var words:String = Meals.GREETING[server.site]
+		if server.site in Meals.Branch.KITCHENS:
+			words = host+"   ·   "+words
+		room.hud.hearth.welcome(server.set_piece.staff,host,words,WELCOME_TIME)
 
 # Evaluate the local player's authoritative fullness, including a low
 # Continue or reconnect. A quest pin and the road caption stay untouched.

@@ -53,6 +53,9 @@ const LANTERN_GLOW := 1.65
 const HIP_Y := 0.59
 const SHOULDER_Y := 0.206
 const HEAD_Y := 0.64
+# Include the cap, hair and bun above the compact walking capsule.
+const CROWN_RISE := .126
+const CROWN_RADIUS := .518
 const THIGH := 0.267
 const CALF := 0.251
 const SOLE := 0.096
@@ -759,6 +762,12 @@ func _leg(k, side: float, baker: bool, trousers := INK, boots := LEATHER) -> voi
 	_knees.append(knee)
 	_feet.append(boot)
 
+
+func head_in_view_line(from:Vector3,to:Vector3) -> bool:
+	if not _head or not is_visible_in_tree():
+		return false
+	var point := _head.global_position+Vector3.UP*CROWN_RISE
+	return point.distance_squared_to(Geometry3D.get_closest_point_to_segment(point,from,to))<CROWN_RADIUS*CROWN_RADIUS
 
 func pose(delta: float, speed: float, talking: bool) -> void:
 	if not animate_pose:

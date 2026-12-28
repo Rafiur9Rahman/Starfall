@@ -91,13 +91,13 @@ const FARE := {
 }
 const IDS := ["","bread","barley","pie","toast","stack","tart","lemon","mint","spice","biscuits","chowder","oatcake","broth","beans","stew","leek","rice"]
 const GREETING := {LODGE:"Fancy something hot? I can bring it to your seat.",CAFE:"Welcome! What would you like me to bring you?",TEA:"What would you like? I can bring biscuits with the lemon and honey tea.",
-	"light_kitchen":"Come in from the salt wind. I’ll bring your chowder to the table.",
-	"mill_bakery":"You’re just in time. The oatcakes are still warm. Shall I bring you one?",
-	"cap_terrace":"I’ve just picked the thyme. Shall I ladle you some mushroom broth?",
-	"shift_kitchen":"The early shift left me a good fire. Can I bring you a bowl of beans?",
-	"beacon_inn":"Cold hands? Hold the bowl by the rim. There’s a turnip in here just for you.",
-	"arch_kitchen":"Pies for the evening, tarts for the day. Would you like a slice while the pastry’s warm?",
-	"star_pier":"I like to squeeze the lime right at the end. Shall I bring the rice over?"
+	"light_kitchen":"Out of the salt wind at last! Chowder?",
+	"mill_bakery":"Just in time! A warm oatcake?",
+	"cap_terrace":"Broth? I picked the thyme myself.",
+	"shift_kitchen":"Beans? The fire’s been good to us.",
+	"beacon_inn":"Cold hands? Cup them round the stew.",
+	"arch_kitchen":"Leek tart? I saved you a corner.",
+	"star_pier":"Rice with a squeeze of lime?"
 }
 
 static func packed(clock) -> bool:

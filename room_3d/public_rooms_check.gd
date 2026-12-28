@@ -255,7 +255,7 @@ func _enter(id:String) -> bool:
 	verify(root.get_meta(&"view_sheet","")==id and root.get_meta(&"pane_count",0)>=6,"views of the local street in "+id)
 	_check_fittings(id, true)
 	if okay and id not in tested_chairs:
-		_armrests(id)
+		await _armrests(id)
 		tested_chairs.append(id)
 	return okay
 
@@ -340,6 +340,40 @@ func _armrests(id:String) -> void:
 		verify(clear,"free arm, selectable chair and a way back · %s %s"%[id,chair.position])
 	room.approach = previous
 	room.actor.position = start
+	if id in Sites.KITCHENS:
+		await _handoffs(room.dining.staff[id])
+
+# A waiter does not leave the table as soon as the tray is empty.
+# While the server is handing over any of the eight plates, check a
+# clear way to stand for every diner, including the guest being served.
+func _handoffs(server:Waiter) -> void:
+	var kitchen := server.set_piece
+	var lane := kitchen.lane
+	var gap:float = room.FOOT_RADIUS+lane.RADIUS
+	var start := kitchen.staff.position
+	for chair:Node3D in server.chairs:
+		var at:Vector3 = server.route(chair)[-1]
+		var local := chair.transform.affine_inverse()*at
+		var beside := is_equal_approx(absf(local.x),Sites.AISLE) and is_equal_approx(local.z,Sites.HAND)
+		kitchen.staff.position = at
+		# Body transforms reach the physics space on the following step.
+		await room.get_tree().physics_frame
+		await room.get_tree().physics_frame
+		var feet := kitchen.staff.global_position
+		verify(beside and not room._free(feet),"serve beside the arm · %s %s"%[server.site,chair.position])
+		for guest:Node3D in server.chairs:
+			room.occupied = guest
+			var clear := false
+			for exit:Vector3 in room._seat_exits():
+				var nearest := Geometry3D.get_closest_point_to_segment(feet,guest.global_position,exit)
+				if nearest.distance_to(feet)>=gap:
+					clear = true
+					break
+			verify(clear,"stand from %s %s during service at %s"%[server.site,guest.position,chair.position])
+		room.occupied = null
+	kitchen.staff.position = start
+	await room.get_tree().physics_frame
+	await room.get_tree().physics_frame
 
 func _inside(end:Vector3) -> bool:
 	var goal := Sites.origin(room.shop_id)+end
@@ -391,7 +425,10 @@ func _lunch(id:String,city:String) -> bool:
 		verify(false,"sit at the chosen seat in "+city)
 		return false
 	await ask(server)
-	if id=="light_kitchen":
+	var normal_scale := get_window().content_scale_factor
+	for factor:float in [1.5,.8,normal_scale]:
+		get_window().content_scale_factor = factor
+		await frames(5)
 		_seat_views(server)
 	_check_price(id,false)
 	var dish:String = Meals.MENU[id][0]
@@ -438,11 +475,12 @@ func _stand_early(server:Waiter) -> void:
 	verify(returning and _waiting_at_bar(server) and not room.occupied,
 		"server finishes the walk and turns back to the room after a greeting")
 
-# Pitch and zoom samples include both sides of Della and an elevated
-# reverse shot. Exercise the same greeting in the same simulation tick.
+# Both sides of each server, an elevated reverse shot and two extreme
+# close-ups. Exercise the same greeting in the same simulation tick.
 const SEAT_VIEWS := [
 	[-36.87,19.7,3.13],[0.,25.,5.4],[-90.,14.,3.13],[-24.,9.5,2.5],
-	[-60.,18.,3.13],[90.,12.,3.13],[180.,25.,9.3],[18.,27.,5.4],[0.,16.,3.13]
+	[-60.,18.,3.13],[90.,12.,3.13],[180.,25.,9.3],[18.,27.,5.4],[0.,16.,3.13],
+	[-24.,16.,2.4],[156.,16.,2.4]
 ]
 
 func _seat_views(server:Waiter) -> void:
@@ -452,17 +490,32 @@ func _seat_views(server:Waiter) -> void:
 	var hearth = hud.hearth
 	var lens:Camera3D = orbit.lens
 	var view := get_viewport().get_visible_rect()
-	for shot in SEAT_VIEWS:
+	var server_line:Vector3 = server.set_piece.staff.global_position-room.actor.global_position
+	var look := rad_to_deg(atan2(server_line.x,server_line.z))
+	var views := SEAT_VIEWS.duplicate()
+	for pitch:float in [20.,23.,26.]:
+		views.append([look,pitch,orbit.MIN_DISTANCE])
+	for i in views.size():
+		var shot:Array = views[i]
 		orbit.yaw = deg_to_rad(shot[0])
 		orbit.pitch = deg_to_rad(shot[1])
 		orbit.desired_distance = shot[2]
 		orbit._frame(1.)
 		hearth._entry(room,hud,0.,view.size)
 		var rect:Rect2 = hearth.greeting.get_global_rect()
+		var staff:Rect2 = hearth._face(lens,server.set_piece.staff)
+		var ghost:bool = orbit.faded.has(server.set_piece.staff)
+		if i>=SEAT_VIEWS.size():
+			verify(ghost,"see the hood past the server’s cap · %s %s"%[server.site,shot])
 		verify(hearth.greeting.visible and view.encloses(rect) and
+			rect.encloses(hearth.greeting.speech.get_global_rect()) and
+			hearth.greeting.speech.text.begins_with(Meals.HOSTS[server.site]) and
+			not rect.intersects(room.hints.bar.get_global_rect()) and
+			not rect.intersects(hud.top.get_global_rect()) and
+			not rect.intersects(hud.wallet.get_global_rect()) and
 			not rect.intersects(hearth._face(lens,room.actor)) and
-			not rect.intersects(hearth._face(lens,server.set_piece.staff)),
-			"both faces clear of the welcome · "+str(shot))
+			not rect.has_point(staff.get_center()) and (ghost or not rect.intersects(staff)),
+			"both faces clear of the welcome · %s ×%.1f %s"%[server.site,get_window().content_scale_factor,shot])
 	orbit.yaw = original.x
 	orbit.pitch = original.y
 	orbit.desired_distance = original.z

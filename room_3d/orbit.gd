@@ -362,6 +362,16 @@ func _clear_view(eye: Camera3D = null) -> void:
 			if local.z >= 0 or absf(local.x)>-local.z*1.25 or local.y>HEAD-local.z*1.1:
 				continue
 		blocking.append(piece)
+	# In a tight orbit the ray can pass over the server's shoulders
+	# and still go through the hat. Check just the local kitchen. Leave
+	# physical clearance, camera pitch and the saved zoom unchanged.
+	if _guide_lodge and room.shop_id in room.Shops.Branch.KITCHENS:
+		var server = room.dining.staff.get(room.shop_id)
+		if server and server.set_piece.furnished:
+			var cook:Node3D = server.set_piece.staff
+			if not blocking.has(cook) and cook.head_in_view_line(target,eye.global_position):
+				blocking.append(cook)
+	for piece in blocking:
 		if not faded.has(piece):
 			faded[piece] = _ghost_furniture(piece)
 	for piece in faded.keys():

@@ -94,8 +94,8 @@ static func entrance(p:Vector3) -> String:
 		break
 	return ""
 
-# Keep both sides of a table usable. Each row has an aisle at its north
-# end. The serving lane ends beside the guest, never at their stand point.
+# Keep both sides of a table usable. Serve from the nearer end of
+# the table. The serving lane ends beside the guest, clear of their arm.
 const SEAT_X := 1.74
 const TABLE_WIDTH := 1.93
 const TOP := .94
@@ -148,7 +148,7 @@ static func tables(id:String) -> Array:
 		return [
 			[Vector3(-4.4,0,-1.48),1.764,[0.]],
 			[Vector3(-5.1,0,2.769),1.88,[0.]],
-			[Vector3(5.11,0,-0.21),5.72,[-1.94,1.94]]
+			[Vector3(4.96,0,-.375),4.91,[-1.67,1.67]]
 		]
 	if id=="watch_lodge":
 		return [
@@ -157,9 +157,9 @@ static func tables(id:String) -> Array:
 		]
 	if id=="arch_kitchen":
 		return [
-			[Vector3(-5.204,0,-1.239),1.704,[0.]],
+			[Vector3(-5.05,0,-1.585),1.86,[0.]],
 			[Vector3(-4.38,0,3.273),1.74,[0.]],
-			[Vector3(4.46,0,-1.239),1.704,[0.]],
+			[Vector3(5.05,0,-1.585),1.86,[0.]],
 			[Vector3(5.17,0,3.273),1.74,[0.]]
 		]
 	if id=="reading_hall":
@@ -171,7 +171,7 @@ static func tables(id:String) -> Array:
 		return [
 			[Vector3(-5.12,0,1.627),4.84,[-1.574,1.574]],
 			[Vector3(4.221,0,-1.234),1.48,[0.]],
-			[Vector3(5.518,0,2.934),1.56,[0.]]
+			[Vector3(6.26,0,3.156),1.68,[0.]]
 		]
 	if id=="sail_hall":
 		return [
@@ -194,13 +194,14 @@ static func tables(id:String) -> Array:
 const ANGLES := {
 	"mill_bakery":{Bar=-9.},
 	"grain_lodge":{Registrar=18.,Board=-28.,Table1=90.},
-	"cap_terrace":{Fire=36.,Pantry=-33.},
+	"cap_terrace":{Fire=36.,Pantry=-33.,Table0=14.,Table1=-17.},
 	"bell_nursery":{Fire=32.,Board=-42.,Table1=14.,Table2=-19.},
 	"copper_guild":{Registrar=-19.,Board=29.,Table1=-90.},
-	"beacon_inn":{Bar=8.},
+	"beacon_inn":{Bar=8.,Table2=90.},
 	"watch_lodge":{Board=44.,Registrar=-7.,Table1=35.},
+	"arch_kitchen":{Table0=-90.,Table2=90.},
 	"reading_hall":{Board=-26.,Table0=-90.},
-	"star_pier":{Bar=-17.,Fire=17.},
+	"star_pier":{Bar=-17.,Fire=17.,Table1=-12.,Table2=90.},
 	"sail_hall":{Registrar=-20.,Board=37.,Table0=28.,Table1=-22.}
 }
 const SERVER_DISTANCE := 1.18
@@ -216,9 +217,10 @@ static func angle(id:String,piece:String) -> float:
 static func beside(id:String,piece:String,local:Vector3) -> Vector3:
 	return local.rotated(Vector3.UP,angle(id,piece))
 
-static func serve_path(site:String,chair:Node3D) -> PackedVector3Array:
-	var p := chair.position
-	var end := p+Vector3(sin(chair.rotation.y)*HAND,0,AISLE if chair.has_meta(&"south_aisle") else -AISLE)
+# Compute once per seat from the same frame as the chairs and plates.
+# Use the short end closest to the place, stepping in towards the table.
+static func serve_path(site:String,table:Transform3D,side:float,z:float) -> PackedVector3Array:
+	var end := table*Vector3(side*(SEAT_X-HAND),0,z+(AISLE if z>0. else -AISLE))
 	var home := server(site)
 	var path := PackedVector3Array([home])
 	# At a side hatch the server has to clear the oven before coming
@@ -226,7 +228,16 @@ static func serve_path(site:String,chair:Node3D) -> PackedVector3Array:
 	if site in SIDE_SERVICE:
 		home = Vector3(0,0,CROSSING)
 		path.append(home)
-	path.append(Vector3(home.x,0,end.z))
+	# Turn from the centre aisle parallel to the short end. At a
+	# cross table, serve a pair from the middle and use both outside
+	# lanes for the long table beside the alpine hearth.
+	var across := table.basis.x
+	if not is_zero_approx(across.x):
+		path.append(end+across*((home.x-end.x)/across.x))
+	elif is_zero_approx(z):
+		path.append(Vector3(home.x,0,end.z))
+	else:
+		path.append(Vector3(end.x,0,home.z))
 	path.append(end)
 	return path
 

@@ -61,7 +61,7 @@ func build(game, which: String) -> void:
 
 func route(chair: Node3D) -> PackedVector3Array:
 	if site in Meals.Branch.KITCHENS:
-		return Meals.Branch.serve_path(site,chair)
+		return chair.get_meta(&"tray_route")
 	var pos := set_piece.root.to_local(chair.global_position)
 	var path := PackedVector3Array([set_piece.home])
 	if site==Meals.TEA:

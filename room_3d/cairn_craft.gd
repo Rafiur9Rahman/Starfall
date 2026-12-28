@@ -285,7 +285,7 @@ func flooring(inn,root:Node3D,mat:ShaderMaterial) -> void:
 	mat.set_shader_parameter("course",.238)
 	inn._rug(root,Vector3.BACK*1.09,Vector2(3.22,10.536),rug)
 	if kitchen:
-		inn._rug(root,Vector3(5.087,0,-.241),Vector2(5.517,7.884),braid)
+		inn._rug(root,Vector3(4.96,0,-.375),Vector2(6.17,5.642),braid)
 
 func roster(parent:Node3D) -> void:
 	board(parent,Vector3(0,2.461,.647),"KEIR    ·    FIRST WATCH",3.23,.433,NIGHT)

@@ -12,6 +12,8 @@ const REPLY_GAP := 10.
 const TABLE_WIDTH := .354
 const TABLE_COMPACT_WIDTH := .433
 const GREETING_HEIGHT := 1.91
+const GREETING_MAX := 430.
+const CLOSE_COLUMNS := [344.,260.,196.,148.,112.]
 const GREETING_HOURS := [6.,12.,18.]
 const GREETING_RANGE := 3.3
 const WIDTH := .497
@@ -55,6 +57,8 @@ var _needs := Rect2()
 var _party := Rect2()
 var _source:Node3D
 var _hello_size := Vector2.ZERO
+var _hello_full := Vector2.ZERO
+var _columns := {}
 
 func build(hud) -> void:
 	hud.add_child(greeting)
@@ -173,7 +177,9 @@ func _entry(room,hud,delta:float,view:Vector2) -> void:
 	var lens:Camera3D = room.orbit.lens
 	var point := _greeting_actor.global_position+Vector3.UP*GREETING_HEIGHT
 	var anchor := lens.unproject_position(point)
-	if lens.is_position_behind(point) or not Rect2(Vector2.ZERO,view).has_point(anchor):
+	var seated:bool = zone in Shop.Branch.KITCHENS and room.occupied
+	var in_view := not lens.is_position_behind(point) and Rect2(Vector2.ZERO,view).has_point(anchor)
+	if not seated and not in_view:
 		greeting.hide()
 		return
 	if _hello_size!=view:
@@ -181,11 +187,14 @@ func _entry(room,hud,delta:float,view:Vector2) -> void:
 		var px := SMALL if view.x<BREAKPOINT else TYPE
 		var words := greeting.get_theme_default_font().get_string_size(greeting.speech.text,
 				HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
-		greeting.measure(clampf(ceilf(words+2.*Card.INSET+1.),166.,minf(view.x*.4,430.)),px)
+		greeting.measure(clampf(ceilf(words+2.*Card.INSET+1.),Card.SLIM_GREETING,minf(view.x*.4,GREETING_MAX)),px)
+		_hello_full = greeting.size
+		_columns.clear()
 	greeting.modulate.a = 1.0 if Settings.reduced_motion else smoothstep(0,FADE,_time)
-	if zone in Shop.Branch.KITCHENS and room.occupied:
-		_at_chair(room,hud,lens,anchor,view)
+	if seated:
+		_at_chair(room,hud,lens,anchor if in_view else Vector2.INF,view)
 		return
+	_resize_hello(_hello_full.x)
 	if anchor.y>MARGIN+greeting.size.y+Card.TAIL:
 		greeting.above(anchor,view)
 	else:
@@ -200,35 +209,82 @@ func _entry(room,hud,delta:float,view:Vector2) -> void:
 			hud.toast.visible and rect.intersects(hud.toast.get_global_rect())) or rect.intersects(_face(lens,room.actor)):
 		greeting.hide()
 
-# A low dining camera can leave almost no space above the server.
-# Try the space beside the two faces before dropping the greeting.
-# This is the ambient line only. The menu still owns its reply column.
+# Only for the guest the server walked over to. At a low table the
+# server's hat can be outside the shot. If a pointer would be misleading,
+# keep the named line as a caption away from both faces and the controls.
 func _at_chair(room,hud,lens:Camera3D,anchor:Vector2,view:Vector2) -> void:
 	var head := _face(lens,_greeting_actor)
 	var guest := _face(lens,room.actor)
-	var width := greeting.size.x
-	var height := greeting.size.y
-	var last := minf(hud.top.position.y,hud.wallet.position.y)-height-MARGIN
-	var above := anchor.y-Card.TAIL-height
-	var high := Rect2(clampf(anchor.x-width*.5,MARGIN,view.x-width-MARGIN),above,width,height)
-	var toast:Rect2 = hud.toast.get_global_rect() if hud.toast.visible else Rect2()
-	if above>=MARGIN and above<=last and not _covers(high,guest,head,toast):
-		greeting.above(anchor,view)
-		return
-	var gap := Card.TAIL+CLEARANCE
+	var limit := minf(hud.top.position.y,hud.wallet.position.y)-MARGIN
+	var avoid := [head,guest,hud.corners.party_rect()]
+	for control:Control in [hud.toast,hud.minimap,room.hints.bar]:
+		if control.is_visible_in_tree():
+			avoid.append(control.get_global_rect())
 	var outside := head.merge(guest)
-	for x:float in [head.end.x+gap,head.position.x-width-gap,outside.end.x+gap,outside.position.x-width-gap]:
-		if x<MARGIN or x+width>view.x-MARGIN:
+	var width := _hello_full.x
+	var height := _hello_full.y
+	var last := limit-height
+	if anchor.is_finite():
+		var above := anchor.y-Card.TAIL-height
+		var high := Vector2(clampf(anchor.x-width*.5,MARGIN,view.x-width-MARGIN),above)
+		if above>=MARGIN and above<=last and _open(high,avoid,_hello_full):
+			_resize_hello(width)
+			greeting.above(anchor,view)
+			return
+		var gap := Card.TAIL+CLEARANCE
+		for x:float in [head.end.x+gap,head.position.x-width-gap,outside.end.x+gap,outside.position.x-width-gap]:
+			if x<MARGIN or x+width>view.x-MARGIN:
+				continue
+			var at := Vector2(x,clampf(anchor.y-height*.5,MARGIN,last))
+			if _open(at,avoid,_hello_full):
+				_resize_hello(width)
+				greeting.point_from(anchor,at)
+				return
+	# Looking through the server's back, the orbit has already made
+	# it transparent. Keep the focus of the head clear, but let the
+	# caption use a shoulder instead of wrapping into single words.
+	if room.orbit.faded.has(_greeting_actor):
+		avoid[0] = Rect2(head.get_center(),Vector2.ONE)
+	if room.hints.bar.is_visible_in_tree():
+		limit = minf(limit,room.hints.bar.get_global_rect().position.y-MARGIN)
+	if _caption(view,limit,avoid,_hello_full):
+		return
+	# At minimum zoom try a shorter line at the left or right edge.
+	# Cache the measured heights for this greeting while orbiting.
+	for column:float in CLOSE_COLUMNS:
+		if column>=width:
 			continue
-		var at := Vector2(x,clampf(anchor.y-height*.5,MARGIN,last))
-		if not _covers(Rect2(at,greeting.size),guest,head,toast):
-			greeting.point_from(anchor,at)
+		if not _columns.has(column):
+			_resize_hello(column)
+			_columns[column] = greeting.size
+		if _caption(view,limit,avoid,_columns[column]):
 			return
 	greeting.hide()
 
-func _covers(rect:Rect2,guest:Rect2,staff:Rect2,toast:Rect2) -> bool:
-	var safe := rect.grow(CLEARANCE)
-	return safe.intersects(guest) or safe.intersects(staff) or safe.intersects(toast)
+func _caption(view:Vector2,limit:float,avoid:Array,extent:Vector2) -> bool:
+	var last := limit-extent.y
+	if last<MARGIN:
+		return false
+	var edge := MARGIN if extent==_hello_full else CLEARANCE
+	for y:float in [last,MARGIN]:
+		for x:float in [(view.x-extent.x)*.5,edge,view.x-extent.x-edge]:
+			var at := Vector2(x,y)
+			if _open(at,avoid,extent):
+				_resize_hello(extent.x)
+				greeting.set_place(at)
+				return true
+	return false
+
+func _resize_hello(width:float) -> void:
+	if width!=greeting.size.x:
+		greeting.measure(width,SMALL if _hello_size.x<BREAKPOINT or width<MIN_COLUMN else TYPE)
+
+func _open(at:Vector2,avoid:Array,extent:Vector2) -> bool:
+	var safe := Rect2(at.round(),extent).grow(CLEARANCE)
+	for area:Rect2 in avoid:
+		if safe.intersects(area):
+			return false
+	return true
 
 func _face(lens:Camera3D,actor:Node3D) -> Rect2:
 	if not is_instance_valid(actor) or not actor.is_visible_in_tree():

@@ -318,7 +318,7 @@ func flooring(inn,root:Node3D,mat:ShaderMaterial) -> void:
 	inn._rug(root,Vector3.BACK*1.143,Vector2(3.613,10.632),rug)
 	if kitchen:
 		for i in [-1,1]:
-			inn._rug(root,Vector3(i*5.026,0,.804),Vector2(5.315,8.241),braid)
+			inn._rug(root,Vector3(i*5.046,0,.366),Vector2(5.933,9.363),braid)
 
 func advance(seconds:float) -> void:
 	if type_head:

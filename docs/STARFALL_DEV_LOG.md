@@ -4574,3 +4574,41 @@ neighbourhood. The normal approach still prepares nearby rooms with
 the outdoor scenery budget. Passed 926 public room assertions including
 direct arrival, immediate return, release at distance, pending requests
 at teardown and all 112 seats. Repeat the timing on this commit.
+
+## 28 December 2026 · Table angles, trays and close cameras
+
+Turned the two pairs at the Crownmere arches, both smaller Star Pier
+tables, two near the curve of Bell Landing and the long table
+by the alpine hearth. The server walks parallel to the short end of the
+table. At the inn the two ends have separate approaches. Compute the
+turns once when registering the chairs. The host and a guest see the
+same service point even if only the guest has built that room's art.
+
+The first close camera test in Cinderstep lost the welcome twice.
+The top of Bronn's hat had left the frame. A seated guest now gets a
+short named line. If the pointer would be misleading, try a caption
+clear of the faces, hints, wallet and map. Only rewrap at a change of
+column. Walking conversations and the camera settings stay the same.
+
+* Public rooms passed 1,778 checks. Test both armrests, a way to stand
+  from each chair with the server in any handover position (448 pairs)
+  and 14 camera poses per kitchen at 80%, 100% and 150% interface size.
+  Wait for the body to reach the physics space before checking the arm.
+* At minimum zoom a ray could pass over the walking capsule and still
+  go through Bronn's hair. Check the visible crown in the local kitchen
+  and fade a blocking hat like the rest of the person. Reviewed 14
+  angles rendered at 150% after the fix. A nearly invisible shoulder
+  may be behind the caption when facing straight into a server.
+* A separate Godot diagnostic projected the staff member and guest at
+  all 56 dining chairs, 1,091 shots per chair. No hidden greetings or
+  overlaps in 61,096 poses at each of the three scales and again with
+  a 960 × 540 canvas. Another 34,648 close angles in the shift kitchen
+  passed at 150%. Those numbers measure layout. Only the 14 angles
+  above were rendered in that last Cinderstep pass.
+* Kitchens 137, dining 208 and aisles 63 passed. The 3,428 tray trials
+  include 2,140 waits, 1,292 detours and 969 mid-turn cancellations.
+
+At efe76fe the repeat of the door diagnostic gave 4.54 ms median
+prepared entry, 82.71 ms on a direct cold arrival and 3.59 ms on
+immediate return. Direct Continue is still much heavier than walking
+in from outside. Keep that case in the PC frame check.

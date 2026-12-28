@@ -12,6 +12,7 @@ const INSET := 20.
 const LINE_TOP := 23.
 const LINE_BOTTOM := 7.
 const GREETING_PAD := 10.
+const SLIM_GREETING := 166.
 const ABOVE_NAME := 20.
 const TAIL := 12.
 const TAIL_WIDTH := 10.
@@ -90,9 +91,12 @@ func build(hud,title:Label,trade:Label,words:Words,ambient:=false) -> void:
 	_badge.visible = not _ambient
 	hide()
 
+func _inset(width:float) -> float:
+	return GREETING_PAD if _ambient and width<SLIM_GREETING else INSET
+
 func natural(width:float,px:int) -> float:
 	var extra := GREETING_PAD*2. if _ambient else LINE_TOP+LINE_BOTTOM
-	return speech.prepare(width-2.*INSET,px)+extra
+	return speech.prepare(width-2.*_inset(width),px)+extra
 
 func measure(width:float,px:int,limit:=INF,person:=true) -> void:
 	var extent := natural(width,px)
@@ -102,7 +106,7 @@ func measure(width:float,px:int,limit:=INF,person:=true) -> void:
 	var capacity := speech.lines.size()
 	if pages:
 		capacity = maxi(1,floori((limit-top-bottom-PAGE_BAR)/speech.line_height))
-	speech.position = Vector2(INSET,top)
+	speech.position = Vector2(_inset(width),top)
 	speech.fit(capacity)
 	size = Vector2(width,top+speech.size.y+bottom+(PAGE_BAR if pages else 0.))
 	if not _ambient:
