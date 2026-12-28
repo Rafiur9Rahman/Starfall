@@ -63,7 +63,7 @@ RUNTIME = (
         "hit_1", "hit_2", "hit_3", "block_1", "block_2", "block_3", "willow_shot_hit", "starbolt_hit")),
     "suncrest_route.gd", "suncrest_ground.gd", "suncrest.gdshader", "skyline.gdshader", "suncrest_pastures.gd",
     "suncrest_roadside.gd", "suncrest_mill.gd", "suncrest_village.gd", "suncrest_delivery.gd",
-    "solo_slots.gd", "money.gd", "meal_plan.gd", "horse_whistle.gd", "route_clock.gd", "horse_follow.gd",
+    "solo_slots.gd", "money.gd", "meal_plan.gd", "travel_kitchens.gd", "horse_whistle.gd", "route_clock.gd", "horse_follow.gd",
     "home_time.gd", "artisan_shops.gd", "neighbour_chat.gd", "service_lane.gd", "street_glass.gdshader",
     "audio/snort.res", "view_florist.res", "view_hospital.res", "view_loaf.res", "view_quill.res",
     "view_smith.res", "view_studio.res", "view_tailor.res", "view_portraits.res",

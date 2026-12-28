@@ -1,0 +1,66 @@
+STARFALL    /    OAK AND ROAD
+Private Windows x64 playtest {version}    •    Protocol {protocol}
+
+Extract the whole ZIP to a fresh folder. {launch}
+{signing} Keep the Starfall Oak and Road playtest folder for Continue.
+Your previous playtests and regular saves stay separate. Leave them
+where they are. The game saves as you go.
+
+YOUR FIRST MORNING
+
+1   Press A or Enter, or click to leave the film. Read the welcome
+    and choose New Game. Name your traveller, customise, then confirm.
+    Back up one step with B or Esc. You start as an Adventurer in Oak
+    at the Sleeping Stag around 07:00. The story is optional.
+
+2   Use the left stick or WASD to move. Look with the right stick or
+    mouse. Zoom with LB/RB or the wheel. The camera starts in Manual.
+    Choose Assisted under Settings if you like. Start, Esc or F2
+    opens the game menu. Use Back to resume, Main menu to save and
+    leave solo. Hold B or Shift to run in the world.
+
+3   Press A or E at the door. You already have your room key. You can
+    keep it or return it at reception. Luggage stays there either way.
+    Check out and try sitting at the long table. X or F orders food.
+    Ask for the included roll between 07:00 and 11:00, once per morning.
+    Watch the bar above your plate. A or E stands up and cancels any
+    unfinished order. Once the plate clears you can keep your seat.
+
+TO LIGHTHOUSE SQUARE
+
+4   Open the Item Box with Y or I and turn to Whistle. Mark Orchard
+    Stables. Leave through the market door, follow the trail west and
+    meet Bramble, Honey, Lark and Ink. Preview your favourite, back out
+    or confirm. The first choice on a fresh solo save is free and
+    permanent. A or E mounts and dismounts. Hold B or Shift to gallop.
+    Your horse follows after a ride. D-pad Left or H calls or recalls
+    it outdoors. No room checkout or errand is needed.
+
+5   Open the map with View or M. Zoom out twice with LB or the wheel,
+    choose Tideglass and press A or Enter to pin it. Close with B or
+    Esc. At Lighthouse Square, dismount. On the map press R3 (click
+    the right stick) or F for Food. A or Enter confirms a new pin.
+    Back keeps the old one. Try again for free fruit. On a budget
+    below one Silver, the map offers fruit first when available.
+
+6   Find the striped counter west of the lighthouse. Eat chowder or
+    a night parcel for 1 Silver, or buy a fruit loaf to carry. At the
+    Stag, sit for soup or pack a loaf from the end of the table. Your
+    starter Honey biscuit adds 27 fullness points. Try Main menu and
+    Continue after the trip. Call your horse back outside.
+
+ALTERNATIVE ROUTE
+
+    From the capital, use the map for Bellhorn Glade and Orchard Mine.
+    The stone roads are safe. In the wild, dismount and use Cinderbell
+    in the Item Box, or D-pad Up / 1. Stow with left stick press / C.
+    The training yard still offers free loan equipment.
+
+PLAYING TOGETHER
+
+    Use matching builds on a trusted LAN or existing private network.
+    One person chooses Host a game. Start or F2 shows the host address.
+    Up to three friends can join. Keep each player's profile and use
+    the same host to resume. Hosted characters keep their own starting
+    choices and economy. Use Back to resume hosting. Close the session
+    only with the deliberate leave action. There is no public lobby.

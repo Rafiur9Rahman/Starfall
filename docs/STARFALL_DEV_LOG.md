@@ -3592,3 +3592,21 @@ There was no shutdown error on Linux in either build.
   timed here. Live steering and frame timing change the line through a
   bend. This is Godot 4.7.2 on Linux, at 60 simulated ticks a second.
   No claim of a physical controller or Windows run.
+
+## 28 December 2026 — Private package preparation
+
+* The Oak export flag accepts only 0.23.1, protocol 42, Story 31 and
+  hosted 30. It uses its own profile, stamps the Windows resources
+  and refuses to replace an existing Oak ZIP. The playtest archive
+  includes the game, notices and a route guide. The source travels
+  separately as a Git bundle. All four metadata tests passed.
+* Reviewed seven 1280 × 720 frames from the kitchen test using Mesa
+  llvmpipe. The corrected offer shows the entire price and +44% with
+  a previous waypoint still drawn. The snack suggestion, plated soup,
+  bar advancing, empty place with A to stand and X to order, oven prompt
+  and rainy night menu were visible. The Linux graphics driver could not
+  change V-Sync. These are fixed-tick fixtures, not a frame-rate trial.
+* The input-only mine check again made floor 2 and returned to the
+  surface with loot across a restart. Neither the clean Welcome source
+  run nor this Linux run logged the Windows audio shutdown error. Keep
+  that error open for a native retest.

@@ -18,9 +18,9 @@ const packs = ['--packs','--wild-packs','--guild-packs','--branches-packs','--de
 if (packs && packs.length !== 2) throw Error('Expected Windows and macOS packs');
 const godot = (packs && process.argv[5]) || defaultGodot;
 const road = process.argv[2] === '--suncrest';
-const privatePack = ['--living-pack', '--combat-pack', '--guild-pack', '--kitchens-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
+const privatePack = ['--living-pack', '--combat-pack', '--guild-pack', '--kitchens-pack', '--welcome-pack'].includes(process.argv[2]) ? realpathSync(process.argv[3]) : null;
 const kitchens = ['--kitchens','--kitchens-pack'].includes(process.argv[2]);
-const welcome = ['--welcome','--welcome-packs'].includes(process.argv[2]);
+const welcome = ['--welcome','--welcome-packs','--welcome-pack'].includes(process.argv[2]);
 const trades = ['--trades','--trades-packs'].includes(process.argv[2]);
 const homes = ['--homes','--homes-packs'].includes(process.argv[2]);
 const depths = ['--depths','--depths-packs'].includes(process.argv[2]);
@@ -77,7 +77,7 @@ function launch(role, port, resume = false) {
   if (welcome) {
     // Use the actual main scene from each project and keep the driver outside the PCK.
     const driver = join(project, 'tools/starfall/welcome_party.gd');
-    entry = packs ? ['--main-pack', entry[1], '--script', driver] : ['--script', driver];
+    entry = packs || privatePack ? ['--main-pack', entry[1], '--script', driver] : ['--script', driver];
     delete env.STARFALL_PACK_CHECK;
   }
   const child = spawn(godot, [
