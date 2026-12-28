@@ -33,6 +33,7 @@ const CUTS_PER_VISIT := 5
 const SIGN_VIEW := Vector3(0,3,3)
 var ordinary_walls := 0
 var ordinary_windows := 0
+var ordinary_lamps := 0
 var tested_chairs:Array[String] = []
 var lunch_update:PackedFloat32Array
 var lunch_seat:Node3D
@@ -195,6 +196,7 @@ func _leave_while_loading() -> void:
 # capital cutaways and weather windows in the totals on either route.
 func _baseline() -> void:
 	ordinary_windows = room.town.weather._windows.size()
+	ordinary_lamps = room.town.weather._lamps.size()
 	ordinary_walls = room.walls.size()
 	verify(ordinary_windows>0 and ordinary_walls>0,"capital panes and cutaways present before this trip")
 
@@ -353,7 +355,30 @@ func _walk_to(id:String,from:String) -> bool:
 	var okay:bool = await _walk(path) and room.town.nearest()==id
 	print("WALK ",from," → ",id," ",snappedf(distance,.01)," m  at ",room.actor.position," · ",room.town.nearest())
 	verify(okay and room._free(room.actor.position),"reach the correct door from "+from)
+	# The last hot order at Forge Kitchen keeps us at the table
+	# until after 20:00. That first walk to the Guild is at night.
+	_check_lamp(id,Meals.packed(room.world_time))
 	return okay
+
+# Start in daylight and walk back from the Guild for a late parcel.
+# The restaurant cell may already have been released and rebuilt.
+func _check_lamp(id:String,night:bool) -> void:
+	var weather = room.town.weather
+	var matches := 0
+	var lit:bool = weather._brightness>0.
+	var correct:bool = lit==night and weather._lamps.size()==weather._power.size()
+	for i in weather._lamps.size():
+		var lamp:OmniLight3D = weather._lamps[i]
+		if not is_instance_valid(lamp):
+			correct = false
+			continue
+		if lamp.name!=id+" lamp":
+			continue
+		matches += 1
+		correct = correct and lamp.is_visible_in_tree()==lit and lamp.distance_fade_enabled and (
+			is_equal_approx(lamp.light_energy,weather._power[i]*weather._brightness))
+	verify(correct and matches==1 and weather._lamps.size()<=ordinary_lamps+2,
+		"one lamp with the current clock at %s · %.2f h"%[id,room.world_time.hour()])
 
 func _enter(id:String) -> bool:
 	var branch = room.shops.branches
@@ -626,6 +651,8 @@ func _lunch(id:String,city:String) -> bool:
 	await pad(JOY_BUTTON_A)
 	await wait_for_food(server,dish)
 	_bite_views(server)
+	verify(room.town.weather._lamps.size()==ordinary_lamps and room.town.weather._power.size()==ordinary_lamps,
+		"street lighting retires with scenery while eating · "+id)
 	lunch_seat = seat
 	lunch_update = room.dining.for_viewer(PackedFloat32Array(),room)
 	await _finish(server,dish)

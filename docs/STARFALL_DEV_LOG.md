@@ -4764,3 +4764,22 @@ Added 15 live meal views to the camera and seat checks. Dining 208,
 public rooms 2,059, kitchens 137, seats 1,458. That last run walked
 2,311.6 m in 154,600 controlled steps across all 112 places. It paid for
 56 meals and read 56 pages. Only the meals changed the balance.
+
+## 28 December 2026 · The light on the mat
+
+In rain after dark the windows were visible from the square but several
+door handles were hard to locate. Give each of the 14 doors a single
+pool of warm light under its brackets. The nearby cell owns the lamp
+and its halos. Initialise against the current weather, fade by distance,
+retire both the light and its power record with the cell. Leave all
+permanent pools on their original clock.
+
+Compared seven pairs of daylight and rainy evening approaches in the
+Linux Compatibility renderer. Extended public rooms to check the
+lighting at the actual handles and release during a sit-down lunch.
+The first check assumed every first walk to the Guild was at noon.
+The Forge Kitchen case ordered a second bowl just before closing
+and actually reached the Guild at 20.48 h. Measure against the
+current clock. Repeat passed all 2,087 checks including 21 walks to
+the mat and seven releases. Also saw a separate camera obstruction
+at the house opposite the forge. Follow up at the same angle.

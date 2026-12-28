@@ -27,6 +27,11 @@ const PITCH := 2.45
 const RIDGE := .39
 const EAVES := .48
 const ROOF_PROBE := Vector3(EAVES*2.,2.72,EAVES*2.)
+const PORCH := Vector3(0,2.27,1.8)
+const PORCH_POWER := 2.16
+const PORCH_RANGE := 5.1
+const PORCH_TINT := Color("ffb154")
+const PORCH_HALO := 1.94
 const OVERHANG := Vector3(0.,3.52,.74)
 
 func build(place) -> void:
@@ -134,8 +139,14 @@ func _facade(root:Node3D,id:String,base:Vector3) -> void:
 	for side:float in [-1.,1.]:
 		if side>0. and id=="mill_bakery":
 			continue # No space for a bracket at the end of the cottage row.
-		lantern(root,Vector3(side*1.36,2.28,.41))
+		var at := Vector3(side*1.36,2.28,.41)
+		lantern(root,at)
+		town._halo(root,at+Vector3.BACK*.14,PORCH_HALO,FLAME)
 		k.rod(root,Vector3(side*1.36,2.86,.04),Vector3(side*1.36,2.69,.41),.053,PINE)
+	# One falloff across the mat. Let the same street cell own both
+	# the glass and its light, including on the first visit at night.
+	var lamp:OmniLight3D = town._pool(PORCH,PORCH_TINT,PORCH_POWER,PORCH_RANGE,root)
+	lamp.name = id+" lamp"
 	k.batch_town(root)
 
 func _window(root:Node3D,p:Vector3,w:float,h:float) -> void:

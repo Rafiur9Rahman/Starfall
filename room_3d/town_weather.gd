@@ -84,9 +84,21 @@ func _show_windows(room:Node3D,panes:Array[ShaderMaterial]) -> void:
 					pane.set_shader_parameter(key,_windows[0].get_shader_parameter(key))
 			_windows.append(pane)
 
-func track_light(lamp: OmniLight3D) -> void:
+# A streamed porch can arrive after sundown or long after sunrise.
+# Match the current clock immediately, then retire with the street.
+func track_light(lamp: OmniLight3D, streamed := false) -> void:
 	_lamps.append(lamp)
 	_power.append(lamp.light_energy)
+	if streamed:
+		lamp.light_energy *= _brightness
+		lamp.visible = _brightness>0.
+		lamp.tree_exiting.connect(_release_light.bind(lamp),CONNECT_ONE_SHOT)
+
+func _release_light(lamp:OmniLight3D) -> void:
+	var index := _lamps.find(lamp)
+	if index>=0:
+		_lamps.remove_at(index)
+		_power.remove_at(index)
 
 func track_halo(halo: Sprite3D) -> void:
 	_halos.append(halo)

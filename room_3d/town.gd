@@ -253,7 +253,7 @@ func apply_weather(hour: float, cloud: float, rain: float) -> void:
 func _halo(parent: Node3D, at: Vector3, width: float, color: Color) -> void:
 	weather.track_halo(light._halo(parent,at,width,color))
 
-func _pool(at: Vector3, color: Color, energy: float, radius: float) -> void:
+func _pool(at: Vector3, color: Color, energy: float, radius: float, holder: Node3D = null) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.position = at
 	lamp.light_color = color
@@ -262,8 +262,12 @@ func _pool(at: Vector3, color: Color, energy: float, radius: float) -> void:
 	lamp.omni_attenuation = 1.15
 	lamp.light_specular = .45
 	_fade_light(lamp)
-	add_child(lamp)
-	weather.track_light(lamp)
+	if holder:
+		holder.add_child(lamp)
+	else:
+		add_child(lamp)
+	weather.track_light(lamp,holder!=null)
+	return lamp
 
 func _fade_light(lamp: OmniLight3D) -> void:
 	preload("res://room_3d/lighting.gd").limit_outdoor_light(lamp)
