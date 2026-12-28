@@ -43,6 +43,8 @@ func build(game) -> void:
 	# Residents keep their surveyed lengths, including part-complete
 	# journeys in older saves. Only the player's dots use this preference.
 	room.atlas.routes.prefer_clear_lane(Paths.INK)
+	for visitor in [Plan.GUARD,Plan.SHEPHERD]:
+		room.atlas.routes.prefer_clear_lane(Plan.JOBS[visitor].call)
 	Records.survey = lines.lengths
 	stand.build(town)
 	public_life.build(town)

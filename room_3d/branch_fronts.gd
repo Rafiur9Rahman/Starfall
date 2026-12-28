@@ -11,15 +11,25 @@ const SLATE := Color("304269")
 const HATCH := Vector3(4.52,3.72,3.45)
 const HATCH_INSET := 2.51
 const TRIM := .18
+const LOCAL := {
+	"Suncrest":preload("res://room_3d/mill_craft.gd")
+}
+var artists := {}
 const SILL := .86
 const DOOR := Arch.DOOR_HALF_WIDTH
 const PITCH := 2.45
 const RIDGE := .39
 const EAVES := .48
+const ROOF_PROBE := Vector3(EAVES*2.,2.72,EAVES*2.)
+const OVERHANG := Vector3(0.,3.52,.74)
 
 func build(place) -> void:
 	use(place)
 	for id:String in Sites.IDS:
+		var city := Sites.town(id)
+		if LOCAL.has(city):
+			artists[id] = LOCAL[city].new()
+			artists[id].start(town,id)
 		var at := Sites.door(id)
 		var base:Vector3 = town.Layout.base(at)
 		var site:Dictionary = Sites.SITES[id]
@@ -35,10 +45,17 @@ func build(place) -> void:
 			if block is StaticBody3D:
 				block.set_meta(&"resume_at",Sites.step(id))
 		town._footprint(shell,size)
+		# The collision shell ends at the eaves. Give the assisted
+		# camera the tiled roof, projecting signs and canopy as well.
+		# These shapes never narrow the running or mounted lane.
+		var gable := Vector3(size.x,0,size.z)+ROOF_PROBE
+		town.sight.box(town,shell.position+Vector3.UP*(size.y+gable.y*.35),gable)
+		var lip := 2.3 if id=="light_kitchen" else 1.41
+		town.sight.box(town,base+shell.basis*(OVERHANG+Vector3.RIGHT*x),Vector3(size.x,1.36,lip))
 		town.stream.detail(at,id+" doors",_facade.bind(id,base))
 		town.stream.detail(at,id+" roof",_roof.bind(id,base))
 		town.stream.detail(at,id+" trim",_trim.bind(id,base))
-		if id in Sites.HALLS:
+		if id in Sites.HALLS and Sites.town(id)!="Suncrest":
 			var counter:Vector3 = town.guild_posts.offices[town.Posts.Orders.code(Sites.town(id))]
 			var office := town._block(town,HATCH) as Node3D
 			office.position = counter+Vector3.BACK*HATCH_INSET
@@ -72,7 +89,8 @@ func _facade(root:Node3D,id:String,base:Vector3) -> void:
 	var width:float = site.left+site.right
 	var depth:float = site.depth
 	var x:float = (site.right-site.left)*.5
-	var paint := PLASTER if id in Sites.KITCHENS else TEAL
+	var paint:Color = artists[id].plaster if artists.has(id) else PLASTER if id in Sites.KITCHENS else TEAL
+	var footing:Color = artists[id].stone if artists.has(id) else PEBBLE
 	var top := height-Arch.INSIDE_LINTEL
 	k.box(root,Vector3(0,height-top*.5,-depth*.5),Vector3(2.*DOOR,top,depth),paint)
 	k.box(root,Vector3(0,Arch.INSIDE_LINTEL*.5,-(depth+Arch.PASSAGE_DEPTH)*.5),Vector3(2.*DOOR,Arch.INSIDE_LINTEL,depth-Arch.PASSAGE_DEPTH),paint)
@@ -81,7 +99,7 @@ func _facade(root:Node3D,id:String,base:Vector3) -> void:
 		var cx := side*(DOOR+span)*.5
 		var edge := side*span
 		k.box(root,Vector3(cx,height*.5,-depth*.5),Vector3(span-DOOR,height,depth),paint)
-		k.box(root,Vector3(cx,.23,-depth*.5),Vector3(span-DOOR+.02,1.22,depth+.12),PEBBLE)
+		k.box(root,Vector3(cx,.23,-depth*.5),Vector3(span-DOOR+.02,1.22,depth+.12),footing)
 		for z in [0.,-depth*.5,-depth]:
 			k.box(root,Vector3(edge,height*.5,z),Vector3(.27,height,.29),PINE,.025)
 		var wall := k.group(root,"Side",Vector3(edge,0,-depth*.5))
@@ -113,6 +131,10 @@ func _window(root:Node3D,p:Vector3,w:float,h:float) -> void:
 func _roof(root:Node3D,id:String,base:Vector3) -> void:
 	_orient(root,id,base)
 	var site:Dictionary = Sites.SITES[id]
+	if artists.has(id):
+		artists[id].roof(self,root)
+		k.batch_town(root)
+		return
 	var kitchen := id in Sites.KITCHENS
 	var ridge := k.group(root,"Eaves",Vector3((site.right-site.left)*.5,site.height,-site.depth*.5))
 	var body := Vector2(site.right+site.left,site.depth)
@@ -168,6 +190,10 @@ func _trim(root:Node3D,id:String,base:Vector3) -> void:
 	var site:Dictionary = Sites.SITES[id]
 	var width:float = site.left+site.right
 	var x:float = (site.right-site.left)*.5
+	if artists.has(id):
+		artists[id].facade(self,root)
+		k.batch_town(root)
+		return
 	if id in Sites.KITCHENS:
 		var awning := k.group(root,"Sun cloth",Vector3(x,3.62,.06))
 		for i in 15:

@@ -41,6 +41,9 @@ const BANNER := Vector2(38.25,-959.7)
 # Roof pegs keep the crossing line above the camera at the oven.
 const PEGS := [Vector3(-8,7.75,6),Vector3(8,7.75,7),Vector3(-7,6.5,-6),Vector3(7,6.5,-9)]
 const OVEN_ANGLE := -.54
+# Turn the bread table towards the gap between the two stalls. Keep
+# both queue positions fixed while clearing a walking cell at (49,-970).
+const TABLE_ANGLE := 0.
 const BOARD := Vector2(48.71,-971.57)
 const BUNDLES := [Vector2(35,-932),Vector2(22.45,-908),Vector2(32,-908),
 	Vector2(25.6,-927.3),Vector2(35.7,-949.8),Vector2(44.7,-949.5),
@@ -79,13 +82,14 @@ func build(town) -> void:
 		var body: StaticBody3D = town._block(town,town.COUNTER)
 		body.position = Road.ground(p)
 		body.rotation.y = stand.z
+		town.sight.box(town,body.position+Vector3.UP*2.98,body.basis.x.abs()*4.1+Vector3.UP*.83+body.basis.z.abs()*2.83)
 		var kind:String = ["fruit","bread","fruit","bread","flowers","flowers","bread"][i]
 		town.stream.detail(p,"Harvest stall",_stall.bind(town.props,body.transform,kind))
 	town._block(town,Vector3(.25,3.2,.25)).position = Road.ground(BANNER)
 	town._block(town,Vector3(3.51,3.38,3.51),true).position = Road.ground(Road.OVEN)
 	var table: StaticBody3D = town._block(town,Vector3(2.21,1.21,1.14))
 	table.position = Road.ground(BOARD)
-	table.rotation.y = OVEN_ANGLE
+	table.rotation.y = TABLE_ANGLE
 	_fire = OmniLight3D.new()
 	_fire.light_color = FIRE_TINT
 	_fire.omni_range = 5.4
@@ -235,7 +239,7 @@ func _oven(root: Node3D) -> void:
 
 func _table(root: Node3D) -> void:
 	root.position = Road.ground(BOARD)
-	root.rotation.y = OVEN_ANGLE
+	root.rotation.y = TABLE_ANGLE
 	k.box(root,Vector3.UP*.934,Vector3(2.29,.143,1.14),k.WOOD,.057)
 	for side in [-1,1]:
 		for end in [-1,1]:
@@ -252,6 +256,8 @@ func _table(root: Node3D) -> void:
 
 
 func footways(ground,mask:Image) -> void:
+	# Bread Lane links both doorsteps to the existing oven pavement.
+	ground._paint(mask,Vector2(23,-971.46),Vector2(56,-971.46),1.94,Road.LAND.position,.46)
 	# The broad lanes meet the threshing square. Separate short paths
 	# connect the new cottage doors to the walkable edges of each loop.
 	ground._paint(mask,Vector2(88,-981),Vector2(113,-981),9.3,Road.LAND.position,.55)

@@ -34,7 +34,8 @@ const NAMES := {"loaf":"Honey Loaf","quill":"Ink & Quill","tea":"Tide & Tea",
 	"hospital":"Lantern Hospital","museum":"Observatory Museum",
 	"clover":"Clover Cottage","primrose":"Primrose Cottage","mallow":"Mallow Cottage","poppy":"Poppy Cottage",
 	Stores.ID:Stores.NAME,
-	"light_kitchen":"Lighthouse Kitchen","chart_hall":"Tideglass Guild"}
+	"light_kitchen":"Lighthouse Kitchen","chart_hall":"Tideglass Guild",
+	"mill_bakery":"Mill Bakery","grain_lodge":"Suncrest Guild"}
 const DOORS := {"loaf":Vector3(8,0,-6),"quill":Vector3(24,0,-6),"tea":TEA_DOOR,
 	"florist":Vector3(82,0,6),"tailor":Vector3(94,0,7),"smith":Vector3(105,0,-12),"studio":Vector3(89,0,-17),
 	"hospital":Vector3(-33,0,-6),"museum":Vector3(0,0,-54),

@@ -3875,3 +3875,24 @@ There was no shutdown error on Linux in either build.
   The first exit walked straight into the server. Keep that collision
   covered and take the open aisle around the server. Rendered comparisons
   to Oak on Linux use the same path and camera at the west entrance.
+
+## 28 December 2026 · Bread Lane and the grain lodge
+
+* Put the red mill bakery alongside Bess’s oven and leave the blue tin at
+  the outdoor desk. Follow the grain pennants to Perrin. Clove serves a
+  golden oatcake, and the bread queue still works without a seat. The
+  indoor hatches and the ledger use the same services as the square.
+  R3 / F still finds the original counter. In a town with a public room,
+  the next rows on the atlas lead to the dining door and the Guild.
+* The first footprints redirected Ena. Other paths put a player against
+  Senn or Kip at midday. Turn the bread table, leave the stall on its
+  original plot and use the empty space between the oven and the east
+  cottage. Apply the player’s preference for an empty lane after planning
+  the resident walks. Compare all points and distances with the Oak
+  survey. All 170 routes match exactly. Keep a regression for the three
+  walks through the lane, including the old lengths used in saved trips.
+* In a headless two-town run, walked 15.72 m from the centre of Suncrest
+  to the bakery, 36.94 m to the lodge and 37.20 m back. Public rooms
+  (149), journey (23), living (129) and highroads (132) passed. Captured
+  windows in the engine for both times of day after moving the sign clear
+  of the lens. Kept the assisted camera clear of the eaves.

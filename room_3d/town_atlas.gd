@@ -31,6 +31,8 @@ const REACH := 1.4
 const Kitchens := preload("res://room_3d/travel_kitchens.gd")
 const FOOD := Rect2(879,27,222,48)
 const FOOD_PIN := "Food  ·  "
+const TABLE_PIN := "Dine  ·  "
+const HALL_PIN := "Desk  ·  "
 const FRUIT_PIN := "Free  ·  "
 const FOOD_ZOOM := 2
 const CLOSE := Rect2(1120,27,116,48)
@@ -128,9 +130,29 @@ func _catalogue() -> void:
 		places[town.Posts.Orders.pin(city)] = town.Posts.Orders.stand(city)+town.Posts.Orders.STEP
 	for city in Kitchens.RECIPES:
 		places[FOOD_PIN+city] = Kitchens.pin(city)
+		_local_doors(city)
 	if routes.label.begins_with(FRUIT_PIN) and routes.goal.is_finite():
 		places[routes.label] = routes.goal
 	titles = places.keys()
+
+# R3 / F still selects takeaway. Within a settlement the following
+# two rows lead to the actual handles, independently of business hours.
+# Keep an explicit pin in the list even after leaving the settlement.
+func _local_doors(city:String) -> void:
+	var i := Shops.Branch.TOWNS.find(city)
+	if i<0:
+		return
+	var food:String = Shops.Branch.KITCHENS[i]
+	var hall:String = Shops.Branch.HALLS[i]
+	var dinner := TABLE_PIN+str(Shops.NAMES[food])
+	var office := HALL_PIN+city
+	var local:bool = room.shop_id in [food,hall]
+	if room.outside:
+		local = Routes.flat(room.actor.position).distance_squared_to(Shops.Branch.centre(food))<=K.CITY_REACH*K.CITY_REACH
+	if local or routes.label==dinner:
+		places[dinner] = Shops.Branch.step(food)
+	if local or routes.label==office:
+		places[office] = Shops.Branch.step(hall)
 
 func _shop(id: String) -> Vector2:
 	return Routes.flat(Shops.mat(id))

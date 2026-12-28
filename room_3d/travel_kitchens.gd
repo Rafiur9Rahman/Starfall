@@ -142,7 +142,7 @@ func _sign(k:Kit, town, root:Node3D, at:Vector3, width:float) -> void:
 func _oven_sign(root:Node3D,town,base:Vector3) -> void:
 	var k:Kit = town.kit
 	root.position = base
-	root.rotation.y = Village.OVEN_ANGLE
+	root.rotation.y = Village.TABLE_ANGLE
 	for x in [-.96,.96]:
 		k.box(root,Vector3(x,1.75,-.47),Vector3(.075,1.53,.075),OAK_WOOD)
 	_sign(k,town,root,Vector3(0,2.37,-.45),2.15)

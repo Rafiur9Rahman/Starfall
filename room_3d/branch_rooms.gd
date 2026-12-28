@@ -14,7 +14,8 @@ const TALK := 2.32
 const PASSAGE := 2.1
 const PIN_TIP := "Mark "
 const ROUTES := {
-	"chart_hall":["Starfall","Look for Della’s yellow awning across the square, west of the lighthouse. For Starfall take the west road past Pier Orchard."]
+	"chart_hall":["Starfall","Look for Della’s yellow awning across the square, west of the lighthouse. For Starfall take the west road past Pier Orchard."],
+	"grain_lodge":["Starfall","Bess sets aside the crisp edges for the schoolchildren. Try an oatcake at the red bakery east of the oven. Take the stone road south for Starfall."]
 }
 var game
 var rooms := {}
@@ -71,6 +72,8 @@ func build(shops,root:Node3D,id:String) -> void:
 				chair.set_meta(&"public_seat",true)
 				if id in Sites.KITCHENS:
 					chair.set_meta(&"meal_table",id)
+					if z>0.:
+						chair.set_meta(&"south_aisle",true)
 				seats[id].append(chair)
 				game.chairs.append(chair)
 

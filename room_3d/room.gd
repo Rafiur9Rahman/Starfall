@@ -628,6 +628,8 @@ func _talk(who: String, step := "", host_day := 0, private_page := {}) -> void:
 	elif who==Tin.SUNCREST:
 		fx.play("paper")
 		hud.show_board(true,true)
+		if shop_id in Shops.Branch.HALLS:
+			hud.papers.open_desk(Town.Posts.Orders.SUN)
 	elif who==Tin.HOLLOW:
 		var letter:Dictionary = private_page if private_page else dispatch.post_page(-1,story)
 		hud.show_page("board",letter)

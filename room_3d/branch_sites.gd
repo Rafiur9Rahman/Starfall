@@ -3,17 +3,22 @@ extends RefCounted
 ## the door. A town keeps its old market pin and express counter. The latch
 ## is beside it, well clear of the queue and the route through the square.
 const K := preload("res://room_3d/kingdom.gd")
-const KITCHENS := ["light_kitchen"]
-const HALLS := ["chart_hall"]
-const TOWNS := ["Tideglass"]
+const KITCHENS := ["light_kitchen","mill_bakery"]
+const HALLS := ["chart_hall","grain_lodge"]
+const TOWNS := ["Tideglass","Suncrest"]
 # Append only. The network uses both a chair index and a door index.
-const IDS := ["light_kitchen","chart_hall"]
+const IDS := ["light_kitchen","chart_hall","mill_bakery","grain_lodge"]
 const NORTH_FACING := ["chart_hall"]
 const SITES := {
 	# position of door relative to town centre, left/right spans from
 	# the door as seen from the street, eaves height and building depth.
 	"light_kitchen":{at=Vector2(-18.5,-8.91),left=2.65,right=5.18,height=5.62,depth=7.25},
-	"chart_hall":{at=Vector2(13.65,8.45),left=3.08,right=3.86,height=6.52,depth=7.94}
+	"chart_hall":{at=Vector2(13.65,8.45),left=3.08,right=3.86,height=6.52,depth=7.94},
+	# In the gap between the oven and the east cottage. The lane in
+	# front of the west lodge still leads to the guest house at (32,-977).
+	# The north-west corner clears Ena’s saved diagonal commute.
+	"mill_bakery":{at=Vector2(12.68,-1.55),left=2.87,right=3.35,height=5.25,depth=4.52},
+	"grain_lodge":{at=Vector2(-17.15,-1.33),left=3.21,right=2.93,height=6.74,depth=6.11}
 }
 const SERVICE_REACH := 2.25
 const JAMB_REACH := 1.34
@@ -21,7 +26,7 @@ const MAT := 1.72
 const HANDLE := 2.19
 const BLOCK := 32.
 const FIRST := Vector3(-560,0,0)
-const CLERKS := {"chart_hall":"Elian"}
+const CLERKS := {"chart_hall":"Elian","grain_lodge":"Perrin"}
 const CHART := "road_chart"
 const KETTLE := "kitchen_pass"
 const REGISTRAR := Vector3(-2.9,0,-4.64)
@@ -34,7 +39,7 @@ static func town(id:String) -> String:
 	return TOWNS[KITCHENS.find(id) if id in KITCHENS else HALLS.find(id)]
 
 static func centre(id:String) -> Vector2:
-	return K.PLACES[town(id)]
+	return K.Road.COURT if town(id)=="Suncrest" else K.PLACES[town(id)]
 
 static func door(id:String) -> Vector2:
 	return centre(id)+SITES[id].at
@@ -79,6 +84,17 @@ const DESK_SIZE := Vector3(4.2,1.05,1.14)
 const NOTICE_SIZE := Vector3(4.37,3.33,.68)
 
 static func tables(id:String) -> Array:
+	# Two chairs per side on a long table. Serve each end from its
+	# own aisle. The family can share a bench-length table without a
+	# waiter having to step through the first guest to reach the next.
+	if id=="mill_bakery":
+		return [
+			[Vector3(-5.18,0,.78),4.86,[-1.67,1.67]],
+			[Vector3(4.34,0,-1.13),1.56,[0.]],
+			[Vector3(5.59,0,3.24),1.56,[0.]]
+		]
+	if id=="grain_lodge":
+		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-5.16,0,2.36),3.93,[-1.22,1.22]]]
 	if id in HALLS:
 		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-5.1,0,1.33),2.78,[-.815,.815]]]
 	return [
@@ -90,27 +106,42 @@ static func tables(id:String) -> Array:
 
 static func serve_path(site:String,chair:Node3D) -> PackedVector3Array:
 	var p := chair.position
-	var end := p+Vector3(sin(chair.rotation.y)*HAND,0,-AISLE)
+	var end := p+Vector3(sin(chair.rotation.y)*HAND,0,AISLE if chair.has_meta(&"south_aisle") else -AISLE)
 	var home := server(site)
 	return PackedVector3Array([home,Vector3(home.x,0,end.z),end])
 
-static func server(_site:String) -> Vector3:
-	return SERVER
+static func server(site:String) -> Vector3:
+	return bar(site)+SERVER-COUNTER
 
-static func bar(_site:String) -> Vector3:
+static func bar(site:String) -> Vector3:
+	match site:
+		"mill_bakery": return Vector3(-.91,0,-5.9)
 	return COUNTER
 
-static func desk(_site:String) -> Vector3:
+static func desk(site:String) -> Vector3:
+	match site:
+		"grain_lodge": return Vector3(-1.37,0,-4.99)
 	return REGISTRAR
 
-static func board(_site:String) -> Vector3:
+static func board(site:String) -> Vector3:
+	match site:
+		"grain_lodge": return Vector3(4.45,0,-6.96)
 	return BOARD
 
-static func chart(_site:String) -> Vector3:
+static func chart(site:String) -> Vector3:
+	match site:
+		"grain_lodge": return Vector3(4.25,0,1.95)
 	return CHART_TABLE
 
 static func fire(_site:String) -> Vector3:
 	return FIRE
 
-static func cook(_site:String) -> int:
+static func cook(site:String) -> int:
+	match site:
+		"mill_bakery": return 5
 	return 1
+
+static func registrar(site:String) -> int:
+	match site:
+		"grain_lodge": return 4
+	return 0

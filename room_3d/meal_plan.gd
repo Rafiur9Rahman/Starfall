@@ -44,14 +44,14 @@ const RECIPES := {
 		line="The pier hands taught us to squeeze a little lime over the rice just before serving."}
 }
 const NAMES := {LODGE:"The Sleeping Stag",CAFE:"Honey Loaf",TEA:"Tide & Tea",
-	"light_kitchen":RECIPES.Tideglass.name}
+	"light_kitchen":RECIPES.Tideglass.name,"mill_bakery":RECIPES.Suncrest.name}
 const HOSTS := {LODGE:"Bea",CAFE:"Mina",TEA:"Juno",
-	"light_kitchen":"Della"}
+	"light_kitchen":"Della","mill_bakery":"Clove"}
 const MENU := {
 	LODGE:["bread","barley","pie"],
 	CAFE:["toast","stack","tart"],
 	TEA:["lemon","mint","spice","biscuits"],
-	"light_kitchen":["chowder"]
+	"light_kitchen":["chowder"],"mill_bakery":["oatcake"]
 }
 const FARE := {
 	"bread":{title="Breakfast roll",price=0,points=25},
@@ -64,11 +64,13 @@ const FARE := {
 	"mint":{title="Mint tea",price=6,points=8},
 	"spice":{title="Harbour chai",price=Money.SILVER,points=15},
 	"biscuits":{title="Lemon tea & biscuits",price=18,points=34},
-	"chowder":{title=RECIPES.Tideglass.hot,price=Money.SILVER,points=RECIPES.Tideglass.points}
+	"chowder":{title=RECIPES.Tideglass.hot,price=Money.SILVER,points=RECIPES.Tideglass.points},
+	"oatcake":{title=RECIPES.Suncrest.hot,price=Money.SILVER,points=RECIPES.Suncrest.points}
 }
-const IDS := ["","bread","barley","pie","toast","stack","tart","lemon","mint","spice","biscuits","chowder"]
+const IDS := ["","bread","barley","pie","toast","stack","tart","lemon","mint","spice","biscuits","chowder","oatcake"]
 const GREETING := {LODGE:"Fancy something hot? I can bring it to your seat.",CAFE:"Welcome! What would you like me to bring you?",TEA:"What would you like? I can bring biscuits with the lemon and honey tea.",
-	"light_kitchen":"Come in from the salt wind. I’ll bring your chowder to the table."}
+	"light_kitchen":"Come in from the salt wind. I’ll bring your chowder to the table.",
+	"mill_bakery":"You’re just in time. The oatcakes are still warm. Shall I bring you one?"}
 
 static func packed(clock) -> bool:
 	return clock!=null and (clock.hour()<HOT_FROM or clock.hour()>=PACKED_FROM)

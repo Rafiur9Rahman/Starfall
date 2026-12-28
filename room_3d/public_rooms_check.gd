@@ -11,6 +11,17 @@ const CLOSE := .135
 const RETURN := Vector3(0,0,5.92)
 const DESK_AISLE := -3.14
 const BAR_FEE := Story.Money.SILVER
+const MAX_TURN := 1.65
+const EXTRA_STEPS := 4.
+# Existing routes in 0.23.1. Saves validate the exact elapsed time.
+# Moving an inactive prop must not rewrite the turns of a live commute.
+const MILL_WALKS := {
+	"ena/walk":[Vector2(52,-980),Vector2(50.5,-978.5),Vector2(49,-977),Vector2(46.5,-977),Vector2(44,-977),
+		Vector2(44,-976),Vector2(42,-974),Vector2(42,-971),Vector2(44,-969),Vector2(44,-968),Vector2(44.4,-967.9)],
+	"senn/walk":[Vector2(49,-965),Vector2(47.5,-963.5),Vector2(46,-962),Vector2(44,-962),Vector2(43.5,-961.5)],
+	"rue/lodging":[Vector2(42,-959),Vector2(40,-961),Vector2(40,-965),Vector2(40,-969),Vector2(38,-971),
+		Vector2(38,-972),Vector2(36,-974),Vector2(36,-976),Vector2(35,-977),Vector2(32,-977)]
+}
 
 func _ready() -> void:
 	if not ProjectSettings.globalize_path("user://").replace("\\","/").contains("/StarfallChecks-"):
@@ -26,6 +37,11 @@ func _ready() -> void:
 	room._travel(true,false)
 	await frames(6)
 	_walks()
+	for key:String in MILL_WALKS:
+		var turns:Array[Vector2] = []
+		for mark:Vector3 in room.living.lines.paths[key]:
+			turns.append(Vector2(mark.x,mark.z))
+		verify(Array(turns)==MILL_WALKS[key],"preserve every turn in "+key)
 	var selected := OS.get_cmdline_user_args()
 	for i in Sites.TOWNS.size():
 		var city:String = Sites.TOWNS[i]
@@ -54,6 +70,7 @@ func _pair(city:String,food:String,hall:String) -> void:
 			room.actor.position.distance_to(Town.Layout.base(Sites.step(id)))<EPS,
 			"recover a saved position inside the new shell · "+id)
 	await _place_outdoors(Sites.centre(food))
+	await _directions(city,food,hall)
 	if not await _walk_to(food,city+" centre"):
 		return
 	if not await _enter(food) or not await _lunch(food,city) or not await _leave(food):
@@ -72,6 +89,19 @@ func _pair(city:String,food:String,hall:String) -> void:
 		return
 	verify(room.outside and room.story.order.member and room._free(room.actor.position),"return to the same street in "+city)
 
+func _directions(city:String,food:String,hall:String) -> void:
+	var map = room.atlas
+	var prior:String = map.routes.label
+	await pad(VIEW)
+	await pad(LOOK)
+	verify(map.visible and map.titles[map.selected]==map.kitchen_title(city),"find "+city+" takeaway first")
+	for id in [food,hall]:
+		await pad(JOY_BUTTON_DPAD_DOWN)
+		var label:String = map.titles[map.selected]
+		verify(map.visible and map.places[label]==Sites.step(id) and map.cursor==Sites.step(id),"next row is the door · "+id)
+	await pad(JOY_BUTTON_B)
+	verify(not map.visible and prior==map.routes.label,"preview both without changing the trail")
+
 func _walk_to(id:String,from:String) -> bool:
 	var matrix = room.atlas.routes
 	var path:PackedVector2Array = matrix.route(room.atlas.location(room),Sites.step(id))
@@ -81,6 +111,8 @@ func _walk_to(id:String,from:String) -> bool:
 	var distance := 0.
 	for i in range(1,path.size()):
 		distance += path[i].distance_to(path[i-1])
+	var direct := path[0].distance_to(path[-1])
+	verify(distance<=direct*MAX_TURN+EXTRA_STEPS,"short public approach from "+from+" to "+id)
 	var okay:bool = await _walk(path) and room.town.nearest()==id
 	print("WALK ",from," → ",id," ",snappedf(distance,.01)," m  at ",room.actor.position," · ",room.town.nearest())
 	verify(okay and room._free(room.actor.position),"reach the correct door from "+from)
@@ -179,6 +211,9 @@ func _register(id:String,city:String) -> bool:
 		await pad(JOY_BUTTON_A)
 	else:
 		await pad(JOY_BUTTON_B)
+	if room.hud.panel.visible and room.hud.papers.letter.active:
+		verify(room.hud.papers.letter.suncrest and city=="Suncrest","return to the existing linked notice")
+		await pad(JOY_BUTTON_B)
 	verify(s.order.member and s.coins==fee-(0 if member else s.order.FEE),"same membership · "+city)
 	var board := Sites.board(id)+Vector3.BACK*APPROACH
 	if not await _inside(Vector3(board.x,0,DESK_AISLE)) or not await _inside(board):
@@ -186,6 +221,8 @@ func _register(id:String,city:String) -> bool:
 	await press(KEY_E)
 	verify(desk.active and desk.city==city,"local board · "+city)
 	await press(KEY_ESCAPE)
+	if room.hud.panel.visible and room.hud.papers.letter.active:
+		await press(KEY_ESCAPE)
 	var chart := Sites.chart(id)+Vector3.FORWARD*3.016
 	if not await _inside(chart):
 		return false

@@ -194,6 +194,15 @@ func _plate(parent: Node3D, dish: String) -> Node3D:
 					k.cyl(food,p+Vector3.UP*(.075+j*.053),.139,.14,.05,BISQUE,10)
 					k.cyl(food,p+Vector3.UP*(.099+j*.053),.12,.12,.012,STRAW,10)
 				k.ball(food,p+Vector3.UP*.22,Vector3(.038,.012,.038),BERRY)
+		"oatcake":
+			for layer in 2:
+				var centre := Vector3(.027*layer,.088+.057*layer,-.027*layer)
+				k.cyl(food,centre,.18,.173,.055,BISQUE,14)
+				k.cyl(food,centre+Vector3.UP*.027,.162,.151,.013,STRAW,14)
+			for i in 9:
+				var angle := i*TAU/9.
+				k.ball(food,Vector3(.027+.115*cos(angle),.183,-.027+.115*sin(angle)),Vector3(.023,.006,.012),CREAM,6).rotation.y = -angle
+			k.box(food,Vector3(.03,.191,-.026),Vector3(.078,.028,.074),SNOW,.007).rotation.y = .55
 		"bread":
 			k.ball(food,Vector3.UP*.137,Vector3(.186,.101,.144),BISQUE,14)
 			for i in [-1,0,1]:

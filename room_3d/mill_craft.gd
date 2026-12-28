@@ -1,0 +1,220 @@
+extends "res://room_3d/local_craft.gd"
+## The red bakehouse, sheaf sign and weighing loft share a lane with the
+## open oven. Neither the indoor baker nor the trader replaces Bess.
+const OPEN := Color("702936")
+const FLOUR := Color("fff2d7")
+const BRICK := Color("b55233")
+const THATCH := Color("e59c37")
+const FIELDS := Color("9ebb4d")
+const LINEN := Color("ffdc82")
+var rotor:Node3D
+var balance:Node3D
+
+func _style() -> void:
+	plaster = FLOUR if kitchen else LINEN
+	stone = BRICK if kitchen else GRAIN
+	walls = Color("dc944f") if kitchen else Color("977248")
+	rug = OPEN if kitchen else Color("25664e")
+	braid = LINEN
+	dish = "OATCAKE"
+	fire_sign = "HOT FROM THE MILL"
+
+func roof(front,root:Node3D) -> void:
+	var ridge := k.group(root,"Thatch",center)
+	if kitchen:
+		# A shallow roof, bread-oven vents and a cross-gable facing
+		# south across the bread table. Keep the village mill tallest.
+		ridge.rotation.y = PI*.5
+		front._gable(ridge,Vector2(site.depth,span),2.03,RED)
+		var dormer := k.group(root,"Flour loft",Vector3(0,site.height,-.872))
+		front._gable(dormer,Vector2(3.46,2.37),1.55,HONEY)
+		front._window(root,Vector3(0,site.height+.51,.446),1.1,.84)
+		for i in 2:
+			var p := Vector3(1.93+i*.82,site.height+1.38,-site.depth*.758)
+			k.cyl(root,p,.632,.449,3.24,BRICK,10)
+			for y in [.504,1.43]:
+				k.cyl(root,p+Vector3.UP*y,.523,.539,.225,BUTTER,10)
+			k.cyl(root,p+Vector3.UP*1.698,.484,.418,.253,PINE,10)
+	else:
+		front._gable(ridge,Vector2(span,site.depth),3.52,THATCH)
+		# The tray on the hoist is above the lane and outside the door.
+		var beam := Vector3(x,site.height+1.36,.331)
+		k.box(root,beam,Vector3(.307,.304,3.18),PINE,.034)
+		k.rod(root,beam+Vector3.DOWN*1.16,beam+Vector3.BACK*1.15,.096,BRONZE)
+		k.cyl(root,beam+Vector3(0,-.19,1.453),.289,.289,.198,GOLD,10).rotation.z = PI*.5
+		k.rod(root,beam+Vector3(0,-.19,1.62),beam+Vector3(0,-1.34,1.62),.036,TWINE,6)
+		for s:float in [-1.,1.]:
+			k.rod(root,beam+Vector3(0,-1.34,1.62),beam+Vector3(s*.75,-2.06,1.62),.037,TWINE,6)
+		k.box(root,beam+Vector3(0,-2.07,1.62),Vector3(1.58,.09,.88),GRAIN)
+		for i in [-1,0,1]:
+			_bag(root,beam+Vector3(i*.48,-2.02,1.62),.642,HONEY if i==0 else FLOUR)
+
+func facade(front,root:Node3D) -> void:
+	if kitchen:
+		food_sign(root,4.156,OPEN)
+		_wheat(root,Vector3(site.right-.603,4.19,.206),.875)
+		for s:float in [-1.,1.]:
+			var p := Vector3(-2.143 if s<0 else 2.319,2.15,.12)
+			front._window(root,p,1.18 if s<0 else 1.537,1.72)
+			k.box(root,p+Vector3(0,-.932,.139),Vector3(1.52,.153,.539),GRAIN)
+			for i in 3:
+				_bun(root,p+Vector3((i-1)*.438,-.724,.222),.92)
+			k.box(root,p+Vector3(0,1.175,.446),Vector3(1.67,.172,1.33),BRICK,.034).rotation.x = .316
+		# A high run of coloured bake-day pennants finishes over the
+		# existing outdoor oven. Keep the old bread queue underneath.
+		pennants(root,Vector3(-site.left,4.84,.05),Vector3(-8.174,4.298,-.73),.38,[HONEY,RED,FLOUR],5)
+	else:
+		board(root,Vector3(x,4.149,.241),name.to_upper(),span-.25,.769)
+		board(root,Vector3(x,3.507,.289),GUILD,span-.72,.502,rug)
+		for s:float in [-1.,1.]:
+			var p := Vector3(2.18*s,1.91,.089)
+			front._window(root,p,1.25,1.68)
+			shield(root,p+Vector3(0,3.61,.133),.625)
+			_wheat(root,p+Vector3(0,1.48,.069),.659)
+		# A high grain walk marks the way from the original tin stand.
+		var a := Vector3(site.right,6.167,.078)
+		var b:Vector3 = town.guild_posts.desk+Vector3.UP*4.476-root.position
+		pennants(root,a,b,.52,[TEAL,HONEY],14)
+		k.cyl(root,b-Vector3.UP*.882,.068,.054,1.868,GOLD,7)
+		board(root,b-Vector3.UP*.564,"‹   GRAIN LODGE",3.71,.606,rug)
+		shield(root,b+Vector3.UP*.47,.549)
+
+func _bun(root:Node3D,p:Vector3,r:float) -> void:
+	k.ball(root,p,Vector3(.227,.124,.139)*r,THATCH,11)
+	for i in [-1,0,1]:
+		k.ball(root,p+Vector3(.088*i,.111-.014*abs(i),0)*r,Vector3(.023,.012,.076)*r,FLOUR,7).rotation.y = .405
+
+func _bag(root:Node3D,p:Vector3,r:float,dye:Color) -> void:
+	k.ball(root,p+Vector3.UP*.369*r,Vector3(.369,.471,.341)*r,dye,9)
+	k.cyl(root,p+Vector3.UP*.884*r,.128*r,.221*r,.258*r,dye,7)
+	k.cyl(root,p+Vector3.UP*.79*r,.144*r,.141*r,.113*r,RED,7)
+	k.star(root,p+Vector3(0,.341,.342)*r,.162*r,BRONZE)
+
+func _wheat(root:Node3D,p:Vector3,r:float) -> void:
+	for i in [-1,0,1]:
+		var stem := k.group(root,"Sheaf",p+Vector3(i*.127,0,.022*abs(i))*r)
+		stem.rotation.z = i*-.421
+		stem.scale = Vector3.ONE*r
+		k.rod(stem,Vector3.DOWN*.551,Vector3.UP*.68,.036,BRONZE,5)
+		for row in 3:
+			for s:float in [-1.,1.]:
+				k.ball(stem,Vector3(.084*s,.132+.195*row,.012),Vector3(.073,.139,.048),HONEY if i==0 else GOLD,6).rotation.z = -.518*s
+	k.box(root,p+Vector3(0,-.145,.091)*r,Vector3(.498,.148,.139)*r,RED,.039)
+
+func _mill(root:Node3D,p:Vector3,r:float,moving:=false) -> void:
+	var tower := k.group(root,"Mill",p)
+	tower.scale = Vector3.ONE*r
+	k.cyl(tower,Vector3.UP*.614,.39,.279,1.229,FLOUR,9)
+	k.cyl(tower,Vector3.UP*1.404,.462,.073,.557,RED,9)
+	for h in [.13,.45,1.17]:
+		k.cyl(tower,Vector3.UP*h,.401-.06*h,.413-.06*h,.071,GRAIN,10)
+	k.rod(tower,Vector3.UP*1.196,Vector3(0,1.196,.547),.098,BRONZE,7)
+	var ax := k.group(tower,"Sails",Vector3(0,1.196,.522))
+	ax.rotation.z = .6
+	if moving:
+		ax.set_meta(&"animated",true)
+		rotor = ax
+	for i in 4:
+		var sail := k.group(ax,"Canvas")
+		sail.rotation.z = i*PI*.5
+		k.box(sail,Vector3.UP*.503,Vector3(.056,1.057,.082),PINE)
+		k.box(sail,Vector3(.146,.729,0),Vector3(.246,.642,.066),BUTTER)
+		k.box(sail,Vector3(.146,.915,.043),Vector3(.239,.111,.031),RED)
+	k.cyl(ax,Vector3.BACK*.054,.161,.163,.149,GOLD,8).rotation.x = PI*.5
+	if moving:
+		k.batch_town(ax)
+
+func rear(parent:Node3D) -> void:
+	if kitchen:
+		# Proofing shelf under the menu. Leave the silhouette of the
+		# baker's cap below it clear, even when she turns to the pass.
+		k.box(parent,Vector3(0,2.17,.353),Vector3(4.41,.121,.58),GRAIN)
+		for i in 3:
+			_bag(parent,Vector3(-1.789+i*.5,2.258,.313),.732,HONEY if i==1 else FLOUR)
+			_bun(parent,Vector3(.72+.525*i,2.399,.312),1.106)
+		_wheat(parent,Vector3(0,2.713,.337),.881)
+	else:
+		shield(parent,Vector3(0,2.43,.308),.796)
+		for s:float in [-1.,1.]:
+			_wheat(parent,Vector3(1.615*s,2.29,.33),1.04)
+
+func wall(parent:Node3D,side:float) -> void:
+	if side<0.:
+		board(parent,Vector3(0,3.723,.317),"FIRST GRIND",2.87,.521,rug)
+		k.box(parent,Vector3(0,1.214,.247),Vector3(2.31,.118,.617),GRAIN)
+		_mill(parent,Vector3(0,1.273,.333),1.,true)
+		for s:float in [-1.,1.]:
+			_bag(parent,Vector3(s*.749,1.275,.34),.654,LINEN)
+	else:
+		for i in 3:
+			var dx := (i-1)*.852
+			var p := Vector3(dx,2.622+.199*(i%2),.248)
+			if kitchen:
+				k.cyl(parent,p,.391,.39,.169,PINE,11).rotation.x = PI*.5
+				k.rod(parent,p,p+Vector3.UP*1.45,.077,TWINE,6)
+				k.cyl(parent,p+Vector3.BACK*.073,.337,.339,.117,BRONZE,11).rotation.x = PI*.5
+				_bun(parent,p+Vector3.BACK*.176,1.348)
+			else:
+				_wheat(parent,p,1.26)
+		board(parent,Vector3(0,1.52,.264),"OATS  ·  WHEAT  ·  RYE",2.971,.584,rug)
+
+func chart(top:Node3D) -> void:
+	k.box(top,Vector3.UP*.029,Vector3(1.72,.058,3.459),FIELDS)
+	for i in 5:
+		for side:float in [-1.,1.]:
+			var p := Vector3(side*.513,.099,i*.595-1.185)
+			k.box(top,p,Vector3(.562,.074,.49),HONEY if i%2 else GREEN,.049)
+			for j in [-1,0,1]:
+				k.box(top,p+Vector3(j*.139,.041,0),Vector3(.041,.039,.413),LINEN)
+	k.box(top,Vector3.UP*.079,Vector3(.247,.038,3.454),PAPER)
+	for i in 6:
+		k.cyl(top,Vector3(0,.123,i*.39-.81),.073,.053,.079,RED,6)
+	_mill(top,Vector3(0,.102,-1.428),.481)
+	for i in [-1,0,1]:
+		var p := Vector3(i*.372,.204,1.359)
+		k.box(top,p,Vector3(.304,.242,.387),FLOUR)
+		k.box(top,p+Vector3.UP*.149,Vector3(.261,.261,.42),RED).rotation.z = PI*.25
+	board(top,Vector3(0,-.31,1.968),"GRAIN ROAD",1.74,.416)
+
+func crew(top:Node3D) -> void:
+	# Grain merchants compare samples on the beam, one sack at a time.
+	balance = k.group(top,"Weighing grain",Vector3(0,1.021,-.17))
+	balance.set_meta(&"animated",true)
+	k.rod(top,Vector3(0,0,-.265),Vector3(0,1.14,-.265),.063,BRONZE)
+	k.cyl(top,Vector3(0,.056,-.265),.369,.317,.104,GRAIN,11)
+	k.rod(balance,Vector3.LEFT*.76,Vector3.RIGHT*.76,.052,BRONZE)
+	k.star(balance,Vector3.BACK*.092,.187,GOLD)
+	for s:float in [-1.,1.]:
+		var end := Vector3.RIGHT*s*.619
+		for a in [-1.,1.]:
+			k.rod(balance,end,end+Vector3(a*.21,-.541,0),.017,TWINE,5)
+		k.cyl(balance,end+Vector3.DOWN*.564,.069,.229,.159,GOLD)
+		if s<0:
+			k.cyl(balance,end+Vector3.DOWN*.372,.109,.09,.214,DARK,8)
+		else:
+			k.ball(balance,end+Vector3.DOWN*.47,Vector3(.179,.076,.179),HONEY,8)
+	k.batch_town(balance)
+	book(top,Vector3(0,0,1.054),RED,1.,-.257)
+	for i in 3:
+		_bag(top,Vector3((i-1)*.524,0,-1.406),.622,[FLOUR,LINEN,GREEN][i])
+
+func rack(root:Node3D,p:Vector3) -> void:
+	for i in 4:
+		_bag(root,p+Vector3((i-1.5)*.79,0,0),.758,FLOUR if i%2 else HONEY)
+
+func hearth(parent:Node3D) -> void:
+	# Stone dome and an open iron mouth above the shared coals.
+	k.cyl(parent,Vector3(0,2.302,-.038),1.41,1.366,.27,BRICK,13).scale.z = .641
+	k.ball(parent,Vector3(0,2.365,-.071),Vector3(1.396,1.154,.876),BLEACHED,13)
+	k.cyl(parent,Vector3(0,2.636,.692),.561,.561,.076,DARK,14).rotation.x = PI*.5
+	k.box(parent,Vector3(0,2.461,.696),Vector3(1.12,.433,.097),DARK)
+	arch(parent,Vector3(0,2.642,.74),.632,BRICK,.179,.166)
+	for i in [-1,0,1]:
+		_bun(parent,Vector3(i*.334,2.535,.824),.819)
+	_wheat(parent,Vector3(0,3.489,.487),.923)
+
+func advance(seconds:float) -> void:
+	if rotor:
+		rotor.rotation.z = seconds*.38+.6
+	if balance:
+		balance.rotation.z = sin(seconds*1.44)*.078

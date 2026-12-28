@@ -29,6 +29,7 @@ var clerk:Resident
 var fire:Node3D
 var puffs:Array[Node3D] = []
 var elapsed := 0.
+var artist
 var wall_color := PAINT
 var cloth := JADE
 var trim := SAND
@@ -44,6 +45,11 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 		wall_color = NAVY
 		cloth = VELVET
 		trim = TEAL
+	artist = town.frontage.artists.get(id)
+	if artist:
+		wall_color = artist.walls
+		cloth = artist.rug
+		trim = artist.braid
 	var jobs:Array[Callable] = [_floor,_front,_side.bind(-1.),_side.bind(1.),_rear]
 	for i in Sites.tables(id).size():
 		jobs.append(_table.bind(i))
@@ -98,7 +104,9 @@ func _rear() -> void:
 	for side:float in [-1.,1.]:
 		inn.architecture._lantern(rear,side*2.69,3.03)
 	board(rear,Vector3(0,3.76,.286),Plan.NAMES[id].to_upper(),6.15,.708)
-	if kitchen:
+	if artist:
+		artist.rear(rear)
+	elif kitchen:
 		fish(rear,Vector3(0,2.73,.262),2.27,SAND)
 		for side:float in [-1.,1.]:
 			for i in 3:
@@ -112,6 +120,9 @@ func _rear() -> void:
 	k.batch_town(rear)
 
 func _wall_piece(wall:Node3D,side:float) -> void:
+	if artist:
+		artist.wall(wall,side)
+		return
 	if not kitchen and side>0:
 		shield(wall,Vector3(0,2.81,.214),1.078)
 		return
@@ -157,11 +168,17 @@ func _table(index:int) -> void:
 		inn.furniture._candle(k,top,Vector3(0,.035,0),.459,k.mat(GOLD,.36))
 		# Tables keep a candle. No plates or food until a real order.
 	elif index==0:
-		_chart(top)
+		if artist:
+			artist.chart(top)
+		else:
+			_chart(top)
 		inn._rug(root,table.position,Vector2(5.66,5.32),cloth)
 	else:
-		_crew(top)
-		inn._rug(root,table.position,Vector2(5.64,4.25),TEAL)
+		if artist:
+			artist.crew(top)
+		else:
+			_crew(top)
+		inn._rug(root,table.position,Vector2(5.64,spec[1]+1.47),trim if artist else TEAL)
 	k.batch_town(table)
 
 func _chair(seat:Node3D) -> void:
@@ -230,12 +247,14 @@ func _fireplace(piece:Node3D) -> void:
 	inn._lamp(piece,Vector3(0,1.18,1.051),2.42,5.82,Color("ff7324"))
 	for side:float in [-1.,1.]:
 		lantern(piece,Vector3(side*1.314,2.579,.497),.86,true)
-	if kitchen:
+	if kitchen and artist and artist.has_method("hearth"):
+		artist.hearth(piece)
+	elif kitchen:
 		k.cyl(piece,Vector3(0,1.723,.49),.538,.681,.538,IRON)
 		k.cyl(piece,Vector3(0,2.005,.49),.701,.715,.083,BRONZE)
 		k.cyl(piece,Vector3(0,2.059,.49),.604,.602,.037,SAND)
 		_steam(piece,Vector3(0,2.111,.502))
-		board(piece,Vector3(0,3.095,.2),"TODAY’S CATCH",2.44,.535)
+		board(piece,Vector3(0,3.095,.2),artist.fire_sign if artist else "TODAY’S CATCH",2.44,.535)
 	else:
 		shield(piece,Vector3(0,3.17,.368),.628)
 	k.batch_town(piece)
@@ -254,7 +273,7 @@ func _kitchen(piece:Node3D) -> void:
 	k.box(piece,Vector3(0,.478,0),Vector3(4.52,.88,1.017),cloth,.044)
 	for i in 7:
 		k.box(piece,Vector3((i-3)*.615,.477,.519),Vector3(.074,.766,.055),PINE)
-	board(piece,Vector3(0,.586,.587),"CHOWDER   ·   1 SILVER",3.68,.514)
+	board(piece,Vector3(0,.586,.587),(artist.dish if artist else "CHOWDER")+"   ·   1 SILVER",3.68,.514)
 	for i in 4:
 		k.cyl(top,Vector3(-1.76,.057+i*.063,0),.221,.265,.068,BUTTER,12)
 		game.shops._bread(top,Vector3(1.63+.27*(i%2),floori(i*.5)*.177,.21*(i%2)),.78)
@@ -276,8 +295,11 @@ func _pantry(piece:Node3D) -> void:
 				game.shops._jar(piece,p,[PAINT,BRONZE,LEAF,CORAL,JADE][i])
 			else:
 				game.shops._bread(piece,p,1.)
-	for i in 3:
-		fish(piece,Vector3((i-1)*1.11,3.37,.04),1.,GOLD if i%2 else TEAL)
+	if artist:
+		artist.rack(piece,Vector3(0,2.962,.01))
+	else:
+		for i in 3:
+			fish(piece,Vector3((i-1)*1.11,3.37,.04),1.,GOLD if i%2 else TEAL)
 	k.batch_town(piece)
 
 func _desk(piece:Node3D) -> void:
@@ -317,7 +339,7 @@ func _clerk(piece:Node3D) -> Array[Callable]:
 	clerk.name = Sites.CLERKS[id]
 	clerk.uniform = cloth
 	inn._shade(clerk,Vector2.ONE*1.26)
-	return clerk.build_steps(k,clerk.name.to_lower(),0)
+	return clerk.build_steps(k,clerk.name.to_lower(),Sites.registrar(id))
 
 func advance(delta:float) -> void:
 	if clerk:
@@ -327,6 +349,8 @@ func advance(delta:float) -> void:
 	if Settings.reduced_motion:
 		return
 	elapsed += delta
+	if artist:
+		artist.advance(elapsed)
 	fire.scale.y = 1.+.084*sin(elapsed*7.5)+.053*sin(elapsed*11.1)
 	for i in puffs.size():
 		var phase := fmod(elapsed*.69+float(i)/puffs.size(),1.)

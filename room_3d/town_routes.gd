@@ -153,13 +153,14 @@ func _build_road(town) -> void:
 func prefer_clear_lane(at:Vector2) -> void:
 	# Keep through traffic clear of a resident's usual pitch. A direct
 	# pin on them should still work, even in a narrow lane.
+	var map := _map(at)
 	var low := Vector2i((at-Vector2.ONE*COUNTER_CLEARANCE).ceil())
 	var high := Vector2i((at+Vector2.ONE*COUNTER_CLEARANCE).floor())
 	for x in range(low.x,high.x+1):
 		for z in range(low.y,high.y+1):
 			var cell := Vector2i(x,z)
-			if grid.is_in_boundsv(cell) and Vector2(cell).distance_to(at)<COUNTER_CLEARANCE:
-				grid.set_point_weight_scale(cell,maxf(THRESHOLD_COST,grid.get_point_weight_scale(cell)))
+			if map.is_in_boundsv(cell) and Vector2(cell).distance_to(at)<COUNTER_CLEARANCE:
+				map.set_point_weight_scale(cell,maxf(THRESHOLD_COST,map.get_point_weight_scale(cell)))
 
 func _reserve_approach(door: Vector2, toward: Vector2) -> void:
 	for z in range(1,DOOR_RUN+1):

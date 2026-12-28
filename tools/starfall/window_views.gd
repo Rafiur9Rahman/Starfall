@@ -87,11 +87,24 @@ func _building(id: String) -> void:
 			# party walls face neighbours, so use the end of their shared alley.
 			if row==2:
 				at = door+Vector3.UP*EYE+basis.z*(VERANDA if branch else SHOPFRONT)
+				if id=="mill_bakery":
+					# Face along the lane. The south cottage is only a few
+					# steps across, and the old bread sign hangs off the west.
+					at = door+Vector3.UP*EYE+basis.z*Plan.Branch.MAT
+					orientation = basis*Basis(Vector3.UP,PI*.565)
+			elif id in ["grain_lodge","mill_bakery"] and row%2:
+				# Suncrest cottages share these plots. Capture from the
+				# open end of the party wall looking down Bread Lane.
+				at += basis.z*(bounds.z*.5+Plan.Branch.MAT)
+				if id=="mill_bakery" and row==1:
+					at += basis.z*1.487
 			elif (id=="loaf" and row==1) or (id=="quill" and row==3):
 				at += basis.z*(bounds.z*.5+SHOPFRONT)
 			camera.global_transform = Transform3D(orientation,at)
 			camera.reset_physics_interpolation()
-			for i in 3:
+			# An offline branch bake can run with --disable-render-loop.
+			# Stream the street once, then render only the camera views.
+			for i in (1 if branch else 3):
 				await get_tree().process_frame
 				# Hide dynamic labels and walkers after the town has updated.
 				for label in room.town.signs.values():
@@ -100,7 +113,10 @@ func _building(id: String) -> void:
 					body.hide()
 				for layer in root.find_children("*","CanvasLayer",true,false):
 					layer.hide()
-				await RenderingServer.frame_post_draw
+				if branch:
+					RenderingServer.force_draw(false)
+				else:
+					await RenderingServer.frame_post_draw
 			var picture := root.get_texture().get_image()
 			picture.convert(Image.FORMAT_RGB8)
 			picture.resize(size.x,size.y,Image.INTERPOLATE_LANCZOS)
