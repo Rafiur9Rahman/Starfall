@@ -18,7 +18,9 @@ const GREETING_HOURS := [6.,12.,18.]
 const GREETING_RANGE := 3.3
 const WIDTH := .497
 const WIDE := 836.
+const READ_WIDTH := 706.
 const MIN_COLUMN := 235.
+const ORDER_COLUMNS := [472.,344.,MIN_COLUMN]
 const BREAKPOINT := 1024.
 const TYPE := 18
 const SMALL := 16
@@ -335,6 +337,16 @@ func update(room,hud,delta:float) -> void:
 	var actor := _speaker(room)
 	var lens:Camera3D = room.orbit.lens
 	var person := _face(lens,actor)
+	var ordering:bool = room.town.chatting==room.dining.ORDER and room.shop_id in Shop.Branch.KITCHENS
+	# A second order often comes from across the room. Leave the
+	# server's face clear without pointing a speech tail at the till.
+	if ordering:
+		var staff:Node3D = room.dining.staff[room.shop_id].set_piece.staff
+		if not actor:
+			person = _face(lens,staff)
+		if person.has_area() and room.orbit.faded.has(staff):
+			person = Rect2(person.get_center(),Vector2.ONE)
+			actor = null
 	var player := _face(lens,room.actor)
 	var directions:Rect2 = hud.top.get_global_rect()
 	var needs:Rect2 = hud.wallet.get_global_rect()
@@ -350,7 +362,7 @@ func update(room,hud,delta:float) -> void:
 	_needs = needs
 	_party = party
 	_view = view
-	var visible_person := person.has_area() and Rect2(Vector2.ZERO,view).has_point(person.get_center())
+	var visible_person := actor!=null and person.has_area() and Rect2(Vector2.ZERO,view).has_point(person.get_center())
 	var compact := view.y<600. or view.x<BREAKPOINT
 	var px := SMALL if compact else TYPE
 	var width:float = hud.answers.preferred(view)
@@ -359,12 +371,12 @@ func update(room,hud,delta:float) -> void:
 		return
 	var centre := person.get_center() if visible_person else view*.5
 	var column := lerpf(centre.x,player.get_center().x,.02) if visible_person and player.has_area() else centre.x
-	_replies(hud,column,width)
-	if not visible_person:
-		_reading(hud,px)
+	_replies(hud,column,width,ordering)
+	if visible_person and (_above(hud,px) or _beside(hud,px)):
 		return
-	if not _above(hud,px) and not _beside(hud,px):
-		_reading(hud,px,true)
+	if ordering and _order_card(hud,px):
+		return
+	_reading(hud,px,visible_person)
 
 
 func _limits(hud,x:float,width:float) -> float:
@@ -374,7 +386,7 @@ func _limits(hud,x:float,width:float) -> float:
 			lower = minf(lower,zone.position.y-REPLY_GAP)
 	return lower
 
-func _replies(hud,column:float,width:float) -> void:
+func _replies(hud,column:float,width:float,ordering:bool) -> void:
 	var panel:PanelContainer = hud.panel
 	# Leave all three ordinary rows in view at the largest text size.
 	var preferred := _view.y*(COMPACT_CARD_LIMIT if _view.y<600. else CARD_LIMIT)
@@ -387,6 +399,14 @@ func _replies(hud,column:float,width:float) -> void:
 		if column_width>=MIN_COLUMN and column_width<width:
 			hud.answers.fit(column_width,preferred)
 			anchor = _place_options(hud,column)
+	if ordering and not anchor.is_finite():
+		# At a table a large server in the foreground can take up the
+		# middle of the frame. A single dish fits in a narrow column.
+		var left := minf(_player.position.x,_person.position.x)
+		var right := _view.x-maxf(_player.end.x,_person.end.x)
+		var open := clampf(maxf(left,right)-MARGIN-CLEARANCE,MIN_COLUMN,width)
+		hud.answers.fit(open,preferred)
+		anchor = _place_options(hud,column)
 	if not anchor.is_finite():
 		var x := clampf(column-width*.5,MARGIN,_view.x-MARGIN-width)
 		var limit := _limits(hud,x,width)
@@ -399,14 +419,19 @@ func _place_options(hud,column:float) -> Vector2:
 	var panel:PanelContainer = hud.panel
 	var bottom := _view.y-minf(TARGET_FOOT,_view.y*.117)
 	var at := column-panel.size.x*.5
-	var positions := [at,_player.position.x-panel.size.x,_player.end.x,
+	# A rounded edge must stay outside the protected face, even at
+	# fractional UI scales. Check the actual pixel before accepting it.
+	var positions := [at,floorf(_player.position.x-panel.size.x),ceilf(_player.end.x),
 			(_view.x-panel.size.x)*.5,MARGIN,_view.x-MARGIN-panel.size.x]
+	if _person.has_area():
+		positions.append(floorf(_person.position.x-panel.size.x))
+		positions.append(ceilf(_person.end.x))
 	var best := INF
 	var anchor := Vector2.INF
 	for candidate:float in positions:
-		var x := clampf(candidate,MARGIN,_view.x-MARGIN-panel.size.x)
+		var x := roundf(clampf(candidate,MARGIN,_view.x-MARGIN-panel.size.x))
 		var end := _limits(hud,x,panel.size.x)
-		var y := minf(bottom,end)-panel.size.y
+		var y := floorf(minf(bottom,end)-panel.size.y)
 		var rect := Rect2(x,y,panel.size.x,panel.size.y)
 		for face in [_player,_person]:
 			if face.has_area() and rect.intersects(face):
@@ -426,7 +451,8 @@ func _above(hud,px:int) -> bool:
 		var x := clampf(point.x-trial*.5,MARGIN,_view.x-trial-MARGIN)
 		var lowest := minf(point.y-Card.TAIL,hud.panel.position.y-REPLY_GAP)
 		if _player.has_area() and _player.position.x<x+trial and _player.end.x>x:
-			lowest = minf(lowest,_player.position.y)
+			# Card placement rounds to whole pixels. Round the upper bound down.
+			lowest = minf(lowest,floorf(_player.position.y))
 		var height := bubble.natural(trial,px)
 		if lowest-height<SAFE_TOP or point.y-lowest>Card.TAIL*2.:
 			continue
@@ -461,10 +487,32 @@ func _beside(hud,px:int) -> bool:
 		return true
 	return false
 
+# Start clear of the controls and try a shorter column alongside
+# either chair before using the ordinary paged fallback. The badge
+# above the price is part of the footprint too.
+func _order_card(hud,px:int) -> bool:
+	var limit:float = hud.panel.position.y-REPLY_GAP
+	var wide := minf(_view.x-2.*MARGIN,READ_WIDTH)
+	var avoid := [_player,_person,_party]
+	for width:float in [wide]+ORDER_COLUMNS:
+		if width>wide:
+			continue
+		var height := bubble.natural(width,px)
+		if height>limit-SAFE_TOP:
+			continue
+		var size := Vector2(width,height+Card.ABOVE_NAME)
+		for y:float in [SAFE_TOP,limit-height]:
+			for x:float in [(_view.x-width)*.5,MARGIN,_view.x-MARGIN-width]:
+				if _open(Vector2(x,y-Card.ABOVE_NAME),avoid,size):
+					bubble.measure(width,px,limit-SAFE_TOP,false)
+					bubble.set_place(Vector2(x,y))
+					return true
+	return false
+
 func _reading(hud,px:int,person:=false) -> void:
 	# A book, a chest, a quoted purchase or an off-camera service gets a
 	# centred reading area, with no pointer aimed at the wrong character.
-	var width := minf(_view.x-2.*MARGIN,706.)
+	var width := minf(_view.x-2.*MARGIN,READ_WIDTH)
 	var limit:float = hud.panel.position.y-REPLY_GAP-SAFE_TOP
 	bubble.measure(width,px,limit,person)
 	var y := maxf(SAFE_TOP,SAFE_TOP+(limit-bubble.size.y)*.48)

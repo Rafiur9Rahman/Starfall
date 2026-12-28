@@ -720,7 +720,7 @@ func _lunch(id:String,city:String) -> bool:
 		return false
 	await ask(server)
 	var normal_scale := get_window().content_scale_factor
-	for factor:float in [1.5,.8,normal_scale]:
+	for factor:float in [1.5,1.25,.8,normal_scale]:
 		get_window().content_scale_factor = factor
 		await frames(5)
 		_seat_views(server)
@@ -733,6 +733,7 @@ func _lunch(id:String,city:String) -> bool:
 		"read the local menu before paying · "+city)
 	if not room.hud.panel.visible:
 		return false
+	await _price_views(server)
 	await pad(JOY_BUTTON_A)
 	await wait_for_food(server,dish)
 	_bite_views(server)
@@ -743,6 +744,7 @@ func _lunch(id:String,city:String) -> bool:
 	await _finish(server,dish)
 	var response:String = room.dining.request(room,room.story,dish,quote)
 	verify(room.story.coins==coins-BAR_FEE and room.dining.code(seat)==0 and "Order taken" not in response,"old quote cannot buy two lunches")
+	await _second_menu(server)
 	if id=="shift_kitchen":
 		await _last_sitting(server,dish)
 	await frames(42)
@@ -752,6 +754,63 @@ func _lunch(id:String,city:String) -> bool:
 	if id=="light_kitchen":
 		await _stand_early(server)
 	return room.occupied==null
+
+# Measure the offer and replies separately, including the badge over
+# the quoted price. Reorder from the same seat with the waiter back
+# at the counter. A real cancel must leave the seated ticket alone.
+const QUOTE_SHOTS := [
+	[-55.,16.,4.1],[-36.87,19.7,3.13],[-24.,9.5,2.5],[90.,12.,3.13],
+	[160.,28.,3.13],[-180.,9.,8.5],[0.,25.,5.4]
+]
+
+func _second_menu(server:Waiter) -> void:
+	for i in TICK_LIMIT:
+		if _waiting_at_bar(server):
+			break
+		await frames(1)
+	var before:int = room.story.coins
+	var seat:Node3D = room.occupied
+	await pad(JOY_BUTTON_X)
+	verify(room.hud.panel.visible and _waiting_at_bar(server) and not room.dining.waiter_near(),
+		"request a second serving from the counter · "+server.site)
+	if room.hud.panel.visible:
+		await _price_views(server)
+		await pad(JOY_BUTTON_B)
+	verify(not room.hud.panel.visible and room.story.coins==before and room.occupied==seat and
+		room.dining.code(seat)==0,"stay seated without a second charge · "+server.site)
+
+func _price_views(server:Waiter) -> void:
+	var orbit = room.orbit
+	var original := Vector3(orbit.yaw,orbit.pitch,orbit.desired_distance)
+	var layer = room.hud
+	var heart = layer.hearth
+	var model:Node3D = server.set_piece.staff
+	var normal := get_window().content_scale_factor
+	for scale_value:float in [1.5,1.25,.8,normal]:
+		get_window().content_scale_factor = scale_value
+		await frames(4)
+		var view := get_viewport().get_visible_rect()
+		for shot:Array in QUOTE_SHOTS:
+			orbit.yaw = deg_to_rad(shot[0])
+			orbit.pitch = deg_to_rad(shot[1])
+			orbit.desired_distance = shot[2]
+			orbit._frame(1.)
+			heart.invalidate()
+			heart.update(room,layer,0.)
+			var bubble:Rect2 = heart.bubble.get_global_rect().grow_side(SIDE_TOP,heart.Card.ABOVE_NAME)
+			var choices:Rect2 = layer.panel.get_global_rect()
+			var guest:Rect2 = heart._face(orbit.lens,room.actor)
+			var cook:Rect2 = heart._face(orbit.lens,model)
+			verify(heart.bubble.visible and view.encloses(bubble) and view.encloses(choices) and
+				not bubble.intersects(choices) and not bubble.intersects(guest) and not choices.intersects(guest) and
+				(not cook.has_area() or (not bubble.has_point(cook.get_center()) and not choices.has_point(cook.get_center()))),
+				"clear price and replies · %s ×%.2f %s"%[server.site,scale_value,shot])
+	orbit.yaw = original.x
+	orbit.pitch = original.y
+	orbit.desired_distance = original.z
+	orbit._frame(1.)
+	heart.invalidate()
+	heart.update(room,layer,0.)
 
 func _waiting_at_bar(server:Waiter) -> bool:
 	var cook := server.set_piece.staff
@@ -812,7 +871,7 @@ func _seat_views(server:Waiter) -> void:
 			not rect.intersects(hud.wallet.get_global_rect()) and
 			not rect.intersects(hearth._face(lens,room.actor)) and
 			not rect.has_point(staff.get_center()) and (ghost or not rect.intersects(staff)),
-			"both faces clear of the welcome · %s ×%.1f %s"%[server.site,get_window().content_scale_factor,shot])
+			"both faces clear of the welcome · %s ×%.2f %s"%[server.site,get_window().content_scale_factor,shot])
 	orbit.yaw = original.x
 	orbit.pitch = original.y
 	orbit.desired_distance = original.z

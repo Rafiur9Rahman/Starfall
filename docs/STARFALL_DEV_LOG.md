@@ -4900,3 +4900,24 @@ originally left visible text in the path. None did after the change.
 Verified 26 pairs of matching captures in Linux GL. Five positions
 from this survey stay in the game tests, including news from Bryn.
 Public rooms passed 2,300 checks, camera passed 46.
+
+## 28 December 2026 · Leave space for the person placing the order
+
+The warning on a second portion at Lighthouse Kitchen covered the
+guest's eyes once Della returned to the counter. Try a narrower menu
+beside the pair, reserve the name tab above the price and test the
+rounded pixel of the button edge. A server across the room can have
+a place in the layout without getting an arrow for distant speech.
+
+A private headless test set the camera at every regional dining seat,
+with staff there and back at the counter, at 80%, 100%, 125% and 150% scale.
+In the small initial pass at 100% the card covered the centre of the
+guest's face 392 times in 1,456 views. After the change, 373 angles
+and distances for each setup passed, 167,104 views in all. Checked
+that the price, badge, replies and wallet fit, that the guest's face
+was clear and the centre of the server's face stayed clear of the
+buttons. This is a geometry test, separate from the Linux pictures.
+
+The room check now reopens the actual menu after service, cancels
+in the same seat and includes the 125% step. All 2,825 checks passed.
+Halls passed 112 including Continue, dialogue 51 and dining 208.
