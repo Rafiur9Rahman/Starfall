@@ -42,6 +42,7 @@ export const suites = {
   delivery: ['tools/starfall/controller_guild.gd', 'CONTROLLER START failures: 0'],
   kitchens: ['room_3d/kitchen_check', 'KITCHEN failures: 0'],
   needs: ['room_3d/needs_check', 'NEEDS failures: 0'],
+  aisles: ['room_3d/aisle_check', 'AISLES failures: 0'],
   dining: ['room_3d/dining_check', 'DINING failures: 0'],
   homes: ['room_3d/home_check', 'HOMES failures: 0'],
   shifts: ['room_3d/shifts_check', 'SHIFTS failures: 0'],

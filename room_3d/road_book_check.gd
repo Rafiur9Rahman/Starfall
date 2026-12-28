@@ -212,6 +212,7 @@ func _counter() -> void:
 			offers.encloses(room.hud.choices[1].get_global_rect()),"Fenn’s promise is readable before moving focus")
 	await _image("counter_empty")
 	await _pad(JOY_BUTTON_B)
+	await _watch_delivery()
 	await _place(31.8,here)
 	var shelf:Array = world.public_life._goods.get(Plan.BELL,[])
 	verify(shelf.size()==Plan.PACKS.bryn and shelf.all(func(item): return is_instance_valid(item) and item.is_visible_in_tree()),
@@ -229,6 +230,65 @@ func _counter() -> void:
 			world.table.people.bryn.stock==2 and not shelf[-1].visible,"one press takes one pan from the shelf")
 	verify(world.public_life.market_note("Mossbell").ends_with("Iron skillet × 2"),"one sale on both boards")
 	await _image("counter_bought")
+	if room.hud.panel.visible:
+		await _pad(JOY_BUTTON_B)
+	var sign := await _notice_board()
+	verify(sign.text.ends_with("IRON SKILLET × 2"),"one pan sold on the board after returning to the Guild")
+	await _image("nursery_sale")
+	room.guild.place(room,room.story,false,Vector3.INF,false,NURSERY)
+
+const Sites := preload("res://room_3d/branch_sites.gd")
+const NURSERY := "bell_nursery"
+const BOARD_REACH := 1.93
+const CHECKED_IN := 23.*Plan.H
+const BEFORE_ARRIVAL := 45.
+const NOTICE_LIMIT := 100
+
+# Fixture between stops. The door check walks this approach. Here we
+# stay inside while the host brings a delayed delivery in from the pass.
+func _notice_board() -> Label3D:
+	var front := Sites.beside(NURSERY,"Board",Vector3.BACK*BOARD_REACH)
+	var approach := Sites.origin(NURSERY)+Sites.board(NURSERY)+front
+	room.guild.place(room,room.story,true,approach,false,NURSERY)
+	room.orbit.yaw = Sites.angle(NURSERY,"Board")
+	room.orbit.pitch = deg_to_rad(13.)
+	room.orbit.desired_distance = 3.57
+	room.orbit._frame(1.)
+	await frames(WAIT)
+	return room.shops.branches.art[NURSERY].bulletin
+
+func _watch_delivery() -> void:
+	var sign := await _notice_board()
+	var life = room.living
+	var smith = life.table.people[Plan.SMITH]
+	var clock = room.world_time
+	clock.seconds = CHECKED_IN
+	await frames(WAIT)
+	verify(sign.is_visible_in_tree() and sign.text.ends_with("DUE FROM BRYN") and
+		smith.stage==Talk.Diary.LODGING and smith.stock==0,"Bryn missed closing, no phantom stock at the Guild")
+	await _image("nursery_due")
+	# Skip the overnight rest and the short walk back to the gate.
+	# Let the final delivery run at the ordinary clock rate.
+	for stage in [Talk.Diary.CHECK_OUT,Talk.Diary.WALK_IN]:
+		clock.day = floori(smith.due/Plan.D)+1
+		clock.seconds = fposmod(smith.due,Plan.D)
+		await frames(3)
+		verify(smith.stage==stage,"Bryn · "+stage)
+	var due:float = smith.due
+	clock.seconds = fposmod(due-BEFORE_ARRIVAL,Plan.D)
+	await frames(WAIT)
+	verify(smith.stock==0 and sign.text.ends_with("DUE FROM BRYN"),"no delivery announced before the last turn")
+	var early := false
+	for i in NOTICE_LIMIT:
+		await frames(1)
+		if sign.text.ends_with("IRON SKILLET × 3"):
+			early = clock.elapsed_seconds()<due or smith.stock!=3
+			break
+	verify(not early and smith.wages==1 and smith.stock==3 and room.shop_id==NURSERY and
+		sign.is_visible_in_tree() and sign.text.ends_with("IRON SKILLET × 3"),
+		"the board changes during the same visit, after one handover on the street")
+	await _image("nursery_arrived")
+	room.guild.place(room,room.story,false,Vector3.INF,false,NURSERY)
 
 func _meeting() -> void:
 	# Use a fresh opening and the same weather for the afternoon meeting.

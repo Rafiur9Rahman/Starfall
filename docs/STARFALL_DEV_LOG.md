@@ -4208,3 +4208,26 @@ There was no shutdown error on Linux in either build.
 * The repeat after fitting the rails passed 819 public room checks.
   The metadata and staging checks passed including the 209 required
   game files. Include the shared joinery when checking the package.
+
+## 28 December 2026 · Leave room for another guest
+
+* Check both directions of the tray walk against live seat, bar and
+  hearth collision. Stand a visitor on each leg. For a detour, cancel
+  before, at or after the turn as well as letting the server finish.
+  The host's movement fixture returned home in 3,448 trials across all
+  56 chairs. 2,160 waits, 1,288 detours and 966 cancellations. No
+  step exceeded walking speed or touched the visitor or furniture.
+  These are movement trials. Use Halls and the party test for payment.
+* While a guest stays inside the Mossbell Guild, advance over the night
+  between Bryn checking in after closing and walking from the gate.
+  The final 45 seconds on the world clock and the shelf update run at
+  ordinary speed. The board stays on Due from Bryn, then shows three
+  skillets. One purchase at Fenn's counter leaves two on the board.
+  The road book check passed including this visit.
+* Four alternating pairs preparing 14 rooms in one headless process
+  per trial, 4f6047e and 1b9d696. Median total 2,066 to 1,040 ms
+  over 351 and 406 preparation steps. Engine static memory delta
+  85.34 to 52.50 MiB, added nodes 7,881 to 7,513. Largest steps over
+  all runs 98.54 and 20.74 ms. No extra global weather materials.
+  These totals include every piece of furniture across the region.
+  The ride, drawing and input latency need separate measurements.
