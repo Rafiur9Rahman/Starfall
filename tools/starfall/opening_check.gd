@@ -237,6 +237,8 @@ func _draft_back() -> void:
 	if not _test(_no_save() and editor._confirm.has_focus() and not scene.menu.journal,
 			"held review press cannot confirm"):
 		return
+	if "--pictures" in options:
+		_photo("review")
 	for down in [true,true,false]:
 		var press := InputEventJoypadButton.new()
 		press.device = PAD
@@ -296,6 +298,9 @@ func _journey() -> void:
 	_test(scene.Menu.Slots.numbers().size()==1,"one confirmed slot")
 	await _button(ACT)
 	_test(scene.menu._page==scene.menu.Page.SAVES and is_instance_valid(scene._preview),"real saved slot preview")
+	if "--pictures" in options:
+		await _tick(STABLE_TICKS)
+		_photo("slots")
 	await _button(BACK)
 	await _tick(STABLE_TICKS)
 	_test(_at_home("Continue Game") and not is_instance_valid(scene._preview),"Back discards only the preview")

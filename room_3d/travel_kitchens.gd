@@ -21,6 +21,8 @@ const STAND := Vector2(-15.,-8.) # Ahead of the line of workers at the adjoining
 const SIZE := Vector3(2.68,3.3,1.29)
 const STEP := Vector2.DOWN*1.76
 const SIGN := Color("163844")
+const SIGN_INSET := .14
+const SIGN_PIXEL := .0055
 const OAK_WOOD := Color("77422d")
 const FLOUR := Color("fff0c4")
 const FLAME := Color("ffad38")
@@ -137,7 +139,9 @@ func serve(ticket:Dictionary, who:String, action:String, body, story, clock) -> 
 func _sign(k:Kit, town, root:Node3D, at:Vector3, width:float) -> void:
 	k.box(root,at,Vector3(width,.58,.13),Kit.BRASS,.04)
 	k.box(root,at+Vector3.BACK*.075,Vector3(width-.09,.49,.07),SIGN,.018)
-	var sign:Label3D = town._text(root,"FOOD  ·  1 Silver",at+Vector3.BACK*.12,.0055,false)
+	var sign:Label3D = town._text(root,"FOOD  ·  1 Silver",at+Vector3.BACK*.12,SIGN_PIXEL,false)
+	var letters := sign.font.get_string_size(sign.text,HORIZONTAL_ALIGNMENT_LEFT,-1,sign.font_size).x+2.*sign.outline_size
+	sign.pixel_size = minf(SIGN_PIXEL,(width-2.*SIGN_INSET)/letters)
 	sign.shaded = false
 	var bulb := at+Vector3((width-.37)*.5,-.49,.06)
 	k.cyl(root,bulb,.115,.115,.3,k.lantern(FLAME,2.4),8)
@@ -153,6 +157,22 @@ func _oven_sign(root:Node3D,town,base:Vector3) -> void:
 	_sign(k,town,root,Vector3(0,2.37,-.45),2.15)
 	k.batch_town(root)
 
+# A steaming bowl stays recognisable below the canopy, even up close
+# when the price board has gone out of the camera frame.
+func _emblem(k:Kit, root:Node3D) -> void:
+	var center := Vector3(0.,.55,.644)
+	for side in [-1.,1.]:
+		k.box(root,center+Vector3(.824*side,0,0),Vector3(.52,.026,.018),FLOUR)
+		k.box(root,center+Vector3(.47*side,0,0),Vector3(.079,.079,.02),FLAME).rotation.z = PI*.25
+	var bowl := k.cyl(root,center+Vector3.DOWN*.115,.145,.31,.19,FLOUR)
+	bowl.scale.z = .105
+	k.box(root,center+Vector3.DOWN*.232,Vector3(.34,.046,.052),FLAME)
+	k.box(root,center,Vector3(.684,.044,.069),FLAME)
+	for x in [-.13,0.,.13]:
+		for turn in [-1.,1.]:
+			var puff := center+Vector3(x,.143+.047*turn+(.03 if x==0. else 0.),0)
+			k.box(root,puff,Vector3(.036,.111,.023),FLOUR).rotation.z = .36*turn
+
 func _draw(root:Node3D,town,city:String,base:Vector3) -> void:
 	var k:Kit = town.kit
 	var fabric:Color = town.arrivals.PALETTE[city][2]
@@ -160,6 +180,7 @@ func _draw(root:Node3D,town,city:String,base:Vector3) -> void:
 	k.box(root,Vector3.UP*.5,Vector3(2.56,1.,1.18),OAK_WOOD,.05)
 	k.box(root,Vector3.UP*1.01,Vector3(2.74,.12,1.32),Kit.WOOD,.025)
 	k.box(root,Vector3(0,.56,.61),Vector3(2.4,.69,.04),fabric)
+	_emblem(k,root)
 	for x in [-1.21,1.21]:
 		k.cyl(root,Vector3(x,1.97,-.41),.075,.066,2.05,OAK_WOOD,7)
 	for i in 7:

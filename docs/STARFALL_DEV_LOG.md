@@ -3643,3 +3643,17 @@ There was no shutdown error on Linux in either build.
   randomness, leaving weather and the timetable deterministic. Expanded
   the four-player kitchen restart to exercise an old and an unquoted
   request alongside a fresh order. The full campaign remains to be checked.
+
+## 28 December 2026 — The kitchen from the square
+
+* The first Tideglass approach showed the lettering touching the edge
+  of the price board and a blank front below the canopy. Scale text to
+  the board using its actual font and add a gold-rimmed steaming bowl
+  to the six kitchen fronts. Batch it with the counter when the nearby
+  detail loads. The second rendered walk showed both the sign and bowl
+  in front of the lighthouse, with Corin’s own counter still behind it.
+  Bought the 1 Silver chowder on the same input route.
+* The reception rerun passed interface 165, lodge, economy 55, needs 65
+  and Suncrest 119, including the return across the old boundary and an
+  unpaid flour checkpoint. Added optional review and saved slot captures
+  to the opening test. Use separate disposable profiles for these views.
