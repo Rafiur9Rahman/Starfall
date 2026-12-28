@@ -316,6 +316,14 @@ func _resume() -> void:
 		_test(scene.training.prefer_box and scene.Slots.numbers().size()==1 and
 				not scene.story.evening.origin.is_empty(),"saved origin and equipment survive restart")
 
+func _await_room() -> bool:
+	var arrived := await super._await_room()
+	if arrived and "--pictures" in options and not RenderingServer.render_loop_enabled:
+		# Each visit owns a sky. If the capture jumps straight back to a
+		# menu, GLES3 can lose an undrawn sky's textures at shutdown.
+		RenderingServer.force_draw(false)
+	return arrived
+
 func _portrait(label:String,stage) -> void:
 	# UPDATE_WHEN_VISIBLE needs the parent to draw the texture first
 	# when the regular render loop is disabled for test captures.

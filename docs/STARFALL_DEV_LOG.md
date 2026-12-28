@@ -3707,3 +3707,25 @@ There was no shutdown error on Linux in either build.
   the right returning players. It included real restarts and deliberate
   disconnects. This campaign spanned several code checkpoints. Check
   the exported game data separately before using the ZIP.
+
+## 28 December 2026 · Finish rendering both rooms in the capture check
+
+* The opening driver’s first two graphical captures printed successful
+  assertions. The complete process output also reported two leaked GLES3
+  textures of 349,524 bytes at shutdown. The earlier check looked only at
+  the in-game log and missed those errors. Retain the original stderr.
+* With automatic drawing disabled, sampling only the menus skipped the
+  room between the two portraits. An external driver repeated the error
+  on unchanged Welcome. A minimal Godot 4.7.2 scene with a procedural sky
+  but no game code also reported the leak when the sky was removed before
+  any draw. The same test without a sky, with a draw before removal or
+  with the continuous render loop exited cleanly.
+* The opening screenshot driver now draws the room on each successful
+  entry when taking pictures with the normal render loop disabled.
+  The regular 1280 × 720 opening, the corrected captures and 63 headless
+  opening checks passed. Also ran the external driver in an empty folder
+  containing just the Windows ZIP’s PCK. Both menu frames matched the
+  originals byte for byte. Checked the complete output through shutdown.
+  The only graphical warning was unavailable V-Sync on Linux llvmpipe.
+  The game and packaged data did not change. The separate Windows audio
+  report about Starbolt is still open.
