@@ -4921,3 +4921,18 @@ buttons. This is a geometry test, separate from the Linux pictures.
 The room check now reopens the actual menu after service, cancels
 in the same seat and includes the 125% step. All 2,825 checks passed.
 Halls passed 112 including Continue, dialogue 51 and dining 208.
+
+## 28 December 2026 · Count the watch at the square
+
+The last suite of the first full run on 6d8d51f rejected two animation
+counts at High. Traced each of the 79 streamed groups. The fountain
+was running, the carousel, Windmill Farm and Eastgate were asleep and
+the water carried twelve boats. Indoors the only registration was the
+sleeping fountain. The second exterior loaded a fresh Eastgate watch.
+
+Keep the streamer. Check for exactly those four registrations at the
+right places, the Eastgate post itself asleep, twelve distinct live
+boats and no watch held over from the previous view. Verified the two
+old assertions failed again in the instrumented build. The stronger
+test passed 75 scenery checks. Towers passed 494. Repeat the full run
+on the integrated version with the new UI and furnishings.

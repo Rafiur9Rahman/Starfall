@@ -17,6 +17,8 @@ const CROSSING_LAPS := 3
 const DOOR_TIMEOUT := 180
 const OUTSIDE_FRAMES := 120
 const INDOOR_FRAMES := 180
+const CAPITAL_SKIFFS := 12
+const EAST_WATCH := preload("res://room_3d/watch_plan.gd").PREFIX+"Eastgate"
 const LANDMARK_WINDOWS := [4,8,31,34] # Beacon, mill, observatory, guildhall
 # Revisit the identical opening shot after crossing two distant districts.
 const ROUTE := [
@@ -401,7 +403,8 @@ func _check_stream() -> void:
 	_check(details[0] > 0 and details[0] < details[1] and details[1] <= details[2] and
 			details[2] < stream.detail_count,"even High leaves the far end of the road unloaded")
 	_check(_capital_loaded(stream),"High loads every capital group and only the adjacent road cells")
-	_check(town.animators.size() == 3 and town.skiffs.size() == 12,"High loads all three animated landmarks and twelve boats")
+	var first_watch: Node = town.watch.active.get(EAST_WATCH)
+	_check(_market_registrations(mill_xz),"High registers the three landmarks, sleeping Eastgate watch and twelve distinct boats")
 	var groups := []
 	var window_mesh: Mesh
 	var shared := true
@@ -459,6 +462,7 @@ func _check_stream() -> void:
 		await get_tree().process_frame
 	_check(town.valley.roadside.signs.is_empty(),"street signs unregister indoors")
 	_check(stream.loaded_count == 0 and stream.loaded_details == 0 and stream.active.is_empty(),"indoor visit releases scenery buffers")
+	_check(town.watch.active.is_empty() and not is_instance_valid(first_watch),"the first Eastgate watch was freed indoors")
 	_check(town.animators.size() == 1 and not _active_at(town.SQUARE) and town.skiffs.is_empty(),
 			"unloaded animations and boats release all registrations")
 	_check(town.find_children("Windows","MultiMeshInstance3D",true,false).is_empty(),"landmark instance buffers unload indoors")
@@ -468,12 +472,35 @@ func _check_stream() -> void:
 	_check(stream.loaded_count == counts[0] and stream.loaded_details == details[0],"same scenery returns at the shop door")
 	room.set_view_distance(2,false)
 	await _settle()
-	_check(town.animators.size() == 3 and town.skiffs.size() == 12 and
-			stream.loaded_details == details[2] and _capital_loaded(stream),"no duplicate or stale registrations on reload")
+	_check(_market_registrations(mill_xz) and stream.loaded_details == details[2] and
+			_capital_loaded(stream),"no duplicate or stale registrations on reload")
 	_check(not quay_meshes.is_empty() and _quay_meshes()==quay_meshes,
 			"the café and both parts of the carousel reuse their meshes after a trip indoors")
 	print("SCENERY failures: ",failures)
 	get_tree().quit(int(failures > 0))
+
+# At the square High also reaches the first post on Pier Walk. Match
+# each registration to its position, including the dormant watch. A
+# stale sentry must never compensate for a missing landmark or skiff.
+func _market_registrations(mill: Vector2) -> bool:
+	var town = room.town
+	var duty: Node = town.watch.active.get(EAST_WATCH)
+	if town.watch.active.size()!=1 or not is_instance_valid(duty) or duty.is_processing():
+		return false
+	var post: Vector2 = town.watch.posts[EAST_WATCH].feet
+	var expected := [Vector2(town.SQUARE.x,town.SQUARE.z),town.Fair.WHEEL,mill,post]
+	if town.animators.get(duty)!=post or town.animators.size()!=expected.size():
+		return false
+	for node in town.animators:
+		if not is_instance_valid(node) or not node.is_inside_tree() or town.animators[node] not in expected:
+			return false
+		expected.erase(town.animators[node])
+	var seen := {}
+	for boat: Node3D in town.skiffs:
+		if not is_instance_valid(boat) or not boat.is_inside_tree() or seen.has(boat):
+			return false
+		seen[boat] = true
+	return expected.is_empty() and seen.size()==CAPITAL_SKIFFS
 
 func _quay_meshes() -> Array:
 	# High at the square includes both landmarks. Only the meshes survive
