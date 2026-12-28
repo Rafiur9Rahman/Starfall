@@ -203,6 +203,16 @@ func roster(parent:Node3D) -> void:
 	for side:float in [-1.,1.]:
 		k.rod(parent,Vector3(side*.647,3.481,.274),Vector3(side*1.374,3.65,.311),.074,STEEL,8)
 
+func return_wall(parent:Node3D,width:float,rear:bool) -> void:
+	var radius := width*.244
+	if rear:
+		_wheel(parent,Vector3(0,2.433,.235),radius)
+		return
+	for i in range(-1,2):
+		_pan(parent,Vector3(i*radius,2.55,.318),1.097)
+	k.box(parent,Vector3(0,3.543,.24),Vector3(radius*3.057,.137,.17),COPPER)
+	board(parent,Vector3(0,1.827,.241),"SKILLETS",2.48,.506,SLAG)
+
 func wall(parent:Node3D,side:float) -> void:
 	if kitchen and side<0.:
 		_wheel(parent,Vector3(0,2.736,.316),1.189,true)

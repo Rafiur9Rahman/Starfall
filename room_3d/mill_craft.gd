@@ -166,6 +166,18 @@ func rear(parent:Node3D) -> void:
 			pennon(parent,p+Vector3.UP*.099,rug,2.228)
 			_wheat(parent,p+Vector3(0,.115,.092),1.105)
 
+func return_wall(parent:Node3D,width:float,rear:bool) -> void:
+	if rear:
+		# The weights correspond to the three bins on the grain bench.
+		for j in 3:
+			var p := Vector3(0,1.84+j*.683,.134)
+			k.box(parent,p,Vector3(width*.67,.122,.415),GRAIN)
+			for i in range(-1,2):
+				_bag(parent,p+Vector3(i*.648,.062,.09),.648,[PAPER,RED,GREEN][j])
+	else:
+		_wheat(parent,Vector3(0,2.35,.219),1.573)
+		board(parent,Vector3(0,3.819,.235),"FIRST BATCH" if kitchen else "MILL WEIGHTS",2.383,.524,rug)
+
 func wall(parent:Node3D,side:float) -> void:
 	if side<0.:
 		board(parent,Vector3(0,3.723,.317),"FIRST GRIND",2.87,.521,rug)

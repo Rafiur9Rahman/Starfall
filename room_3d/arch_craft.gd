@@ -217,6 +217,17 @@ func rear(parent:Node3D) -> void:
 		for s:float in [-1.,1.]:
 			_column(parent,Vector3(1.745*s,0,.294),3.43)
 
+func return_wall(parent:Node3D,width:float,rear:bool) -> void:
+	if not kitchen and rear:
+		_shelf(parent,Vector3(0,2.965,.084),3)
+	else:
+		for s:float in [-1.,1.]:
+			_column(parent,Vector3(s*(width*.5-.73),0,.06),4.211)
+		if kitchen:
+			_pie(parent,Vector3(0,2.586,.234),.96)
+		else:
+			shield(parent,Vector3(0,2.543,.174),.684)
+
 func wall(parent:Node3D,side:float) -> void:
 	if kitchen:
 		if side<0:
@@ -317,8 +328,8 @@ func flooring(inn,root:Node3D,mat:ShaderMaterial) -> void:
 	mat.set_shader_parameter("length_m",.701)
 	inn._rug(root,Vector3.BACK*1.143,Vector2(3.613,10.632),rug)
 	if kitchen:
-		for i in [-1,1]:
-			inn._rug(root,Vector3(i*5.046,0,.366),Vector2(5.933,9.363),braid)
+		inn._rug(root,Vector3(-5.046,0,.366),Vector2(5.933,9.363),braid)
+		inn._rug(root,Vector3(7.361,0,.366),Vector2(7.562,9.363),braid)
 
 func advance(seconds:float) -> void:
 	if type_head:

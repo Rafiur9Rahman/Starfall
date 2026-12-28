@@ -31,6 +31,9 @@ const COMPOSITION := 7.3
 const CLOSE_COMPOSITION := 4.7
 const CUT_DISTANCE := .36
 const FADE_ALPHA := .22
+# Layers of hair, apron, face and hat otherwise add up to an almost
+# opaque silhouette at the minimum dining zoom.
+const SERVER_ALPHA := .062
 const BENCH_PITCH := 14.
 const BENCH_HIGH_EYE := 1.72
 const BENCH_NEAR := 1.85
@@ -365,15 +368,16 @@ func _clear_view(eye: Camera3D = null) -> void:
 	# In a tight orbit the ray can pass over the server's shoulders
 	# and still go through the hat. Check just the local kitchen. Leave
 	# physical clearance, camera pitch and the saved zoom unchanged.
+	var cook:Node3D
 	if _guide_lodge and room.shop_id in room.Shops.Branch.KITCHENS:
 		var server = room.dining.staff.get(room.shop_id)
 		if server and server.set_piece.furnished:
-			var cook:Node3D = server.set_piece.staff
+			cook = server.set_piece.staff
 			if not blocking.has(cook) and cook.head_in_view_line(target,eye.global_position):
 				blocking.append(cook)
 	for piece in blocking:
 		if not faded.has(piece):
-			faded[piece] = _ghost_furniture(piece)
+			faded[piece] = _ghost_furniture(piece,SERVER_ALPHA if piece==cook else FADE_ALPHA)
 	for piece in faded.keys():
 		if piece not in blocking:
 			for entry in faded[piece]:
@@ -387,24 +391,24 @@ func _clear_view(eye: Camera3D = null) -> void:
 
 # Furniture can be a single material or a combined mesh with many surfaces.
 # Use per-instance overrides so fading a pot never affects other displays.
-func _ghost_furniture(piece: Node3D) -> Array:
+func _ghost_furniture(piece: Node3D,alpha:float) -> Array:
 	var original := []
 	for mesh: MeshInstance3D in piece.find_children("*","MeshInstance3D",true,false):
 		if mesh.material_override is StandardMaterial3D:
 			original.append([mesh,-1,mesh.material_override])
-			mesh.material_override = _ghost(mesh.material_override)
+			mesh.material_override = _ghost(mesh.material_override,alpha)
 		elif not mesh.material_override and mesh.mesh is ArrayMesh:
 			for i in mesh.mesh.get_surface_count():
 				var paint := mesh.get_active_material(i) as StandardMaterial3D
 				if paint:
 					original.append([mesh,i,mesh.get_surface_override_material(i)])
-					mesh.set_surface_override_material(i,_ghost(paint))
+					mesh.set_surface_override_material(i,_ghost(paint,alpha))
 	return original
 
-func _ghost(paint: StandardMaterial3D) -> StandardMaterial3D:
+func _ghost(paint: StandardMaterial3D,alpha:float) -> StandardMaterial3D:
 	var ghost := paint.duplicate() as StandardMaterial3D
 	ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ghost.albedo_color.a = FADE_ALPHA
+	ghost.albedo_color.a = alpha
 	return ghost
 
 func fullscreen() -> void:

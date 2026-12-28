@@ -185,6 +185,25 @@ func rear(parent:Node3D) -> void:
 		for i in 5:
 			_bell(parent,rail+Vector3.RIGHT*(i-2)*.85,.714+.135*(i%3),true)
 
+func return_wall(parent:Node3D,width:float,rear:bool) -> void:
+	var hook := Vector3(0,4.03,.213)
+	for d:float in [-1.,1.]:
+		var root := Vector3(d*(width*.5-.453),1.13,.188)
+		var fork := root+Vector3(-d*.22,2.216,0)
+		k.rod(parent,root,fork,.121,HAZEL,7)
+		k.rod(parent,fork,hook,.095,HAZEL,7)
+		for i in 5:
+			var at := fork.lerp(hook,i*.162)
+			k.ball(parent,at+Vector3.UP*sin(i*2.)*.116,Vector3(.331,.223,.187),JADE if i%2 else CANOPY,7)
+	if rear:
+		_bell(parent,hook,1.598)
+	else:
+		k.box(parent,Vector3(0,1.898,.144),Vector3(1.516,.174,.5),HAZEL)
+		if kitchen:
+			_cap(parent,Vector3(0,1.984,.226),1.751)
+		else:
+			_tree(parent,Vector3(0,1.984,.266),1.359)
+
 func wall(parent:Node3D,side:float) -> void:
 	if side<0 and kitchen:
 		var rail := Vector3(0,3.787,.267)

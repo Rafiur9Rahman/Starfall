@@ -38,6 +38,63 @@ const SITES := {
 	"star_pier":{at=Vector2(-17.22,8.98),left=3.18,right=3.72,height=5.14,depth=6.93},
 	"sail_hall":{at=Vector2(13.16,8.81),left=4.65,right=3.69,height=5.55,depth=7.32}
 }
+# Signed projection at the windows, back and front ends of the window
+# rail. Positions are room-local metres. Keep a convex floor so each
+# wall has a single cutaway plane. The door and rear wall stay put.
+const FLOOR := Vector2(18,15)
+const ORIEL := Vector3(3.5,-4.75,4.75)
+const BOW := Vector3(2.75,-4.5,5.75)
+const LEFT_WING := Vector3(-1,1,1)
+const BAYS := {
+	"chart_hall":[ORIEL],
+	"mill_bakery":[BOW*LEFT_WING],
+	"grain_lodge":[ORIEL*LEFT_WING],
+	"cap_terrace":[ORIEL*LEFT_WING,BOW],
+	"bell_nursery":[BOW*LEFT_WING],
+	"copper_guild":[ORIEL*LEFT_WING],
+	"watch_lodge":[BOW],
+	"arch_kitchen":[ORIEL],
+	"reading_hall":[BOW*LEFT_WING,BOW],
+	"star_pier":[BOW*LEFT_WING],
+	"sail_hall":[ORIEL]
+}
+
+static func projection(id:String,side:float) -> Vector3:
+	for wing:Vector3 in BAYS.get(id,[]):
+		if wing.x*side>0.:
+			return wing
+	return Vector3.ZERO
+
+# Clockwise as seen from above. The local Z of every panel points
+# into the room, for the camera, static body and resume test alike.
+static func rails(id:String,side:float) -> PackedVector3Array:
+	var x := side*FLOOR.x*.5
+	var wing := projection(id,side)
+	var points := PackedVector3Array([Vector3(x,0,-FLOOR.y*.5)])
+	if wing.x:
+		points.append(Vector3(x+wing.x,0,wing.y))
+		points.append(Vector3(x+wing.x,0,wing.z))
+	points.append(Vector3(x,0,FLOOR.y*.5))
+	if side<0.:
+		points.reverse()
+	return points
+
+static func panel(a:Vector3,b:Vector3) -> Transform3D:
+	var run := a.direction_to(b)
+	return Transform3D(Basis(run,Vector3.UP,run.cross(Vector3.UP)),(a+b)*.5)
+
+static func on_floor(id:String,p:Vector3) -> bool:
+	if absf(p.z)>=FLOOR.y*.5:
+		return false
+	if absf(p.x)<FLOOR.x*.5:
+		return true
+	var edge := rails(id,signf(p.x))
+	for i in edge.size()-1:
+		var frame := panel(edge[i],edge[i+1])
+		if frame.basis.z.dot(p-frame.origin)<=0.:
+			return false
+	return true
+
 const SERVICE_REACH := 2.25
 const JAMB_REACH := 1.34
 const MAT := 1.72
@@ -56,7 +113,7 @@ const KETTLE := "kitchen_pass"
 const REGISTRAR := Vector3(-2.9,0,-4.64)
 const BOARD := Vector3(5.05,0,-6.96)
 const COUNTER := Vector3(0,0,-5.9)
-const CHART_TABLE := Vector3(4.7,0,1.15)
+const CHART_TABLE := Vector3(7.963,0,.978)
 
 static func town(id:String) -> String:
 	return TOWNS[KITCHENS.find(id) if id in KITCHENS else HALLS.find(id)]
@@ -116,23 +173,23 @@ static func tables(id:String) -> Array:
 	# waiter having to step through the first guest to reach the next.
 	if id=="mill_bakery":
 		return [
-			[Vector3(-5.18,0,.78),4.86,[-1.67,1.67]],
+			[Vector3(-7.53,0,.78),4.86,[-1.67,1.67]],
 			[Vector3(4.34,0,-1.13),1.56,[0.]],
 			[Vector3(5.59,0,3.24),1.56,[0.]]
 		]
 	if id=="grain_lodge":
-		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-5.21,0,2.17),4.68,[-1.54,1.54]]]
+		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-8.34,0,1.217),4.68,[-1.54,1.54]]]
 	if id=="cap_terrace":
 		return [
-			[Vector3(-5.59,0,-1.21),1.67,[0.]],
-			[Vector3(-4.33,0,2.84),1.94,[0.]],
-			[Vector3(5.17,0,0.82),4.67,[-1.32,1.32]]
+			[Vector3(-8.46,0,-1.21),1.67,[0.]],
+			[Vector3(-6.285,0,2.84),1.94,[0.]],
+			[Vector3(7.773,0,.82),4.67,[-1.32,1.32]]
 		]
 	if id=="bell_nursery":
 		return [
 			[chart(id),3.85,[-1.02,1.02]],
-			[Vector3(-4.58,0,-.94),1.88,[0.]],
-			[Vector3(-5.58,0,3.195),1.78,[0.]]
+			[Vector3(-5.343,0,-.94),1.88,[0.]],
+			[Vector3(-8.114,0,3.195),1.78,[0.]]
 		]
 	if id=="shift_kitchen":
 		return [
@@ -142,7 +199,7 @@ static func tables(id:String) -> Array:
 	if id=="copper_guild":
 		return [
 			[chart(id),3.85,[-1.22,1.22]],
-			[Vector3(-5.16,0,.68),4.51,[-1.46,1.46]]
+			[Vector3(-8.446,0,.855),4.51,[-1.46,1.46]]
 		]
 	if id=="beacon_inn":
 		return [
@@ -153,30 +210,30 @@ static func tables(id:String) -> Array:
 	if id=="watch_lodge":
 		return [
 			[chart(id),3.85,[-1.13,1.13]],
-			[Vector3(5.28,0,1.984),3.84,[-1.12,1.12]]
+			[Vector3(7.575,0,1.718),3.84,[-1.12,1.12]]
 		]
 	if id=="arch_kitchen":
 		return [
 			[Vector3(-5.05,0,-1.585),1.86,[0.]],
 			[Vector3(-4.38,0,3.273),1.74,[0.]],
-			[Vector3(5.05,0,-1.585),1.86,[0.]],
-			[Vector3(5.17,0,3.273),1.74,[0.]]
+			[Vector3(6.473,0,-1.585),1.86,[0.]],
+			[Vector3(8.37,0,3.273),1.74,[0.]]
 		]
 	if id=="reading_hall":
 		return [
 			[chart(id),3.85,[-1.12,1.12]],
-			[Vector3(-4.99,0,1.51),5.2,[-1.44,1.44]]
+			[Vector3(-7.69,0,1.51),5.2,[-1.44,1.44]]
 		]
 	if id=="star_pier":
 		return [
-			[Vector3(-5.12,0,1.627),4.84,[-1.574,1.574]],
+			[Vector3(-7.694,0,1.627),4.84,[-1.574,1.574]],
 			[Vector3(4.221,0,-1.234),1.48,[0.]],
 			[Vector3(6.26,0,3.156),1.68,[0.]]
 		]
 	if id=="sail_hall":
 		return [
 			[chart(id),3.85,[-1.14,1.14]],
-			[Vector3(4.847,0,2.213),3.62,[-1.131,1.131]]
+			[Vector3(7.966,0,1.518),3.62,[-1.131,1.131]]
 		]
 	if id in HALLS:
 		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-5.1,0,1.33),2.78,[-.815,.815]]]
@@ -279,7 +336,7 @@ static func chart(site:String) -> Vector3:
 		"bell_nursery": return Vector3(4.39,0,1.46)
 		"copper_guild": return Vector3(5.36,0,2.33)
 		"watch_lodge": return Vector3(-4.497,0,0.697)
-		"reading_hall": return Vector3(5.143,0,2.547)
+		"reading_hall": return Vector3(7.85,0,2.28)
 		"sail_hall": return Vector3(-5.146,0,2.15)
 	return CHART_TABLE
 

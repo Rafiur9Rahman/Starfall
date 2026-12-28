@@ -51,6 +51,7 @@ func _ready() -> void:
 	room._travel(true,false)
 	await frames(6)
 	_baseline()
+	_side_walls()
 	_walks()
 	for key:String in MILL_WALKS:
 		var turns:Array[Vector2] = []
@@ -69,9 +70,48 @@ func _ready() -> void:
 			break
 	if not errors:
 		_direct_arrival()
+		_restore_bays()
 	await _leave_while_loading()
 	print("PUBLIC ROOMS failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+# An observer in a different town should never have to load the art
+# for its guests to walk against the right wall. Check every side plane
+# and both sloping returns before the first kitchen is furnished.
+const EDGE_CLEARANCE := .89
+
+func _side_walls() -> void:
+	var old:int = room.actor.collision_mask
+	room.actor.collision_mask = room.PERIMETER_LAYER
+	verify(room.shops.branches.art.is_empty(),"no regional furnishings at the capital")
+	for id:String in Sites.IDS:
+		for side:float in [-1.,1.]:
+			var edge := Sites.rails(id,side)
+			for i in edge.size()-1:
+				var frame := Sites.panel(edge[i],edge[i+1])
+				var start := frame*(Vector3.BACK*EDGE_CLEARANCE)
+				var end := frame*(Vector3.FORWARD*EDGE_CLEARANCE)
+				var at := Sites.origin(id)
+				verify(Sites.on_floor(id,start) and not Sites.on_floor(id,end)
+					and room._free(at+start) and room._free(at+end)
+					and not room._free(at+frame.origin) and not room._clear_step(at+start,at+end),
+					"unloaded side wall · %s %s"%[id,frame.origin])
+	room.actor.collision_mask = old
+
+# A saved position beyond the old rectangle can be a good place to
+# stand by the window. A matching point past the splayed corner is not.
+func _restore_bays() -> void:
+	for id:String in Sites.BAYS:
+		for wing:Vector3 in Sites.BAYS[id]:
+			var x := signf(wing.x)*(Sites.FLOOR.x*.5+absf(wing.x)-EDGE_CLEARANCE)
+			var saved := Sites.origin(id)+Vector3(x,0,(wing.y+wing.z)*.5)
+			room.guild.place(room,room.story,true,saved,false,id)
+			verify(room._free(saved) and room.actor.position.is_equal_approx(saved),"resume in the window bay · %s %s"%[id,wing])
+			var corner := Sites.origin(id)+Vector3(x,0,-Sites.FLOOR.y*.5+.52)
+			room.guild.place(room,room.story,true,corner,false,id)
+			verify(room._free(corner) and room.actor.position.is_equal_approx(Sites.origin(id)+Doors.ENTRY),
+				"reject a clear point outside the corner · %s %s"%[id,wing])
+			room.guild.place(room,room.story,false,Vector3.INF,false,id)
 
 # Skip the approach, as when continuing inside or connecting to
 # a host. A rapid return can reuse the window even without a tick.
@@ -283,7 +323,8 @@ func _check_fittings(id:String,inside:bool) -> void:
 		"six independent street views only while indoors · "+id)
 	var art = room.shops.branches.art[id]
 	var sign:Node3D = art.signs
-	var total := ordinary_walls+(CUTS_PER_VISIT if inside else 0)
+	var faces:int = CUTS_PER_VISIT+2*Sites.BAYS.get(id,[]).size()
+	var total := ordinary_walls+(faces if inside else 0)
 	verify(room.walls.has(sign)==inside and room.walls.size()==total,"cut away only the room in use · "+id)
 	if inside:
 		var lens:Camera3D = room.orbit.lens
@@ -295,6 +336,16 @@ func _check_fittings(id:String,inside:bool) -> void:
 		room.orbit.indoor_cutaway(lens)
 		verify(legible and not sign.visible and sign.get_parent().is_visible_in_tree(),
 			"read the sign from the floor and clear it from behind · "+id)
+		for part in ["Fire","Pantry"]:
+			var display := root.get_node_or_null(part) as Node3D
+			if not display or not is_zero_approx(display.rotation.y):
+				continue
+			lens.global_position = root.to_global(Vector3(0,4,-9.))
+			room.orbit.indoor_cutaway(lens)
+			var clear:bool = not display.is_visible_in_tree() and not room._free(display.global_position)
+			lens.global_position = root.to_global(Vector3(0,4,9.))
+			room.orbit.indoor_cutaway(lens)
+			verify(clear and display.is_visible_in_tree(),"clear the exit view and keep the %s solid · %s"%[part,id])
 		lens.global_transform = view
 		room.orbit.indoor_cutaway(lens)
 

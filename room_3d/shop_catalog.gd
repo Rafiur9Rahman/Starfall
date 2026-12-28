@@ -55,7 +55,7 @@ const ORIGINS := {"loaf":Vector3(-110,0,0),"quill":Vector3(-142,0,0),"tea":Vecto
 	"hospital":Vector3(-336,0,0),"museum":Vector3(-368,0,0),
 	"clover":Vector3(-400,0,0),"primrose":Vector3(-432,0,0),"mallow":Vector3(-464,0,0),"poppy":Vector3(-496,0,0),
 	Stores.ID:Stores.ORIGIN}
-const SIZE := Vector2(18,15)
+const SIZE := Branch.FLOOR
 const EXIT := Vector3.BACK*SIZE.y*.5
 const ENTRY := EXIT+Vector3.FORWARD*2.24
 const DESK := Vector3(0,0,-4.72)

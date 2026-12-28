@@ -297,7 +297,10 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	var point := origin+entry if entering else street
 	if entering and saved.is_finite():
 		var p := saved-origin
-		if absf(p.x)<size.x*.5 and absf(p.z)<size.y*.5 and is_equal_approx(p.y,game.Shops.floor_y(shop,p.z)) and body._free(saved):
+		var inside := absf(p.x)<size.x*.5 and absf(p.z)<size.y*.5
+		if shop in game.Shops.Branch.IDS:
+			inside = game.Shops.Branch.on_floor(shop,p)
+		if inside and is_equal_approx(p.y,game.Shops.floor_y(shop,p.z)) and body._free(saved):
 			point = saved
 	body.actor.position = point
 	body.actor.rotation.y = PI if entering or tavern or shop in game.Shops.NORTH_FACING else 0

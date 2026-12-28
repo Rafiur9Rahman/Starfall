@@ -76,10 +76,22 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 	var city := Sites.town(id)
 	if not fittings.casings.has(city):
 		jobs.append(fittings.casing.bind(root,city))
-	for span:Vector2 in PANELS:
+	var spans := [ENTRANCE,REAR]
+	var panels:Array[Callable] = []
+	for side:float in [-1.,1.]:
+		var edge := Sites.rails(id,side)
+		for i in edge.size()-1:
+			var frame := Sites.panel(edge[i],edge[i+1])
+			var span := Vector2(edge[i].distance_to(edge[i+1]),0)
+			if not spans.has(span):
+				spans.append(span)
+			var central := edge[i].x==edge[i+1].x
+			panels.append(_side.bind(side,frame,span,central))
+	for span:Vector2 in spans:
 		if not fittings.mouldings.has(span):
 			jobs.append(_cut.bind(span))
-	jobs.append_array([_front,_hinge,_side.bind(-1.),_side.bind(1.),_rear])
+	jobs.append_array([_front,_hinge,_rear])
+	jobs.append_array(panels)
 	for i in Sites.tables(id).size():
 		jobs.append(_table.bind(i))
 		# The raised route models cost more to combine than a candle.
@@ -113,11 +125,12 @@ func _lights() -> void:
 	inn._lamp(root,Vector3(0,3.96,3.72),1.59,9.22,Color("ffda9d"))
 	inn._lamp(root,Vector3(0,3.66,-3.08),1.97,8.9,Color("ffe6b8"))
 	for side:float in [-1.,1.]:
-		inn._lamp(root,Vector3(side*5.6,3.5,.42),1.8,7.61,Color("ffc483"))
+		var reach := Sites.projection(id,side).x
+		inn._lamp(root,Vector3(side*5.6+reach*.77,3.5,.42),1.8,7.61,Color("ffc483"))
 
 # A sign above a waist-high desk can come between the camera and the
 # hood even when the ray clears the desk itself. Cut its posts and
-# plaque away as a unit. Only the current room needs the five tests.
+# plaque away as a unit. Only the current room needs the tests.
 func _visible() -> void:
 	for part:Node3D in cutaways:
 		inn.walls.erase(part)
@@ -125,7 +138,7 @@ func _visible() -> void:
 		inn.walls.append_array(cutaways)
 
 func _floor() -> void:
-	var floor_mat := inn._floor(root,Plan.SIZE)
+	var floor_mat := fittings.planks(root,id) if Sites.BAYS.has(id) else inn._floor(root,Plan.SIZE)
 	if artist:
 		artist.flooring(inn,root,floor_mat)
 	else:
@@ -159,9 +172,7 @@ func _window(wall:Node3D,x:float,lamp:Vector3) -> void:
 # Each profile is indexed by its span and half-opening. No duplicate
 # bake if two kitchens are being prepared in alternating frames.
 const ENTRANCE := Vector2(Plan.SIZE.x,Inn.DOOR_HALF)
-const SIDE := Vector2(Plan.SIZE.y,0.)
 const REAR := Vector2(Plan.SIZE.x,0.)
-const PANELS := [ENTRANCE,SIDE,REAR]
 
 func _cut(span:Vector2) -> void:
 	if not fittings.mouldings.has(span):
@@ -191,13 +202,27 @@ func _hinge() -> void:
 	game.town.entries.display(id,arch,false)
 	k.batch_town(passage)
 
-func _side(side:float) -> void:
-	var wall := _wall(Vector3.RIGHT*side*Plan.SIZE.x*.5,-side*PI*.5,SIDE)
-	for sign_side:float in [-1.,1.]:
-		_window(wall,sign_side*3.84,Vector3(sign_side*2.21,3.07,0.))
-		k.box(wall,Vector3(sign_side*5.476,2.6,.09),Vector3(.186,3.25,.31),PINE)
-	_wall_piece(wall,side)
+func _side(side:float,frame:Transform3D,span:Vector2,central:bool) -> void:
+	var wall := _wall(frame.origin,frame.basis.get_euler().y,span)
+	if not central:
+		_return_wall(wall,span.x,frame.origin.z<0)
+	else:
+		var window := minf(3.84,span.x*.5-1.44)
+		for s:float in [-1.,1.]:
+			_window(wall,s*window,Vector3(s*(window-1.526),3.07,0.))
+			if is_equal_approx(span.x,Plan.SIZE.y):
+				k.box(wall,Vector3(s*5.476,2.6,.09),Vector3(.186,3.25,.31),PINE)
+		_wall_piece(wall,side)
 	k.batch_town(wall)
+
+func _return_wall(wall:Node3D,width:float,rear:bool) -> void:
+	var p := Vector3(0,2.59,.24)
+	if artist:
+		artist.return_wall(wall,width,rear)
+	elif rear:
+		_beacon(wall,Vector3(0,1.875,.232),.425)
+	else:
+		wheel(wall,p,.925)
 
 # A tall arch or pair of saplings in front of the wall would cross
 # the letters. Give those kitchens a name rail on the counter itself.
@@ -232,6 +257,20 @@ func _rear() -> void:
 		shield(rear,Vector3(0,2.18,.248),.79)
 		wheel(rear,Vector3(-3.29,2.46,.236),.87)
 	k.batch_town(rear)
+	# The oven and larder are built into the back wall. A see-through
+	# chimney still covers the whole frame when looking towards the exit.
+	# Keep freestanding pieces and all working counters independent.
+	var lining:Array[Node3D] = []
+	for part in ["Fire","Pantry"]:
+		var piece := root.get_node_or_null(part) as Node3D
+		if piece and is_zero_approx(piece.rotation.y):
+			lining.append(piece)
+	if not lining.is_empty():
+		rear.visibility_changed.connect(_lining.bind(rear,lining))
+
+func _lining(rear:Node3D,lining:Array[Node3D]) -> void:
+	for piece:Node3D in lining:
+		piece.visible = rear.visible
 
 func _wall_piece(wall:Node3D,side:float) -> void:
 	if artist:
@@ -376,7 +415,7 @@ func _fireplace(piece:Node3D) -> void:
 	k._piece(piece,Vector3.ZERO,fittings.masonry,null)
 	fire = k._piece(piece,Vector3(0,.39,.54),fittings.coals,null)
 	fire.set_meta(&"animated",true)
-	inn._lamp(piece,Vector3(0,1.18,1.051),2.42,5.82,Color("ff7324"))
+	inn._lamp(root,piece.transform*Vector3(0,1.18,1.051),2.42,5.82,Color("ff7324"))
 	if kitchen and artist and artist.has_method("hearth"):
 		artist.hearth(piece)
 	elif kitchen:

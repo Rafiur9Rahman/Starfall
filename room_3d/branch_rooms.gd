@@ -58,7 +58,11 @@ func build(shops,root:Node3D,id:String) -> void:
 	# queued table service, restoration and the host's clearance checks.
 	var half := Plan.SIZE*.5
 	for side:float in [-1.,1.]:
-		inn._block(root,Vector3(Inn.WALL_DEPTH,Inn.RISE,Plan.SIZE.y),Vector3.RIGHT*side*(half.x-Inn.WALL_OFFSET),true)
+		var rail := Sites.rails(id,side)
+		for i in rail.size()-1:
+			var length := rail[i].distance_to(rail[i+1])
+			var wall := inn._block(root,Vector3(length,Inn.RISE,Inn.WALL_DEPTH),Vector3.BACK*Inn.WALL_OFFSET,true)
+			wall.transform = Sites.panel(rail[i],rail[i+1])
 		var span := half.x-Inn.DOOR_HALF
 		inn._block(root,Vector3(span,Inn.RISE,Inn.WALL_DEPTH),Vector3(side*(Inn.DOOR_HALF+span*.5),0,half.y-Inn.WALL_OFFSET),true)
 	inn._block(root,Vector3(Plan.SIZE.x,Inn.RISE,Inn.WALL_DEPTH),-Plan.EXIT+Vector3.BACK*Inn.WALL_OFFSET,true)

@@ -2,6 +2,7 @@ extends "res://room_3d/public_craft.gd"
 ## The carpenters at the inn, the bakery and the forge all work to the
 ## same seat and arm heights. The player and waiter use those measures.
 ## The seven patterns below share no transforms or occupancy state.
+const Sites := preload("res://room_3d/branch_sites.gd")
 const Furniture := preload("res://room_3d/furniture.gd")
 const RAIL := Furniture.ARM_HEIGHT
 const SEAT := Furniture.SEAT_HEIGHT
@@ -39,6 +40,38 @@ var masonry:Mesh
 var coals:Mesh
 var mouldings := {}
 var chairs := {}
+
+# Use the same plank scale across an entire bay, including the two
+# triangles between the window and the corners. Make the brass lip
+# follow the plan so it still reads when those walls cut away.
+func planks(root:Node3D,id:String) -> ShaderMaterial:
+	var outline := Sites.rails(id,1.)
+	outline.append_array(Sites.rails(id,-1.))
+	var bounds := Rect2(Vector2.ZERO,Vector2.ZERO)
+	for p in outline:
+		bounds = bounds.expand(Vector2(p.x,p.z))
+	var boards := ShaderMaterial.new()
+	boards.shader = preload("res://room_3d/floor.gdshader")
+	boards.set_shader_parameter("room",bounds.size)
+	var face := SurfaceTool.new()
+	face.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var edge := k.group(root,"Brass nosing")
+	for i in outline.size():
+		var a := outline[i-1]
+		var b := outline[i]
+		for p:Vector3 in [Vector3.ZERO,a,b]:
+			face.set_uv((Vector2(p.x,p.z)-bounds.position)/bounds.size)
+			face.set_normal(Vector3.UP)
+			face.add_vertex(p)
+		var frame := Sites.panel(a,b)
+		var span := a.distance_to(b)
+		var rail := k.group(edge,"Rim")
+		rail.transform = frame
+		k.box(rail,Vector3(0,-.109,.056),Vector3(span,.214,.13),TIMBER,.011)
+		k.box(rail,Vector3(0,-.098,-.011),Vector3(span,.024,.028),k.BRASS)
+	k.batch_town(edge)
+	k._piece(root,Vector3.ZERO,face.commit(),boards).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return boards
 
 func seat(root:Node3D,city:String) -> void:
 	if not chairs.has(city):

@@ -185,6 +185,14 @@ func rear(parent:Node3D) -> void:
 		for i in 3:
 			_signal(parent,Vector3((i-1)*1.443,3.118,.314),i,1.015)
 
+func return_wall(parent:Node3D,width:float,rear:bool) -> void:
+	if rear:
+		for i in 3:
+			_signal(parent,Vector3((i-1)*width*.235,3.6,.202),i,.77)
+	else:
+		_signal(parent,Vector3(0,3.784,.201),1,1.231)
+		board(parent,Vector3(0,1.725,.24),"PASS FLAGS",2.372,.526,PLUM)
+
 func wall(parent:Node3D,side:float) -> void:
 	if side>0.:
 		# Clock hands use the shared world hour, including on guests.

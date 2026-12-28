@@ -223,6 +223,19 @@ func rear(parent:Node3D) -> void:
 		# Signal flags spelling out the watch above the registrar.
 		pennants(parent,Vector3(-2.356,3.351,.51),Vector3(2.213,3.351,.51),.263,[SHALLOW,SUNSET,SAND,REEF],9)
 
+func return_wall(parent:Node3D,width:float,rear:bool) -> void:
+	if rear:
+		_lateen(parent,Vector3(.077,1.767,.237),.673,SUNSET if kitchen else SHALLOW)
+		return
+	var p := Vector3(0,2.59,.207)
+	var r := width*.267
+	for i in 8:
+		var ray := Vector3.UP.rotated(Vector3.BACK,i*TAU/8.)
+		k.rod(parent,p,p+ray*r,.031,ROPE,7)
+		k.ball(parent,p+ray*r,Vector3.ONE*.071,GOLD,7)
+	k.star(parent,p+Vector3.BACK*.041,r*.783,FABRIC,8)
+	k.star(parent,p+Vector3.BACK*.116,r*.491,SUNSET,4)
+
 func wall(parent:Node3D,side:float) -> void:
 	var p := Vector3(0,2.383,.197)
 	if kitchen and side>0.:
@@ -346,8 +359,8 @@ func flooring(inn,room:Node3D,mat:ShaderMaterial) -> void:
 	mat.set_shader_parameter("length_m",3.684)
 	inn._rug(room,Vector3.BACK*.86,Vector2(3.25,11.65),rug)
 	if kitchen:
-		for d:float in [-1.,1.]:
-			inn._rug(room,Vector3(d*5.12,0,1.107),Vector2(5.238,6.863),TEAL)
+		inn._rug(room,Sites.tables(id)[0][0],Vector2(5.436,6.883),TEAL)
+		inn._rug(room,Vector3(5.12,0,1.107),Vector2(5.238,6.863),TEAL)
 
 func advance(seconds:float) -> void:
 	if is_instance_valid(vane):

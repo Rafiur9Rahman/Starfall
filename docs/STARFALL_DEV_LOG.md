@@ -4612,3 +4612,33 @@ At efe76fe the repeat of the door diagnostic gave 4.54 ms median
 prepared entry, 82.71 ms on a direct cold arrival and 3.59 ms on
 immediate return. Direct Continue is still much heavier than walking
 in from outside. Keep that case in the PC frame check.
+
+## 28 December 2026 · A table by a window
+
+A side-by-side look at the fourteen rooms showed the limits of
+putting every meeting and meal in an 18 by 15 m rectangle. Kept that
+floor at the lighthouse, the shift kitchen and the alpine inn. Drew
+thirteen window bays for the other eleven addresses, seating people
+in the extended space. The grain buyers get their own window, the
+Tideglass pilots can spread their charts, Mossbell's long table looks
+across the landing towards the bells and Ludo has two reading bays.
+
+Each wall and corner now comes from the same rail as the cutaway and
+the saved position test. All six panes still look out on the right
+street. The new board surfaces and brass edges follow the room. Keep
+the lamp positions local and share the joinery for equal spans.
+
+A reverse angle through a central oven showed several layers of orange
+even where the camera faded the nearest furniture. Fixed cupboards and
+chimneys now cut away with the rear wall. The warmth and solid fixtures
+stay put. The first run still reported a duplicate connection where
+two fittings shared a wall. Switched to one callback per wall.
+
+* Public rooms 1,889, Road book 129 and controller ride 111 passed.
+  Covered all 54 unloaded side sections, 13 valid saved positions in
+  bays and 13 invalid positions outside the returns, as well as the
+  changing street view, all chairs and 448 simultaneous handovers and
+  stand-ups. Rechecked the reverse camera in five rendered kitchens
+  and offices. The player and exit are clear.
+* Aisles passed 63 checks on the moved tables, including 3,428 tray
+  journeys with 2,059 waits, 1,372 detours and 1,029 cancellations.
