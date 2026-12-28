@@ -49,6 +49,12 @@ RUNTIME = (
     "living_world.gd", *(f"life_{part}.gd" for part in (
         "actor", "book", "coach", "company", "diary", "fade", "memory", "motion", "paths", "plan", "public",
         "records", "safety", "stand", "talk", "timetable", "tools", "watch")),
+    *(f"branch_{part}.gd" for part in ("sites", "fronts", "rooms", "decor")),
+    *(f"{place}_craft.gd" for place in ("public", "local", "arch", "cairn", "forge", "mill", "moss", "sail")),
+    "road_watch.gd", "watch_plan.gd", "watch_tower.gd", "watch_duty.gd", "watch_guard.gd",
+    *(f"view_{site}.res" for site in ("light_kitchen", "chart_hall", "mill_bakery", "grain_lodge",
+                                      "cap_terrace", "bell_nursery", "shift_kitchen", "copper_guild", "beacon_inn",
+                                      "watch_lodge", "arch_kitchen", "reading_hall", "star_pier", "sail_hall")),
     "kingdom.gd", "kingdom_relief.res", "kingdom_roads.res", "kingdom_chart.res",
     "city_gates.gd", "city_landmarks.gd", "regional_streets.gd", "road_guide.gd", "south_quay.gd",
     "rural_groves.gd", "wayside.gd", "waystations.gd", "world_paths.gd", "foothills.gdshader",

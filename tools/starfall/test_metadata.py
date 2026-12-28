@@ -47,10 +47,12 @@ class PackagingTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     meta.check_playtest(root, version, mode)
 
-    def test_private_oak_profile(self):
-        self.assertEqual(meta.check_playtest(ROOT, meta.project_version(ROOT), "oak"), 42)
-        with self.assertRaises(ValueError):
-            meta.check_playtest(ROOT, meta.project_version(ROOT), "welcome")
+    def test_private_halls_profile(self):
+        version = meta.project_version(ROOT)
+        self.assertEqual(meta.check_playtest(ROOT, version, "halls"), 43)
+        for older in ("oak", "welcome", None):
+            with self.subTest(mode=older), self.assertRaises(ValueError):
+                meta.check_playtest(ROOT, version, older)
 
     def test_bundle_id_and_versions(self):
         info = {"CFBundleShortVersionString": "0.22.0", "CFBundleVersion": "22",

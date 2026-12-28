@@ -17,19 +17,37 @@ const CLOSE_NOTCHES := 5
 var sites
 var paid := 0
 
-func _play(_resume:bool) -> void:
+func _play(resume:bool) -> void:
 	pictures = "--pictures" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless"
-	await _solo(false)
+	await _solo(resume)
 	if failures:
 		return
 	sites = scene.Shops.Branch
+	if resume:
+		var s = scene.story
+		_test(scene.outside and _feet().x<scene.town.Layout.Region.EAST.x and scene._free(scene.actor.position),
+				"Continue after the return, on the capital side of Eastgate")
+		_test(s.order.member and s.coins==s.START_COIN-s.Money.SILVER-s.order.FEE,
+				"one card, one meal and the remaining purse")
+		_test(s.horse==CLAIM and scene.ride.index<0 and s.bag.get("biscuit")==1 and
+				s.room_key==scene.lodge.KEY.CARRIED and s.satiety>85*s.Meals.POINT,
+				"Honey in the whistle, unused biscuit, Oak key and supper")
+		return
 	if pictures:
 		RenderingServer.force_draw(false)
 	if not await _inn() or not await _bond() or not await _to_tideglass():
 		return
 	if not await _find_supper() or not await _dine() or not await _papers():
 		return
-	await _return_trip()
+	if not await _return_trip():
+		return
+	for key in [PAUSE,DOWN,DOWN]:
+		await _button(key)
+	if not _test(_focus()=="Main menu","save the return trip from the pause menu"):
+		return
+	await _button(ACT)
+	await _tick(FINISH_TICKS)
+	_test(_returned() and "Continue Game" in _focus(),"back at the title with a valid save")
 
 # Pause halfway along the selected map route, leaving the pin intact.
 const BREAK_POST := "post/Pier Orchard"

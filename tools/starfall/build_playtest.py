@@ -1,4 +1,4 @@
-"""Make isolated Starfall playtests through Oak and Road. No upload or game profile access."""
+"""Make isolated Starfall playtests through Halls and Watch. No upload or game profile access."""
 import argparse
 import hashlib
 import os
@@ -47,6 +47,8 @@ REVIEW_WIN = "Starfall-Welcome-Windows-x64.zip"
 REVIEW_MAC = "Starfall-Welcome-macOS-Universal.zip"
 OAK_PROFILE = PROFILE.with_name("Starfall Oak and Road playtest")
 OAK_WIN = "Starfall-Oak-and-Road-0.23.1-Windows-x64.zip"
+HALLS_PROFILE = PROFILE.with_name("Starfall Halls and Watch playtest")
+HALLS_WIN = "Starfall-Halls-and-Watch-0.24.0-Windows-x64.zip"
 LINUX_PLAYER = "linux_release.x86_64"
 
 
@@ -155,13 +157,17 @@ def build(root, args):
         binaries.append(LINUX_PLAYER)
     game = root / "game"
     version = stage_game(game)
-    mode = next((key for key in ("oak", "welcome", "trades", "homes") if getattr(args, key)), None)
+    mode = next((key for key in ("halls", "oak", "welcome", "trades", "homes") if getattr(args, key)), None)
     protocol = check_playtest(game, version, mode)
     install_templates(args.templates, templates, binaries)
     config = game / "project.godot"
     text = config.read_text(encoding="utf-8")
     require(PROFILE.as_posix() in text, "Unexpected production profile")
-    if args.oak:
+    if args.halls:
+        user_dir, name, guide_file, source_name, win_name = (
+            HALLS_PROFILE, "Halls and Watch", "quick_halls.txt", None, HALLS_WIN)
+        require(not (args.output / win_name).exists(), "Choose a new destination for the Halls playtest")
+    elif args.oak:
         # This private pass ships one Windows ZIP. Source is handed off as
         # an incremental Git bundle. Never replace an earlier test ZIP.
         user_dir, name, guide_file, source_name, win_name = (
@@ -265,7 +271,7 @@ def build(root, args):
             require(names == {GUIDE, notices.name, START, *(item.relative_to(root).as_posix() for item in runtime)},
                     "Source playtest contains unexpected files")
             bundle.extractall(extracted / "source")
-    scripts = [] if args.welcome or args.oak else check_scripts(root, args)
+    scripts = [] if args.welcome or args.oak or args.halls else check_scripts(root, args)
     checks = []
     if sources:
         source_command = [editor, "--path", extracted / "source/game"]
@@ -280,10 +286,13 @@ def build(root, args):
         checks.append(("macOS-PCK", [editor, "--main-pack", mac_pack]))
     for name, command in checks:
         smoke(root / ("boot-" + name), command, name, user_dir)
-        if args.welcome or args.oak:
+        if args.welcome or args.oak or args.halls:
             check_welcome(root / name, command, args.film)
-            if args.oak:
-                for route in ("breakfast", "oak", "mine"):
+            if args.oak or args.halls:
+                routes = ["breakfast", "oak", "mine"]
+                if args.halls:
+                    routes.append("halls")
+                for route in routes:
                     play_twice(root / (route + "-" + name), command, f"controller_{route}.gd",
                                "CONTROLLER START", frames=POST_FRAMES)
         elif args.living or both:
@@ -316,7 +325,9 @@ def build(root, args):
         print("Windows game data verified on Linux. The PE and CMD still need native Windows testing.")
     if args.party:
         peers = ROOT / "room_3d/party_check.mjs"
-        if args.oak:
+        if args.halls:
+            modes = ("--halls-pack", "--kitchens-pack", "--welcome-pack", "--living-pack", "--guild-pack")
+        elif args.oak:
             modes = ("--kitchens-pack", "--welcome-pack", "--living-pack")
         elif args.welcome:
             modes = ("--welcome-packs", "--trades-packs", "--homes-packs", "--depths-packs", "--branches-packs")
@@ -355,11 +366,12 @@ def main():
     playtest.add_argument("--trades", action="store_true", help="Build and verify Quay Stores for Windows and macOS")
     playtest.add_argument("--welcome", action="store_true", help="Build the Welcome review for Windows and macOS")
     playtest.add_argument("--oak", action="store_true", help="Build Oak and Road for private Windows x64 testing")
+    playtest.add_argument("--halls", action="store_true", help="Build Halls and Watch for private Windows x64 testing")
     parser.add_argument("--film", action="store_true", help="Also decode two title loops per runtime. Requires a display.")
     parser.add_argument("--party", action="store_true", help="Exercise the extracted PCK with four local ENet peers")
     args = parser.parse_args()
-    if args.film and not (args.welcome or args.oak):
-        parser.error('--film requires --welcome or --oak')
+    if args.film and not (args.welcome or args.oak or args.halls):
+        parser.error('--film requires --welcome, --oak or --halls')
     with tempfile.TemporaryDirectory(prefix="StarfallChecks-playtest-") as work:
         build(Path(work).resolve(), args)
 

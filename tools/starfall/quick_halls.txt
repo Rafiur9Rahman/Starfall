@@ -1,0 +1,65 @@
+HALLS AND WATCH    /    WINDOWS x64    /    {version}
+
+Extract the whole ZIP into a new folder. {launch}
+{signing} Keep Oak and Road in its own folder for comparison.
+Main menu saves a solo game. Continue restores your traveller. Leave
+the old profiles where they are. This build has its own slots.
+
+EAST FROM THE CAPITAL
+
+1   Press A or Enter to leave the film. Choose New Game. Look with
+    the right stick or mouse. Move with the left stick or WASD.
+    Choose Assisted in Settings if you want help lining up doors.
+    Otherwise face the doorway yourself. Zoom with LB/RB or the wheel.
+
+2   Leave Oak with your key. You can check out and still eat your
+    morning roll at the long table at the Stag. Open the Item Box
+    with Y or I and turn to Whistle. Mark Orchard Stables. Your first
+    solo horse is free and the choice is permanent. A or E mounts
+    and dismounts. Hold B or Shift to gallop. D-pad Left or H calls
+    or sends the horse home. Going on foot works too.
+
+3   Open the map with View or M. Zoom out twice with LB or the wheel.
+    Mark Tideglass with A or Enter and return with B or Esc. Find
+    Torren at Eastgate and follow the paved road past Pier Orchard.
+    Dismount to talk to Fia. The bench and fruit trees are across the
+    road. Pass Jori at West Light and look left for yellow canvas.
+
+DINNER AND THE CHART TABLE
+
+4   The quick counter and front door are separate. On the map, R3
+    (press the right stick) or F previews food. Try the next entry
+    for a seat indoors. A or Enter changes your pin. Back keeps it.
+    Below 1 Silver, check the map for free fruit at a lowland stop.
+
+5   At the door, press A or E, then walk through. Choose a chair
+    with A or E. Wait for Della or press X or F while seated. Order
+    chowder with A or Enter. Your 1 Silver pays for three bites.
+    Keep your seat or get up with A or E. Getting up early cancels
+    the unfinished meal. You can also eat quickly at the counter.
+    From 20:00 to 06:00 look for packed meals. A loaf costs 26 Copper.
+    There are 10 Copper to a Silver.
+
+6   Open the exit and walk through. Cross to the blue Guild doors.
+    Speak to Elian or read the board. One card works in all eight
+    settlements. Skip registration if you like. Check the chart
+    table for the route back to the Sleeping Stag. Call your horse
+    on a clear stretch and follow the lamps west.
+
+ANOTHER VISIT
+
+    Try bread by Bess's oven in Suncrest, Bell Landing by the tree,
+    the workers' tables at Cinderstep, the alpine hearth, the market
+    arches at Crownmere or the canopy at Star Pier. Every town has
+    a public door and an Adventurers' Guild. Paved roads are safe.
+    Dirt spurs lead into wildlife habitats. The watch charges no fee.
+
+PLAYING TOGETHER
+
+    Use matching {version} builds on a trusted LAN or private network
+    you already use. Network protocol {protocol}. Choose Host a game.
+    Start or F2 shows the address. Up to three friends can join.
+    Try two people reaching for one chair, or order in different towns.
+    The host saves the world and each traveller's balance. Keep the
+    same host and each person's profile. Back resumes hosting. Use the
+    leave action to end the session.

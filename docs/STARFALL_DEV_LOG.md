@@ -4038,3 +4038,18 @@ There was no shutdown error on Linux in either build.
   safe outdoor positions. Corrected the first disk check's mistaken
   Gold conversion. The game charges 10 Copper per Silver. The rerun
   passed in 184 s. This tests Linux processes on one machine.
+
+## 28 December 2026 · Save at Eastgate
+
+* Added the separate 0.24.0 Windows x64 playtest target, profile
+  `Starfall Halls and Watch playtest`, Story 32, hosted 31 and
+  protocol 43. The private builder rejects a mismatched branch or an
+  existing destination. The metadata test caught the former numbers
+  in both export presets. After stamping them, four tests and all 208
+  staged runtime requirements passed. Never redirect Oak's profile.
+* Extended `node tools/astra/check.mjs halls` through the actual
+  pause menu, save and Continue from a second process. Passed 109 checks
+  with injected Godot controller events, including dismounting after the
+  return ride. The meal and membership remained paid once. The traveller
+  still had the Oak key, biscuit and Honey. Check the exported runtime
+  separately. Windows and a physical pad are still for the owner.
