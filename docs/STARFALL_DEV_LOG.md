@@ -5008,3 +5008,23 @@ four pairs of outward-facing names on the actual streamed sign.
   to the head and chest cleared the sampled local drawing meshes
   after these changes. This geometric test leaves out moving people,
   wind in shaders and distant scenery.
+
+## 28 December 2026 · A view down the pavement
+
+* With Doors & stairs on, the old street angle looked through
+  several of the new buildings on the way out. Each doorway now
+  looks across the pavement, including between the Suncrest cottages.
+  A forward stride held through the cut carries on straight off the
+  mat. Turning the camera or changing the input gives control back.
+  With guidance off, the view stays where the player left it.
+* Covered porches, the suspended grain tray and projecting gables can
+  clear a sight line without changing zoom, tilt or collision. A night
+  check caught a lamp disappearing with the wall. The light now belongs
+  to the same streaming cell and keeps its usual position and hours.
+* The 21 actual exits and new control checks passed in publicrooms
+  (2,875 checks). The route table starts the second and third walks
+  after 26 held steps and release. Two checks gave the same distances.
+  A separate diagnostic sampled 1,176 doorway views and 4,116 more on
+  the first four metres. A bakery flag and the roof opposite accounted
+  for the last fourteen blocked views. Facing the gap at 45 degrees
+  cleared all fourteen on the rerun.

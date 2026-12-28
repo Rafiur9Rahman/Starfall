@@ -280,6 +280,7 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 		elif shop==game.Shops.Stores.ID:
 			size = game.Shops.Stores.SIZE
 			entry = game.Shops.Stores.ENTRY
+	var leaving_branch:bool = not entering and body.shop_id==shop and shop in game.Shops.Branch.IDS
 	body.shop_id = shop if entering else ""
 	game.dining.enter(body)
 	story.shop_id = body.shop_id
@@ -332,6 +333,10 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	var keep_zoom: bool = shop in game.Shops.Row.IDS or shop==game.Shops.Stores.ID or shop in game.Shops.Branch.IDS
 	if not keep_zoom or game.orbit.guide_entries:
 		game.orbit.yaw = 0 if entering or tavern or shop in game.Shops.NORTH_FACING else deg_to_rad(game.EXIT_YAW)
+		if not entering and shop in game.Shops.Branch.IDS:
+			game.orbit.yaw = deg_to_rad(game.Shops.Branch.STREET_YAW[shop])
+			if leaving_branch:
+				game.leave_branch(shop)
 		game.orbit.pitch = deg_to_rad(PITCH if entering else game.STREET_PITCH)
 		if not entering and _street_lens.is_finite():
 			game.orbit.pitch = _street_lens.y

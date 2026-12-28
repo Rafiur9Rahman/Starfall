@@ -95,9 +95,27 @@ func _apron(id:String,at:Vector2,site:Dictionary) -> void:
 	var half := Vector2((site.right+site.left)*.5,TREAD*.5+1.)
 	Sites.K.pave(at+along,front,half)
 
-func _orient(root:Node3D,id:String,base:Vector3) -> void:
+# The local street camera can land behind the public door on exit.
+# Keep its heading, aim and zoom. Only the streamed art gets a cutaway.
+const PORCH_LIP := {"light_kitchen":2.36,"arch_kitchen":1.98,"reading_hall":2.77,
+	"star_pier":2.74,"sail_hall":2.47,"watch_lodge":1.87}
+const GABLE := {"grain_lodge":2.62,"bell_nursery":2.99}
+
+func _orient(root:Node3D,id:String,base:Vector3,lip:=0.) -> void:
 	root.position = base
 	root.rotation.y = PI if id in Sites.NORTH_FACING else 0.
+	var b:Dictionary = Sites.SITES[id]
+	var low := Vector3(-b.left-.23,0.,-b.depth-.33)
+	var high := Vector3(b.right+.23,b.height+2.9,.58)
+	var wall := root.global_transform*AABB(low,high-low)
+	var edge := AABB(Vector3(low.x,2.56,0.),Vector3(high.x-low.x,high.y-2.56,lip))
+	if lip>0. and id=="grain_lodge":
+		# Only the sling and the tray hang above the lamp brackets.
+		edge = AABB(Vector3(-1.13,5.78,0.),Vector3(1.96,2.67,lip))
+	elif lip>0. and id=="bell_nursery":
+		edge.position.y = b.height-.72
+	var ledge := root.global_transform*edge if lip>0. else AABB()
+	town.valley.roadside.register_cover(root,wall,ledge)
 
 func _facade(root:Node3D,id:String,base:Vector3) -> void:
 	_orient(root,id,base)
@@ -143,9 +161,9 @@ func _facade(root:Node3D,id:String,base:Vector3) -> void:
 		lantern(root,at)
 		town._halo(root,at+Vector3.BACK*.14,PORCH_HALO,FLAME)
 		k.rod(root,Vector3(side*1.36,2.86,.04),Vector3(side*1.36,2.69,.41),.053,PINE)
-	# One falloff across the mat. Let the same street cell own both
-	# the glass and its light, including on the first visit at night.
-	var lamp:OmniLight3D = town._pool(PORCH,PORCH_TINT,PORCH_POWER,PORCH_RANGE,root)
+	# The same street cell owns glass and light. A cutaway can hide
+	# the wall behind the player without switching off the street lamp.
+	var lamp:OmniLight3D = town._pool(root.transform*PORCH,PORCH_TINT,PORCH_POWER,PORCH_RANGE,root.get_parent())
 	lamp.name = id+" lamp"
 	k.batch_town(root)
 
@@ -159,7 +177,7 @@ func _window(root:Node3D,p:Vector3,w:float,h:float) -> void:
 		k.box(root,p+Vector3(0,h*.5*s,.056),Vector3(w+.2,.121,.253),BRONZE,.017)
 
 func _roof(root:Node3D,id:String,base:Vector3) -> void:
-	_orient(root,id,base)
+	_orient(root,id,base,GABLE.get(id,0.))
 	var site:Dictionary = Sites.SITES[id]
 	if artists.has(id):
 		artists[id].roof(self,root)
@@ -216,7 +234,7 @@ func _gable(root:Node3D,size:Vector2,rise:float,paint:Color) -> void:
 	k.box(root,Vector3.UP*(rise+.125),Vector3(RIDGE,.314,depth+.49),PINE,.053)
 
 func _trim(root:Node3D,id:String,base:Vector3) -> void:
-	_orient(root,id,base)
+	_orient(root,id,base,PORCH_LIP.get(id,0.))
 	var site:Dictionary = Sites.SITES[id]
 	var width:float = site.left+site.right
 	var x:float = (site.right-site.left)*.5

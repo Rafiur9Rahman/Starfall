@@ -40,6 +40,7 @@ var orbit := Orbit.new()
 var hints := Hints.new()
 var exit_input := Vector2.ZERO
 var exit_walk_yaw := 0.0
+var exit_view_yaw := deg_to_rad(EXIT_YAW)
 var walls: Array[Node3D] = []
 var story := Story.new()
 var _food_offer := {}
@@ -417,11 +418,20 @@ func _physics_process(delta: float) -> void:
 	ride.pose(self,delta,speed,smoothstep(0,1,sit_amount),steering)
 	update_prompts()
 
+# A held forward stride through a public door continues onto the
+# pavement. Share the inn's release and turning rules in solo and co-op.
+func leave_branch(shop:String) -> void:
+	var axis := read_axis().normalized()
+	if axis.dot(Vector2.UP)>=Passage.STRAIGHT_AHEAD:
+		exit_input = axis
+		exit_walk_yaw = 0. if shop in Shops.NORTH_FACING else PI
+		exit_view_yaw = orbit.yaw
+
 func read_axis() -> Vector2:
 	var axis := training.walk() if training.eligible(self) else Input.get_vector(&"move_left",&"move_right",&"move_up",&"move_down")
 	# Keep a held stride in the original direction across the camera cut.
 	if not exit_input.is_zero_approx() and (axis.normalized().dot(exit_input) < Passage.STRAIGHT_AHEAD
-			or (outside and not is_equal_approx(orbit.yaw,deg_to_rad(EXIT_YAW)))):
+			or (outside and not is_equal_approx(orbit.yaw,exit_view_yaw))):
 		exit_input = Vector2.ZERO
 	return axis
 
@@ -563,6 +573,7 @@ func _travel(to_street: bool, checkpoint := true) -> void:
 	# Keeping the same player preserves the model, controls and camera zoom.
 	# Each side of the door has a safe landing, also used when reloading.
 	portal.reset(self)
+	exit_view_yaw = deg_to_rad(EXIT_YAW)
 	outside = to_street
 	story.outside = outside
 	nearby = null

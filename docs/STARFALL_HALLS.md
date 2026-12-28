@@ -41,22 +41,30 @@ back towards the exit. The doors, shelves and seats have permanent
 collision. The host keeps the server solid while anyone is there.
 Each visitor’s machine builds the room details on approach.
 
+With **Doors & stairs** on, hold the stick forward through the door
+and onto the pavement. Release it or turn the camera to follow the
+new view down the street. With this setting off, the camera keeps
+its heading. The zoom carries through either way. At the fruit
+trees try a wide turn towards the lookout. Nearby parts that block
+your view cut away locally and return when you turn back.
+
 ## Seven short walks
 
 The first distance starts at the town centre and ends at the dining door.
-The next two go door to door, first to the Guild, then back to dinner.
-Values in metres come from the in-game walking routes at short view range.
-They include the approach to each handle.
+The next two start after walking straight off the mat, first to the
+Guild and then back to dinner. They measure the route from that pause to
+the next handle, including the approach. The test holds forward for 26
+physics steps after each crossing and uses the short view distance.
 
 | Town | Kitchen and server | Day / night | Guild and registrar | First | Across | Back |
 | --- | --- | --- | --- | ---: | ---: | ---: |
-| Tideglass | Lighthouse Kitchen · Della | Harbour chowder / smoked fish bun | Maritime chart room · Elian | 20.30 | 35.46 | 35.09 |
-| Suncrest | Mill Bakery · Clove | Golden oatcake / seeded roll | Grain lodge · Perrin | 22.72 | 37.36 | 37.97 |
-| Mossbell | Bell Landing · Fern | Mushroom broth / hazelnut pasty | Bell nursery · Asha | 19.59 | 14.03 | 14.03 |
-| Cinderstep | Forge Kitchen · Bronn | Hearth beans / pepper pasty | Copper workshop · Gita | 19.71 | 30.90 | 29.64 |
-| Cairnwatch | Beacon Hearth · Mads | High pass stew / barley parcel | Watch lodge · Etta | 32.78 | 46.92 | 47.45 |
-| Crownmere | Arch Kitchen · Alda | Leek tart / herb pie | Reading hall · Ludo | 23.64 | 43.54 | 43.59 |
-| Driftlight | Star Pier · Rilla | Citrus rice / lime rice wrap | Seafarers' hall · Tarn | 22.24 | 34.46 | 35.36 |
+| Tideglass | Lighthouse Kitchen · Della | Harbour chowder / smoked fish bun | Maritime chart room · Elian | 20.30 | 35.05 | 35.05 |
+| Suncrest | Mill Bakery · Clove | Golden oatcake / seeded roll | Grain lodge · Perrin | 22.72 | 37.77 | 38.38 |
+| Mossbell | Bell Landing · Fern | Mushroom broth / hazelnut pasty | Bell nursery · Asha | 19.59 | 13.93 | 13.93 |
+| Cinderstep | Forge Kitchen · Bronn | Hearth beans / pepper pasty | Copper workshop · Gita | 19.71 | 29.94 | 29.97 |
+| Cairnwatch | Beacon Hearth · Mads | High pass stew / barley parcel | Watch lodge · Etta | 32.78 | 45.87 | 47.07 |
+| Crownmere | Arch Kitchen · Alda | Leek tart / herb pie | Reading hall · Ludo | 23.64 | 42.52 | 42.66 |
+| Driftlight | Star Pier · Rilla | Citrus rice / lime rice wrap | Seafarers' hall · Tarn | 22.24 | 33.39 | 34.33 |
 
 **Hot meals run from 06:00 until 20:00.** Use the counter for a quick
 meal, a night portion or the 26 Copper travel loaf. Look for steam

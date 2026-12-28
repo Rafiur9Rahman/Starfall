@@ -166,6 +166,19 @@ static func origin(id:String) -> Vector3:
 static func facing(id:String) -> Vector2:
 	return Vector2.UP if id in NORTH_FACING else Vector2.DOWN
 
+# Look along the apron toward town. Give the projecting porches a
+# shallower angle. At the bakery, look across the queue from the
+# gap between the cottages so the flags stay clear of the camera.
+const STREET_YAW := {
+	"light_kitchen":-62., "chart_hall":90.,
+	"mill_bakery":45., "grain_lodge":-90.,
+	"cap_terrace":90., "bell_nursery":115.,
+	"shift_kitchen":90., "copper_guild":90.,
+	"beacon_inn":-112., "watch_lodge":115.,
+	"arch_kitchen":-55., "reading_hall":125.,
+	"star_pier":-120., "sail_hall":120.
+}
+
 static func step(id:String) -> Vector2:
 	return door(id)+facing(id)*MAT
 

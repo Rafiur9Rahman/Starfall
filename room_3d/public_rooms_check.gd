@@ -168,6 +168,15 @@ func _direct_arrival() -> void:
 		verify(first!=null and branch._views.get(id)==first,"reuse window on immediate return · "+id)
 		room.guild.place(room,room.story,false,Vector3.INF,false,id)
 		_check_fittings(id,false)
+	# Camera guidance is independent of the street collision option.
+	room.set_entry_guidance(false,false)
+	var orbit = room.orbit
+	var saved := Vector3(orbit.yaw,orbit.pitch,orbit.desired_distance)
+	room.guild.place(room,room.story,true,Vector3.INF,false,"bell_nursery")
+	room.guild.place(room,room.story,false,Vector3.INF,false,"bell_nursery")
+	verify(Vector3(orbit.yaw,orbit.pitch,orbit.desired_distance)==saved and room.exit_input.is_zero_approx(),
+			"leave guidance off across both doorways")
+	room.set_entry_guidance(true,false)
 	branch.prepare_near(Vector2.ZERO,0.)
 	verify(branch._views.is_empty(),"release restored window on leaving the district")
 
@@ -689,12 +698,42 @@ func _leave(id:String) -> bool:
 	var point:Vector3 = room.actor.position-Sites.origin(id)
 	if not await _inside(Vector3(0,0,point.z)) or not await _inside(RETURN):
 		return false
-	await through_public_door()
+	await _stride(id)
 	var okay:bool = room.outside and room.actor.position.distance_to(Town.Layout.base(Sites.step(id)))<1.5
 	verify(okay and not room.shops.roots[id].has_meta(&"view_sheet"),"step outside and release the view · "+id)
 	_check_fittings(id, false)
 	await frames(DOOR_TICKS)
 	return okay
+
+# Hold the stick through the reveal. A wide view across the pavement
+# should never send a player back into the jamb or along a shop wall.
+func _stride(id:String) -> void:
+	var orbit = room.orbit
+	var zoom:float = orbit.desired_distance
+	var mat := Sites.K.ground(Sites.step(id))
+	var normal := Sites.facing(id)
+	var face := Vector3(normal.x,0.,normal.y)
+	await press(KEY_E)
+	await frames(DOOR_TICKS)
+	verify(room.portal.opening and room.portal.swing==1. and not room.outside,"unlatch inside · "+id)
+	Input.action_press(&"move_up")
+	for step in 110:
+		await frames(1)
+		if room.outside:
+			break
+	verify(room.outside and room.actor.position.distance_to(mat)<.06 and
+			is_equal_approx(orbit.desired_distance,zoom) and
+			is_equal_approx(orbit.yaw,deg_to_rad(Sites.STREET_YAW[id])),"guided view from the mat · "+id)
+	await frames(26)
+	var travel:Vector3 = room.actor.position-mat
+	verify(travel.dot(face)>.9 and absf(travel.x)<.055,"held stride goes straight onto the pavement · "+id)
+	if id in Sites.HALLS:
+		orbit.yaw += .15
+		room.read_axis()
+		verify(room.exit_input.is_zero_approx(),"turn takes over · "+id)
+	Input.action_release(&"move_up")
+	await frames(4)
+	verify(room.exit_input.is_zero_approx(),"release restores camera movement · "+id)
 
 func _lunch(id:String,city:String) -> bool:
 	var server:Waiter = room.dining.staff[id]
