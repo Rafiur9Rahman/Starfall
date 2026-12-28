@@ -1,8 +1,45 @@
 # Starfall 3D handoff
 
-_27 December 2026 · Godot 4.7.2 · 0.23.0 technical preview · Story 30 · hosted 29 · protocol 41_
+_28 December 2026 · Godot 4.7.2 · 0.23.1 Oak and Road · Story 31 · hosted 30 · protocol 42_
 
-## Welcome · 10A through 10C
+## Oak and Road · private first morning
+
+[Playtest route and menus](docs/STARFALL_OAK.md) ·
+[Opening](docs/STARFALL_OPENING.md) ·
+[Checks](tools/astra/README.md#oak-and-road-checks) ·
+[Implementation](room_3d/README.md#oak-and-road-file-map)
+
+Local `chapter1/oak-and-road` starts at Welcome
+`91bf0797087e3ab6d6419f48e380de10e8728661`. The last runtime change
+is `51a1807`. `e58a347` adds the long walk and preview checks. Keep these
+private files separate from Welcome. No story sequence, new boss, new
+interior or launcher update is included.
+
+* Start a new solo slot. Try **B / Esc** at review. When you confirm,
+  check the carried key, 5 Gold, Manual camera, Adventurer and Cinderbell.
+  The film still loops. The welcome explains that the story is optional.
+  Continue lists the traveller and place. Coin stays in play.
+* Try returning the key and eating the roll before 11. The first 2.5
+  seconds **after** the plate arrives count towards the meal. A guest
+  can cancel before finishing. When it clears, order again or remain
+  seated. Try packing a loaf at the serving end.
+* **Y / I → Whistle** marks Orchard Stables. Choose one free permanent
+  horse. Head east to Tideglass. **View / M → R3 / F** previews food
+  and free fruit without moving an existing pin. At the square compare
+  the kitchen to Corin’s stock. On a second save try Bellhorn Glade,
+  floor 2 of Orchard Mine, Continue and the return hoist.
+* The package uses **Starfall Oak and Road playtest**. F5 still uses
+  ordinary Starfall data. Keep complete backups. Never share a visitor
+  key. Older and hosted characters keep their own starts, acquired
+  horses and paid stable rules. Use matching builds for four-player play.
+* The earlier entries below describe their own revisions. In particular,
+  the Welcome solo register, picking up a key, and charging at the moment
+  a plate arrives have changed. Guild and dungeon work mentioned after
+  the Living World checkpoint belongs to its own later phases.
+
+## Previous Welcome review · 10A through 10C
+
+_27 December 2026 · 0.23.0 technical preview · Story 30 · hosted 29 · protocol 41_
 
 [Controls and capture](docs/STARFALL_OPENING.md) ·
 [Opening, travel and timings](docs/performance/2026-12-27-welcome.md) ·

@@ -1,4 +1,4 @@
-STARFALL  |  Welcome  |  27 December 2026
+STARFALL  |  Oak and Road  |  28 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/opening.tscn. Read AGENTS.md,
@@ -7,7 +7,24 @@ The earlier four-release outline is history. One region, eight settlements,
 one continuous map. Keep the capital peaceful and use the existing game.
 Keep the other engines, the retired directory and Momin_copy separate.
 
-WELCOME  |  10A, 10B AND 10C
+OAK AND ROAD  |  PRIVATE FIRST MORNING
+0.23.1 on local chapter1/oak-and-road from 91bf079. Protocol 42,
+Story 31, hosted 30. See docs/STARFALL_OAK.md and HANDOFF.md.
+Private Windows profile Starfall Oak and Road playtest. F5 uses the
+regular profile. Only run checks with disposable StarfallChecks data.
+Do not overwrite old packages, profiles, guest keys or Welcome.
+
+New Game solo confirms an Adventurer in Oak, 07:00, Manual, 5 Gold,
+carried key, permanent starter sword and a whistle for one free horse.
+The optional role journal stays available. Hosted and previous
+characters retain their existing choices and paid horses. Breakfast
+survives checkout that morning. Seated meals settle on the final bite.
+The Stag, Suncrest oven and six local counters serve at all hours.
+R3 or F on the map previews food or fruit. Only confirming moves a pin.
+This is the foundation for a later chapter. No quest chain or new
+interiors. Earlier instructions describe the build named in each entry.
+
+PREVIOUS WELCOME REVIEW  |  10A, 10B AND 10C
 0.23.0 technical preview on phase10/welcome-and-interface from the
 5c9abd3 South Quay handoff. Story 30, hosted 29, protocol 41.
 See docs/STARFALL_OPENING.md for film capture, controls and tests.

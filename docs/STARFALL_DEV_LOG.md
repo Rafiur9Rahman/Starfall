@@ -3676,3 +3676,17 @@ There was no shutdown error on Linux in either build.
   The graphical check now draws again and measures both transparent
   images. Review showed 199 × 402 pixels of character bounds and the save
   picker 199 × 401. No change to in-game rendering was necessary.
+
+## 28 December 2026 — Receipts after changing places
+
+* The four-process kitchen check passed again with the standing table
+  offer included. On disk the checked-out diner went from slot 4 to
+  slot 2. Leaving mid-bite cost nothing. The second session recorded
+  one roll, one 26 Copper fruit loaf, 474 Copper remaining. Replaying
+  the earlier ticket and a bare order did not close a new offer.
+  The other three balances and bags remained with their original keys.
+* Repeated the long detour in a 1280 × 720 Linux window with Godot
+  drawing selected frames. At 17:03 the HUD rounded to 25%, named the
+  biscuit and kept the Stag trail at 922 m. The map offered chowder
+  17 m away, with an explicit **Replace waypoint** and **Back**.
+  The full outing and the stricter bag comparison passed.
