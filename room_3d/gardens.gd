@@ -133,7 +133,10 @@ func _orchard(town) -> void:
 		for side in 2:
 			var p := Stops.seat(i)+Stops.direction(i)*Stops.TREE_GAP*(-1. if side==0 else 1.)
 			var stand := Stops.K.ground(p-Stops.away(i)*1.33)
-			_fruit_tree(town,poses,roadside_harvest,(i+side)%VARIETIES.size(),Stops.K.ground(p),stand,i*.92+side)
+			var base:Vector3 = Stops.K.ground(p)
+			_fruit_tree(town,poses,roadside_harvest,(i+side)%VARIETIES.size(),base,stand,i*.92+side)
+			var radius := Vector3(ORCHARD_SPREAD,ORCHARD_RISE,ORCHARD_SPREAD)
+			town.stream.cutaways[base] = AABB(base+Vector3.UP*ORCHARD_RISE-radius,2.*radius)
 	for variety in poses.size():
 		var tree := k.group(town,"Orchard")
 		var crown := Foliage.new()

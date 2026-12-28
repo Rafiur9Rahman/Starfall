@@ -142,6 +142,49 @@ func _watch_view() -> void:
 	orbit.desired_distance = saved.z
 	orbit._frame(1.)
 
+# Across the mounted turn at Pier Orchard the view passes through
+# one tree and both halves of the lantern. Both fruit trees must be
+# present when facing them from their respective picking points.
+const TURN_EYE := Vector3(481.27,4.57,24.252)
+const TURN_FEET := Vector3(485.095,1.25,33.719)
+const PICK_STOP := 5
+func _fruit_view(post:Plan.Post) -> void:
+	const Stops := preload("res://room_3d/wayside.gd")
+	var road = room.town.valley.roadside
+	var near := []
+	for piece:Node3D in road.signs:
+		if piece is MultiMeshInstance3D and road.signs[piece].get_center().distance_to(TURN_EYE)<10.:
+			near.append(piece)
+	road.frame(TURN_EYE,TURN_FEET)
+	verify(near.size()==4 and near.filter(func(p):return p.visible).size()==1,
+			"see the rider through tree, lamp and fruit sign")
+	road.frame(TURN_FEET+Vector3.LEFT*10.,TURN_FEET)
+	verify(near.all(func(p):return p.is_visible_in_tree()),"return all four after the turn")
+	var checked := 0
+	for tree in room.town.gardens.roadside_harvest:
+		var base:Vector3 = tree.position
+		if Vector2(base.x,base.z).distance_to(Stops.seat(PICK_STOP))>Stops.TREE_GAP+.1:
+			continue
+		var feet:Vector3 = tree.stand
+		for piece:Node3D in near:
+			if not road.signs[piece].has_point(base+Vector3.UP*.03):
+				continue
+			var back := base.direction_to(feet)
+			road.frame(feet+back*7.+Vector3.UP*4.,feet)
+			verify(piece.visible and room._free(feet),"pick with a visible tree")
+			checked += 1
+	verify(checked==2,"both planting spots")
+	var duty = watch.active[post.key]
+	# Look through the deck from the opposite verge, then turn
+	# back. Keep both guards on duty even with one out of view.
+	var inside := post.rise*(Vector3.UP*(Plan.PLATFORM+1.))
+	var verge := Town.Layout.base(Stops.waypoint(PICK_STOP))
+	road.frame(inside,verge)
+	verify(not duty.bow.visible and duty.keeper.is_visible_in_tree(),"gallery and archer cut away together")
+	road.frame(verge+Vector3.UP*3.,verge)
+	verify(duty.bow.is_visible_in_tree() and watch.active[post.key]==duty,"same archer visible on return")
+	road.frame(room.orbit.lens.global_position,room.actor.global_position)
+
 # Read from both sides. The post previously cut out the middle
 # letters of all four boards when approached from behind.
 func _crossroads() -> void:
@@ -304,6 +347,8 @@ func _visit(post:Plan.Post) -> void:
 		"ground and gallery aligned · "+post.title)
 	if post.title=="Three Ways":
 		_crossroads()
+	if post.title=="Pier Orchard":
+		_fruit_view(post)
 	var previous:float = duty.bow.rotation.y if duty else 0.
 	await frames(16)
 	verify(duty and absf(duty.bow.rotation.y-previous)>.0001,"bounded lookout · "+post.title)

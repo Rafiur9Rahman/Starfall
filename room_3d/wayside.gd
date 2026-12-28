@@ -60,6 +60,9 @@ static func build(town) -> void:
 		town._block(town,Vector3(.54,3.74,.54),true).position = at
 		var pose := Transform3D(Basis(Vector3.UP,yaw),at)
 		poses.append(pose)
+		# Wide mounted turns can take the lens through the lamp and its
+		# plaque. Their shared view bounds never change picking or seats.
+		town.stream.cutaways[at] = pose*AABB(Vector3(-.79,0.,-.72),Vector3(1.91,4.16,1.44))
 		if bears_fruit(i):
 			orchards.append(pose)
 	k.cyl(lights,Vector3.UP*.25,.39,.27,.98,STONE,8)

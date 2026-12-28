@@ -157,6 +157,7 @@ func _staff(root:Node3D,post:Plan.Post) -> void:
 	root.transform = post.rise
 	root.add_child(duty)
 	duty.start(town,post)
+	tower.upper_view(duty.bow,post)
 	town.animate_near(duty,post.feet)
 	active[post.key] = duty
 	duty.tree_exiting.connect(_retire.bind(post.key,duty),CONNECT_ONE_SHOT)

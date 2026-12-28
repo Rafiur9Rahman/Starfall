@@ -64,8 +64,19 @@ func _piece(root:Node3D,post:Plan.Post,build:Callable) -> void:
 		part.free()
 	k._piece(root,Vector3.ZERO,models[name],null)
 
+# At full manual zoom the lens can pass through the gallery across
+# from a fruit tree. The archer uses the same bounds as that gallery.
+# Keep the sentry and any unobstructed parts of the tower in place.
+const MASONRY := AABB(Vector3(-2.45,-DROP,-2.45),Vector3(4.9,DECK+DROP,4.9))
+const LOFT := AABB(Vector3(-EAVE,DECK-.55,-EAVE),Vector3(2.*EAVE,6.,2.*EAVE))
+const SHELTER := AABB(Vector3(-2.92,2.65,2.),Vector3(5.84,1.29,2.83))
+
+func upper_view(model:Node3D,post:Plan.Post) -> void:
+	town.valley.roadside.register_cover(model,post.rise*MASONRY,post.rise*LOFT)
+
 func base(root:Node3D,post:Plan.Post) -> void:
 	_piece(root,post,_base)
+	town.valley.roadside.register_cover(root,post.rise*MASONRY)
 
 func _base(root:Node3D,post:Plan.Post) -> void:
 	var colour:Color = PAINT[post.style][0]
@@ -112,6 +123,7 @@ func _pennant(root:Node3D,p:Vector3,colour:Color) -> void:
 
 func gallery(root:Node3D,post:Plan.Post) -> void:
 	_piece(root,post,_gallery)
+	upper_view(root,post)
 	var rise:float = RISE[post.style]
 	town._halo(root,Vector3.UP*(Plan.ROOF+rise+TIP),4.27,FLAME)
 
@@ -179,6 +191,7 @@ func _cap(root:Node3D,post:Plan.Post) -> void:
 
 func shelter(root:Node3D,post:Plan.Post) -> void:
 	_piece(root,post,_shelter)
+	town.valley.roadside.register_cover(root,post.rise*MASONRY,post.rise*SHELTER)
 	for s:float in [-1.,1.]:
 		town._halo(root,_sconce(s),2.81,FLAME)
 	board(root,Vector3(0,3.159,4.723),post.title.to_upper(),4.35,.731,PAINT[post.style][0])

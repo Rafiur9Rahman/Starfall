@@ -21,23 +21,42 @@ const FLOCK := [Vector3(36,-152,.9),Vector3(31.5,-151,-.26),Vector3(35,-147.5,-1
 var k: Kit
 const EYE := 1.15
 const SIGN_CLEARANCE := .45
+const OVERHEAD := .78
 var signs: Dictionary[Node3D,AABB] = {}
+var ledges: Dictionary[Node3D,AABB] = {}
 
 # The overhanging arms of a sign are wider than its solid post. Keep the
 # chosen camera pose on either lane. Only cut away the local sight blocker.
 func register_sign(root: Node3D, width: float, height: float, depth := .46) -> void:
 	var size := Vector3(width,height,depth)
 	var box := AABB(Vector3(-width*.5,0,-depth*.5),size)
-	signs[root] = (root.global_transform*box).grow(SIGN_CLEARANCE)
+	register_cover(root,(root.global_transform*box).grow(SIGN_CLEARANCE))
+
+# Bounds in world space. Streamed art is never part of actor collision.
+func register_cover(root:Node3D,bounds:AABB,overhang:=AABB()) -> void:
+	signs[root] = bounds
+	if overhang.has_volume():
+		ledges[root] = overhang
 	root.tree_exiting.connect(_retire.bind(root),CONNECT_ONE_SHOT)
 
 func _retire(root: Node3D) -> void:
 	signs.erase(root)
+	ledges.erase(root)
 
 func frame(eye: Vector3, feet: Vector3) -> void:
 	var target := feet+Vector3.UP*EYE
+	var until := target.move_toward(eye,.8)
 	for root in signs:
-		root.visible = signs[root].intersects_segment(eye,target.move_toward(eye,.8))==null
+		var clear := signs[root].intersects_segment(eye,until)==null
+		# Wide tree crowns may surround the picking spot. Keep the
+		# fruit visible when looking toward it from the road.
+		if not clear and root is MultiMeshInstance3D:
+			var toward := signs[root].get_center()-feet
+			toward.y = 0.
+			clear = toward.dot(eye-feet)<=0. and (eye-target).normalized().y<OVERHEAD
+		if clear and ledges.has(root):
+			clear = ledges[root].intersects_segment(eye,until)==null
+		root.visible = clear
 
 
 func build(town) -> void:

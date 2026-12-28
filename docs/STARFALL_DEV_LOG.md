@@ -4989,3 +4989,22 @@ four pairs of outward-facing names on the actual streamed sign.
   on all 54 passes. Three Ways on the way back remains a short view
   of both guards. An extra test on the bend checks headroom, with
   uphill tilt control sampled at every post.
+
+## 28 December 2026 · Turning back to the orchard
+
+* A first film pass from the saddle went through a lowland fruit
+  canopy and the adjacent lantern. The existing sight check for
+  signposts now knows about the two local trees and both pieces of
+  the rest sign. The lamp and the tree are still solid. A player
+  looking up from a picking spot sees fruit. An overhead view can
+  cut back the leaves to keep the character visible.
+* At a long zoom some cameras sat inside the gallery across the
+  road. The new local bounds let a viewer see through an obstructing
+  section, including its archer. Turning back restores the same
+  lookout. Ground interaction and the host's guard rule stay live.
+  The extra tests visit the actual loaded post and both picking spots.
+* Rechecked the 85 mounted angles in the Pier Orchard turn and
+  1,512 lens positions at the twelve trees on six roads. Each line
+  to the head and chest cleared the sampled local drawing meshes
+  after these changes. This geometric test leaves out moving people,
+  wind in shaders and distant scenery.

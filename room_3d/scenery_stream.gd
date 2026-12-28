@@ -42,6 +42,10 @@ var active := {}
 var loaded_count := 0
 var total_count := 0
 var _meshes: Array[ArrayMesh] = []
+# Each lowland verge has one tree of each variety in its cell.
+# The lantern and its fruit sign use separate meshes at the same point.
+# These only need a visibility check while their local batch is live.
+var cutaways: Dictionary[Vector3,AABB] = {}
 var detail_count := 0
 var loaded_details := 0
 var built_detail := false
@@ -390,6 +394,8 @@ func _spawn(town: Node3D, key: Vector2i) -> void:
 		var model := MultiMeshInstance3D.new()
 		model.multimesh = instances
 		root.add_child(model)
+		if poses.size()==1 and cutaways.has(poses[0].origin):
+			town.valley.roadside.register_cover(model,cutaways[poses[0].origin])
 	town.add_child(root)
 	active[key] = root
 	loaded_count += chunk.count
