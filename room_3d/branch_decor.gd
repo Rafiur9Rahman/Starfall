@@ -66,7 +66,7 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 		trim = artist.braid
 	if artist and kitchen:
 		game.dining.staff[id].set_piece.staff.uniform = artist.apron
-	var jobs:Array[Callable] = [_floor]
+	var jobs:Array[Callable] = [_floor,_ceiling]
 	if artist and artist.has_method("workshop"):
 		jobs.append_array(artist.workshop(root))
 	if not fittings.sash:
@@ -137,6 +137,9 @@ func _visible() -> void:
 		inn.walls.erase(part)
 	if root.is_visible_in_tree():
 		inn.walls.append_array(cutaways)
+
+func _ceiling() -> void:
+	cutaways.append(fittings.ceiling(root,id,Inn.RISE))
 
 func _floor() -> void:
 	var floor_mat := fittings.planks(root,id) if Sites.BAYS.has(id) else inn._floor(root,Plan.SIZE)

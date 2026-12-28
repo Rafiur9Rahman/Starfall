@@ -75,6 +75,62 @@ func planks(root:Node3D,id:String) -> ShaderMaterial:
 	k._piece(root,Vector3.ZERO,face.commit(),boards).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return boards
 
+# The underside uses the same outline as the floor. Its local +Z
+# points down so the ordinary wall cutaway also works from overhead.
+# A pair of rooms can share a lining where the timber and bays match.
+const CROSSBEAMS := [-5.13,-2.39,0.,2.39,5.13]
+const STAIN := Color("995538")
+const GROOVE := Color("633339")
+var linings:Dictionary[Array,ArrayMesh] = {}
+
+func ceiling(root:Node3D,id:String,height:float) -> MeshInstance3D:
+	var city := Sites.town(id)
+	var key := [city,Sites.BAYS.get(id,[])]
+	if not linings.has(key):
+		var pattern := k.group(root,"Lining pattern")
+		var timber:Array = SEATS[city]
+		var edge := Sites.rails(id,1.)
+		edge.append_array(Sites.rails(id,-1.))
+		var boards := SurfaceTool.new()
+		boards.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in edge.size():
+			for p:Vector3 in [Vector3.ZERO,edge[i],edge[i-1]]:
+				boards.set_normal(Vector3.BACK)
+				boards.add_vertex(Vector3(p.x,p.z,0))
+		boards.index()
+		k._piece(pattern,Vector3.ZERO,boards.commit(),STAIN.lerp(timber[1],.17))
+		for i in range(-11,12):
+			k.box(pattern,Vector3(i*.784,0,.011),Vector3(.028,Sites.FLOOR.y,.022),GROOVE)
+		for x:float in [-6.67,-2.28,2.28,6.67]:
+			k.box(pattern,Vector3(x,0,.049),Vector3(.258,Sites.FLOOR.y,.098),PINE)
+			k.box(pattern,Vector3(x,0,.106),Vector3(.074,Sites.FLOOR.y,.017),timber[0])
+		for z:float in CROSSBEAMS:
+			var left := _end(id,-1.,z)
+			var right := _end(id,1.,z)
+			var at := Vector3((left+right)*.5,z,.103)
+			k.box(pattern,at,Vector3(right-left,.253,.206),PINE)
+			k.box(pattern,at+Vector3.BACK*.117,Vector3(right-left,.166,.032),timber[0])
+			for x:float in [-6.67,-2.28,2.28,6.67]:
+				k.box(pattern,Vector3(x,z,.211),Vector3(.349,.349,.093),timber[1])
+				k.box(pattern,Vector3(x,z,.266),Vector3(.157,.157,.017),timber[2]).rotation.z = PI*.25
+		linings[key] = k.town_mesh(pattern)
+		pattern.free()
+	var top := k._piece(root,Vector3.UP*height,linings[key],null)
+	top.name = "Rafters"
+	top.rotation.x = PI*.5
+	top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return top
+
+func _end(id:String,side:float,z:float) -> float:
+	var line := Sites.rails(id,side)
+	for i in line.size()-1:
+		var a := line[i]
+		var b := line[i+1]
+		var u := inverse_lerp(a.z,b.z,z)
+		if u>=0. and u<=1.:
+			return lerpf(a.x,b.x,u)
+	return side*Sites.FLOOR.x*.5
+
 func seat(root:Node3D,city:String) -> void:
 	if not chairs.has(city):
 		var join := k.group(root,"Chair pattern") as Node3D

@@ -29,7 +29,7 @@ const MILL_WALKS := {
 }
 
 const PANES_PER_VISIT := 6
-const CUTS_PER_VISIT := 5
+const CUTS_PER_VISIT := 6
 const SIGN_VIEW := Vector3(0,3,3)
 var ordinary_walls := 0
 var ordinary_windows := 0
@@ -455,11 +455,27 @@ func _check_fittings(id:String,inside:bool) -> void:
 			lens.global_position = root.to_global(Vector3(0,4,9.))
 			room.orbit.indoor_cutaway(lens)
 			verify(clear and display.is_visible_in_tree(),"clear the exit view and keep the %s solid · %s"%[part,id])
+		_rafters(root,id,lens)
 		_over_table(id,lens)
 		if id=="mill_bakery":
 			_bakery_aisle(id,lens)
 		lens.global_transform = view
 		room.orbit.indoor_cutaway(lens)
+
+# Follow the same visibility rule as the walls. At the hinge height
+# even an angled turn should clear the entire beam and all its trim.
+func _rafters(root:Node3D,id:String,lens:Camera3D) -> void:
+	var roof := root.get_node("Rafters") as MeshInstance3D
+	var line:float = roof.global_position.y-room.orbit.CUT_DISTANCE
+	var pos := root.global_position
+	var clean := true
+	for y:float in [1.5,line-.05,line+.05,line+3.,2.]:
+		lens.global_position = pos+Vector3(1.,y,5.)
+		room.orbit.indoor_cutaway(lens)
+		clean = clean and roof.is_visible_in_tree()==(y<line)
+	verify(clean and roof.get_aabb().end.z<room.orbit.CUT_DISTANCE and
+		roof.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"cut away the whole lining before the lens reaches a beam · "+id)
 
 # Looking from the aisle at the bakery oven. The centre of the lens
 # just clears the chair. Its outer spindles still reach the hood.

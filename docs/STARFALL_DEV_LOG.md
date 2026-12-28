@@ -4867,3 +4867,19 @@ Rechecked that pose and the candle in Linux GL. The new tests passed
 2,269 public room checks, 46 camera and 169 sight checks. Inspected
 stoves in every room, with a second view after closing in all seven
 kitchens. Tested on temporary profiles.
+
+## 28 December 2026 · Timber over the tables
+
+At Star Pier a low view of the serving hour left the upper third of
+the frame open. Fit joists and a lining inside each actual outline,
+including the projections at the windows. One combined mesh per
+matching pattern. The room's wall rule looks down through the
+rafters when the camera rises above 4.29 m. The largest protrusion
+is 27.45 cm. There is no ceiling collision or extra light.
+
+Reviewed 40 Linux GL views across Lighthouse Kitchen, the chart
+hall, Star Pier and Crownmere's reading hall. At each of two player
+positions per room, two low camera angles kept the lining and three
+higher ones cut it away before the lens reached any timber. Also
+checked all seven price boards by the stoves. Public rooms passed
+2,292 checks and the Pier Walk controller passed 112 with resume.
