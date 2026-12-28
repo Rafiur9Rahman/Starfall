@@ -25,6 +25,8 @@ var _suggestion := false
 var bar: Control
 var fraction := 0.
 const BAR_WIDTH := 92.
+const DOT_RADIUS := 7.
+const BAR_EXTENT := Vector2(BAR_WIDTH+DOT_RADIUS*2.,DOT_RADIUS*2.)+Vector2.ONE*2.
 const LIFT := .48
 const RIM := Color("231937")
 const GOLD := Color("ffcc76")
@@ -89,7 +91,14 @@ func _present(body) -> void:
 	bar.visible = not eye.is_position_behind(point) and not room.hud.panel.visible
 	if bar.visible:
 		fraction = progress
-		bar.position = eye.unproject_position(point).round()
+		if server.site in Meals.Branch.KITCHENS:
+			var anchor:Vector2 = room.hud.hearth.meal_marker(room,server.set_piece.staff,BAR_EXTENT)
+			if not anchor.is_finite():
+				bar.hide()
+				return
+			bar.position = anchor
+		else:
+			bar.position = eye.unproject_position(point).round()
 		bar.queue_redraw()
 
 func _draw() -> void:
@@ -99,7 +108,7 @@ func _draw() -> void:
 	bar.draw_line(-half,tip,GOLD,6.,true)
 	for i in range(Meals.BITES+1):
 		var point := -half+half*2.*i/Meals.BITES
-		bar.draw_circle(point,7.,RIM,true,-1,true)
+		bar.draw_circle(point,DOT_RADIUS,RIM,true,-1,true)
 		bar.draw_circle(point,3.,MINT if point.x<=tip.x else Color("796480"),true,-1,true)
 
 func hint() -> String:

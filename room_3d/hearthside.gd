@@ -297,6 +297,33 @@ func _face(lens:Camera3D,actor:Node3D) -> Rect2:
 	var radius := maxf(15.,point.distance_to(edge))+CLEARANCE
 	return Rect2(point-Vector2.ONE*radius,Vector2.ONE*radius*2.)
 
+# Link the three bites to the standing/cancel action. Following the soup
+# with a projected bar puts it right over the face across the table.
+# At close zoom, try the ends of this row and the top margin as well.
+func meal_marker(room,staff:Node3D,extent:Vector2) -> Vector2:
+	var lens:Camera3D = room.orbit.lens
+	var hud = room.hud
+	var view:Vector2 = hud.get_viewport().get_visible_rect().size
+	var hint:Rect2 = room.hints.bar.get_global_rect()
+	var head := _face(lens,staff)
+	if room.orbit.faded.has(staff):
+		head = Rect2(head.get_center(),Vector2.ONE)
+	var avoid := [_face(lens,room.actor),head,hud.corners.party_rect()]
+	for item:Control in [room.hints.bar,hud.top,hud.wallet,hud.toast,hud.minimap,greeting]:
+		if item.is_visible_in_tree():
+			avoid.append(item.get_global_rect())
+	var x := (view.x-extent.x)*.5
+	var row := minf(hint.position.y,view.y)-extent.y-MARGIN
+	var under := minf(hud.top.position.y,hud.wallet.position.y)-extent.y-MARGIN
+	for y:float in [row,under,MARGIN]:
+		if y<MARGIN:
+			continue
+		for left:float in [x,MARGIN,view.x-extent.x-MARGIN]:
+			var at := Vector2(left,y)
+			if _open(at,avoid,extent):
+				return (at+extent*.5).round()
+	return Vector2.INF
+
 func _moved(now:Rect2,last:Rect2) -> bool:
 	return now.position.distance_to(last.position)>JITTER or absf(now.size.x-last.size.x)>JITTER
 

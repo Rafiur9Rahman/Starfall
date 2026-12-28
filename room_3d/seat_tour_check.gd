@@ -95,6 +95,7 @@ func _visit_seat(id:String,chair:Node3D) -> bool:
 		await pad(JOY_BUTTON_A)
 		var dish:String = Meals.MENU[id][0]
 		await wait_for_food(server,dish)
+		_bite_views(server)
 		await _finish(server,dish)
 		if room.occupied!=chair or room.story.coins!=old-BAR_FEE:
 			return false

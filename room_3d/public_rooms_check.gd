@@ -625,6 +625,7 @@ func _lunch(id:String,city:String) -> bool:
 		return false
 	await pad(JOY_BUTTON_A)
 	await wait_for_food(server,dish)
+	_bite_views(server)
 	lunch_seat = seat
 	lunch_update = room.dining.for_viewer(PackedFloat32Array(),room)
 	await _finish(server,dish)
@@ -704,6 +705,38 @@ func _seat_views(server:Waiter) -> void:
 	orbit.pitch = original.y
 	orbit.desired_distance = original.z
 	orbit._frame(1.)
+
+# At a profile or three-quarter view the server may be directly behind
+# the plate. Check the live progress indicator without advancing the bill.
+func _bite_views(server:Waiter) -> void:
+	var orbit = room.orbit
+	var original := Vector3(orbit.yaw,orbit.pitch,orbit.desired_distance)
+	var hud = room.hud
+	var lens:Camera3D = orbit.lens
+	var view := get_viewport().get_visible_rect()
+	var extent:Vector2 = room.dining.BAR_EXTENT
+	var views := SEAT_VIEWS + [[-36.87,19.,4.238],[36.87,19.,4.238],[-64.,16.,3.68],[64.,16.,3.68]]
+	for shot:Array in views:
+		orbit.yaw = deg_to_rad(shot[0])
+		orbit.pitch = deg_to_rad(shot[1])
+		orbit.desired_distance = shot[2]
+		orbit._frame(1.)
+		room.dining._present(room)
+		var rect := Rect2(room.dining.bar.position-extent*.5,extent)
+		var clear:bool = room.dining.bar.visible and view.encloses(rect)
+		for item:Control in [room.hints.bar,hud.wallet,hud.top,hud.toast,hud.minimap,hud.hearth.greeting]:
+			if item.is_visible_in_tree() and item.get_global_rect().intersects(rect):
+				clear = false
+		var staff:Rect2 = hud.hearth._face(lens,server.set_piece.staff)
+		var ghost:bool = orbit.faded.has(server.set_piece.staff)
+		verify(clear and not rect.intersects(hud.hearth._face(lens,room.actor)) and
+			not rect.has_point(staff.get_center()) and (ghost or not rect.intersects(staff)),
+			"both faces clear while eating · %s %s"%[server.site,shot])
+	orbit.yaw = original.x
+	orbit.pitch = original.y
+	orbit.desired_distance = original.z
+	orbit._frame(1.)
+	room.dining._present(room)
 
 # Keep the chair. One in-game minute remains, so the next trip to
 # the stove must straddle the change from hot dishes to night parcels.

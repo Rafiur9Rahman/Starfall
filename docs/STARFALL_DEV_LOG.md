@@ -4742,3 +4742,25 @@ fixed steps. Physical controls and Windows remain for playtesting.
 The unloaded audit now gives 473 descendants and 233 bodies, holding
 331 shapes with 68 distinct resources including the seven servers.
 The new cabinets did not add any separate physics bodies.
+
+## 28 December 2026 · Keep the three bites below the conversation
+
+In the settled side view of the lighthouse and alpine tables, the
+three-bite display projected above the plate crossed the server’s
+eyes. Use the row above the stand/cancel prompt at these seven venues.
+Look for free space beside that row or in the upper margin when a
+close view, party card, toast or the other controls cover it. Allow
+the shoulder of a faded character at minimum zoom. Keep the capital’s
+existing projection and the full meal and payment timing.
+
+Swept 279,032 camera projections for greetings and the same 279,032
+for meals with pad prompts. Included 960 × 540, 0.8×, 1× and 1.5× UI,
+plus a dense close pass in Cinderstep. First meal sweep missed a few
+views through a faded server at 1.5×. The repeat kept each bar visible
+and clear of both faces and controls. These are projected rectangles.
+The original problem came from actual Linux renders.
+
+Added 15 live meal views to the camera and seat checks. Dining 208,
+public rooms 2,059, kitchens 137, seats 1,458. That last run walked
+2,311.6 m in 154,600 controlled steps across all 112 places. It paid for
+56 meals and read 56 pages. Only the meals changed the balance.
