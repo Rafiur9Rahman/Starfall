@@ -40,6 +40,10 @@ func _ready() -> void:
 		await _music_route()
 		get_tree().quit(int(failures>0))
 		return
+	if "--branches" in OS.get_cmdline_user_args():
+		await _branches()
+		get_tree().quit(int(failures>0))
+		return
 	if "--town-life" in OS.get_cmdline_user_args():
 		await _town_life()
 		get_tree().quit(int(failures>0))
@@ -60,11 +64,19 @@ func _ready() -> void:
 	_check(mix.surface(BRIDGE,true)=="stone" and mix._water(Vector2(BRIDGE.x,BRIDGE.z))==1.0,"stone bridge over river")
 	var span := Road.MOUTH.lerp(Road.LANDING,.5)
 	_check(mix.surface(Road.ground(span),true)=="stone" and mix._water(span)==1.,"new span above water")
-	_check(mix.surface(Road.ground(Road.GATE),true)=="grass" and mix.surface(Road.ground(Road.COURT),true)=="stone",
-			"soft track becomes brick paving")
+	_check(mix.surface(Road.ground(Road.GATE),true)=="stone" and mix.surface(Road.ground(Road.BANK),true)=="stone"
+			and mix.surface(Road.ground(Road.COURT),true)=="stone" and mix.surface(Road.ground(Road.GATE+Vector2.LEFT*9),true)=="grass",
+			"paved through Sheep Gate and Quiet Bank, grass beyond the shoulder")
 	_check(mix.music._area(Road.BANK,true)=="wild" and mix.music._area(Road.COURT,true)=="town","pasture and village music zones")
-	_check(mix._water(Road.BANK)>.95 and mix._water(Road.CART)==0.,"pond on quiet lane")
-	_check(mix._canopy(Road.LANDING+Vector2(7,-7))>.85,"trees on the north shore")
+	const Coast := SOUND.Layout.Region
+	const FIRST_TREE := Vector2(48,-113)
+	var shore := Road.POOL+Vector2.RIGHT*(Road.POOL_SIZE.x*.5+1.)
+	var bench:Vector2 = room.town.valley.REST
+	_check(mix._water(shore)==1. and mix._water(Road.BANK)>mix._water(bench) and mix._water(bench)>.2
+			and mix._water(Road.CART)==0.,"bank between pond and bench, cart beyond earshot")
+	_check(mix._canopy(FIRST_TREE+Vector2.LEFT*2.)>.99,"trees on the north shore")
+	_check(mix._water(Coast.HIGHWAYS[Coast.SEA_START][3])>.0 and mix._water(Coast.HIGHWAYS[Coast.SEA_START+1][2])>.0
+			and mix._water(Coast.DRIFT)==0. and mix._water(Coast.CAIRN)==0.,"sea on the two lamp roads, quiet squares inland")
 	_check(mix._water(Vector2(MARKET.x,MARKET.z))<.05 and mix._water(Vector2(0,21))>.95,"river follows bank")
 	_check(mix._canopy(Vector2(GRASS.x,GRASS.z))>.8,"trees audible in orchard")
 	for layer in mix.beds.values():
@@ -109,9 +121,9 @@ func _ready() -> void:
 	await get_tree().create_timer(4.0).timeout
 	_check(mix.beds.river.playing and mix.targets.river==1.0,"running water")
 	room._solo_running = true
-	room.actor.position = Road.ground(Road.BANK)
+	room.actor.position = Road.ground(bench)
 	await _pause(2.)
-	_check(mix.beds.river.playing and mix.targets.river>.95,"pond within earshot of the bench")
+	_check(mix.beds.river.playing and is_equal_approx(mix.targets.river,mix._water(bench)),"pond within earshot of the bench")
 	room.actor.position = Road.ground(Road.COURT)
 	await _pause(3.)
 	_check(mix.beds.hearth.playing and mix.targets.hearth>.5 and not mix.beds.river.playing,"village fire replaces the stream")
@@ -213,21 +225,78 @@ func _music_route() -> void:
 	await _pause(2.5)
 	print("MUSIC failures: ",failures)
 
+func _branches() -> void:
+	# Use real mixer time and the existing Ambience bus. Only the
+	# listener's room and time of day should influence these channels.
+	const Sites := preload("res://room_3d/branch_sites.gd")
+	const SETTLE := .78
+	const WET := .83
+	const WINDOW_CUES := ["river","wind","leaves","wind","wind","market","river"]
+	var slot := AudioServer.get_bus_effect_count(master)
+	record.format = AudioStreamWAV.FORMAT_16_BITS
+	AudioServer.add_bus_effect(master,record)
+	room._travel(true,false)
+	room._solo_running = true
+	await _pause(SETTLE)
+	record.set_recording_active(true)
+	for i in Sites.KITCHENS.size():
+		var food:String = Sites.KITCHENS[i]
+		var office:String = Sites.HALLS[i]
+		var channel:String = WINDOW_CUES[i]
+		room.actor.position = SOUND.Layout.base(Sites.step(food))
+		room.town.apply_weather(12.,.18,0.)
+		await _pause(SETTLE)
+		_check(mix.targets.tavern>0. and mix.beds.tavern.playing,"lunch audible from the mat · "+food)
+		if food=="shift_kitchen":
+			_check(mix.life.hammer.volume_linear>0.,"forge by the door")
+		for id:String in [food,office]:
+			room.guild.place(room,room.story,true,Vector3.INF,false,id)
+			room.actor.position = Sites.origin(id)+Sites.fire(id)+Vector3.BACK*1.46
+			room.town.apply_weather(12.,.18,0.)
+			await _pause(SETTLE)
+			_check(mix.targets[channel]>0. and mix.beds[channel].playing,"window · "+id+" · "+channel)
+			_check(mix.beds.hearth.playing and mix.targets.hearth>.91,"near the fire · "+id)
+			_check((mix.targets.tavern>0.)==(id==food) and not mix.life.hammer.playing,"table service in the kitchen only · "+id)
+			room.actor.position = Sites.origin(id)+Vector3.BACK*4.
+			room.town.apply_weather(22.,1.,WET)
+			await _pause(SETTLE)
+			_check(mix.targets.market==0. and mix.targets.tavern==0. and mix.targets.hearth<.2
+					and mix.beds.rain.playing and mix.targets.rain<=mix.ROOF_GAIN,"sheltered and quiet after hours · "+id)
+			_check(mix.surface(room.actor.position,false)=="rug","real runner under the boots · "+id)
+			if id in ["shift_kitchen","copper_guild"]:
+				_check(mix.surface(Sites.origin(id),false)=="stone","exposed quarry tile · "+id)
+			elif id=="mill_bakery":
+				_check(mix.surface(Sites.origin(id)+Vector3.BACK*2.,false)=="wood","wood between the bakery mats")
+			room.guild.place(room,room.story,false,Vector3.INF,false,id)
+	_save("branches")
+	AudioServer.remove_bus_effect(master,slot)
+	print("REGIONAL AUDIO failures: ",failures)
+
 func _town_life() -> void:
 	var cues: Array[String] = []
 	room.fx.played.connect(func(cue): cues.append(cue))
 	var slot := AudioServer.get_bus_effect_count(master)
 	record.format = AudioStreamWAV.FORMAT_16_BITS
 	AudioServer.add_bus_effect(master,record)
-	room._travel(true,false)
-	room.actor.position = room.town.get_node("Zella").position+Vector3.BACK*3
-	room.orbit._frame(1.0)
-	# Listen during Zella's afternoon rehearsal, then rewind for the noon bell.
+	# Start at rehearsal, not in the middle of the trip back from her
+	# morning shelter. Settle before leaving the inn, just as on a load.
 	room.town.apply_weather(16,.16,0)
+	room.town.homes.settle()
+	room._travel(true,false)
+	var drummer = room.town.locals.zella
+	room.actor.position = drummer.npc.position+Vector3.BACK*3
+	room.orbit._frame(1.0)
 	await _pause(.3)
 	record.set_recording_active(true)
-	await _pause(1.65)
-	_check(mix.life.drum.playing and not mix.beds.market.playing,"local Festival Green mallet hits")
+	# A short sample can end between strikes. Listen through a bar and
+	# check the actual spatial player as well as the performance.
+	var heard := false
+	var elapsed := 0.
+	while elapsed<drummer.actor.BAR_SECONDS+.5:
+		await get_tree().process_frame
+		elapsed += get_process_delta_time()
+		heard = heard or (mix.life.drum.playing and mix.life.drum.volume_linear>0.)
+	_check(heard and drummer.actor.performing and not mix.beds.market.playing,"local Festival Green mallet hits")
 	room.town.apply_weather(11.99,.16,0)
 	room.actor.position = MARKET
 	room.orbit._frame(1.0)

@@ -4000,3 +4000,22 @@ There was no shutdown error on Linux in either build.
   Inspected the signs in Godot at player height and moved the island
   posts off the lights. The lamp test uses authored geometry. It does
   not simulate a second coach driver.
+
+## 28 December 2026 · Through the open window
+
+* The listener's street, room, clock and weather drive the existing
+  mixer. Pass the forge door during a shift, then compare it with the
+  quarry tiles and rugs indoors. Listen for market activity outside the
+  reading hall, wind in the pass, leaves under the bell tree and water
+  by the two sea roads. Away from the road use the local terrain height
+  to find water. No extra ambience player per building or per visitor.
+* The old audio route still expected a dirt main road. Check both
+  paved lanes, the shoulder, a real tree and the actual Quiet Bank
+  bench. The bench is 11.8 m from the pond. It should be quieter than
+  the map pin. Listen through a bar of Zella's rehearsal after setting
+  the afternoon shift instead of sampling an instant between strikes.
+* Linux Godot headless at a real-time cap of 60, with the test mixer
+  enabled. The regional room recording peaked at 4,209 on a 16-bit
+  scale. Town life peaked at 5,365, footfalls at 6,320, weather at
+  3,701 and interactions at 4,212. Each run produced audio. Listening
+  in the Windows build is still open.

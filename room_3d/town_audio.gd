@@ -51,6 +51,22 @@ var enabled := AudioServer.get_driver_name()!="Dummy"
 var beds := {}
 var targets := {}
 const SEA_WINDOW_GAIN := .22
+const SEA_GAIN := .58
+const SEA_RADII := [7.,11.,15.]
+const SEA_BEARINGS := 8
+const QUARRY_TILES := ["shift_kitchen","copper_guild"]
+const BREEZE := .18
+const GUST := .27
+const CANOPY := .35
+const WINDOW := {
+	"Tideglass":{"river":SEA_WINDOW_GAIN},
+	"Suncrest":{"wind":BREEZE,"leaves":BREEZE},
+	"Mossbell":{"leaves":CANOPY},
+	"Cinderstep":{"wind":BREEZE},
+	"Cairnwatch":{"wind":GUST},
+	"Crownmere":{"market":BREEZE},
+	"Driftlight":{"river":SEA_WINDOW_GAIN,"wind":BREEZE}
+}
 var _room
 var _mask: Image
 var _rain := 0.0
@@ -120,7 +136,14 @@ func advance(delta: float, here: Vector2, outdoors: bool) -> void:
 		else:
 			targets.wind = 0.0
 			targets.leaves = 0.0
-			targets.river = SEA_WINDOW_GAIN if playing and _room.shop_id in ["tea","chart_hall","light_kitchen"] else 0.0
+			targets.river = SEA_WINDOW_GAIN if playing and _room.shop_id=="tea" else 0.0
+			if playing and _room.shop_id in _room.Shops.Branch.IDS:
+				var city:String = _room.Shops.Branch.town(_room.shop_id)
+				for channel:String in WINDOW[city]:
+					var amount:float = WINDOW[city][channel]
+					if channel=="market":
+						amount *= life._open(Life.MARKET_HOURS)
+					targets[channel] = amount
 		if playing and _room.depths.local()>=0:
 			# Rain and tavern beds stay above. The cavern carries water instead.
 			targets.rain = 0.
@@ -155,6 +178,17 @@ func _water(here: Vector2) -> float:
 	# The brook and the sheep pond have no bearing on the harbour ferry.
 	if _bridge(here):
 		return 1.0
+	if Layout.Region.outer(here):
+		# Listen for sea beside the raised crossings, not for the brook
+		# back in town. The relief is already in memory for movement.
+		if here.y<Layout.Region.TIDE.y:
+			return 0.
+		for radius:float in SEA_RADII:
+			for i in SEA_BEARINGS:
+				var side := Vector2.from_angle(TAU*i/SEA_BEARINGS)*radius
+				if Layout.Region.height(here+side)<Layout.Region.WATERLINE:
+					return SEA_GAIN*(1.-smoothstep(WATER_FULL,WATER_RANGE,radius))
+		return 0.
 	if here.y<=Road.LANDING.y:
 		var pond := Rect2(Road.POOL-Road.POOL_SIZE*.5,Road.POOL_SIZE)
 		var bank := here.clamp(pond.position,pond.end)
@@ -186,7 +220,11 @@ func surface(at: Vector3, outdoors: bool) -> String:
 		var hearth_point: Vector3 = at-_room.Shops.ORIGINS.smith
 		if _room.shops.artisan.HEARTH.has_point(Vector2(hearth_point.x,hearth_point.z)):
 			return "stone"
-		return "rug" if _room.lodge.house.on_rug(at) else "wood"
+		if _room.lodge.house.on_rug(at):
+			return "rug"
+		if _room.shop_id in QUARRY_TILES:
+			return "stone"
+		return "wood"
 	var p := Vector2(at.x,at.z)
 	if Quay.on_deck(p):
 		return "wood"

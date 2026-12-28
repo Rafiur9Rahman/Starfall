@@ -3,6 +3,10 @@ extends RefCounted
 ## the distant belfry, so a late join never replays the day's strikes.
 const Layout := preload("res://room_3d/town_layout.gd")
 const Inn := preload("res://room_3d/lodge_set.gd")
+const Branch := preload("res://room_3d/branch_sites.gd")
+const GUESTS := Vector4(6,7,19.5,20)
+const YARD_GAIN := .34
+const WINDOW_CHAT := .47
 const MARKET_HOURS := Vector4(5.5,9,16.5,20)
 const LUNCH := Vector4(10,12,13.5,16)
 const SUPPER := Vector4(15.5,19,22,24.5)
@@ -158,6 +162,17 @@ func listen(targets: Dictionary, here: Vector2, outdoors: bool, playing: bool, r
 		var door := Vector2(town.STARLING.x,town.STARLING.z-town.WALL.z*.5)
 		targets.tavern = meal*DOOR_GAIN*_near(here.distance_to(door),DOOR_RANGE)
 		var craft := _open(WORK_HOURS)*_near(here.distance_to(Layout.DESTINATIONS["Artisan Row"]),FORGE_RANGE)
+		if not Layout.Region.central(here):
+			# One mix for the listener's street. No per-building player
+			# or remote diners' conversations in a different town.
+			var city := _nearby_kitchen(here)
+			if city>=0:
+				var site:String = Branch.KITCHENS[city]
+				targets.market = YARD_GAIN*_open(MARKET_HOURS)*(1.-MARKET_RAIN_LOSS*rain)*_near(here.distance_to(Branch.centre(site)),FORGE_RANGE)
+				targets.tavern = WINDOW_CHAT*_tables(meal)*_near(here.distance_to(Branch.door(site)),DOOR_RANGE)
+				if site=="shift_kitchen":
+					var forge := Branch.K.CINDER+Branch.K.LANDMARK
+					craft = _open(WORK_HOURS)*_near(here.distance_to(forge),FORGE_RANGE)
 		if craft>0 and now>=_next_hammer:
 			hammer.pitch_scale = _rng.randf_range(HAMMER_PITCH.x,HAMMER_PITCH.y)
 			hammer.play()
@@ -165,7 +180,13 @@ func listen(targets: Dictionary, here: Vector2, outdoors: bool, playing: bool, r
 		hammer.volume_linear = db_to_linear(HAMMER_DB)*craft
 	else:
 		hammer.stop()
-		if _room.shop_id in ["tea","loaf"]:
+		if _room.shop_id in Branch.KITCHENS:
+			targets.tavern = _tables(meal)
+		elif _room.shop_id in Branch.HALLS:
+			# The hall has its own fire. The adjoining dining room
+			# goes quiet once the visitor is through the door.
+			targets.tavern = 0.
+		elif _room.shop_id in ["tea","loaf"]:
 			targets.tavern = TABLE_GAIN*maxf(meal,_open(MARKET_HOURS))
 		elif _room.in_tavern:
 			targets.tavern = maxf(.36,meal)
@@ -173,3 +194,13 @@ func listen(targets: Dictionary, here: Vector2, outdoors: bool, playing: bool, r
 			var pos: Vector3 = _room.actor.position
 			var floor_gain := 1.0-smoothstep(0,Inn.RISE,pos.y)
 			targets.tavern = meal*floor_gain*_near(pos.distance_to(Inn.DINING),TABLE_RANGE)
+
+func _tables(meal:float) -> float:
+	return TABLE_GAIN*_open(GUESTS)*lerpf(DOOR_GAIN,1.,meal)
+
+func _nearby_kitchen(here:Vector2) -> int:
+	var range_squared := Branch.K.CITY_REACH*Branch.K.CITY_REACH
+	for i in Branch.KITCHENS.size():
+		if here.distance_squared_to(Branch.centre(Branch.KITCHENS[i]))<=range_squared:
+			return i
+	return -1
