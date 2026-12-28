@@ -19,7 +19,8 @@ const ROUTES := {
 	"bell_nursery":["Starfall","We raise a sapling for every bell in that tree. Fern serves mushroom broth just beyond its roots. Bellwood Way runs east to Starfall."],
 	"copper_guild":[Sites.K.Road.PIN,"Bronn keeps the coals hot by the forge. For late shifts we leave pasties under the lamp. Take the paved road east for Suncrest."],
 	"watch_lodge":["Crownmere","Keir checks the three flags at dawn. Follow the red roof west, then round to the sheltered door. The High Pass runs east to Crownmere."],
-	"reading_hall":["Tideglass","Alda grows her mint on the roof of the pie room, under the western arches. Follow the Old Road south to the lighthouse at Tideglass."]
+	"reading_hall":["Tideglass","Alda grows her mint on the roof of the pie room, under the western arches. Follow the Old Road south to the lighthouse at Tideglass."],
+	"sail_hall":["Tideglass","Rilla keeps a place under sailcloth by the stage, west of here. Head east to the Island Steps and follow the paved way up to Tideglass."]
 }
 var game
 var rooms := {}

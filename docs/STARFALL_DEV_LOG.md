@@ -3957,3 +3957,21 @@ There was no shutdown error on Linux in either build.
   the last stretch on foot, open, walk through, leave and ride away.
   Both court stops in Suncrest leave the bread queue clear. Passed 205
   checks through twelve doors. The island is the last pair to add.
+
+## 28 December 2026 · Star Pier
+
+* At Driftlight follow the shade across from the original quick counter.
+  Rilla serves citrus rice, with the lime wrap after dark. A rigged roof,
+  percussion instruments, lantern porch, brass telescope and island chart
+  mark the dining room and Tarn's desk. The terrace follows the island
+  road. Keep the middle clear for arrivals from the causeway.
+* Lark and Elsie still rig their own canopy over the bench. Attach the
+  eastern end of their string to the shifted lamp using the actual lamp
+  positions. In the engine at 16:00 the two friends appeared together
+  under it. Raised the frontage flags and put the sign on the eaves.
+  Moved the window view past the lamp and inspected the panes again.
+* Passed the public visit, night orders, the return walk, both rides in
+  rain with a following horse, and 170 unchanged resident routes. It was
+  22.24 m from the centre to the dining room, 34.46 m to the Guild and
+  35.36 m back. Passed Road book (53), residents (83), traffic (59) and
+  highroads (132). All seven pairs now have working interiors.

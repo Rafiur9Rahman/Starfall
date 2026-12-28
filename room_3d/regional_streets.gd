@@ -118,9 +118,9 @@ func _square(town,at:Vector2,title:String,variant:int) -> void:
 	town._block(town,Vector3(radius*2.,11.,radius*2.),true).position = p
 	town.stream.detail(mark,title+" landmark",monuments.draw.bind(town,title,p))
 	town._bench(at+PICNIC,PI)
-	town._lamp(Layout.base(at+Vector2(-12.,10.)),town.LAMP_DIAMETER,false)
+	town._lamp(Layout.base(at+town.Shops.Branch.WEST_LIGHT),town.LAMP_DIAMETER,false)
 	var lodge:bool = title in town.Shops.Branch.TOWNS
-	town._lamp(Layout.base(at+(Vector2(9.22,7.25) if lodge else Vector2(11.,10.))),town.LAMP_DIAMETER,false)
+	town._lamp(Layout.base(at+town.Shops.Branch.EAST_LIGHT),town.LAMP_DIAMETER,false)
 	var stall := at+MARKET_EDGE
 	town._block(town,Vector3(4.3,3.01,2.5)).position = Layout.base(stall)
 	town.stream.detail(stall,K.LANDINGS[title],_landing.bind(town,title,stall))
@@ -131,7 +131,9 @@ func _square(town,at:Vector2,title:String,variant:int) -> void:
 		for dx in [-18.,18.]:
 			# Keep the original market tree on the side without the kitchen.
 			var facing := 1. if title in town.Shops.Branch.ACROSS else -1.
-			if lodge and side<0 and dx*facing>0:
+			if title=="Driftlight" and dx<0 and side>0:
+				continue # the western end of the stage
+			if lodge and title!="Driftlight" and side<0 and dx*facing>0:
 				continue
 			if title=="Cinderstep" and side>0 and dx>0:
 				continue # the south lane now runs beside the open smithy

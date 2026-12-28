@@ -229,6 +229,17 @@ func _plate(parent: Node3D, dish: String) -> Node3D:
 					k.ball(liquid,p,Vector3(.031,.018,.025),STRAW if i%3 else Color("c35c34"),7).rotation.y = i*1.14
 				else:
 					k.ball(liquid,p,Vector3(.037,.013,.03),GREEN if i%2 else (CREAM if dish=="chowder" else STRAW),6)
+		"rice":
+			k.cyl(dishes,Vector3.UP*.094,.174,.227,.094,POT,16)
+			k.ball(food,Vector3.UP*.136,Vector3(.206,.105,.206),CREAM,12)
+			for i in 12:
+				var p := Vector3(.14*sin(i*2.61),.204,.126*cos(i*2.61))
+				k.ball(food,p,Vector3(.03,.014,.019),STRAW if i%3 else BISQUE,6).rotation.y = i*.935
+			for i in 2:
+				var p := Vector3(-.067+i*.078,.242,-.018)
+				k.cyl(food,p,.067,.067,.021,GREEN,12)
+				k.cyl(food,p+Vector3.UP*.011,.055,.055,.019,Color("d9ef78"),12)
+				k.ball(food,p+Vector3.UP*.023,Vector3(.007,.009,.057),SNOW,6).rotation.y = .681*i
 		"leek":
 			k.cyl(food,Vector3.UP*.102,.184,.21,.086,BISQUE,16)
 			k.cyl(food,Vector3.UP*.15,.176,.169,.028,CREAM,16)

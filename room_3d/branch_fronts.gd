@@ -16,7 +16,8 @@ const LOCAL := {
 	"Mossbell":preload("res://room_3d/moss_craft.gd"),
 	"Cinderstep":preload("res://room_3d/forge_craft.gd"),
 	"Cairnwatch":preload("res://room_3d/cairn_craft.gd"),
-	"Crownmere":preload("res://room_3d/arch_craft.gd")
+	"Crownmere":preload("res://room_3d/arch_craft.gd"),
+	"Driftlight":preload("res://room_3d/sail_craft.gd")
 }
 var artists := {}
 const SILL := .86

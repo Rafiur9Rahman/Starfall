@@ -105,7 +105,7 @@ func _building(id: String) -> void:
 				# the inside bend, clear of the roots and drive wheels.
 				at += basis.z*(bounds.z*.5+2.31)
 				orientation = basis*Basis(Vector3.UP,PI*.354)
-			elif (id in ["watch_lodge","reading_hall"] and row==3) or (id in ["beacon_inn","watch_lodge"] and row==1):
+			elif (id in ["watch_lodge","reading_hall","sail_hall"] and row==3) or (id in ["beacon_inn","watch_lodge"] and row==1):
 				# Keep the pine and the Beacon Hearth hatch in the
 				# distance rather than under the window sill.
 				at += basis.z*(bounds.z*.5+2.642)

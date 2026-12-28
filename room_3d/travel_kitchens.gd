@@ -180,7 +180,9 @@ func _draw(root:Node3D,town,city:String,base:Vector3) -> void:
 		_canopy(k,town,root,fabric)
 		if across:
 			var shop = town.frontage.artists[Meals.Branch.KITCHENS[Meals.Branch.TOWNS.find(city)]]
-			shop.board(root,Vector3(.01,3.454,.062),"DINE IN    ›    "+Meals.Branch.ACROSS[city],3.22,.647,shop.rug)
+			var direction:String = Meals.Branch.ACROSS[city]
+			var message := "DINE IN OPPOSITE" if city=="Driftlight" else "DINE IN    ›    "+direction
+			shop.board(root,Vector3(.01,3.454,.062),message,3.22,.647,shop.rug)
 			for side in [-1.,1.]:
 				k.box(root,Vector3(side*1.22,3.02,-.016),Vector3(.081,.891,.084),OAK_WOOD)
 	var pot := Vector3(-.49,1.32,0.)

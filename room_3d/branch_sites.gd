@@ -3,15 +3,17 @@ extends RefCounted
 ## the door. A town keeps its old market pin and express counter. The latch
 ## is beside it, well clear of the queue and the route through the square.
 const K := preload("res://room_3d/kingdom.gd")
-const KITCHENS := ["light_kitchen","mill_bakery","cap_terrace","shift_kitchen","beacon_inn","arch_kitchen"]
-const HALLS := ["chart_hall","grain_lodge","bell_nursery","copper_guild","watch_lodge","reading_hall"]
-const TOWNS := ["Tideglass","Suncrest","Mossbell","Cinderstep","Cairnwatch","Crownmere"]
+const KITCHENS := ["light_kitchen","mill_bakery","cap_terrace","shift_kitchen","beacon_inn","arch_kitchen","star_pier"]
+const HALLS := ["chart_hall","grain_lodge","bell_nursery","copper_guild","watch_lodge","reading_hall","sail_hall"]
+const TOWNS := ["Tideglass","Suncrest","Mossbell","Cinderstep","Cairnwatch","Crownmere","Driftlight"]
 # Append only. The network uses both a chair index and a door index.
-const IDS := ["light_kitchen","chart_hall","mill_bakery","grain_lodge","cap_terrace","bell_nursery","shift_kitchen","copper_guild","beacon_inn","watch_lodge","arch_kitchen","reading_hall"]
-const NORTH_FACING := ["chart_hall","bell_nursery","beacon_inn","watch_lodge","reading_hall"]
+const IDS := ["light_kitchen","chart_hall","mill_bakery","grain_lodge","cap_terrace","bell_nursery","shift_kitchen","copper_guild","beacon_inn","watch_lodge","arch_kitchen","reading_hall","star_pier","sail_hall"]
+const NORTH_FACING := ["chart_hall","bell_nursery","beacon_inn","watch_lodge","reading_hall","star_pier","sail_hall"]
 # At some markets the oven faces the landmark across the square
 # from the takeaway table. Spell out the landmark at the old pin.
-const ACROSS := {"Mossbell":"BELL TREE","Cinderstep":"FORGE"}
+const ACROSS := {"Mossbell":"BELL TREE","Cinderstep":"FORGE","Driftlight":"OPPOSITE"}
+const WEST_LIGHT := Vector2(-12,10)
+const EAST_LIGHT := Vector2(9.22,7.25)
 const SITES := {
 	# position of door relative to town centre, left/right spans from
 	# the door as seen from the street, eaves height and building depth.
@@ -29,7 +31,9 @@ const SITES := {
 	"beacon_inn":{at=Vector2(-18.29,-14.04),left=4.23,right=2.73,height=5.26,depth=5.11},
 	"watch_lodge":{at=Vector2(15.45,9.63),left=3.06,right=5.73,height=6.14,depth=6.53},
 	"arch_kitchen":{at=Vector2(-18.56,-9.26),left=2.46,right=4.77,height=6.16,depth=6.86},
-	"reading_hall":{at=Vector2(14.78,10.31),left=4.18,right=5.265,height=7.8,depth=5.87}
+	"reading_hall":{at=Vector2(14.78,10.31),left=4.18,right=5.265,height=7.8,depth=5.87},
+	"star_pier":{at=Vector2(-17.22,8.98),left=3.18,right=3.72,height=5.14,depth=6.93},
+	"sail_hall":{at=Vector2(13.16,8.81),left=4.65,right=3.69,height=5.55,depth=7.32}
 }
 const SERVICE_REACH := 2.25
 const JAMB_REACH := 1.34
@@ -41,7 +45,8 @@ const CLERKS := {"chart_hall":"Elian","grain_lodge":"Perrin",
 	"bell_nursery":"Asha",
 	"copper_guild":"Gita",
 	"watch_lodge":"Etta",
-	"reading_hall":"Ludo"
+	"reading_hall":"Ludo",
+	"sail_hall":"Tarn"
 }
 const CHART := "road_chart"
 const KETTLE := "kitchen_pass"
@@ -155,6 +160,17 @@ static func tables(id:String) -> Array:
 			[chart(id),3.85,[-1.12,1.12]],
 			[Vector3(-4.99,0,1.51),5.2,[-1.44,1.44]]
 		]
+	if id=="star_pier":
+		return [
+			[Vector3(-5.12,0,1.627),4.84,[-1.574,1.574]],
+			[Vector3(4.221,0,-1.234),1.48,[0.]],
+			[Vector3(5.518,0,2.934),1.56,[0.]]
+		]
+	if id=="sail_hall":
+		return [
+			[chart(id),3.85,[-1.14,1.14]],
+			[Vector3(5.39,0,1.88),3.62,[-1.131,1.131]]
+		]
 	if id in HALLS:
 		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-5.1,0,1.33),2.78,[-.815,.815]]]
 	return [
@@ -180,6 +196,7 @@ static func bar(site:String) -> Vector3:
 		"shift_kitchen": return Vector3(0.69,0,-5.9)
 		"beacon_inn": return Vector3(-1.14,0,-5.9)
 		"arch_kitchen": return Vector3(0.295,0,-5.9)
+		"star_pier": return Vector3(0.57,0,-5.9)
 	return COUNTER
 
 static func desk(site:String) -> Vector3:
@@ -189,6 +206,7 @@ static func desk(site:String) -> Vector3:
 		"copper_guild": return Vector3(-1.91,0,-4.91)
 		"watch_lodge": return Vector3(1.92,0,-5.01)
 		"reading_hall": return Vector3(-2.08,0,-4.612)
+		"sail_hall": return Vector3(2.62,0,-4.67)
 	return REGISTRAR
 
 static func board(site:String) -> Vector3:
@@ -198,6 +216,7 @@ static func board(site:String) -> Vector3:
 		"copper_guild": return Vector3(4.27,0,-6.96)
 		"watch_lodge": return Vector3(-4.8,0,-6.96)
 		"reading_hall": return Vector3(4.92,0,-6.96)
+		"sail_hall": return Vector3(-4.91,0,-6.96)
 	return BOARD
 
 static func chart(site:String) -> Vector3:
@@ -207,9 +226,10 @@ static func chart(site:String) -> Vector3:
 		"copper_guild": return Vector3(5.36,0,2.33)
 		"watch_lodge": return Vector3(-4.497,0,0.697)
 		"reading_hall": return Vector3(4.87,0,2.64)
+		"sail_hall": return Vector3(-4.34,0,2.003)
 	return CHART_TABLE
 
-const EAST_HEARTH := ["beacon_inn","watch_lodge"]
+const EAST_HEARTH := ["beacon_inn","watch_lodge","sail_hall"]
 
 static func fire(site:String) -> Vector3:
 	return Vector3(-FIRE.x,FIRE.y,FIRE.z) if site in EAST_HEARTH else FIRE
@@ -224,6 +244,7 @@ static func cook(site:String) -> int:
 		"shift_kitchen": return 0
 		"beacon_inn": return 3
 		"arch_kitchen": return 2
+		"star_pier": return 5
 	return 1
 
 static func registrar(site:String) -> int:
@@ -233,4 +254,5 @@ static func registrar(site:String) -> int:
 		"copper_guild": return 3
 		"watch_lodge": return 5
 		"reading_hall": return 2
+		"sail_hall": return 0
 	return 0

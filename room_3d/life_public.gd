@@ -20,8 +20,8 @@ const SHELVES := ["una","fenn","corin"]
 const CHIME_FOOT := Paths.CHIME+Vector2(.18,1.88)
 const POLE := Color("683744")
 const WATER := Color("147282")
-const BUNTING_START := -12.
-const BUNTING_SPAN := 23
+const Branch := preload("res://room_3d/branch_sites.gd")
+const FLAGS := 23
 const BUNTING_TOP := 4.08
 const SHELF := Vector2(-11,-10.72)
 const DISPLAY_WIDTH := 3.12
@@ -187,14 +187,16 @@ func _shelf(root:Node3D,place:Vector2,id:String) -> void:
 
 func _pier(root:Node3D) -> void:
 	_sail = root
-	root.position = Layout.base(K.DRIFT+Vector2(0.,10.))
+	root.position = Layout.base(K.DRIFT+Branch.WEST_LIGHT)
 	var k = town.kit
 	# The two existing lamps carry the ridge line. A scalloped two-colour
 	# canvas hangs over the bench only after the fitting succeeds.
-	for x in [BUNTING_START,BUNTING_START+BUNTING_SPAN]:
-		k.cyl(root,Vector3(x,3.8,0.),.042,.038,.63,COPPER,8)
-		k.ball(root,Vector3(x,BUNTING_TOP,0.),Vector3.ONE*.09,GOLD)
-	var left := Vector3(BUNTING_START,3.52,0.)
+	var span := Branch.EAST_LIGHT-Branch.WEST_LIGHT
+	var end_post := Vector3(span.x,0.,span.y)
+	for pole:Vector3 in [Vector3.ZERO,end_post]:
+		k.cyl(root,pole+Vector3.UP*3.8,.042,.038,.63,COPPER,8)
+		k.ball(root,pole+Vector3.UP*BUNTING_TOP,Vector3.ONE*.09,GOLD)
+	var left := Vector3.UP*3.52
 	var right := left+Vector3.RIGHT*5.8
 	k.rod(root,left,right,.044,POLE,8)
 	k.rod(root,left+Vector3.UP*.55,right,.023,Iron,6)
@@ -206,9 +208,10 @@ func _pier(root:Node3D) -> void:
 			k.box(root,(rib+end)*.5,Vector3(.485,.041,1.12),tint,.01).rotation.x = s*.464
 			k.ball(root,end,Vector3(.245,.16,.04),tint,8)
 			k.ball(root,end+Vector3.DOWN*.14,Vector3(.04,.05,.04),GOLD,6)
-	var last := Vector3(BUNTING_START,BUNTING_TOP,0.)
-	for i in range(1,BUNTING_SPAN+1):
-		var p := Vector3(BUNTING_START+i,BUNTING_TOP-.75*sin(PI*i/BUNTING_SPAN),0.)
+	var last := Vector3.UP*BUNTING_TOP
+	for i in range(1,FLAGS+1):
+		var t := float(i)/FLAGS
+		var p := end_post*t+Vector3.UP*(BUNTING_TOP-.75*sin(PI*t))
 		var colour:Color = [MINT,GOLD,WINE,CREAM][i%4]
 		k.rod(root,last,p,.021,Iron)
 		if i%4==0:
