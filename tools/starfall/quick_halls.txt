@@ -9,8 +9,10 @@ EAST FROM THE CAPITAL
 
 1   Press A or Enter to leave the film. Choose New Game. Look with
     the right stick or mouse. Move with the left stick or WASD.
-    Choose Assisted in Settings if you want help lining up doors.
-    Otherwise face the doorway yourself. Zoom with LB/RB or the wheel.
+    Manual keeps your tilt. Look up to see the archers. Assisted
+    in Settings helps line up doors and lifts the view on approach
+    to a tower. Reduced motion skips the lift. Zoom with LB/RB or
+    the wheel.
 
 2   Leave Oak with your key. You can check out and still eat your
     morning roll at the long table at the Stag. Open the Item Box

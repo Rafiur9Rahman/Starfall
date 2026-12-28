@@ -130,6 +130,16 @@ tracks from the bridge and take the quiet bank for the return. Visit Bess
 even if you have no plans to work. If you offer to take the flour, bring
 it to the Sleeping Stag desk for a single payment.
 
+At Three Ways, read the four arrows from either side. The brass point
+marks the direction to take. Slow at the junction and turn towards
+Basil if you would like directions.
+
+**Manual** keeps your chosen tilt. Use the right stick or mouse to look
+up to the archer. In **Settings → Camera style → Assisted**, ride towards
+a post at street zoom. The view lifts a little to show the platform.
+Look away or pass the tower and the view settles back. Reduced motion
+skips the lift. Zoom with **LB / RB** or the wheel.
+
 There are 27 staffed positions. A lookout scans from the platform and
 the ground guard can turn to answer you. Ask about food or the road.
 A freight closure can affect the advice and the shops. You can still
