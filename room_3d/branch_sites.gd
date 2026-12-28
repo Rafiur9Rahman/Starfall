@@ -121,7 +121,7 @@ static func tables(id:String) -> Array:
 			[Vector3(5.59,0,3.24),1.56,[0.]]
 		]
 	if id=="grain_lodge":
-		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-5.16,0,2.36),3.93,[-1.22,1.22]]]
+		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-5.21,0,2.17),4.68,[-1.54,1.54]]]
 	if id=="cap_terrace":
 		return [
 			[Vector3(-5.59,0,-1.21),1.67,[0.]],
@@ -131,7 +131,8 @@ static func tables(id:String) -> Array:
 	if id=="bell_nursery":
 		return [
 			[chart(id),3.85,[-1.02,1.02]],
-			[Vector3(-5.12,0,1.14),3.45,[-1.03,1.03]]
+			[Vector3(-4.58,0,-.94),1.88,[0.]],
+			[Vector3(-5.58,0,3.195),1.78,[0.]]
 		]
 	if id=="shift_kitchen":
 		return [
@@ -141,7 +142,7 @@ static func tables(id:String) -> Array:
 	if id=="copper_guild":
 		return [
 			[chart(id),3.85,[-1.22,1.22]],
-			[Vector3(-5.38,0,0.73),4.51,[-1.46,1.46]]
+			[Vector3(-5.16,0,.68),4.51,[-1.46,1.46]]
 		]
 	if id=="beacon_inn":
 		return [
@@ -152,7 +153,7 @@ static func tables(id:String) -> Array:
 	if id=="watch_lodge":
 		return [
 			[chart(id),3.85,[-1.13,1.13]],
-			[Vector3(4.36,0,1.85),3.84,[-1.12,1.12]]
+			[Vector3(5.28,0,1.984),3.84,[-1.12,1.12]]
 		]
 	if id=="arch_kitchen":
 		return [
@@ -175,7 +176,7 @@ static func tables(id:String) -> Array:
 	if id=="sail_hall":
 		return [
 			[chart(id),3.85,[-1.14,1.14]],
-			[Vector3(5.39,0,1.88),3.62,[-1.131,1.131]]
+			[Vector3(4.847,0,2.213),3.62,[-1.131,1.131]]
 		]
 	if id in HALLS:
 		return [[chart(id),3.85,[-1.02,1.02]],[Vector3(-5.1,0,1.33),2.78,[-.815,.815]]]
@@ -186,19 +187,21 @@ static func tables(id:String) -> Array:
 		[Vector3(4.69,0,2.74),1.51,[0.]]
 	]
 
+# Table0 carries the local chart in each Guild. Weighing and metalwork
+# use cross benches. The sighting glass looks towards the island chart.
 # Interior angles in degrees. Positive Z faces the entrance. Footprints
 # and work positions are part of the plan, never inferred from the art.
 const ANGLES := {
 	"mill_bakery":{Bar=-9.},
-	"grain_lodge":{Registrar=18.,Board=-28.},
+	"grain_lodge":{Registrar=18.,Board=-28.,Table1=90.},
 	"cap_terrace":{Fire=36.,Pantry=-33.},
-	"bell_nursery":{Fire=32.,Board=-42.},
-	"copper_guild":{Registrar=-19.,Board=29.},
+	"bell_nursery":{Fire=32.,Board=-42.,Table1=14.,Table2=-19.},
+	"copper_guild":{Registrar=-19.,Board=29.,Table1=-90.},
 	"beacon_inn":{Bar=8.},
-	"watch_lodge":{Board=44.,Registrar=-7.},
-	"reading_hall":{Board=-26.},
+	"watch_lodge":{Board=44.,Registrar=-7.,Table1=35.},
+	"reading_hall":{Board=-26.,Table0=-90.},
 	"star_pier":{Bar=-17.,Fire=17.},
-	"sail_hall":{Registrar=-20.,Board=37.}
+	"sail_hall":{Registrar=-20.,Board=37.,Table0=28.,Table1=-22.}
 }
 const SERVER_DISTANCE := 1.18
 const CROSSING := -4.13
@@ -261,12 +264,12 @@ static func board(site:String) -> Vector3:
 
 static func chart(site:String) -> Vector3:
 	match site:
-		"grain_lodge": return Vector3(4.25,0,1.95)
+		"grain_lodge": return Vector3(4.682,0,.426)
 		"bell_nursery": return Vector3(4.39,0,1.46)
 		"copper_guild": return Vector3(5.36,0,2.33)
 		"watch_lodge": return Vector3(-4.497,0,0.697)
-		"reading_hall": return Vector3(4.87,0,2.64)
-		"sail_hall": return Vector3(-4.34,0,2.003)
+		"reading_hall": return Vector3(5.143,0,2.547)
+		"sail_hall": return Vector3(-5.146,0,2.15)
 	return CHART_TABLE
 
 const CENTRAL_HEARTH := ["mill_bakery","grain_lodge","beacon_inn","copper_guild"]

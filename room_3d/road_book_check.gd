@@ -28,6 +28,7 @@ func _ready() -> void:
 	await frames(WAIT)
 	await _book()
 	await _notes()
+	await _reading_rooms()
 	await _notices()
 	await _counter()
 	await _meeting()
@@ -133,6 +134,80 @@ func _notes() -> void:
 	for group in Book.PERSONAL:
 		all.append_array(group.keys())
 	verify(all.size()==Plan.JOBS.size() and Plan.JOBS.has_all(all),"a margin entry for each travelling household")
+
+# The public room check sweeps from the door to every arm. Here start
+# at a usable arm and read a copy from each real work or chart table.
+const ARM := 1.27
+
+func _reading_rooms() -> void:
+	var before:Dictionary = room.story.memories.snapshot()
+	var coins:int = room.story.coins
+	var membership:bool = room.story.order.member
+	for id:String in Sites.HALLS:
+		room.guild.place(room,room.story,true,Vector3.INF,false,id)
+		await frames(WAIT)
+		var start := 0
+		var index := 0
+		var chairs:Array = room.shops.chairs[id]
+		for desk in Sites.tables(id):
+			var page:int = Book.SHELVES[id][index]
+			var end:int = start+desk[2].size()*2
+			var section := chairs.slice(start,end)
+			if not await _read_at(id,section,page,index):
+				verify(false,"read from table %d · %s"%[index,id])
+				return
+			start = end
+			index += 1
+		verify(start==chairs.size(),"every seat has the local books · "+id)
+		room.guild.place(room,room.story,false,Vector3.INF,false,id)
+	verify(room.story.coins==coins and room.story.order.member==membership and room.story.memories.snapshot()==before,
+		"reading cannot buy a card, meet someone or earn their confidence")
+	room.atlas._clear()
+
+func _read_at(id:String,section:Array,page:int,index:int) -> bool:
+	var seat := section[0] as Node3D
+	for chair:Node3D in section:
+		if chair.get_meta(&"road_page",-1)!=page:
+			return false
+	var at := seat.global_position+seat.global_basis.x*ARM
+	if not room._free(at):
+		return false
+	room.actor.position = at
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	await frames(WAIT)
+	await _pad(JOY_BUTTON_A)
+	for i in SEAT_TICKS:
+		await frames(1)
+		if room._can_read_here():
+			break
+	await frames(WAIT)
+	if room.occupied!=seat or "Road book" not in room.hints.text.text:
+		return false
+	var old:String = room.atlas.routes.label
+	await _image(id+"_chair_"+str(index))
+	await _pad(JOY_BUTTON_X)
+	var title:String = Book.PAGES[page][4][0][0]
+	var correct:bool = menu.is_open() and menu._page==menu.Page.ROADS and menu._road_page==page and title in _focus()
+	verify(correct,"X opens "+Book.PAGES[page][0]+" · "+id)
+	if not correct:
+		return false
+	await _image(id+"_book_"+str(index))
+	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+	verify(menu._road_page==(page+1)%Book.PAGES.size(),"turn a page from the bench")
+	await _pad(JOY_BUTTON_B)
+	verify(not menu.is_open() and room.occupied==seat and room.atlas.routes.label==old,"back to this chair without a new trail")
+	await press(KEY_F)
+	if not menu.is_open() or menu._road_page!=page:
+		return false
+	await _pad(JOY_BUTTON_A)
+	verify(not menu.is_open() and room.atlas.routes.label==title and room.occupied==seat,"mark "+title+" without standing")
+	await _pad(JOY_BUTTON_A)
+	for i in SEAT_TICKS:
+		await frames(1)
+		if not room.occupied:
+			break
+	return not room.occupied and room._free(room.actor.position)
 
 func _notices() -> void:
 	var public_life:Public = room.living.public_life

@@ -2,6 +2,7 @@ extends RefCounted
 ## All machines bind the same addresses and seat numbers, even when the
 ## host is a thousand metres away. Preparing a room is purely visual.
 const Sites := preload("res://room_3d/branch_sites.gd")
+const Book := preload("res://room_3d/life_book.gd")
 const Plan := preload("res://room_3d/shop_catalog.gd")
 const Orders := preload("res://room_3d/regional_orders.gd")
 const Food := preload("res://room_3d/travel_kitchens.gd")
@@ -11,6 +12,7 @@ const Decor := preload("res://room_3d/branch_decor.gd")
 const CHOOSE_FOOD := "chart/food"
 const CHOOSE_ROAD := "chart/road"
 const TALK := 2.32
+const CHART_REACH := 3.48
 const PASSAGE := 2.1
 const PIN_TIP := "Mark "
 const ROUTES := {
@@ -71,12 +73,12 @@ func build(shops,root:Node3D,id:String) -> void:
 	var index := 0
 	for spec in Sites.tables(id):
 		var centre:Vector3 = spec[0]
-		_fixture(root,id,"Table"+str(index),centre,Vector3(Sites.TABLE_WIDTH,Sites.TOP,spec[1]))
-		index += 1
+		var table := _fixture(root,id,"Table"+str(index),centre,Vector3(Sites.TABLE_WIDTH,Sites.TOP,spec[1]))
 		for z:float in spec[2]:
 			for side in [-1,1]:
-				var chair := game.kit.group(root,"Chair",centre+Vector3(side*Sites.SEAT_X,0,z)) as Node3D
-				chair.rotation.y = -side*PI*.5
+				var place := table.transform*Vector3(side*Sites.SEAT_X,0,z)
+				var chair := game.kit.group(root,"Chair",place) as Node3D
+				chair.rotation.y = table.rotation.y-side*PI*.5
 				inn._block(chair,Inn.Furniture.READING_SIZE)
 				chair.set_meta(&"lodge_chair",true)
 				chair.set_meta(&"public_seat",true)
@@ -84,13 +86,17 @@ func build(shops,root:Node3D,id:String) -> void:
 					chair.set_meta(&"meal_table",id)
 					if z>0.:
 						chair.set_meta(&"south_aisle",true)
+				else:
+					chair.set_meta(&"road_page",Book.SHELVES[id][index])
 				seats[id].append(chair)
 				game.chairs.append(chair)
+		index += 1
 
-func _fixture(root:Node3D,id:String,label:String,at:Vector3,size:Vector3) -> void:
+func _fixture(root:Node3D,id:String,label:String,at:Vector3,size:Vector3) -> Node3D:
 	var piece:Node3D = game.kit.group(root,label,at)
 	piece.rotation.y = Sites.angle(id,label)
 	game.lodge.house._block(piece,size)
+	return piece
 
 func prepare_near(feet:Vector2,delta:float) -> void:
 	if feet.distance_squared_to(_anchor)>STRIDE*STRIDE:
@@ -216,7 +222,8 @@ func target(body) -> String:
 	else:
 		if p.distance_to(Sites.desk(id))<TALK or p.distance_to(Sites.board(id))<TALK:
 			return office(id)
-		if absf(p.x-Sites.chart(id).x)<Sites.TABLE_WIDTH*.5 and absf(p.z-Sites.chart(id).z)<3.48:
+		var along := (p-Sites.chart(id)).rotated(Vector3.UP,-Sites.angle(id,"Table0"))
+		if absf(along.x)<Sites.TABLE_WIDTH*.5 and absf(along.z)<CHART_REACH:
 			return Sites.CHART
 	return "seat" if body.nearest_chair() else ""
 

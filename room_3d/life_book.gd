@@ -15,7 +15,20 @@ const PERSONAL := [
 	{"kip":"at the oven","senn":"at the oven"},
 	{"fenn":"at the stall"}
 ]
-const TIN_PAGE := 6
+# Local copies fall open at the work that passes through the town.
+# Order follows each Guild's chart, workbench and (at the nursery)
+# the smaller field desk. Read the current player's own margin.
+enum Leaf { MILL, COACH, WHEAT, PASS, FITTING, CHART, TIN, BELL }
+const TIN_PAGE := Leaf.TIN
+const SHELVES := {
+	"chart_hall":[Leaf.CHART,Leaf.FITTING],
+	"grain_lodge":[Leaf.MILL,Leaf.WHEAT],
+	"bell_nursery":[Leaf.WHEAT,Leaf.BELL,Leaf.WHEAT],
+	"copper_guild":[Leaf.WHEAT,Leaf.WHEAT],
+	"watch_lodge":[Leaf.PASS,Leaf.PASS],
+	"reading_hall":[Leaf.PASS,Leaf.MILL],
+	"sail_hall":[Leaf.CHART,Leaf.FITTING]
+}
 const PAGES := [
 	["The mill post","Starfall   •   Suncrest",
 	"Rue sorts Edie’s letters outside Ink & Quill. Walk with the red coat, run ahead to Bess or meet him on his way home.",

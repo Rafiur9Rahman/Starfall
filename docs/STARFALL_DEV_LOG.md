@@ -4520,3 +4520,24 @@ exit and loading both images again. All 471 mounted checks passed in
 the preceding placement run. The separate Oak → Halls → Halls
 exercise with the 41 groups and solo saves also passed again, with
 no errors or shutdown warnings.
+
+## 28 December 2026 · Choose a bench and follow a resident
+
+At the Guilds, turn across the long grain scales or the copper hammer,
+take the side aisle by Driftlight’s telescope or sit at Mossbell’s
+field book, away from the seedlings. Cairnwatch’s loom faces the fire.
+The chart in Crownmere now runs across the room. The benches, seats,
+mats and use points follow their new floor plans. Tideglass retains
+the original maritime layout.
+
+Sit at any of the 56 regional Guild chairs. X or F opens the local
+copy of the Road book to an appropriate page, including your own
+notes. Page through, mark a trail with A, or use B to go back to
+the chair without changing your destination. No charge, membership
+requirement or increase in trust.
+
+On Linux, 906 public room checks passed including a two-way clearance
+sweep to all 112 seats and a full walk, sit, stand and return beside
+the island telescope. Passed 129 book checks, with one reader at each
+of the 15 work and chart tables and page bindings at every seat.
+All 471 mounted checks passed again. Pad inputs were simulated.

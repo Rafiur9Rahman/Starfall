@@ -673,8 +673,7 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 	var journal_button := _button(books,"Journal",journal_requested.emit)
 	resume.focus_neighbor_bottom = resume.get_path_to(journal_button)
 	var browse := func():
-		_settings_return = func(): show_pause(is_host,address,_count)
-		_show_roads(0)
+		open_roads(0,func(): show_pause(is_host,address,_count))
 	_button(books,"Road book",browse)
 	var leave := "Main menu" if solo else "Leave game"
 	var exit := _button(_column,"Save and stop hosting" if is_host else leave,leave_requested.emit)
@@ -704,6 +703,10 @@ func turn_page(event:InputEvent) -> void:
 		_show_roads(_road_page+step)
 	elif _page==Page.PAUSE and _adapters.size()>1:
 		_address_page(step)
+
+func open_roads(index:int,return_to:Callable) -> void:
+	_settings_return = return_to
+	_show_roads(index)
 
 func _show_roads(index:int) -> void:
 	var book = load("res://room_3d/life_book.gd")

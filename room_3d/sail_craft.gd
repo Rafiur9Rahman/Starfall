@@ -345,8 +345,9 @@ func flooring(inn,room:Node3D,mat:ShaderMaterial) -> void:
 	mat.set_shader_parameter("course",.304)
 	mat.set_shader_parameter("length_m",3.684)
 	inn._rug(room,Vector3.BACK*.86,Vector2(3.25,11.65),rug)
-	for d:float in [-1.,1.]:
-		inn._rug(room,Vector3(d*5.12,0,1.107),Vector2(5.238,6.863),TEAL if kitchen else SAPPHIRE)
+	if kitchen:
+		for d:float in [-1.,1.]:
+			inn._rug(room,Vector3(d*5.12,0,1.107),Vector2(5.238,6.863),TEAL)
 
 func advance(seconds:float) -> void:
 	if is_instance_valid(vane):

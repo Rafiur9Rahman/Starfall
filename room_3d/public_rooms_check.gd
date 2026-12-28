@@ -10,6 +10,7 @@ const STEPS := 390
 const CLOSE := .135
 const RETURN := Vector3(0,0,5.92)
 const DESK_AISLE := -3.14
+const CHART_END := 3.016
 const STEP_BACK := 3.14
 const SIGHT_STEPS := [Sites.MAT,STEP_BACK,3.83,4.62,5.52]
 const HANDLE_Y := 1.57
@@ -122,6 +123,8 @@ func _pair(city:String,food:String,hall:String) -> void:
 	if not await _enter(food) or not await _lunch(food,city) or not await _leave(food):
 		return
 	if not await _walk_to(hall,food) or not await _enter(hall):
+		return
+	if hall=="sail_hall" and not await _sighting_glass(hall):
 		return
 	if not await _register(hall,city) or not await _leave(hall):
 		return
@@ -271,33 +274,39 @@ func _check_fittings(id:String,inside:bool) -> void:
 		lens.global_transform = view
 		room.orbit.indoor_cutaway(lens)
 
-# Probe the floor between input ticks. Simulate the three straight
-# walks from the entrance down the centre aisle, across the table end
-# and in to the arm. The real capsule must fit both ways. Only test a
-# place the player could actually select, clear of the counter and map.
+# Clear both directions with the player capsule, walking the centre
+# aisle, across the end of the bench and in to the nearer arm. A cross
+# bench may need a turn at the back row. Keep the actual chair axes.
 const TABLE_ENDS := [ARM,1.54,1.78,2.03]
+const FRONT_AISLE := 5.94
+const SIDE_AISLE := -1.92
 
 func _seat_from_door(start:Vector3,chair:Node3D,side:float) -> bool:
-	var arm := chair.global_position+Vector3.BACK*ARM*side
+	var along := chair.global_basis.x*side
+	var arm := chair.global_position+along*ARM
 	if not room._free(arm):
 		return false
 	room.actor.position = arm
 	if room.nearest_chair()!=chair or room.shops.target(room)!="seat":
 		return false
 	for stride:float in TABLE_ENDS:
-		var z := chair.global_position.z+stride*side
-		var turn := Vector3(start.x,start.y,z)
-		var end := Vector3(arm.x,arm.y,z)
-		if not room._clear_step(start,turn) or not room._clear_step(turn,end) or not room._clear_step(end,arm):
+		var end := chair.global_position+along*stride
+		if not _both_ways(end,arm):
 			continue
-		if not room._clear_step(arm,end) or not room._clear_step(end,turn) or not room._clear_step(turn,start):
-			continue
-		room.occupied = chair
-		var exits:Array[Vector3] = room._seat_exits()
-		var clear:bool = not exits.is_empty() and room._approach_chair(exits)
-		room.occupied = null
-		return clear
+		for z in [end.z,FRONT_AISLE,SIDE_AISLE,DESK_AISLE]:
+			var corner := Vector3(start.x,start.y,z)
+			var turn := Vector3(end.x,end.y,z)
+			if not _both_ways(start,corner) or not _both_ways(corner,turn) or not _both_ways(turn,end):
+				continue
+			room.occupied = chair
+			var exits:Array[Vector3] = room._seat_exits()
+			var clear:bool = not exits.is_empty() and room._approach_chair(exits)
+			room.occupied = null
+			return clear
 	return false
+
+func _both_ways(a:Vector3,b:Vector3) -> bool:
+	return room._clear_step(a,b) and room._clear_step(b,a)
 
 func _armrests(id:String) -> void:
 	var start:Vector3 = room.actor.position
@@ -456,6 +465,27 @@ func _last_sitting(server:Waiter,dish:String) -> void:
 	verify("Order taken" not in result and room.occupied==seat and room.story.coins==coins-BAR_FEE and
 		"Night parcels" in room.dining.hint(),"keep one final bill and decline a new hot order")
 
+# The outer port chair needs the aisle between the telescope and
+# the fire. Use movement input as well as the two-way capsule sweep.
+const SIGHTING_SEAT := 5
+
+func _sighting_glass(id:String) -> bool:
+	var chair:Node3D = room.shops.chairs[id][SIGHTING_SEAT]
+	var arm := chair.position-chair.basis.x*ARM
+	var turn := Vector3(arm.x,0,SIDE_AISLE)
+	if not await _inside(Vector3.BACK*SIDE_AISLE) or not await _inside(turn) or not await _inside(arm):
+		return false
+	await pad(JOY_BUTTON_A)
+	await frames(SEAT_TICKS)
+	if room.occupied!=chair:
+		verify(false,"reach the telescope by the window")
+		return false
+	await pad(JOY_BUTTON_A)
+	await frames(SEAT_TICKS)
+	var clear:bool = not room.occupied and room._free(room.actor.position)
+	verify(clear,"stand up beside the telescope")
+	return clear and await _inside(turn) and await _inside(Vector3.BACK*SIDE_AISLE)
+
 func _register(id:String,city:String) -> bool:
 	var s = room.story
 	var desk = room.hud.papers.desk
@@ -490,7 +520,11 @@ func _register(id:String,city:String) -> bool:
 	await press(KEY_ESCAPE)
 	if room.hud.panel.visible and room.hud.papers.letter.active:
 		await press(KEY_ESCAPE)
-	var chart := Sites.chart(id)+Vector3.FORWARD*3.016
+	var crosswise := not is_zero_approx(Sites.angle(id,"Table0"))
+	var depth := Vector3.BACK if crosswise else Vector3.FORWARD
+	var chart := Sites.chart(id)+Sites.beside(id,"Table0",depth*CHART_END)
+	if crosswise and (not await _inside(Vector3.BACK*DESK_AISLE) or not await _inside(Vector3.BACK*chart.z)):
+		return false
 	if not await _inside(chart):
 		return false
 	var old:String = room.atlas.routes.label
@@ -518,6 +552,8 @@ func _register(id:String,city:String) -> bool:
 	verify(room.atlas.routes.label==target and room.atlas.routes.goal.is_equal_approx(nearest)
 			and nearest.distance_to(landing)<room.atlas.routes.ARRIVE,
 		"choose a road from the chart · "+city+" → "+target)
+	if crosswise:
+		return await _inside(Vector3.BACK*chart.z)
 	return await _inside(Vector3(chart.x,0,DESK_AISLE))
 
 # Replay the actual guest packet reader between ticks after a visit.

@@ -287,13 +287,22 @@ func _table(index:int) -> void:
 			artist.chart(top)
 		else:
 			_chart(top)
-		inn._rug(root,table.position,Vector2(5.66,5.32),cloth)
+		_mat(table,Vector2(5.66,5.32),cloth)
 	else:
-		if artist:
+		if id=="bell_nursery" and index==2:
+			artist.field_book(top)
+		elif artist:
 			artist.crew(top)
 		else:
 			_crew(top)
-		inn._rug(root,table.position,Vector2(5.64,spec[1]+1.47),trim if artist else TEAL)
+		_mat(table,Vector2(5.64,spec[1]+1.47),trim if artist else TEAL)
+
+func _mat(table:Node3D,span:Vector2,dye:Color) -> void:
+	# Square-cut mats run with the boards under the work surfaces.
+	# The feet and footstep sampler both use this corner of the room.
+	if absf(table.basis.z.x)>.9:
+		span = Vector2(span.y,span.x)
+	inn._rug(root,table.position,span,dye)
 
 func _chair(seat:Node3D) -> void:
 	fittings.seat(seat,Sites.town(id))

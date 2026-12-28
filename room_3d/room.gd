@@ -505,12 +505,17 @@ func update_prompts() -> void:
 		prompt = lodge.prompt(self,story)
 	if occupied:
 		prompt = dining.hint()
-		if town.supper.invited(self):
+		if _can_read_here():
+			prompt = ("X" if hints.using_pad else "F")+"  Road book"
+		elif town.supper.invited(self):
 			var chat := ("X" if hints.using_pad else "F")+"  Join in"
 			var order := ("Y" if hints.using_pad else "I")+"  Order tea"
 			prompt = chat+("    ·    "+order if dining.code(occupied)==0 and town.juno_inside else "")
 	hints.update_hint(sitting and sit_amount==1.0,occupied == null and nearby != null,prompt)
 	hud.guide(self)
+
+func _can_read_here() -> bool:
+	return party!=null and sitting and sit_amount==1.0 and occupied!=null and occupied.has_meta(&"road_page")
 
 func _refresh() -> void:
 	town.refresh(story)
@@ -1035,7 +1040,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		desk.inspect()
 	elif occupied and ((event is InputEventKey and event.pressed and event.keycode==KEY_F) or
 			(event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_X)):
-		if town.supper.invited(self):
+		if _can_read_here():
+			party.read_at_table()
+		elif town.supper.invited(self):
 			if party and party.active:
 				party.join_table()
 			else:

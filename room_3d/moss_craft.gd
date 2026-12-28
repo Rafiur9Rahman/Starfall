@@ -220,10 +220,17 @@ func chart(top:Node3D) -> void:
 	board(top,Vector3(0,-.31,1.968),"BELLWOOD",1.756,.416)
 
 func crew(top:Node3D) -> void:
-	k.box(top,Vector3(0,.108,-.747),Vector3(1.579,.234,1.429),POT,.05)
+	k.box(top,Vector3.UP*.108,Vector3(1.579,.234,1.429),POT,.05)
 	for i in 6:
-		_tree(top,Vector3((i%3-1)*.439,.23,-1.135+floorf(i/3.)*.71),.59+.206*(i%3))
-	book(top,Vector3(.02,0,.747),JADE,1.,.294)
+		_tree(top,Vector3((i%3-1)*.439,.23,(floorf(i/3.)-.5)*.71),.59+.206*(i%3))
+
+func field_book(top:Node3D) -> void:
+	book(top,Vector3.BACK*.147,JADE,1.,.114)
+	for i in 3:
+		var seed := Vector3(-.509+.457*i,.029,-.566)
+		k.box(top,seed,Vector3(.395,.042,.301),PAPER,.02)
+		k.rod(top,seed+Vector3.UP*.034,seed+Vector3(.082,.149,0),.035,GRAIN,6)
+		k.ball(top,seed+Vector3(.107,.181,.02),Vector3(.111,.076,.07),JADE,7)
 
 func stores(root:Node3D) -> void:
 	for side:float in [-1.,1.]:

@@ -237,6 +237,12 @@ func handle_menu(event: InputEvent) -> bool:
 	_pause()
 	return true
 
+# The same pages and private margins as Pause. A reader can set a
+# local pin or go straight back to the chair. No order or host action.
+func read_at_table() -> void:
+	_overlay(true)
+	menu.open_roads(room.occupied.get_meta(&"road_page"),_resume)
+
 func _pause() -> void:
 	_overlay(true)
 	menu.visit_checks_out = room.lodge.needs_checkout(room,room.story,true)
