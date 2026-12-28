@@ -158,9 +158,9 @@ func close_views() -> void:
 	_loading.clear()
 	_views.clear()
 
-func _collect_view(id:String) -> void:
+func _collect_view(id:String,entering:=false) -> void:
 	var view := ResourceLoader.load_threaded_get(_loading[id])
-	if _anchor.distance_squared_to(Sites.step(id))<=VIEW_DROP*VIEW_DROP:
+	if entering or _anchor.distance_squared_to(Sites.step(id))<=VIEW_DROP*VIEW_DROP:
 		_views[id] = view
 	_loading.erase(id)
 
@@ -181,12 +181,21 @@ func _next(id:String) -> void:
 func visit(id:String) -> void:
 	if id not in rooms:
 		return
-	if _loading.has(id):
-		_collect_view(id)
-	# Restored visits may have no approach at all.
+	# On a direct restore or a join, there may never have been a
+	# street approach. Decode this window while we make the room.
+	# Discard the old neighbourhood before collecting late requests.
+	if _anchor.distance_squared_to(Sites.step(id))>VIEW_DROP*VIEW_DROP:
+		_anchor = Vector2.INF
+		_near.clear()
+		for other:String in _views.keys():
+			if other!=id:
+				_views.erase(other)
+	_request_view(id)
 	_prepare(id)
 	while _jobs.has(id):
 		_next(id)
+	if _loading.has(id):
+		_collect_view(id,true)
 	art[id].refresh_news()
 	game.dining.visit(id)
 

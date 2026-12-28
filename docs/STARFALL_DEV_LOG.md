@@ -4559,3 +4559,18 @@ not play out a new meeting with Tess. For that trip use the relay
 suite. Added an independent check on both host saves for the next
 run. It checks the same visitor key in both files and excludes any
 shared promise, new credit or change of confidence.
+
+## 28 December 2026 · Start the window before fitting the room
+
+A diagnostic with a direct arrival, skipping all outdoor frames,
+took 113.38 ms at the median over 56 initial entries. The game could
+finish all the joinery before even requesting the local street sheet.
+The next entry without any approach still took 37.22 ms. Prepared
+entries in the same headless comparison took 4.17 ms at the median.
+
+Start decoding the sheet while finishing the room. Retain the
+current view for a quick return and drop references from the previous
+neighbourhood. The normal approach still prepares nearby rooms with
+the outdoor scenery budget. Passed 926 public room assertions including
+direct arrival, immediate return, release at distance, pending requests
+at teardown and all 112 seats. Repeat the timing on this commit.

@@ -67,9 +67,33 @@ func _ready() -> void:
 		if earlier!=errors or not room.outside:
 			verify(false,"interrupted the visit in "+city)
 			break
+	if not errors:
+		_direct_arrival()
 	await _leave_while_loading()
 	print("PUBLIC ROOMS failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+# Skip the approach, as when continuing inside or connecting to
+# a host. A rapid return can reuse the window even without a tick.
+func _direct_arrival() -> void:
+	var branch = room.shops.branches
+	branch.close_views()
+	branch._anchor = Vector2.INF
+	for id:String in ["chart_hall","star_pier"]:
+		room.guild.place(room,room.story,true,Vector3.INF,false,id)
+		var path:String = branch.Windows.sheet(id)
+		verify(branch._views.keys()==[id] and not branch._loading.has(id)
+			and branch._views[id] is Texture2D and ResourceLoader.has_cached(path),
+			"one window sheet when arriving directly · "+id)
+		var first:Texture2D = branch._views.get(id)
+		_check_fittings(id,true)
+		room.guild.place(room,room.story,false,Vector3.INF,false,id)
+		room.guild.place(room,room.story,true,Vector3.INF,false,id)
+		verify(first!=null and branch._views.get(id)==first,"reuse window on immediate return · "+id)
+		room.guild.place(room,room.story,false,Vector3.INF,false,id)
+		_check_fittings(id,false)
+	branch.prepare_near(Vector2.ZERO,0.)
+	verify(branch._views.is_empty(),"release restored window on leaving the district")
 
 # A player can go back to the title as soon as two windows are
 # requested. Teardown still owes the loader one get per request.
