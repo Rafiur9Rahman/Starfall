@@ -226,6 +226,24 @@ func crew(top:Node3D) -> void:
 	k.batch_town(shuttle)
 	book(top,Vector3(0,0,.841),HIGHLAND,1.049,.198)
 
+# Folded blankets and split logs keep the hearth going in a whiteout.
+func stores(root:Node3D) -> void:
+	for side:float in [-1.,1.]:
+		k.box(root,Vector3(side*1.721,1.474,0),Vector3(.156,2.937,.982),GRAIN,.043)
+	for level in [.172,1.143,2.018,RACK_TOP]:
+		shelf(root,level,GRAIN)
+	for i in range(-3,4):
+		for h in [.382,.749]:
+			var log_at := Vector3(i*.443,h,0)
+			k.cyl(root,log_at,.214,.203,.871,DARK,8).rotation.x = PI*.5
+			k.cyl(root,log_at+Vector3.BACK*.449,.166,.17,.048,TWINE,8).rotation.x = PI*.5
+	for i in range(-1,2):
+		for h in [1.143,2.018]:
+			for n in 3:
+				var p := Vector3(i*1.013,h+.122+.217*n,0)
+				k.box(root,p,Vector3(.943,.219,.822),SIGNALS[(i+n+1)%3],.084)
+				k.box(root,p+Vector3.RIGHT*.253,Vector3(.068,.232,.847),FLEECE,.015)
+
 func rack(root:Node3D,p:Vector3) -> void:
 	for i in range(-2,3):
 		var base := p+Vector3(.669*i,.191,.017)

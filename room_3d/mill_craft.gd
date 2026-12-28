@@ -199,6 +199,26 @@ func crew(top:Node3D) -> void:
 	for i in 3:
 		_bag(top,Vector3((i-1)*.524,0,-1.406),.622,[FLOUR,LINEN,GREEN][i])
 
+# A baker's cooling trolley. Keep both sides open and show the
+# slashed loaves on the front tray, with kneaded rolls underneath.
+func stores(root:Node3D) -> void:
+	for side:float in [-1.,1.]:
+		for depth:float in [-1.,1.]:
+			var post := Vector3(side*1.702,0,depth*.371)
+			k.box(root,post+Vector3.UP*1.584,Vector3(.112,2.701,.118),GRAIN)
+			k.cyl(root,post+Vector3.UP*.192,.18,.18,.118,DARK,8).rotation.z = PI*.5
+	for i in 4:
+		var h := .431+.633*i
+		shelf(root,h,THATCH)
+		for j in range(-2,3):
+			var p := Vector3(.615*j,h,.172)
+			if i in [1,3]:
+				_bun(root,p+Vector3.UP*.168,1.308)
+			else:
+				k.ball(root,p+Vector3.UP*.18,Vector3(.239,.187,.219),HONEY,10)
+				k.rod(root,p+Vector3(-.093,.319,.113),p+Vector3(.127,.304,.123),.024,FLOUR,6)
+	shelf(root,RACK_TOP,GRAIN)
+
 func rack(root:Node3D,p:Vector3) -> void:
 	for i in 4:
 		_bag(root,p+Vector3((i-1.5)*.79,0,0),.758,FLOUR if i%2 else HONEY)

@@ -248,6 +248,21 @@ func crew(top:Node3D) -> void:
 		k.rod(top,p+Vector3.LEFT*.729,p+Vector3.RIGHT*.729,.113,PAPER,9)
 		k.rod(top,p+Vector3.LEFT*.141,p+Vector3.RIGHT*.141,.124,IRIS,9)
 
+func stores(root:Node3D) -> void:
+	k.box(root,Vector3(0,.673,-.008),Vector3(3.472,1.346,.892),IRIS,.044)
+	for s:float in [-1.,1.]:
+		k.box(root,Vector3(.815*s,.748,.445),Vector3(1.529,.956,.076),TERRACOTTA,.026)
+		k.star(root,Vector3(.815*s,.716,.516),.288,INLAY)
+		var post := Vector3(s*1.721,0,.203)
+		k.cyl(root,post+Vector3.UP*1.44,.148,.122,2.88,IVORY,9)
+		for h in [.21,1.209,2.76]:
+			k.cyl(root,post+Vector3.UP*h,.193,.19,.127,INLAY,10)
+	for h in [1.303,2.079]:
+		shelf(root,h,INLAY)
+		for i in range(-1,2):
+			_tart(root,Vector3(i*.948,h,0),1.01)
+	shelf(root,RACK_TOP,IVORY)
+
 func rack(root:Node3D,p:Vector3) -> void:
 	for i in range(-1,2):
 		_tart(root,p+Vector3.RIGHT*i*1.011,1.139)

@@ -26,6 +26,10 @@ const MILL_WALKS := {
 		Vector2(38,-972),Vector2(36,-974),Vector2(36,-976),Vector2(35,-977),Vector2(32,-977)]
 }
 
+const PANES_PER_VISIT := 6
+const CUTS_PER_VISIT := 5
+const SIGN_VIEW := Vector3(0,3,3)
+var ordinary_walls := 0
 var ordinary_windows := 0
 
 func _ready() -> void:
@@ -42,6 +46,7 @@ func _ready() -> void:
 	room._travel(true,false)
 	await frames(6)
 	ordinary_windows = room.town.weather._windows.size()
+	ordinary_walls = room.walls.size()
 	_walks()
 	for key:String in MILL_WALKS:
 		var turns:Array[Vector2] = []
@@ -176,7 +181,7 @@ func _check_fittings(id:String,inside:bool) -> void:
 	var panes := {}
 	var correct := true
 	for piece:MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
-		if piece.mesh==room.shops.branches.fittings.chair:
+		if piece.mesh==room.shops.branches.fittings.chairs[Sites.town(id)]:
 			frames += 1
 		var mat := piece.material_override as ShaderMaterial
 		if mat and mat.shader==room.shops.Windows.VIEW:
@@ -184,8 +189,24 @@ func _check_fittings(id:String,inside:bool) -> void:
 			correct = correct and (mat.get_shader_parameter("street")!=null)==inside
 			panes[mat] = true
 	verify(frames==room.shops.chairs[id].size() and frames>0,"one frame per chair · "+id)
-	verify(correct and panes.size()==6 and windows.size()==ordinary_windows+(6 if inside else 0),
+	verify(correct and panes.size()==PANES_PER_VISIT and windows.size()==ordinary_windows+(PANES_PER_VISIT if inside else 0),
 		"six independent street views only while indoors · "+id)
+	var art = room.shops.branches.art[id]
+	var sign:Node3D = art.signs
+	var total := ordinary_walls+(CUTS_PER_VISIT if inside else 0)
+	verify(room.walls.has(sign)==inside and room.walls.size()==total,"cut away only the room in use · "+id)
+	if inside:
+		var lens:Camera3D = room.orbit.lens
+		var view := lens.global_transform
+		lens.global_position = sign.to_global(SIGN_VIEW)
+		room.orbit.indoor_cutaway(lens)
+		var legible := sign.is_visible_in_tree()
+		lens.global_position = sign.to_global(SIGN_VIEW*Vector3(1,1,-1))
+		room.orbit.indoor_cutaway(lens)
+		verify(legible and not sign.visible and sign.get_parent().is_visible_in_tree(),
+			"read the sign from the floor and clear it from behind · "+id)
+		lens.global_transform = view
+		room.orbit.indoor_cutaway(lens)
 
 func _inside(end:Vector3) -> bool:
 	var goal := Sites.origin(room.shop_id)+end

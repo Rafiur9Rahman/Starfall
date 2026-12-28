@@ -20,20 +20,12 @@ const PLANK := Color("94502f")
 const BRICK := Color("98513d")
 const PAGE := Color("ffedbe")
 const PANEL_GAP := .16
-# These carvings and drapes are identical across the public rooms. Bake
-# each once per game, in local metres. The brass lanterns here are the
-# unlit housings. Each room still owns its lighting and moving door.
-class Fittings:
-	var sash:Mesh
-	var pane:Mesh
-	var glass:ShaderMaterial
-	var offset:Vector3
-	var lantern:Mesh
-	var chair:Mesh
-	var mouldings := {}
+const Fittings := preload("res://room_3d/public_joinery.gd")
 
 var fittings:Fittings
 var front:Node3D
+var signs:Node3D
+var cutaways:Array[Node3D] = []
 var game
 var inn:Inn
 var root:Node3D
@@ -54,6 +46,7 @@ var trim := SAND
 func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 	game = scene
 	fittings = game.shops.branches.fittings
+	fittings.use(game.town)
 	use(game.town)
 	root = space
 	id = site
@@ -73,6 +66,9 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 	var jobs:Array[Callable] = [_floor]
 	if not fittings.sash:
 		jobs.append(_joinery)
+	var city := Sites.town(id)
+	if not fittings.casings.has(city):
+		jobs.append(fittings.casing.bind(root,city))
 	for span:Vector2 in PANELS:
 		if not fittings.mouldings.has(span):
 			jobs.append(_cut.bind(span))
@@ -85,6 +81,7 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 	if kitchen:
 		jobs.append(_kitchen.bind(root.get_node("Bar")))
 		jobs.append(_pantry.bind(root.get_node("Pantry")))
+		jobs.append(_rack.bind(root.get_node("Pantry")))
 		jobs.append_array(game.dining.staff[id].set_piece.prepare(game))
 	else:
 		jobs.append(_desk.bind(root.get_node("Registrar")))
@@ -95,10 +92,21 @@ func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
 
 func _lights() -> void:
 	game.shops.Windows.wire(id,root,game.town.weather)
+	root.visibility_changed.connect(_visible)
+	_visible()
 	inn._lamp(root,Vector3(0,3.96,3.72),1.59,9.22,Color("ffda9d"))
 	inn._lamp(root,Vector3(0,3.66,-3.08),1.97,8.9,Color("ffe6b8"))
 	for side:float in [-1.,1.]:
 		inn._lamp(root,Vector3(side*5.6,3.5,.42),1.8,7.61,Color("ffc483"))
+
+# A sign above a waist-high desk can come between the camera and the
+# hood even when the ray clears the desk itself. Cut its posts and
+# plaque away as a unit. Only the current room needs the five tests.
+func _visible() -> void:
+	for part:Node3D in cutaways:
+		inn.walls.erase(part)
+	if root.is_visible_in_tree():
+		inn.walls.append_array(cutaways)
 
 func _floor() -> void:
 	var floor_mat := inn._floor(root,Plan.SIZE)
@@ -111,7 +119,7 @@ func _joinery() -> void:
 	if fittings.sash:
 		return
 	var part := k.group(root,"Window pattern") as Node3D
-	var glass := inn._window(part,0.)
+	var glass := inn.architecture._window(part,0.,0,false)
 	fittings.pane = glass.mesh
 	fittings.offset = part.to_local(glass.global_position)
 	fittings.glass = glass.material_override
@@ -122,14 +130,15 @@ func _joinery() -> void:
 	part.free()
 	var lamp := k.group(root,"Lantern pattern") as Node3D
 	inn.architecture._lantern(lamp,0.,0.)
-	fittings.lantern = k.town_mesh(lamp)
+	fittings.housing = k.town_mesh(lamp)
 	lamp.free()
 
 func _window(wall:Node3D,x:float,lamp:Vector3) -> void:
 	var at := Vector3.RIGHT*x
 	k._piece(wall,at,fittings.sash,null)
+	k._piece(wall,at,fittings.casings[Sites.town(id)],null)
 	k._piece(wall,at+fittings.offset,fittings.pane,fittings.glass.duplicate())
-	k._piece(wall,lamp,fittings.lantern,null)
+	k._piece(wall,lamp,fittings.housing,null)
 
 # Each profile is indexed by its span and half-opening. No duplicate
 # bake if two kitchens are being prepared in alternating frames.
@@ -146,7 +155,10 @@ func _cut(span:Vector2) -> void:
 		part.free()
 
 func _wall(at:Vector3,yaw:float,span:Vector2) -> Node3D:
-	return inn._wall(root,at,yaw,span.x,wall_color,span.y>0.,true,span.y,fittings.mouldings[span])
+	var wall := inn._wall(root,at,yaw,span.x,wall_color,span.y>0.,true,span.y,fittings.mouldings[span])
+	inn.walls.erase(wall)
+	cutaways.append(wall)
+	return wall
 
 func _front() -> void:
 	front = _wall(Plan.EXIT,PI,ENTRANCE)
@@ -174,7 +186,7 @@ func _side(side:float) -> void:
 func _rear() -> void:
 	var rear := _wall(-Plan.EXIT,0,REAR)
 	for side:float in [-1.,1.]:
-		k._piece(rear,Vector3(side*2.69,3.03,0),fittings.lantern,null)
+		k._piece(rear,Vector3(side*2.69,3.03,0),fittings.housing,null)
 	board(rear,Vector3(0,3.76,.286),Plan.NAMES[id].to_upper(),6.15,.708)
 	if artist:
 		artist.rear(rear)
@@ -254,14 +266,7 @@ func _table(index:int) -> void:
 	k.batch_town(table)
 
 func _chair(seat:Node3D) -> void:
-	if not fittings.chair:
-		var frame := k.group(seat,"Chair pattern") as Node3D
-		inn.furniture.chair(k,frame,false)
-		k.star(frame,Vector3(0,1.073,-.454),.136,GOLD)
-		fittings.chair = k.town_mesh(frame)
-		frame.free()
-	k._piece(seat,Vector3.ZERO,fittings.chair,null)
-	k.box(seat,Vector3(0,1.076,-.374),Vector3(.683,.472,.147),cloth,.072)
+	fittings.seat(seat,Sites.town(id))
 	inn._shade(seat,Vector2(1.47,1.36))
 
 func _crew(top:Node3D) -> void:
@@ -351,13 +356,6 @@ func _kitchen(piece:Node3D) -> void:
 	k.box(piece,Vector3(0,.478,0),Vector3(4.52,.88,1.017),cloth,.044)
 	for i in 7:
 		k.box(piece,Vector3((i-3)*.615,.477,.519),Vector3(.074,.766,.055),PINE)
-	# Keep the price legible while the server stands at the pass. The
-	# poles, plaque and its footing all fit within the existing counter.
-	for side:float in [-1.,1.]:
-		var foot := Vector3(side*2.144,0,-.357)
-		k.cyl(piece,foot+Vector3.UP*1.729,.052,.071,2.496,PINE,7)
-		k.cyl(piece,foot+Vector3.UP*2.471,.096,.096,.092,GOLD,7)
-	board(piece,Vector3(0,2.838,-.287),(artist.dish if artist else "CHOWDER")+"   ·   1 SILVER",4.37,.562)
 	for side:float in [-1.,1.]:
 		bowl(piece,Vector3(side*1.368,.561,.552),.341)
 	for i in 4:
@@ -366,23 +364,44 @@ func _kitchen(piece:Node3D) -> void:
 	k.box(top,Vector3.UP*.009,Vector3(1.37,.025,1.135),trim)
 	k.star(top,Vector3.UP*.041,.312,cloth).rotation.x = PI*.5
 	k.batch_town(piece)
-
-func _pantry(piece:Node3D) -> void:
-	k.box(piece,Vector3(0,1.546,-.379),Vector3(3.72,3.087,.159),PINE)
+	signs = k.group(piece,"Menu",Vector3.FORWARD*.357)
 	for side:float in [-1.,1.]:
-		k.box(piece,Vector3(side*1.775,1.577,0),Vector3(.164,3.152,1.01),PLANK)
-	for row in 5:
-		k.box(piece,Vector3(0,.096+.702*row,0),Vector3(3.729,.108,1.02),PLANK)
-		if row==4:
-			break
-		for i in 5:
-			var p := Vector3((i-2)*.631,.143+.703*row,0)
-			if row==1 or row==3:
-				game.shops._jar(piece,p,[PAINT,BRONZE,LEAF,CORAL,JADE][i])
-			else:
-				game.shops._bread(piece,p,1.)
+		var foot := Vector3.RIGHT*side*2.144
+		k.cyl(signs,foot+Vector3.UP*1.729,.052,.071,2.496,PINE,7)
+		k.cyl(signs,foot+Vector3.UP*2.471,.096,.096,.092,GOLD,7)
+	board(signs,Vector3(0,2.838,.07),(artist.dish if artist else "CHOWDER")+"   ·   1 SILVER",4.37,.562)
+	k.batch_town(signs)
+	cutaways.append(signs)
+
+# Stock is dressing within the existing cupboard footprint. Keep the
+# real 26 Copper loaf, meal stock and credits at the original till.
+func _pantry(piece:Node3D) -> void:
 	if artist:
-		artist.rack(piece,Vector3(0,2.962,.01))
+		artist.stores(piece)
+	else:
+		# Plate dresser and suspended fish at the chowder kitchen.
+		for side:float in [-1.,1.]:
+			k.box(piece,Vector3(1.736*side,1.48,0),Vector3(.147,2.96,.91),PINE)
+		for h in [.123,.909,1.698,2.888]:
+			k.box(piece,Vector3(0,h,0),Vector3(3.631,.126,.95),PAINT)
+			k.box(piece,Vector3(0,h,.482),Vector3(3.621,.034,.024),GOLD)
+		for i in range(-2,3):
+			for j in 4:
+				k.cyl(piece,Vector3(i*.637,1.022+j*.121,0),.162,.277,.124,PAINT if j==0 else BUTTER,9)
+			game.shops._jar(piece,Vector3(.641*i,.186,0),[TEAL,CORAL,BRONZE][(i+2)%3])
+			var hanging := Vector3(i*.641,2.224,0.)
+			k.cyl(piece,hanging+Vector3.UP*.406,.017,.017,.391,BRONZE,5)
+			var line := k.group(piece,"Catch",hanging)
+			line.rotation.z = PI*.5
+			fish(line,Vector3.ZERO,.73,PAINT if i%2 else SILVER_FISH)
+	k.batch_town(piece)
+
+const SILVER_FISH := Color("9ecfdf")
+const CROWN_SHELF := Vector3(0,preload("res://room_3d/local_craft.gd").RACK_TOP,.01)
+
+func _rack(piece:Node3D) -> void:
+	if artist:
+		artist.rack(piece,CROWN_SHELF)
 	else:
 		for i in 3:
 			fish(piece,Vector3((i-1)*1.11,3.37,.04),1.,GOLD if i%2 else TEAL)
@@ -396,10 +415,13 @@ func _desk(piece:Node3D) -> void:
 	lantern(top,Vector3(-1.59,.45,.08),1.12,true)
 	for i in 5:
 		k.box(top,Vector3(1.398,.083+.117*i,.04),Vector3(.697,.119,.551),SAND if i%2 else TEAL,.023).rotation.y = sin(i)*.241
-	for side:float in [-1.,1.]:
-		k.cyl(piece,Vector3(side*1.965,1.459,-.338),.056,.057,2.918,PINE,6)
-	board(piece,Vector3(0,2.716,-.318),Sites.CLERKS[id].to_upper()+"   ·   REGISTRAR",4.052,.585)
 	k.batch_town(piece)
+	signs = k.group(piece,"Nameplate",Vector3.FORWARD*.338)
+	for side:float in [-1.,1.]:
+		k.cyl(signs,Vector3(side*1.965,1.459,0),.056,.057,2.918,PINE,6)
+	board(signs,Vector3(0,2.716,.02),Sites.CLERKS[id].to_upper()+"   ·   REGISTRAR",4.052,.585)
+	k.batch_town(signs)
+	cutaways.append(signs)
 
 func _notices(piece:Node3D) -> void:
 	k.box(piece,Vector3(0,1.981,0),Vector3(4.296,2.706,.377),PINE,.051)

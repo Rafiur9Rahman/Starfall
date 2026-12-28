@@ -287,6 +287,28 @@ func crew(top:Node3D) -> void:
 	k.batch_town(vane)
 	book(top,Vector3(0,0,.816),REEF,1.041,.073)
 
+func stores(root:Node3D) -> void:
+	# The pantry is a suspended pair of fruit trays over rice hampers.
+	for hand:float in [-1.,1.]:
+		var p := Vector3(hand*1.699,0,0)
+		k.cyl(root,p+Vector3.UP*1.46,.133,.111,2.92,DECK,9)
+		for z in [-.389,.389]:
+			var root_at := Vector3(hand*1.548,1.088,z)
+			k.rod(root,root_at,p+Vector3.UP*2.893,.042,ROPE,6)
+			k.cyl(root,root_at,.102,.106,.132,SUNSET,7)
+	for i in range(-1,2):
+		var p := Vector3(i*1.019,0,0)
+		k.cyl(root,p+Vector3.UP*.41,.392,.467,.805,ROPE,12)
+		for y in [.086,.211,.437,.672,.768]:
+			k.cyl(root,p+Vector3.UP*y,.411+.094*y,.412+.094*y,.048,DECK,12)
+		k.ball(root,p+Vector3.UP*.792,Vector3(.427,.151,.417),FABRIC,9)
+	for h in [1.19,2.069]:
+		shelf(root,h,SEA,3.324)
+		for i in range(-3,4):
+			k.ball(root,Vector3(i*.43,h+.189,0),Vector3(.198,.187,.221),LIME if i%2 else SUNSET,9)
+		k.rod(root,Vector3(-1.542,h+.171,.297),Vector3(1.542,h+.171,.297),.038,ROPE)
+	shelf(root,RACK_TOP,DECK)
+
 func rack(root:Node3D,p:Vector3) -> void:
 	for i in range(-1,2):
 		var bowl_at := p+Vector3.RIGHT*i*1.018

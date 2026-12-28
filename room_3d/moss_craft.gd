@@ -206,6 +206,25 @@ func crew(top:Node3D) -> void:
 		_tree(top,Vector3((i%3-1)*.439,.23,-1.135+floorf(i/3.)*.71),.59+.206*(i%3))
 	book(top,Vector3(.02,0,.747),JADE,1.,.294)
 
+func stores(root:Node3D) -> void:
+	for side:float in [-1.,1.]:
+		var p := Vector3(side*1.662,0,0)
+		k.rod(root,p,p+Vector3(-.385*side,2.931,0),.161,HAZEL,7)
+		k.rod(root,p+Vector3.UP*1.272,p+Vector3(-side*.693,1.875,0),.083,HAZEL)
+	for index in 3:
+		var level := .259+index*.863
+		shelf(root,level,HAZEL,3.702-.156*index)
+		for i in range(-1,2):
+			var base := Vector3(i*.915,level,0)
+			k.cyl(root,base+Vector3.UP*.144,.255,.364,.299,POT,9)
+			k.cyl(root,base+Vector3.UP*.31,.371,.371,.079,DEW,9)
+			if index==1:
+				for j in range(-1,2):
+					k.ball(root,base+Vector3(.172*j,.464,0),Vector3(.096,.24,.079),[JADE,CANOPY,GREEN][j+1],7).rotation.z = -j*.684
+			else:
+				_cap(root,base+Vector3.UP*.352,.61)
+	shelf(root,RACK_TOP,JADE,3.29)
+
 func rack(root:Node3D,p:Vector3) -> void:
 	for i in range(-2,3):
 		_cap(root,p+Vector3.RIGHT*i*.622,1.217 if i%2 else .763)

@@ -216,6 +216,24 @@ func crew(top:Node3D) -> void:
 	k.batch_town(hammer)
 	book(top,Vector3(-.208,.003,1.546),PINE,.704,.026)
 
+func stores(root:Node3D) -> void:
+	k.box(root,Vector3(0,1.444,-.401),Vector3(3.634,2.865,.096),SLAG)
+	for s:float in [-1.,1.]:
+		var foot := Vector3(s*1.687,0,0)
+		k.box(root,foot+Vector3.UP*1.48,Vector3(.212,2.94,.906),STEEL)
+		for h in [.242,.996,1.774,2.636]:
+			k.cyl(root,foot+Vector3(0,h,.462),.069,.069,.067,COPPER,6).rotation.x = PI*.5
+	for level in [.202,.974,1.699,RACK_TOP]:
+		shelf(root,level,IRON)
+		k.box(root,Vector3(0,level-.071,.477),Vector3(3.648,.05,.032),COPPER)
+	for i in range(-1,2):
+		_pan(root,Vector3(.834*i,2.064,.027),.904)
+		for h in [.202,.974]:
+			var p := Vector3(.864*i,h,0)
+			k.cyl(root,p+Vector3.UP*.222,.279,.369,.444,COPPER if i==0 else PATINA,9)
+			k.cyl(root,p+Vector3.UP*.47,.38,.185,.114,STEEL,9)
+			k.ball(root,p+Vector3.UP*.56,Vector3(.087,.066,.087),GOLD,7)
+
 func rack(root:Node3D,p:Vector3) -> void:
 	for i in range(-2,3):
 		var here := p+Vector3.RIGHT*i*.621

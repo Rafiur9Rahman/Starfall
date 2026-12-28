@@ -4070,3 +4070,23 @@ There was no shutdown error on Linux in either build.
   Six independent views per room. No extra windows in the weather list
   outside. A nearby room can retain its preloaded street sheet until
   the visitor leaves that part of town.
+
+## 28 December 2026 · A chair made here
+
+* The first room survey showed fourteen sets of the same red chairs and
+  seven identical bread cupboards. Keep the inn's seat height, back,
+  footprint and arm clearance. Carve one local pattern per town and
+  reuse it next door. Match the windows to each trade. Fit cooling
+  trays, hanging fish, seed pots, pans, firewood, tarts and rice hampers
+  to the old shelf footprints. These are visual details. Only an order
+  can put a plate at someone's chair.
+* At 17° pitch from the far side of the counter the backs of the menu
+  boards hid the player. A ray over a waist-high counter never touched
+  its sign. Cut away the posts and sign together when looking from
+  behind, including the registrar's nameplate. Keep the counter solid.
+  Remove the four walls and sign from the camera's work list on exit.
+* Checked Godot views of all seven chairs and the fourteen counters
+  both ways. Passed 637 public room checks in disposable profiles.
+  A name conflict in the first joinery script surfaced between the
+  controller ride and Continue. Renamed the lantern housing and passed
+  109 checks on a fresh two-process ride. Repeat on the package.

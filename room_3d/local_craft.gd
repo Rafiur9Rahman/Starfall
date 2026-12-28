@@ -108,6 +108,12 @@ func arch(root:Node3D,at:Vector3,r:float,paint:Color,thickness:float,depth:float
 
 # Bind the notice and service faces to the permanent, tested fixtures.
 # Small mechanical details in a visited room can use the same local clock.
+# The larder stays in its 3.74 × 1 m collision footprint. Its top is
+# also the local display shelf, 2.953 m above the floor.
+const RACK_TOP := 2.953
+func shelf(root:Node3D,level:float,stain:Color,span:=3.713) -> void:
+	k.box(root,Vector3(0,level-.064,0),Vector3(span,.128,.954),stain,.02)
+
 func rack(root:Node3D,p:Vector3) -> void:
 	for i in 3:
 		var label := p+Vector3.RIGHT*(i-1)*.86
