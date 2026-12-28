@@ -119,7 +119,8 @@ func _square(town,at:Vector2,title:String,variant:int) -> void:
 	town.stream.detail(mark,title+" landmark",monuments.draw.bind(town,title,p))
 	town._bench(at+PICNIC,PI)
 	town._lamp(Layout.base(at+Vector2(-12.,10.)),town.LAMP_DIAMETER,false)
-	town._lamp(Layout.base(at+Vector2(11.,10.)),town.LAMP_DIAMETER,false)
+	var lodge:bool = title in town.Shops.Branch.TOWNS
+	town._lamp(Layout.base(at+(Vector2(9.22,7.25) if lodge else Vector2(11.,10.))),town.LAMP_DIAMETER,false)
 	var stall := at+MARKET_EDGE
 	town._block(town,Vector3(4.3,3.01,2.5)).position = Layout.base(stall)
 	town.stream.detail(stall,K.LANDINGS[title],_landing.bind(town,title,stall))
@@ -128,7 +129,10 @@ func _square(town,at:Vector2,title:String,variant:int) -> void:
 		for dx in [-36.,-16.,16.,36.]:
 			_tree(town,at+Vector2(dx,side*37.),species,1.44)
 		for dx in [-18.,18.]:
-			_tree(town,at+Vector2(dx,side*10.),species,1.12)
+			if lodge and side<0 and dx<0:
+				continue
+			var x:float = 20.15 if lodge and side>0 and dx>0 else dx
+			_tree(town,at+Vector2(x,side*10.),species,1.12)
 		for dx in [-41.,41.]:
 			_tree(town,at+Vector2(dx,side*20.),species,1.61)
 

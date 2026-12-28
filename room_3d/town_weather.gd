@@ -66,6 +66,24 @@ func build(town, room, ground) -> void:
 	town.add_child(_key)
 	_build_rain(town)
 
+# Public rooms build their panes on approach, sometimes in the middle
+# of a storm. Only keep them on the weather list while somebody is in.
+func indoor_windows(room:Node3D,panes:Array[ShaderMaterial]) -> void:
+	_show_windows(room,panes)
+	room.visibility_changed.connect(_show_windows.bind(room,panes))
+
+func _show_windows(room:Node3D,panes:Array[ShaderMaterial]) -> void:
+	for pane in panes:
+		_windows.erase(pane)
+		if room.is_visible_in_tree():
+			pane.set_shader_parameter("lamp_power",_brightness)
+			pane.set_shader_parameter("rain",_rain)
+			pane.set_shader_parameter("still",Settings.reduced_motion)
+			if not _windows.is_empty():
+				for key in ["horizon","sky_top","stars"]:
+					pane.set_shader_parameter(key,_windows[0].get_shader_parameter(key))
+			_windows.append(pane)
+
 func track_light(lamp: OmniLight3D) -> void:
 	_lamps.append(lamp)
 	_power.append(lamp.light_energy)

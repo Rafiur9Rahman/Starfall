@@ -128,7 +128,7 @@ func _orchard(town) -> void:
 			_fruit_tree(town,poses,suncrest_harvest,variety,at,at+Vector3.BACK*1.33,col*2.4+row)
 	const Stops := preload("res://room_3d/wayside.gd")
 	for i in Stops.STOPS.size():
-		if Stops.SPECS[i].w==Stops.ALPINE:
+		if not Stops.bears_fruit(i):
 			continue
 		for side in 2:
 			var p := Stops.seat(i)+Stops.direction(i)*Stops.TREE_GAP*(-1. if side==0 else 1.)

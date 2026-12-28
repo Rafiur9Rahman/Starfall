@@ -13,6 +13,7 @@ const SPRINT_SPEED := 4.8
 const NEAR := 3.0
 const WELCOME_TIME := 3.3
 const VENUES := [Meals.LODGE,Meals.CAFE,Meals.TEA]
+const ALL := VENUES + Meals.Branch.KITCHENS
 var room
 var staff := {}
 var packet_size := 0
@@ -36,13 +37,14 @@ func build(host) -> void:
 	bar.hide()
 	room.hud.add_child(bar)
 	bar.draw.connect(_draw)
-	for venue in VENUES:
+	for venue in ALL:
 		var server := Waiter.new()
 		server.build(room,venue)
 		staff[venue] = server
 		if venue==Meals.TEA:
 			room.town.tea_service = server
-		packet_size += server.packet_size()
+		if venue in VENUES:
+			packet_size += server.packet_size()
 
 func seat(body) -> Node3D:
 	if body.outside or not body.occupied or body.sit_amount<1.0 or not body.sitting:
@@ -63,7 +65,7 @@ func code(chair: Node3D) -> int:
 func quote(chair: Node3D) -> Vector2i:
 	var site: String = chair.get_meta(TAG)
 	var server: Waiter = staff[site]
-	return Vector2i(VENUES.find(site),server.quotes[server.chairs.find(chair)])
+	return Vector2i(ALL.find(site),server.quotes[server.chairs.find(chair)])
 
 func _present(body) -> void:
 	var chair := seat(body)
@@ -108,6 +110,8 @@ func hint() -> String:
 		return "Cancel "+Meals.FARE[Meals.IDS[-progress]].title.to_lower()+" by standing"
 	if progress>0:
 		return "Cancel meal by standing"
+	if room.shop_id in Meals.Branch.KITCHENS and Meals.packed(room.world_time):
+		return "Night parcels at the counter   ·   Tables from 06:00"
 	if room.shop_id==Meals.TEA:
 		if not room.town.juno_inside:
 			return "Table service   ·   06–10, 12–14, 18–23:30"
@@ -173,6 +177,8 @@ func request(body, story, id: String, offer: Vector2i) -> String:
 	return "Check your seat, balance and appetite."
 
 func greet(server: Waiter) -> void:
+	if server.site in Meals.Branch.KITCHENS and Meals.packed(room.world_time):
+		return
 	if server.focus and server.focus==seat(room) and not room.hud.panel.visible and not room.town.supper.invited(room):
 		room.hud.hearth.welcome(server.set_piece.staff,Meals.HOSTS[server.site],Meals.GREETING[server.site],WELCOME_TIME)
 
@@ -241,18 +247,33 @@ func _visit(body, story, delta: float, number: int) -> void:
 
 func solo(delta: float) -> void:
 	_visit(room,room.story,delta,-1)
-	for server in staff.values():
-		server.advance(delta,self)
+	_advance(delta)
 	_present(room)
 
 func host(delta: float, members: Dictionary) -> void:
 	for number in members:
 		var member = members[number]
 		_visit(member.body,member.story,delta,number)
-	for server in staff.values():
-		server.advance(delta,self)
+	_advance(delta)
 	for member in members.values():
 		_present(member.body)
+
+func _advance(delta:float) -> void:
+	for server:Waiter in staff.values():
+		if server.site in VENUES or not server.visits.is_empty() or server.state!=Waiter.Phase.HOME:
+			server.advance(delta,self)
+
+func visit(site:String) -> void:
+	if site not in Meals.Branch.KITCHENS:
+		return
+	var server:Waiter = staff[site]
+	server.set_piece.furnish(room)
+	for i in server.chairs.size():
+		var dish:String = Meals.IDS[maxi(0,server.codes[i])]
+		server.set_piece.show_plate(server.chairs[i],dish)
+		if dish:
+			server.set_piece.portion(server.chairs[i],dish,server.fractions[i])
+	server.set_piece.pose(0.,server.speed,false,server.to_deliver)
 
 func _recover(body, story, number: int) -> void:
 	# Respawn is a normal saved location. No money transfers, deleted
@@ -345,17 +366,33 @@ func pack() -> PackedFloat32Array:
 		packet.append_array(staff[venue].pack())
 	return packet
 
+# Regional service is local to one room. Keep the capital frame fixed
+# and append only the kitchen visible to this player. No remote crowds.
+func for_viewer(capital:PackedFloat32Array,body) -> PackedFloat32Array:
+	if body.shop_id not in Meals.Branch.KITCHENS:
+		return capital
+	var data := capital.duplicate()
+	data.append(ALL.find(body.shop_id))
+	data.append_array(staff[body.shop_id].pack())
+	return data
+
 func receive(data: PackedFloat32Array) -> void:
-	if data.size()!=packet_size:
+	if data.size()<packet_size:
 		return
 	var offset := 0
 	for venue in VENUES:
 		var server: Waiter = staff[venue]
 		server.receive(data,offset,self)
 		offset += server.packet_size()
+	if room.shop_id in Meals.Branch.KITCHENS:
+		var local:Waiter = staff[room.shop_id]
+		if data.size()==offset+1+local.packet_size() and int(data[offset])==ALL.find(room.shop_id):
+			local.receive(data,offset+1,self)
 
 func follow(delta: float) -> void:
 	for m in room.party.play.members.values():
 		_present(m.body)
-	for server in staff.values():
-		server.follow(delta)
+	for site in VENUES:
+		staff[site].follow(delta)
+	if room.shop_id in Meals.Branch.KITCHENS:
+		staff[room.shop_id].follow(delta)

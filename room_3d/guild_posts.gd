@@ -46,7 +46,8 @@ func build(scene) -> void:
 		var world:Vector3 = town.Layout.base(foot)
 		offices[Orders.code(city)] = world
 		town._block(town,Vector3(DESK.x,3.32,DESK.y)).position = world
-		town.stream.detail(foot,Orders.pin(city),_stall.bind(city))
+		if city not in town.Shops.Branch.TOWNS:
+			town.stream.detail(foot,Orders.pin(city),_stall.bind(city))
 
 func near(point:Vector3,reach_sq:float) -> String:
 	for id in offices:

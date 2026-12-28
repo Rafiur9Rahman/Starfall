@@ -10,7 +10,7 @@ const Progress := preload("res://room_3d/party_progress.gd")
 const Visitor := preload("res://room_3d/visitor_key.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const SERVER := 1
-const PROTOCOL := 42
+const PROTOCOL := 43
 const TRADE_RANGE := 4.0
 const HOST_SLOT := 0
 const UNASSIGNED := -1
@@ -514,8 +514,10 @@ func tick(delta: float) -> void:
 			var service: PackedFloat32Array = room.dining.pack()
 			for id in _slots:
 				if id != SERVER:
-					var lives := room.living.pack(play.members[_slots[id]].body) as PackedFloat32Array
-					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening,service,lives)
+					var viewer = play.members[_slots[id]].body
+					var lives := room.living.pack(viewer) as PackedFloat32Array
+					var plates:PackedFloat32Array = room.dining.for_viewer(service,viewer)
+					_frame.rpc_id(id,data,walkers,room.passage.amount,room.passage.opening,plates,lives)
 	else:
 		if send:
 			_steer.rpc_id(SERVER,direction,run,room.training.sight(),blocked,_training_serial)

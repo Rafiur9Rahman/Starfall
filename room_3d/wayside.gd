@@ -43,10 +43,14 @@ static func nearby(at:Vector2) -> int:
 			return i
 	return -1
 
+static func bears_fruit(i:int) -> bool:
+	return SPECS[i].w==LOWLAND
+
 static func build(town) -> void:
 	var k:Kit = town.kit
 	var lights := k.group(town,"Wayside lantern")
 	var poses := []
+	var orchards := []
 	for i in STOPS.size():
 		var forward := -away(i)
 		var pos := seat(i)
@@ -54,7 +58,10 @@ static func build(town) -> void:
 		town._bench(pos,yaw)
 		var at := K.ground(pos+direction(i)*LAMP_OFFSET+away(i)*.88)
 		town._block(town,Vector3(.54,3.74,.54),true).position = at
-		poses.append(Transform3D(Basis(Vector3.UP,yaw),at))
+		var pose := Transform3D(Basis(Vector3.UP,yaw),at)
+		poses.append(pose)
+		if bears_fruit(i):
+			orchards.append(pose)
 	k.cyl(lights,Vector3.UP*.25,.39,.27,.98,STONE,8)
 	k.cyl(lights,Vector3.UP*1.68,.14,.109,2.21,Kit.DARK,8)
 	for h in [.77,2.54,3.42]:
@@ -68,3 +75,14 @@ static func build(town) -> void:
 	for x in [-.251,.251]:
 		k.box(lights,Vector3(x,1.68,.25),Vector3(.09,.216,.045),Kit.CREAM)
 	town.stream.prepare(k,lights,poses)
+	# A permanent orchard marker describes what's planted. The food
+	# finder checks each player's harvest timer before suggesting a pick.
+	var sign := k.group(town,"Fruit trees")
+	var p := Vector3(.642,1.94,.193)
+	k.cyl(sign,p,.393,.394,.108,Kit.BRASS,12).rotation.x = PI*.5
+	k.cyl(sign,p+Vector3.BACK*.058,.343,.344,.031,INK,12).rotation.x = PI*.5
+	for side:float in [-1.,1.]:
+		k.ball(sign,p+Vector3(.078*side,-.064,.11),Vector3(.132,.163,.047),Color("ff6038"),9)
+	k.rod(sign,p+Vector3(0,.034,.128),p+Vector3(.029,.222,.12),.024,Kit.CREAM,6)
+	k.ball(sign,p+Vector3(.11,.161,.106),Vector3(.102,.054,.035),Color("baf157"),8).rotation.z = .48
+	town.stream.prepare(k,sign,orchards)

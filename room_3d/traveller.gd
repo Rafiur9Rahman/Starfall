@@ -346,7 +346,7 @@ func _plan_approach() -> void:
 		return
 	approach = PackedVector3Array([actor.position])
 	path_index = 0
-	if occupied.has_meta(&"cottage_seat"):
+	if occupied.has_meta(&"cottage_seat") or occupied.has_meta(&"public_seat"):
 		if not _approach_chair(exits):
 			occupied = null
 			sitting = false

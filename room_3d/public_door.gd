@@ -4,7 +4,7 @@ extends RefCounted
 const Plan := preload("res://room_3d/shop_catalog.gd")
 const Arch := preload("res://room_3d/architecture.gd")
 const Passage := preload("res://room_3d/passage.gd")
-const IDS := Plan.RETAIL + ["guild","starling"] + Plan.Row.IDS + [Plan.Stores.ID]
+const IDS := Plan.RETAIL + ["guild","starling"] + Plan.Row.IDS + [Plan.Stores.ID] + Plan.Branch.IDS
 const SHUT := .32
 const OPEN := .52
 const HANDLE := 2.36

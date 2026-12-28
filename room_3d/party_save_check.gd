@@ -375,12 +375,14 @@ func _damaged_version() -> void:
 	world.players.host = {story=owner.snapshot(),position=[0,0,2.83],yaw=0.,cooldowns={}}
 	verify(world.save_game()==OK,"make a matching hosted checkpoint")
 	var hosted := FileAccess.get_file_as_string(world.path)
-	for offset in [1,2,3]:
+	# Oak uses identical ledger fields. Its records must continue to load.
+	# Test the three incompatible formats by their actual writer versions.
+	for offset in [0,1,2]:
 		var personal: Dictionary = JSON.parse_string(solo)
 		var group: Dictionary = JSON.parse_string(hosted)
-		personal.version -= offset
-		group.version -= offset
-		for home_only in [false,true] if offset==3 else [false]:
+		personal.version = Solo.FIRST_WARES-offset
+		group.version = Save.FIRST_WARES-offset
+		for home_only in [false,true] if offset==2 else [false]:
 			if home_only:
 				personal.erase("wares")
 				group.erase("wares")

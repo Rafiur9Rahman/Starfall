@@ -26,7 +26,8 @@ const OPEN := "open"
 const METHODS := ["copy","witness","original"]
 const Homes := preload("res://room_3d/cottage_book.gd")
 const Store := preload("res://room_3d/quay_store.gd")
-const VERSION := 31
+const VERSION := 32
+const FIRST_OAK := 31
 const FIRST_HOMES := 29
 const FIRST_WARES := 30
 const DepthLog := preload("res://room_3d/deep_log.gd")
@@ -606,6 +607,10 @@ static func upgrade(data: Dictionary) -> void:
 	if data.get("version")==FIRST_WARES:
 		data.checkout_day = 0
 		data.appetite_clock = 0.0
+		data.version = FIRST_OAK
+	# New public-room addresses. Older games must not overwrite a visit
+	# they cannot place. Oak inventories and outstanding credits stay intact.
+	if data.get("version")==FIRST_OAK and data.get("shop_id") not in Shops.Branch.IDS:
 		data.version = VERSION
 
 func _valid(data: Dictionary) -> bool:
@@ -726,7 +731,7 @@ func restore(path: String) -> String:
 		# version was damaged. Try the backup as one coherent checkpoint.
 		if (data.version<FIRST_HOMES and data.has("homes")) or (data.version<FIRST_WARES and data.has("wares")):
 			continue
-		if data.version<VERSION and data.has("arrival"):
+		if data.version<FIRST_OAK and data.has("arrival"):
 			continue
 		if not Goods.valid_cooldowns(data.get("cooldowns",{})):
 			continue

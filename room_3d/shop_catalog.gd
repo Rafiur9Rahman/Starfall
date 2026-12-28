@@ -4,10 +4,11 @@ const Money := preload("res://room_3d/money.gd")
 const Quay := preload("res://room_3d/quayside.gd")
 const Row := preload("res://room_3d/cottage_plan.gd")
 const Stores := preload("res://room_3d/quay_walk.gd")
+const Branch := preload("res://room_3d/branch_sites.gd")
 const RETAIL := ["","loaf","quill","tea","florist","smith","tailor","studio","hospital","museum"]
-const IDS := RETAIL + Row.IDS + [Stores.ID]
+const IDS := RETAIL + Row.IDS + [Stores.ID] + Branch.IDS
 const ROW := ["florist","smith","tailor","studio"]
-const NORTH_FACING := ["tea","florist","tailor"]
+const NORTH_FACING := ["tea","florist","tailor"] + Branch.NORTH_FACING
 const ROW_LANDING := 1.66
 const MASTERS := {"florist":"iris","smith":"dain","tailor":"sela","studio":"oriel"}
 const STATIONS := {"florist":"bouquet","smith":"anvil","tailor":"loom","studio":"easel"}
@@ -32,7 +33,8 @@ const NAMES := {"loaf":"Honey Loaf","quill":"Ink & Quill","tea":"Tide & Tea",
 	"florist":"Briar & Bloom","smith":"Cinderbell Forge","tailor":"Silk & Thimble","studio":"Skyglass Studio",
 	"hospital":"Lantern Hospital","museum":"Observatory Museum",
 	"clover":"Clover Cottage","primrose":"Primrose Cottage","mallow":"Mallow Cottage","poppy":"Poppy Cottage",
-	Stores.ID:Stores.NAME}
+	Stores.ID:Stores.NAME,
+	"light_kitchen":"Lighthouse Kitchen","chart_hall":"Tideglass Guild"}
 const DOORS := {"loaf":Vector3(8,0,-6),"quill":Vector3(24,0,-6),"tea":TEA_DOOR,
 	"florist":Vector3(82,0,6),"tailor":Vector3(94,0,7),"smith":Vector3(105,0,-12),"studio":Vector3(89,0,-17),
 	"hospital":Vector3(-33,0,-6),"museum":Vector3(0,0,-54),
@@ -90,6 +92,14 @@ static func floor_y(shop: String, local_z: float) -> float:
 		return 0.0
 	return DECK*clampf(inverse_lerp(STAIR_LOW,STAIR_HIGH,local_z),0.0,1.0)
 
+static func origin(id:String) -> Vector3:
+	return Branch.origin(id) if id in Branch.IDS else ORIGINS[id]
+
+static func mat(id:String) -> Vector3:
+	if id in Branch.IDS:
+		return Branch.K.ground(Branch.step(id))
+	return DOORS[id]+landing(id)
+
 static func landing(id: String) -> Vector3:
 	if id=="tea":
 		return TEA_LANDING
@@ -98,6 +108,8 @@ static func landing(id: String) -> Vector3:
 	return LANDING
 
 static func entrance(p: Vector3) -> String:
+	if absf(p.x)>Branch.K.CAPITAL.end.x or p.z<Branch.K.NORTH_CHANNEL.position.y:
+		return Branch.entrance(p)
 	# The doorway and merchant have separate approach lanes.
 	for id in DOORS:
 		var d: Vector3 = p-DOORS[id]

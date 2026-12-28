@@ -14,8 +14,8 @@ const COUNTER := "food/"
 const PACK := "loaf"
 const EAT_TICKET := "plate/"
 const PACK_TICKET := "pack/"
-const HOT_FROM := 6.
-const PACKED_FROM := 20.
+const HOT_FROM := Meals.HOT_FROM
+const PACKED_FROM := Meals.PACKED_FROM
 const PRICE := Money.SILVER
 const STAND := Vector2(-15.,-8.) # Ahead of the line of workers at the adjoining stall.
 const SIZE := Vector3(2.68,3.3,1.29)
@@ -26,22 +26,7 @@ const SIGN_PIXEL := .0055
 const OAK_WOOD := Color("77422d")
 const FLOUR := Color("fff0c4")
 const FLAME := Color("ffad38")
-const RECIPES := {
-	"Suncrest":{name="Suncrest Oven",hot="Golden oatcake",late="Seeded roll",points=38,
-		line="Bess presses the last oats into the dough by hand. Try an edge while it’s crisp."},
-	"Mossbell":{name="Bell Landing",hot="Mushroom broth",late="Hazelnut pasty",points=40,
-		line="The little brown caps come from beneath the bell trees. We stew them with thyme."},
-	"Cinderstep":{name="Forge Kitchen",hot="Hearth beans",late="Pepper pasty",points=42,
-		line="We bank the coals after the last shift. The beans stay hot until the lamps come on."},
-	"Cairnwatch":{name="Beacon Hearth",hot="High pass stew",late="Barley parcel",points=44,
-		line="The watch always puts an extra turnip in the pot for the next traveller over the pass."},
-	"Crownmere":{name="Arch Kitchen",hot="Leek tart",late="Herb pie",points=40,
-		line="Only a few leaves of water mint. Any more and you’d never taste the leeks."},
-	"Tideglass":{name="Lighthouse Kitchen",hot="Harbour chowder",late="Smoked fish bun",points=44,
-		line="We hang a lamp here for the last boat in. The chowder’s thick with potatoes and today’s catch."},
-	"Driftlight":{name="Star Pier",hot="Citrus rice",late="Lime rice wrap",points=40,
-		line="The pier hands taught us to squeeze a little lime over the rice just before serving."}
-}
+const RECIPES := Meals.RECIPES
 var counters := {}
 # Tickets are transient. A new session starts in its own range and does
 # not consume random numbers from the world's weather or journey streams.
@@ -76,7 +61,7 @@ static func name_for(city:String) -> String:
 	return "Sleeping Stag" if city==OAK else RECIPES[city].name
 
 static func packed(clock) -> bool:
-	return clock.hour()<HOT_FROM or clock.hour()>=PACKED_FROM
+	return Meals.packed(clock)
 
 static func fare(city:String, after_hours:bool) -> Dictionary:
 	if city==OAK:
@@ -126,7 +111,13 @@ func serve(ticket:Dictionary, who:String, action:String, body, story, clock) -> 
 	ticket.clear()
 	if not action or not owns(who) or quote.get("at","")!=who or quote.day!=clock.day or quote.late!=packed(clock):
 		return ""
-	if not body.outside or body.occupied or body.ride.mounted or body.passage.crossing or body.portal.opening or body.town.nearest_at(body.actor.position,who)!=who:
+	if body.occupied or body.ride.mounted or body.passage.crossing or body.portal.opening:
+		return ""
+	if body.outside:
+		if body.town.nearest_at(body.actor.position,who)!=who:
+			return ""
+	elif body.shop_id not in Meals.Branch.KITCHENS or who!=COUNTER+Meals.Branch.town(body.shop_id) or (
+			body.actor.position.distance_to(Meals.Branch.origin(body.shop_id)+Meals.Branch.bar(body.shop_id))>Meals.Branch.SERVICE_REACH):
 		return ""
 	if action==quote.eat:
 		return Meals.portion(story,fare(who.trim_prefix(COUNTER),quote.late))
@@ -175,20 +166,17 @@ func _emblem(k:Kit, root:Node3D) -> void:
 
 func _draw(root:Node3D,town,city:String,base:Vector3) -> void:
 	var k:Kit = town.kit
-	var fabric:Color = town.arrivals.PALETTE[city][2]
+	var joined:bool = city in Meals.Branch.TOWNS
+	var fabric:Color = SIGN if joined else town.arrivals.PALETTE[city][2]
 	root.position = base
 	k.box(root,Vector3.UP*.5,Vector3(2.56,1.,1.18),OAK_WOOD,.05)
 	k.box(root,Vector3.UP*1.01,Vector3(2.74,.12,1.32),Kit.WOOD,.025)
 	k.box(root,Vector3(0,.56,.61),Vector3(2.4,.69,.04),fabric)
 	_emblem(k,root)
-	for x in [-1.21,1.21]:
-		k.cyl(root,Vector3(x,1.97,-.41),.075,.066,2.05,OAK_WOOD,7)
-	for i in 7:
-		var x := (i-3.)*.43
-		var stripe := FLOUR if i%2 else fabric
-		k.box(root,Vector3(x,2.94,.02),Vector3(.431,.12,2.19),stripe).rotation.x = .22
-		k.box(root,Vector3(x,2.61,1.08),Vector3(.431,.24,.09),stripe)
-	_sign(k,town,root,Vector3(0,2.76,1.15),2.27)
+	if joined:
+		_sign(k,town,root,Vector3(0,2.314,.403),2.335)
+	else:
+		_canopy(k,town,root,fabric)
 	var pot := Vector3(-.49,1.32,0.)
 	k.cyl(root,pot,.42,.46,.49,SIGN,12)
 	k.cyl(root,pot+Vector3.UP*.25,.48,.48,.055,Kit.BRASS,12)
@@ -203,3 +191,13 @@ func _draw(root:Node3D,town,city:String,base:Vector3) -> void:
 		for cut in [-1,0,1]:
 			k.ball(root,p+Vector3(cut*.135,.135,.025),Vector3(.027,.027,.13),FLOUR,6).rotation.y = -.32
 	k.batch_town(root)
+
+func _canopy(k:Kit,town,root:Node3D,fabric:Color) -> void:
+	for x in [-1.21,1.21]:
+		k.cyl(root,Vector3(x,1.97,-.41),.075,.066,2.05,OAK_WOOD,7)
+	for i in 7:
+		var x := (i-3.)*.43
+		var stripe := FLOUR if i%2 else fabric
+		k.box(root,Vector3(x,2.94,.02),Vector3(.431,.12,2.19),stripe).rotation.x = .22
+		k.box(root,Vector3(x,2.61,1.08),Vector3(.431,.24,.09),stripe)
+	_sign(k,town,root,Vector3(0,2.76,1.15),2.27)

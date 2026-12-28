@@ -1,0 +1,199 @@
+extends "controller_oak.gd"
+## Real title, stables, east gate, meal, membership and ride back. Drive
+## only through Godot input. No clock changes, position fixes or grants.
+const SUPPER := "light_kitchen"
+const OFFICE := "chart_hall"
+const HOME := "Sleeping Stag"
+const ORDER_FOOD := JOY_BUTTON_X
+const SERVE_LIMIT := 60*31
+const CLEARING := 60*6
+const CHAIR := 5
+const ROAD_BACK := 45.
+const AT_DOOR := Vector3(0,0,5.92)
+const FAR_TURN := Vector2(0.,-9.)
+const BEHIND_BAR := Vector3(0,0,1.67)
+const ARM := Vector3.BACK*1.27
+const CLOSE_NOTCHES := 5
+var sites
+var paid := 0
+
+func _play(_resume:bool) -> void:
+	pictures = "--pictures" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless"
+	await _solo(false)
+	if failures:
+		return
+	sites = scene.Shops.Branch
+	if pictures:
+		RenderingServer.force_draw(false)
+	if not await _inn() or not await _bond() or not await _to_tideglass():
+		return
+	if not await _find_supper() or not await _dine() or not await _papers():
+		return
+	await _return_trip()
+
+func _to_marker(point:Vector2,title:String) -> bool:
+	return await _travel(scene.atlas.routes.route(_feet(),point),title,false)
+
+func _find_supper() -> bool:
+	var atlas = scene.atlas
+	if not await _to(sites.centre(SUPPER)+FAR_TURN):
+		return false
+	if not _test(scene.outside and not scene.portal.opening and not scene.hud.panel.visible,"wrong turn toward Crownmere, no forced entry"):
+		return false
+	for key in [MAP,SEARCH]:
+		await _button(key)
+	if not _test(atlas.visible and "Harbour chowder" in atlas.food_note,"find the local menu with R3"):
+		return false
+	await _button(ACT)
+	var lane:PackedVector2Array = atlas.routes.path.duplicate()
+	await _button(BACK)
+	if not await _travel(lane,"Lighthouse Kitchen",false):
+		return false
+	# Back out of express service, then walk over to the adjacent latch.
+	await _button(ACT)
+	if not _test("chowder" in _focus(),"takeaway stays at the old pin"):
+		return false
+	await _button(BACK)
+	if not await _to(sites.step(SUPPER)):
+		return false
+	var zoom:float = scene.orbit.desired_distance
+	if not await _through(SUPPER):
+		return false
+	return _test(scene.shop_id==SUPPER and is_equal_approx(zoom,scene.orbit.desired_distance),"arrival without a forced zoom")
+
+func _wait_for(done:Callable,title:String) -> bool:
+	for tick in SERVE_LIMIT:
+		if done.call():
+			return _test(true,title+" after "+str(tick)+" ticks")
+		await _tick(1)
+	return _test(false,"timed out waiting for "+title+" at "+str(_feet())+" "+_focus())
+
+func _local(at:Vector3) -> bool:
+	return await _indoor(sites.origin(scene.shop_id)+at)
+
+func _dine() -> bool:
+	var s = scene.story
+	var kitchen = scene.dining
+	var server = kitchen.staff[SUPPER]
+	var seat:Node3D = server.chairs[CHAIR]
+	var before:int = s.coins
+	var items:Dictionary = s.bag.duplicate()
+	await _picture("lighthouse_in")
+	if not await _local(seat.position+ARM):
+		return false
+	await _button(ACT)
+	if not await _wait_for(func():return scene.occupied==seat and kitchen.waiter_near()!=null and server.state==server.Phase.ASK,"Della walks to the chair"):
+		return false
+	for notch in CLOSE_NOTCHES:
+		await _button(NEXT)
+	await _tick(MENU_TICKS)
+	await _picture("welcome_seat")
+	await _button(ORDER_FOOD)
+	if not _test(scene.hud.panel.visible and "chowder" in _focus() and s.coins==before,"read the seated order before paying"):
+		return false
+	await _picture("harbour_order")
+	await _button(ACT)
+	if not await _wait_for(func():return server.state==server.Phase.BRING and server.set_piece.tray.visible,"carry the order from the kitchen"):
+		return false
+	await _tick(60)
+	await _picture("tray")
+	if not await _wait_for(func():return kitchen.code(seat)>0,"deliver to the reserved place"):
+		return false
+	var start := Engine.get_physics_frames()
+	var start_elapsed:float = server.visits[seat].elapsed
+	var early := false
+	var portion := 1.
+	var captured := false
+	var plate:Node3D = server.set_piece.settings[seat].chowder
+	for tick in CLEARING:
+		if kitchen.code(seat)==0:
+			break
+		early = early or s.coins!=before
+		if pictures and not captured and kitchen.fraction>.23:
+			await _picture("tasting")
+			captured = true
+		portion = minf(portion,plate.get_node("Liquid").position.y)
+		await _tick(1)
+	var duration := start_elapsed+(Engine.get_physics_frames()-start)/TICK_RATE
+	print("CHOWDER last bite after ",duration," s, coins ",before," -> ",s.coins)
+	paid = before-s.Money.SILVER
+	if not _test(absf(duration-s.Meals.EAT_SECONDS)<.05 and portion<0. and not early and s.coins==paid and s.bag==items and not plate.visible,"single settlement and clear bowl"):
+		return false
+	await _tick(CLEARING)
+	if not _test(scene.sitting and scene.occupied==seat and kitchen.code(seat)==0,"stay seated after supper"):
+		return false
+	await _button(ORDER_FOOD)
+	_test("chowder" in _focus(),"open another order at the same seat")
+	await _button(BACK)
+	await _button(ACT)
+	if not await _wait_for(func():return not scene.occupied,"stand by choice"):
+		return false
+	for notch in CLOSE_NOTCHES:
+		await _button(PREV)
+	if not await _local(Vector3(0,0,scene.actor.position.z)):
+		return false
+	return await _local(AT_DOOR) and await _through(SUPPER)
+
+func _papers() -> bool:
+	if not await _to_marker(sites.step(OFFICE),"Guild doors") or not await _through(OFFICE):
+		return false
+	var desk = scene.hud.papers.desk
+	var s = scene.story
+	await _picture("chart_hall")
+	if not await _local(sites.desk(OFFICE)+BEHIND_BAR):
+		return false
+	await _button(ACT)
+	if not _test(desk.active and desk.city==TIDE,"Elian opens the local register"):
+		return false
+	for key in [ACT,BACK,ACT,ACT]:
+		await _button(key)
+	if not _test(s.order.member and s.coins==paid-s.order.FEE and not desk.active,"cancel, then register once in Tideglass"):
+		return false
+	var west:Vector3 = sites.board(OFFICE)+BEHIND_BAR
+	if not await _local(Vector3(west.x,0,-3.14)) or not await _local(west):
+		return false
+	await _button(ACT)
+	if not _test(desk.active and desk.city==TIDE,"read the notice board"):
+		return false
+	await _picture("jobs")
+	for tab in range(1,desk.TABS.size()):
+		await _button(NEXT)
+		if not _test(desk.active and desk.tab==tab and desk.rows.size()>0,desk.TABS[tab]+" at the same branch"):
+			return false
+	await _button(BACK)
+	if not await _local(sites.chart(OFFICE)+Vector3.FORWARD*3.016):
+		return false
+	await _button(ACT)
+	if not _test(scene.hud.panel.visible and scene.town.chatting==sites.CHART,"ask about safe roads at the chart"):
+		return false
+	await _picture("directions")
+	await _button(DOWN)
+	await _button(ACT)
+	if not _test(scene.atlas.routes.label==HOME,"choose the west road to the Stag"):
+		return false
+	if not await _local(Vector3(0,0,-2.42)) or not await _local(AT_DOOR):
+		return false
+	return await _through(OFFICE)
+
+func _return_trip() -> bool:
+	var atlas = scene.atlas
+	if not await _to_marker(sites.centre(OFFICE),"Lighthouse Square"):
+		return false
+	await _button(WHISTLE)
+	await _tick(BRIDLE)
+	if not _test(scene.ride.index>=0 and scene.ride.mount_name()==CLAIM,"summon the same horse for the way back"):
+		return false
+	print("HONEY ",_feet()," ",scene.ride.index)
+	await _button(ACT)
+	await _tick(BRIDLE)
+	if not _test(scene.ride.mounted,"remount for Starfall"):
+		return false
+	var lane:PackedVector2Array = atlas.routes.route(_feet(),atlas.places[HOME])
+	# The Stag mat is for pedestrians. Stop in the square before it.
+	while lane.size()>2 and lane[-1].x<ROAD_BACK:
+		lane.remove_at(lane.size()-1)
+	if not await _travel(lane,"Starfall east",true):
+		return false
+	await _button(ACT)
+	await _tick(BRIDLE)
+	return _test(not scene.ride.mounted and _feet().x<scene.town.Layout.Region.EAST.x and scene.story.horse==CLAIM,"return through the east gate")

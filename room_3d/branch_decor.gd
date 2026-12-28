@@ -1,0 +1,336 @@
+extends "res://room_3d/public_craft.gd"
+## The same cutaway walls, furniture and lighting as the capital. Detailed
+## meshes, portraits and light rigs belong only to the visiting renderer.
+const Plan := preload("res://room_3d/shop_catalog.gd")
+const Sites := Plan.Branch
+const Inn := preload("res://room_3d/lodge_set.gd")
+const Resident := preload("res://room_3d/resident.gd")
+const Meals := preload("res://room_3d/meal_plan.gd")
+const PAINT := Color("206a81")
+const VELVET := Color("b23344")
+const JADE := Color("137470")
+const SHELL := Color("ffdb96")
+const IRON := Color("28243a")
+const LEAF := Color("55944c")
+const SAND := Color("f6ac55")
+const FROST := Color("77bfe2")
+const HOT := Color("ff6324")
+const MAP := Color("51afbd")
+const PLANK := Color("94502f")
+const BRICK := Color("98513d")
+const PAGE := Color("ffedbe")
+const PANEL_GAP := .16
+var game
+var inn:Inn
+var root:Node3D
+var id:String
+var kitchen:bool
+var clerk:Resident
+var fire:Node3D
+var puffs:Array[Node3D] = []
+var elapsed := 0.
+var wall_color := PAINT
+var cloth := JADE
+var trim := SAND
+
+func prepare(scene,space:Node3D,site:String,chairs:Array) -> Array[Callable]:
+	game = scene
+	use(game.town)
+	root = space
+	id = site
+	inn = game.lodge.house
+	kitchen = id in Sites.KITCHENS
+	if not kitchen:
+		wall_color = NAVY
+		cloth = VELVET
+		trim = TEAL
+	var jobs:Array[Callable] = [_floor,_front,_side.bind(-1.),_side.bind(1.),_rear]
+	for i in Sites.tables(id).size():
+		jobs.append(_table.bind(i))
+	for seat:Node3D in chairs:
+		jobs.append(_chair.bind(seat))
+	jobs.append(_fireplace.bind(root.get_node("Fire")))
+	if kitchen:
+		jobs.append(_kitchen.bind(root.get_node("Bar")))
+		jobs.append(_pantry.bind(root.get_node("Pantry")))
+		jobs.append_array(game.dining.staff[id].set_piece.prepare(game))
+	else:
+		jobs.append(_desk.bind(root.get_node("Registrar")))
+		jobs.append(_notices.bind(root.get_node("Board")))
+		jobs.append_array(_clerk(root.get_node("Clerk")))
+	jobs.append(_lights)
+	return jobs
+
+func _lights() -> void:
+	game.shops.Windows.wire(id,root,game.town.weather)
+	inn._lamp(root,Vector3(0,3.96,3.72),1.59,9.22,Color("ffda9d"))
+	inn._lamp(root,Vector3(0,3.66,-3.08),1.97,8.9,Color("ffe6b8"))
+	for side:float in [-1.,1.]:
+		inn._lamp(root,Vector3(side*5.6,3.5,.42),1.8,7.61,Color("ffc483"))
+
+func _floor() -> void:
+	inn._floor(root,Plan.SIZE)
+	inn._rug(root,Vector3.BACK*.82,Vector2(3.39,11.86),cloth)
+
+func _front() -> void:
+	var front := inn._wall(root,Plan.EXIT,PI,Plan.SIZE.x,wall_color,true,true)
+	var arch := Inn.Architecture.new()
+	arch.k = k
+	arch._door(front)
+	game.town.entries.display(id,arch,false)
+	board(front,Vector3(0,3.64,.286),"EXIT   ·   "+Sites.town(id).to_upper(),4.21,.635)
+	for side:float in [-1.,1.]:
+		inn._window(front,side*4.71)
+		inn.architecture._lantern(front,side*1.59,2.97)
+	k.batch_town(front)
+
+func _side(side:float) -> void:
+	var wall := inn._wall(root,Vector3.RIGHT*side*Plan.SIZE.x*.5,-side*PI*.5,Plan.SIZE.y,wall_color,false,true)
+	for sign_side:float in [-1.,1.]:
+		inn._window(wall,sign_side*3.84)
+		inn.architecture._lantern(wall,sign_side*2.21,3.07)
+		k.box(wall,Vector3(sign_side*5.476,2.6,.09),Vector3(.186,3.25,.31),PINE)
+	_wall_piece(wall,side)
+	k.batch_town(wall)
+
+func _rear() -> void:
+	var rear := inn._wall(root,-Plan.EXIT,0,Plan.SIZE.x,wall_color,false,true)
+	for side:float in [-1.,1.]:
+		inn.architecture._lantern(rear,side*2.69,3.03)
+	board(rear,Vector3(0,3.76,.286),Plan.NAMES[id].to_upper(),6.15,.708)
+	if kitchen:
+		fish(rear,Vector3(0,2.73,.262),2.27,SAND)
+		for side:float in [-1.,1.]:
+			for i in 3:
+				var at := Vector3(side*(1.47+i*.373),2.+i*.043,.264)
+				k.rod(rear,at+Vector3.UP*.422,at+Vector3.UP*.706,.023,GOLD)
+				k.cyl(rear,at+Vector3.UP*.227,.174,.207,.448,BRONZE).rotation.x = PI*.5
+				k.cyl(rear,at+Vector3(0,.227,.243),.159,.167,.022,PINE).rotation.x = PI*.5
+	else:
+		shield(rear,Vector3(0,2.18,.248),.79)
+		wheel(rear,Vector3(-3.29,2.46,.236),.87)
+	k.batch_town(rear)
+
+func _wall_piece(wall:Node3D,side:float) -> void:
+	if not kitchen and side>0:
+		shield(wall,Vector3(0,2.81,.214),1.078)
+		return
+	if side<0:
+		wheel(wall,Vector3(0,2.49,.306),1.06)
+	else:
+		# A painted harbour hanging, held taut by brass weights.
+		k.box(wall,Vector3(0,2.62,.164),Vector3(2.85,2.77,.094),SHELL)
+		for y in [1.26,3.98]:
+			k.rod(wall,Vector3(-1.63,y,.209),Vector3(1.63,y,.209),.071,PINE)
+		_beacon(wall,Vector3(-.55,1.49,.225),.46)
+		for i in 3:
+			fish(wall,Vector3(.64,1.93+i*.405,.245),.67,PAINT if i%2==0 else CORAL)
+
+func _beacon(parent:Node3D,p:Vector3,scale:float) -> void:
+	for i in 5:
+		k.cyl(parent,p+Vector3.UP*(.369+.73*i)*scale,(.76-i*.076)*scale,(.684-i*.076)*scale,.731*scale,PAINT if i%2 else BUTTER,10)
+	k.cyl(parent,p+Vector3.UP*3.65*scale,.61*scale,.61*scale,.18*scale,NAVY)
+	k.cyl(parent,p+Vector3.UP*4.12*scale,.398*scale,.398*scale,.79*scale,k.mat(GLASS,0.,1.43),8)
+	k.cyl(parent,p+Vector3.UP*4.84*scale,.609*scale,.056*scale,.68*scale,CORAL,10)
+
+func _top(piece:Node3D,size:Vector3) -> Node3D:
+	var top := k.group(piece,"Carved top",Vector3.UP*size.y)
+	k.box(top,Vector3.DOWN*.068,Vector3(size.x,.136,size.z),PLANK,.034)
+	k.box(top,Vector3.DOWN*.152,Vector3(size.x-.026,.052,size.z-.026),GOLD)
+	for side:float in [-1.,1.]:
+		for end:float in [-1.,1.]:
+			var p := Vector3((size.x*.5-.146)*side,0,(size.z*.5-.145)*end)
+			k.box(piece,p+Vector3.UP*(size.y*.5-.076),Vector3(.173,size.y-.158,.173),PINE,.026)
+			k.box(piece,p+Vector3.UP*.18,Vector3(.221,.071,.221),BRONZE)
+	inn._shade(piece,Vector2(size.x+.23,size.z+.24))
+	return top
+
+func _table(index:int) -> void:
+	var spec:Array = Sites.tables(id)[index]
+	var table := root.get_node("Table"+str(index)) as Node3D
+	var top := _top(table,Vector3(Sites.TABLE_WIDTH,Sites.TOP,spec[1]))
+	if kitchen:
+		k.box(top,Vector3.UP*.012,Vector3(.618,.021,spec[1]+.021),trim)
+		for s:float in [-1.,1.]:
+			k.box(top,Vector3(s*.239,.025,0),Vector3(.031,.019,spec[1]+.031),cloth)
+			k.box(table,Vector3(0,Sites.TOP-.127,s*(spec[1]*.5+.009)),Vector3(.623,.287,.035),trim)
+		inn.furniture._candle(k,top,Vector3(0,.035,0),.459,k.mat(GOLD,.36))
+		# Tables keep a candle. No plates or food until a real order.
+	elif index==0:
+		_chart(top)
+		inn._rug(root,table.position,Vector2(5.66,5.32),cloth)
+	else:
+		_crew(top)
+		inn._rug(root,table.position,Vector2(5.64,4.25),TEAL)
+	k.batch_town(table)
+
+func _chair(seat:Node3D) -> void:
+	inn.furniture.chair(k,seat,false)
+	k.box(seat,Vector3(0,1.076,-.374),Vector3(.683,.472,.147),cloth,.072)
+	k.star(seat,Vector3(0,1.073,-.454),.136,GOLD)
+	k.batch_town(seat)
+	inn._shade(seat,Vector2(1.47,1.36))
+
+func _crew(top:Node3D) -> void:
+	# The pilots leave a tide book open at the folding table and wagers
+	# from their last game of draughts on the board.
+	k.box(top,Vector3.UP*.034,Vector3(1.51,.067,1.51),BRONZE,.043)
+	for x in 6:
+		for z in 6:
+			if (x+z)%2==0:
+				continue
+			var p := Vector3(x-2.5,0,z-2.5)*.236
+			k.box(top,p+Vector3.UP*.07,Vector3(.232,.011,.232),SHELL)
+			if (x+z*3)%4==1 or z==5:
+				k.cyl(top,p+Vector3.UP*.105,.096,.085,.077,NAVY if z>2 else CORAL,9)
+	for sign_z:float in [-1.,1.]:
+		var p := Vector3(.568*sign_z,0,1.094*sign_z)
+		lantern(top,p+Vector3.UP*.28,.69,true)
+		for i in 3:
+			var sheet := p+Vector3(-.821*sign_z,.047+.076*i,0)
+			var book := k.group(top,"Tide book",sheet)
+			book.rotation.y = i*.112*sign_z
+			k.box(book,Vector3.ZERO,Vector3(.553,.078,.407),SHELL)
+			for y:float in [-.03,.03]:
+				k.box(book,Vector3.UP*y,Vector3(.581,.018,.441),cloth if i%2 else NAVY)
+
+func _chart(top:Node3D) -> void:
+	k.box(top,Vector3.UP*.023,Vector3(1.801,.036,3.506),PAGE)
+	k.box(top,Vector3.UP*.049,Vector3(1.64,.022,3.328),MAP)
+	for i in 14:
+		var p := Vector3(-.622+.225*sin(i*.76),.069,-1.43+.22*i)
+		k.ball(top,p,Vector3(.336,.025,.253),LEAF if i%3 else JADE,8)
+		k.box(top,p+Vector3(.057,.042,0),Vector3(.061,.07,.061),BRONZE)
+		k.ball(top,p+Vector3(.057,.125,0),Vector3.ONE*.051,SAND if i%2 else CORAL,8)
+		if i>0:
+			k.rod(top,p+Vector3(.058,.125,0),Vector3(-.564+.225*sin((i-1)*.76),.194,-1.65+.22*i),.015,BUTTER,5)
+	_beacon(top,Vector3(.388,.082,-1.08),.224)
+	k.star(top,Vector3(.352,.093,1.06),.337,NAVY,8).rotation.x = -PI*.5
+	for side:float in [-1.,1.]:
+		k.cyl(top,Vector3(0,.108,1.734*side),.097,.097,1.84,BUTTER,9).rotation.z = PI*.5
+	board(top,Vector3(0,-.313,1.969),"ROUTES",1.68,.413)
+
+func _fireplace(piece:Node3D) -> void:
+	k.box(piece,Vector3(0,1.89,-.34),Vector3(3.16,3.86,.916),BRICK,.06)
+	k.box(piece,Vector3(0,.957,.11),Vector3(2.49,1.8,.67),IRON)
+	for side:float in [-1.,1.]:
+		for i in 6:
+			k.box(piece,Vector3(1.344*side,.18+i*.353,.352),Vector3(.64,.343,.917),BRONZE if i%2 else BRICK,.043)
+	for i in 4:
+		k.rod(piece,Vector3(-.99,.163+i*.063,.515),Vector3(.99,.272+i*.063,.726),.125,PINE,8)
+	k.box(piece,Vector3(0,2.16,.128),Vector3(3.55,.228,1.68),PINE,.057)
+	k.box(piece,Vector3(0,.105,.252),Vector3(3.36,.184,1.43),PEBBLE_COLOR,.067)
+	fire = k.group(piece,"Coals",Vector3(0,.39,.54))
+	fire.set_meta(&"animated",true)
+	for i in 7:
+		var p := Vector3((i-3)*.276,.362+.172*cos(i*1.81),0.)
+		k.ball(fire,p,Vector3(.235,p.y+.093,.18),k.mat(HOT,0.,1.45),7)
+		k.ball(fire,p+Vector3(0,-.152,.111),Vector3(.143,p.y*.88,.151),k.mat(GLASS,0.,1.51),7)
+	k.batch(fire)
+	inn._lamp(piece,Vector3(0,1.18,1.051),2.42,5.82,Color("ff7324"))
+	for side:float in [-1.,1.]:
+		lantern(piece,Vector3(side*1.314,2.579,.497),.86,true)
+	if kitchen:
+		k.cyl(piece,Vector3(0,1.723,.49),.538,.681,.538,IRON)
+		k.cyl(piece,Vector3(0,2.005,.49),.701,.715,.083,BRONZE)
+		k.cyl(piece,Vector3(0,2.059,.49),.604,.602,.037,SAND)
+		_steam(piece,Vector3(0,2.111,.502))
+		board(piece,Vector3(0,3.095,.2),"TODAY’S CATCH",2.44,.535)
+	else:
+		shield(piece,Vector3(0,3.17,.368),.628)
+	k.batch_town(piece)
+
+const PEBBLE_COLOR := Color("584756")
+
+func _steam(piece:Node3D,p:Vector3) -> void:
+	for i in 5:
+		var puff := k.group(piece,"Warm air",p)
+		puff.set_meta(&"animated",true)
+		k.ball(puff,Vector3.ZERO,Vector3(.126,.136,.124),PAGE,7)
+		puffs.append(puff)
+
+func _kitchen(piece:Node3D) -> void:
+	var top := _top(piece,Sites.BAR)
+	k.box(piece,Vector3(0,.478,0),Vector3(4.52,.88,1.017),cloth,.044)
+	for i in 7:
+		k.box(piece,Vector3((i-3)*.615,.477,.519),Vector3(.074,.766,.055),PINE)
+	board(piece,Vector3(0,.586,.587),"CHOWDER   ·   1 SILVER",3.68,.514)
+	for i in 4:
+		k.cyl(top,Vector3(-1.76,.057+i*.063,0),.221,.265,.068,BUTTER,12)
+		game.shops._bread(top,Vector3(1.63+.27*(i%2),floori(i*.5)*.177,.21*(i%2)),.78)
+	k.box(top,Vector3.UP*.009,Vector3(1.37,.025,1.135),trim)
+	k.star(top,Vector3.UP*.041,.312,cloth).rotation.x = PI*.5
+	k.batch_town(piece)
+
+func _pantry(piece:Node3D) -> void:
+	k.box(piece,Vector3(0,1.546,-.379),Vector3(3.72,3.087,.159),PINE)
+	for side:float in [-1.,1.]:
+		k.box(piece,Vector3(side*1.775,1.577,0),Vector3(.164,3.152,1.01),PLANK)
+	for row in 5:
+		k.box(piece,Vector3(0,.096+.702*row,0),Vector3(3.729,.108,1.02),PLANK)
+		if row==4:
+			break
+		for i in 5:
+			var p := Vector3((i-2)*.631,.143+.703*row,0)
+			if row==1 or row==3:
+				game.shops._jar(piece,p,[PAINT,BRONZE,LEAF,CORAL,JADE][i])
+			else:
+				game.shops._bread(piece,p,1.)
+	for i in 3:
+		fish(piece,Vector3((i-1)*1.11,3.37,.04),1.,GOLD if i%2 else TEAL)
+	k.batch_town(piece)
+
+func _desk(piece:Node3D) -> void:
+	var top := _top(piece,Sites.DESK_SIZE)
+	k.box(piece,Vector3(0,.457,0),Vector3(3.98,.881,.994),cloth,.062)
+	shield(piece,Vector3(0,.588,.589),.367)
+	inn._ledger(top)
+	lantern(top,Vector3(-1.59,.45,.08),1.12,true)
+	for i in 5:
+		k.box(top,Vector3(1.398,.083+.117*i,.04),Vector3(.697,.119,.551),SAND if i%2 else TEAL,.023).rotation.y = sin(i)*.241
+	for side:float in [-1.,1.]:
+		k.cyl(piece,Vector3(side*1.965,1.459,-.338),.056,.057,2.918,PINE,6)
+	board(piece,Vector3(0,2.716,-.318),Sites.CLERKS[id].to_upper()+"   ·   REGISTRAR",4.052,.585)
+	k.batch_town(piece)
+
+func _notices(piece:Node3D) -> void:
+	k.box(piece,Vector3(0,1.981,0),Vector3(4.296,2.706,.377),PINE,.051)
+	k.box(piece,Vector3(0,1.892,.167),Vector3(4.072,2.249,.121),cloth)
+	for row in 2:
+		for col in 5:
+			var p := Vector3((col-2)*.755,1.347+row*.973,.296)
+			var note := k.group(piece,"Notice",p)
+			note.rotation.z = sin(float(col*3+row))*.117
+			k.box(note,Vector3.ZERO,Vector3(.664,.849,.036),PAGE)
+			for line in 4:
+				k.box(note,Vector3(-.037,.217-line*.107,.024),Vector3(.312+.078*cos(line),.038,.017),PINE)
+			k.star(note,Vector3(.168,-.222,.042),.107,CORAL)
+			k.ball(note,Vector3(0,.383,.05),Vector3.ONE*.049,GOLD)
+	board(piece,Vector3(0,3.36,.261),"LOCAL REQUESTS",3.94)
+	for side:float in [-1.,1.]:
+		k.box(piece,Vector3(side*1.896,1.685,-.07),Vector3(.218,3.374,.427),BRONZE)
+	k.batch_town(piece)
+
+func _clerk(piece:Node3D) -> Array[Callable]:
+	clerk = Resident.new()
+	piece.add_child(clerk)
+	clerk.name = Sites.CLERKS[id]
+	clerk.uniform = cloth
+	inn._shade(clerk,Vector2.ONE*1.26)
+	return clerk.build_steps(k,clerk.name.to_lower(),0)
+
+func advance(delta:float) -> void:
+	if clerk:
+		var target:Vector3 = game.actor.position-clerk.global_position
+		clerk.rotation.y = lerp_angle(clerk.rotation.y,atan2(target.x,target.z),1.-exp(-6.*delta))
+		clerk.pose(delta,0.,game.hud.panel.visible)
+	if Settings.reduced_motion:
+		return
+	elapsed += delta
+	fire.scale.y = 1.+.084*sin(elapsed*7.5)+.053*sin(elapsed*11.1)
+	for i in puffs.size():
+		var phase := fmod(elapsed*.69+float(i)/puffs.size(),1.)
+		var puff := puffs[i]
+		puff.position.y = 2.136+.88*phase
+		puff.position.x = (i-2)*.15+.096*sin(elapsed*2.+i)
+		puff.scale = Vector3.ONE*maxf(.01,sin(phase*PI))

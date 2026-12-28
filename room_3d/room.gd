@@ -486,6 +486,8 @@ func update_prompts() -> void:
 					prompt = "Item Box full   ·   Eat here   +%d%%"%Story.Meals.RESTORE[item]
 				elif not Story.Goods.can_add(story,item):
 					prompt = "Make space in your Item Box first"
+				elif item in Story.Meals.RESTORE:
+					prompt += "   ·   Eat from Item Box  "+("Y" if hints.using_pad else "I")
 			elif not nearby:
 				var neighbour := town.neighbour_at(actor.position)
 				if neighbour:
@@ -589,6 +591,8 @@ func _travel(to_street: bool, checkpoint := true) -> void:
 func interaction_point(body, who: String) -> Vector3:
 	if who==Story.After.TABLE:
 		return Shops.ORIGINS.tea+town.supper.center()
+	if body.shop_id in Shops.Branch.IDS:
+		return shops.branches.point(body,who)
 	if body.shop_id:
 		return Shops.ORIGINS[body.shop_id]+Shops.POINTS[body.shop_id][who]
 	return town.marker(who) if body.outside else tavern.ORIGIN+(tavern.GUEST if who=="toma" else tavern.POINTS[who])
@@ -633,7 +637,9 @@ func _talk(who: String, step := "", host_day := 0, private_page := {}) -> void:
 		hud.show_page("board",story.page(who))
 		hud.nameplate.text = story.after.speaker().capitalize()
 		hud.role.text = "After hours"
-	elif shop_id and who!="kit":
+	elif who==Shops.Branch.CHART:
+		shops.branches.chart()
+	elif shop_id and who!="kit" and not town.kitchens.owns(who):
 		shops.show_page(who)
 	elif town.kitchens.owns(who):
 		var menu:Dictionary = private_page if private_page else town.kitchens.offer(_food_offer,who,story,world_time)
@@ -709,6 +715,11 @@ func _respond(action: String, dismiss := false) -> void:
 	if restore_mouse and get_window().has_focus():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	orbit._frame(1.0)
+	if who==Shops.Branch.CHART:
+		if party and party.active:
+			party.respond("")
+		shops.branches.choose(action)
+		return
 	if station==Story.Order.MAP and action in Story.Order.ROUTES:
 		if party and party.active:
 			party.respond("")

@@ -262,6 +262,8 @@ static func page(d:Diary,story,body,world) -> Dictionary:
 		options.append([CHAT,"Who are you meeting?"])
 	if d.who==Plan.POST and options.size()<2:
 		options.append([Old.LIFE,Old.LINES.rue.question])
+	if d.who=="corin" and Public.at_counter(d,world.table.now):
+		greeting += " For chowder, try the yellow awning next door. The Guild’s across the square."
 	return {who=d.who,title=d.who.capitalize(),role=d.job.role,line=greeting,options=options,
 			cancel="Safe travels"}
 

@@ -32,11 +32,25 @@ var site := ""
 var home := Vector3.ZERO
 var settings := {}
 var trays := {}
+var furnished := false
 
 func build(game, venue: String) -> void:
 	k = game.kit
 	site = venue
 	var cafe := site==Meals.CAFE
+	if site in Meals.Branch.KITCHENS:
+		root = game.shops.roots[site]
+		home = Meals.Branch.server(site)
+		staff = Resident.new()
+		root.add_child(staff)
+		staff.name = Meals.HOSTS[site]
+		staff.position = home
+		lane.attach(game,root,staff)
+		for chair in game.shops.chairs[site]:
+			settings[chair] = {}
+		# The authority only needs feet, orders and aisle clearance. Build
+		# the visible server and dishes on the machine visiting this room.
+		return
 	if site==Meals.TEA:
 		root = game.shops.roots.tea
 		staff = game.shops.tearoom.keeper
@@ -54,6 +68,17 @@ func build(game, venue: String) -> void:
 	lane.attach(game,root,staff)
 	if site==Meals.TEA:
 		lane.on_shift(game.town.juno_inside)
+	furnish(game)
+
+func prepare(game) -> Array[Callable]:
+	var jobs := staff.build_steps(k,staff.name.to_lower(),Meals.Branch.cook(site))
+	jobs.append(furnish.bind(game))
+	return jobs
+
+func furnish(game) -> void:
+	if furnished:
+		return
+	furnished = true
 	game.lodge.house._shade(staff,Vector2(1.12,1.08))
 	tray = k.group(staff,"Service tray")
 	var board: Node3D = k.group(tray,"Walnut")
@@ -68,8 +93,8 @@ func build(game, venue: String) -> void:
 	for chair in game.chairs:
 		if chair.get_meta(&"meal_table","")!=site:
 			continue
-		var p: Vector3 = root.to_local(chair.to_global(Vector3.BACK*float(PLACE[site])))
-		p.y = TOP[site]
+		var p: Vector3 = root.to_local(chair.to_global(Vector3.BACK*float(PLACE.get(site,Meals.Branch.SETTING))))
+		p.y = TOP.get(site,Meals.Branch.TOP)
 		var place: Node3D = k.group(root,"Place setting",p)
 		place.rotation.y = chair.rotation.y
 		var dishes := {}
@@ -81,12 +106,16 @@ func build(game, venue: String) -> void:
 		settings[chair] = dishes
 
 func show_plate(chair: Node3D, id: String) -> void:
+	if not furnished:
+		return
 	for key in settings[chair]:
 		settings[chair][key].visible = key==id
 	if id:
 		portion(chair,id,0.)
 
 func portion(chair: Node3D, dish: String, fraction: float) -> void:
+	if not furnished:
+		return
 	var plate: Node3D = settings[chair][dish]
 	var bites := floori(fraction*Meals.BITES+1.-TASTE_AT)
 	# Only the helping dwindles. The ceramics and tray keep their shape.
@@ -169,13 +198,13 @@ func _plate(parent: Node3D, dish: String) -> Node3D:
 			k.ball(food,Vector3.UP*.137,Vector3(.186,.101,.144),BISQUE,14)
 			for i in [-1,0,1]:
 				k.ball(food,Vector3(.076*i,.232-.012*abs(i),0),Vector3(.02,.01,.073),CREAM,8).rotation.y = .32
-		"barley":
+		"barley","chowder":
 			var liquid: Node3D = k.group(plate,"Liquid")
 			k.cyl(dishes,Vector3.UP*.151,.14,.232,.19,POT,16)
 			k.cyl(dishes,Vector3.UP*.246,.218,.226,.018,CREAM,16)
-			k.cyl(liquid,Vector3.UP*.256,.199,.199,.01,BISQUE,16)
+			k.cyl(liquid,Vector3.UP*.256,.199,.199,.01,Color("ffd897") if dish=="chowder" else BISQUE,16)
 			for i in 8:
-				k.ball(liquid,Vector3(.127*sin(i*1.78),.264,.09*cos(i*1.78)),Vector3(.037,.013,.03),GREEN if i%2 else STRAW,6)
+				k.ball(liquid,Vector3(.127*sin(i*1.78),.264,.09*cos(i*1.78)),Vector3(.037,.013,.03),GREEN if i%2 else (CREAM if dish=="chowder" else STRAW),6)
 		"pie","tart":
 			k.cyl(food,Vector3.UP*.115,.166,.205,.105,BISQUE,16)
 			k.ball(food,Vector3.UP*.154,Vector3(.194,.039,.194),BERRY if dish=="tart" else STRAW,14)

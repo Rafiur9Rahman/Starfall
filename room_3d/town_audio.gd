@@ -94,7 +94,9 @@ func advance(delta: float, here: Vector2, outdoors: bool) -> void:
 		if playing and not outdoors and not _room.in_guild:
 			var pos: Vector3 = _room.actor.position
 			var hearth: Vector3 = _room.Lodging.Inn.HEARTH
-			if _room.shop_id in _room.Shops.Row.IDS:
+			if _room.shop_id in _room.Shops.Branch.IDS:
+				hearth = _room.Shops.origin(_room.shop_id)+_room.Shops.Branch.fire(_room.shop_id)
+			elif _room.shop_id in _room.Shops.Row.IDS:
 				hearth = _room.Shops.ORIGINS[_room.shop_id]+_room.Shops.Row.STOVE
 			elif _room.shop_id==_room.Shops.Stores.ID:
 				hearth = _room.Shops.Stores.ORIGIN+_room.Shops.Stores.RACK
@@ -118,7 +120,7 @@ func advance(delta: float, here: Vector2, outdoors: bool) -> void:
 		else:
 			targets.wind = 0.0
 			targets.leaves = 0.0
-			targets.river = SEA_WINDOW_GAIN if playing and _room.shop_id=="tea" else 0.0
+			targets.river = SEA_WINDOW_GAIN if playing and _room.shop_id in ["tea","chart_hall","light_kitchen"] else 0.0
 		if playing and _room.depths.local()>=0:
 			# Rain and tavern beds stay above. The cavern carries water instead.
 			targets.rain = 0.

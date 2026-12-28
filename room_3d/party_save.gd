@@ -7,7 +7,8 @@ const Forage := preload("res://room_3d/forage.gd")
 const WorldTime := preload("res://room_3d/world_time.gd")
 const Index := preload("res://room_3d/save_index.gd")
 const SAVE := Index.HOSTED
-const VERSION := 30
+const VERSION := 31
+const FIRST_OAK := 30
 const FIRST_WARES := 29
 const FIRST_HOMES := 28
 const FIRST_DEPTHS := 27
@@ -152,6 +153,8 @@ func load_game() -> Error:
 			if data.version==FIRST_WARES and data.shared.get("version")!=Market.FIRST_WARES:
 				continue
 			# Upgrade in memory. Preserve the original backup until a verified save.
+			if data.version==FIRST_OAK and data.shared.get("version")!=Market.FIRST_OAK:
+				continue
 			if data.version==FIRST_HABITATS:
 				if not Market.Wildlife.move_habitats(data.get("habitats")):
 					continue

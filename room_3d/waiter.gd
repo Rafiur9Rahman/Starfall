@@ -60,6 +60,8 @@ func build(game, which: String) -> void:
 	next_place = set_piece.home
 
 func route(chair: Node3D) -> PackedVector3Array:
+	if site in Meals.Branch.KITCHENS:
+		return Meals.Branch.serve_path(site,chair)
 	var pos := set_piece.root.to_local(chair.global_position)
 	var path := PackedVector3Array([set_piece.home])
 	if site==Meals.TEA:
@@ -184,7 +186,7 @@ func queue(body, story, dish: String, clock=null) -> bool:
 		return false
 	arrivals += 1
 	visits[chair].order = dish
-	visits[chair].reserved_day = clock.day if dish=="bread" else 0
+	visits[chair].reserved_day = clock.day if dish=="bread" or site in Meals.Branch.KITCHENS else 0
 	visits[chair].ticket = arrivals
 	var index := chairs.find(chair)
 	quotes[index] = 0
@@ -270,7 +272,7 @@ func advance(delta: float, service) -> void:
 		Phase.RETURN:
 			if _walk(delta):
 				state = Phase.HOME
-	if set_piece.root.is_visible_in_tree() and (state!=Phase.HOME or set_piece.tray.visible or set_piece.staff._walk>0.01):
+	if set_piece.furnished and set_piece.root.is_visible_in_tree() and (state!=Phase.HOME or set_piece.tray.visible or set_piece.staff._walk>0.01):
 		set_piece.pose(delta,speed,state in [Phase.ASK,Phase.THANK],to_deliver)
 
 func pack() -> PackedFloat32Array:
@@ -311,5 +313,5 @@ func follow(delta: float) -> void:
 	var t := 1.0-exp(-SMOOTH*delta)
 	actor.position = actor.position.lerp(next_place,t)
 	actor.rotation.y = lerp_angle(actor.rotation.y,turn_to,t)
-	if set_piece.root.is_visible_in_tree():
+	if set_piece.furnished and set_piece.root.is_visible_in_tree():
 		set_piece.pose(delta,speed,state in [Phase.ASK,Phase.THANK],to_deliver)

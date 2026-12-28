@@ -209,6 +209,9 @@ func office(body,story,who:String,action:String,number:=-1) -> void:
 	if who==Order.BOARD:
 		if not body.in_guild or room.guild.target(body)!=who:
 			return
+	elif body.shop_id in room.Shops.Branch.HALLS:
+		if room.shops.target(body)!=who:
+			return
 	elif not body.outside or room.town.nearest_at(body.actor.position)!=who:
 		return
 	var book = story.order.book

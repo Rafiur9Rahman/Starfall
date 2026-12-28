@@ -15,8 +15,8 @@ const SIDE_DISTANCE := 12.
 
 # The buildings are separate interiors at different world coordinates.
 # Project in wall-local metres so the two panes agree on the horizon.
-static func wire(id: String, root: Node3D) -> void:
-	if id not in SHOPS:
+static func wire(id: String, root: Node3D, weather=null) -> void:
+	if id not in SHOPS and not weather:
 		return
 	var glasses: Array[ShaderMaterial] = []
 	var half_y := tan(deg_to_rad(FOV)*.5)
@@ -35,6 +35,8 @@ static func wire(id: String, root: Node3D) -> void:
 		pane.set_shader_parameter("range_m",FRONT_DISTANCE if row%2==0 else SIDE_DISTANCE)
 		pane.set_shader_parameter("still",Settings.reduced_motion)
 		glasses.append(pane)
+	if weather:
+		weather.indoor_windows(root,glasses)
 	root.visibility_changed.connect(_visible.bind(root,id,glasses))
 	root.set_meta(&"pane_count",glasses.size())
 

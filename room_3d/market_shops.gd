@@ -1,5 +1,6 @@
 extends RefCounted
 ## Shared shop entrances, interaction prompts and camera dispatch.
+var branches := preload("res://room_3d/branch_rooms.gd").new()
 var museum := preload("res://room_3d/observatory.gd").new()
 var ward := preload("res://room_3d/hospital.gd").new()
 const Windows := preload("res://room_3d/shop_windows.gd")
@@ -43,10 +44,12 @@ func build(room) -> void:
 	k = room.kit
 	inn = room.lodge.house
 	for id in Plan.NAMES:
-		var root := k.group(game,Plan.NAMES[id],Plan.ORIGINS[id])
+		var root := k.group(game,Plan.NAMES[id],Plan.origin(id))
 		roots[id] = root
 		chairs[id] = []
-		if id in Plan.Row.IDS:
+		if id in Plan.Branch.IDS:
+			branches.build(self,root,id)
+		elif id in Plan.Row.IDS:
 			game.housing.view.build(game,root,id)
 		elif id==Plan.Stores.ID:
 			game.retail.view.build(game,root)
@@ -357,6 +360,8 @@ func _library(root: Node3D, rear: Node3D) -> void:
 
 func target(body) -> String:
 	var id: String = body.shop_id
+	if id in Plan.Branch.IDS:
+		return branches.target(body)
 	var p: Vector3 = body.actor.position-Plan.ORIGINS[id]
 	var closest := REACH
 	var focus := ""
@@ -393,6 +398,8 @@ func prompt(body) -> String:
 		return "Talk to Kit"
 	if key=="street":
 		return "Leave "+Plan.NAMES[body.shop_id]
+	if body.shop_id in Plan.Branch.IDS:
+		return branches.prompt(body,key)
 	if body.shop_id in Plan.Row.IDS:
 		return game.housing.prompt(body)
 	if body.shop_id==Plan.Stores.ID:
@@ -412,6 +419,8 @@ func prompt(body) -> String:
 func guide(body) -> Array:
 	var id: String = body.shop_id
 	var story = game.story
+	if id in Plan.Branch.IDS:
+		return branches.guide(id)
 	if id in Plan.Row.IDS:
 		return game.housing.guide()
 	if id==Plan.Stores.ID:
@@ -474,6 +483,9 @@ func show_page(who: String) -> void:
 
 func update_view(delta: float) -> void:
 	var id: String = game.shop_id
+	if id in Plan.Branch.IDS:
+		branches.update_view(id,delta)
+		return
 	if id in Plan.Row.IDS:
 		game.housing.view.stove.set_hour(game.world_time.hour())
 		return

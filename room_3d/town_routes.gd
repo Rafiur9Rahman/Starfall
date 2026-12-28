@@ -102,6 +102,11 @@ func build(town) -> void:
 	# A first waypoint outside the gate then needs only a path search.
 	_build_road(town)
 	regions.build(plan)
+	# Snap to the open approach, then keep the actual latch as the final
+	# step. A metre grid alone can stop beyond reach of the handle.
+	for id:String in town.Shops.Branch.IDS:
+		var branch = town.Shops.Branch
+		picking[branch.step(id)] = branch.step(id)+branch.facing(id)*FOOT_ROOM
 	_place_markers(town)
 
 func _obstacles(town, map: AStarGrid2D) -> void:

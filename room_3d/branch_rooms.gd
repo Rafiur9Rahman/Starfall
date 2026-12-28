@@ -1,0 +1,222 @@
+extends RefCounted
+## All machines bind the same addresses and seat numbers, even when the
+## host is a thousand metres away. Preparing a room is purely visual.
+const Sites := preload("res://room_3d/branch_sites.gd")
+const Plan := preload("res://room_3d/shop_catalog.gd")
+const Orders := preload("res://room_3d/regional_orders.gd")
+const Food := preload("res://room_3d/travel_kitchens.gd")
+const Arch := preload("res://room_3d/architecture.gd")
+const Inn := preload("res://room_3d/lodge_set.gd")
+const Decor := preload("res://room_3d/branch_decor.gd")
+const CHOOSE_FOOD := "chart/food"
+const CHOOSE_ROAD := "chart/road"
+const TALK := 2.32
+const PASSAGE := 2.1
+const PIN_TIP := "Mark "
+const ROUTES := {
+	"chart_hall":["Starfall","Look for Della’s yellow awning across the square, west of the lighthouse. For Starfall take the west road past Pier Orchard."]
+}
+var game
+var rooms := {}
+var seats := {}
+var art := {}
+# A gallop takes just over two seconds from the edge of this disc to
+# the door. Build one furnishing per frame, nearest entrance first.
+const WARM := 32.
+const STRIDE := 4.
+var _anchor := Vector2.INF
+var _near:Array[String] = []
+var _jobs := {}
+var _views := {}
+var _loading := {}
+const Windows := preload("res://room_3d/shop_windows.gd")
+const VIEW_WARM := 21.
+const VIEW_DROP := VIEW_WARM+STRIDE*2.
+
+func build(shops,root:Node3D,id:String) -> void:
+	game = shops.game
+	rooms[id] = root
+	seats[id] = shops.chairs[id]
+	var inn:Inn = shops.inn
+	var front := game.kit.group(root,"Street gate",Plan.EXIT) as Node3D
+	front.rotation.y = PI
+	game.town.entries.room_door(id,inn,front,null)
+	# The permanent ground plan is also used for off-camera movement,
+	# queued table service, restoration and the host's clearance checks.
+	var half := Plan.SIZE*.5
+	for side:float in [-1.,1.]:
+		inn._block(root,Vector3(Inn.WALL_DEPTH,Inn.RISE,Plan.SIZE.y),Vector3.RIGHT*side*(half.x-Inn.WALL_OFFSET),true)
+		var span := half.x-Inn.DOOR_HALF
+		inn._block(root,Vector3(span,Inn.RISE,Inn.WALL_DEPTH),Vector3(side*(Inn.DOOR_HALF+span*.5),0,half.y-Inn.WALL_OFFSET),true)
+	inn._block(root,Vector3(Plan.SIZE.x,Inn.RISE,Inn.WALL_DEPTH),-Plan.EXIT+Vector3.BACK*Inn.WALL_OFFSET,true)
+	_fixture(root,"Fire",Sites.fire(id),Sites.FIRE_SIZE)
+	if id in Sites.KITCHENS:
+		_fixture(root,"Bar",Sites.bar(id),Sites.BAR)
+		_fixture(root,"Pantry",Sites.REAR,Sites.SHELF)
+	else:
+		_fixture(root,"Registrar",Sites.desk(id),Sites.DESK_SIZE)
+		_fixture(root,"Board",Sites.board(id),Sites.NOTICE_SIZE)
+		_fixture(root,"Clerk",Sites.desk(id)+Vector3.FORWARD*1.14,Vector3(.86,1.8,.86))
+	var index := 0
+	for spec in Sites.tables(id):
+		var centre:Vector3 = spec[0]
+		_fixture(root,"Table"+str(index),centre,Vector3(Sites.TABLE_WIDTH,Sites.TOP,spec[1]))
+		index += 1
+		for z:float in spec[2]:
+			for side in [-1,1]:
+				var chair := game.kit.group(root,"Chair",centre+Vector3(side*Sites.SEAT_X,0,z)) as Node3D
+				chair.rotation.y = -side*PI*.5
+				inn._block(chair,Inn.Furniture.READING_SIZE)
+				chair.set_meta(&"lodge_chair",true)
+				chair.set_meta(&"public_seat",true)
+				if id in Sites.KITCHENS:
+					chair.set_meta(&"meal_table",id)
+				seats[id].append(chair)
+				game.chairs.append(chair)
+
+func _fixture(root:Node3D,label:String,at:Vector3,size:Vector3) -> void:
+	game.lodge.house._block(game.kit.group(root,label,at),size)
+
+func prepare_near(feet:Vector2) -> void:
+	if feet.distance_squared_to(_anchor)>STRIDE*STRIDE:
+		_anchor = feet
+		_near.clear()
+		for id:String in rooms:
+			var distance := feet.distance_squared_to(Sites.step(id))
+			if distance<VIEW_WARM*VIEW_WARM:
+				_request_view(id)
+			elif distance>VIEW_DROP*VIEW_DROP:
+				_views.erase(id)
+			if art.has(id) and not _jobs.has(id):
+				continue
+			if distance<WARM*WARM:
+				_near.append(id)
+		_near.sort_custom(_closer)
+	if not _loading.is_empty():
+		for id:String in _loading.keys():
+			if ResourceLoader.load_threaded_get_status(_loading[id])!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				_collect_view(id)
+	if _near.is_empty():
+		return
+	var id := _near.front() as String
+	_prepare(id)
+	if _jobs.has(id):
+		_next(id)
+	if not _jobs.has(id):
+		_near.pop_front()
+
+# Decode the two small day/night sheets in the background. Windows
+# load by path on entry, so they reuse the texture from the resource
+# cache. Cached references expire after leaving this pair of doors.
+func _request_view(id:String) -> void:
+	if _views.has(id) or _loading.has(id):
+		return
+	var path := Windows.sheet(id)
+	if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path)==OK:
+		_loading[id] = path
+
+func _collect_view(id:String) -> void:
+	var view := ResourceLoader.load_threaded_get(_loading[id])
+	if _anchor.distance_squared_to(Sites.step(id))<=VIEW_DROP*VIEW_DROP:
+		_views[id] = view
+	_loading.erase(id)
+
+func _closer(a:String,b:String) -> bool:
+	return _anchor.distance_squared_to(Sites.step(a))<_anchor.distance_squared_to(Sites.step(b))
+
+func _prepare(id:String) -> void:
+	if not art.has(id):
+		art[id] = Decor.new()
+		_jobs[id] = art[id].prepare(game,rooms[id],id,seats[id])
+
+func _next(id:String) -> void:
+	var step:Callable = _jobs[id].pop_front()
+	step.call()
+	if _jobs[id].is_empty():
+		_jobs.erase(id)
+
+func visit(id:String) -> void:
+	if id not in rooms:
+		return
+	if _loading.has(id):
+		_collect_view(id)
+	# Restored visits may have no approach at all.
+	_prepare(id)
+	while _jobs.has(id):
+		_next(id)
+	game.dining.visit(id)
+
+func update_view(id:String,delta:float) -> void:
+	if art.has(id):
+		art[id].advance(delta)
+
+func office(id:String) -> String:
+	var city := Sites.town(id)
+	return "suncrest_guild" if city==Orders.SUN else Orders.code(city)
+
+func point(body,who:String) -> Vector3:
+	var id:String = body.shop_id
+	var origin := Sites.origin(id)
+	if who==Sites.CHART:
+		return origin+Sites.chart(id)
+	if id in Sites.KITCHENS:
+		return origin+Sites.bar(id)
+	var p:Vector3 = body.actor.position-origin
+	var board := Sites.board(id)
+	var desk := Sites.desk(id)
+	return origin+(board if p.distance_squared_to(board)<p.distance_squared_to(desk) else desk)
+
+func target(body) -> String:
+	var id:String = body.shop_id
+	var p:Vector3 = body.actor.position-Sites.origin(id)
+	if p.distance_to(Plan.EXIT)<PASSAGE:
+		return "street"
+	if id in Sites.KITCHENS:
+		if p.distance_to(Sites.bar(id))<=Sites.SERVICE_REACH:
+			return Food.COUNTER+Sites.town(id)
+	else:
+		if p.distance_to(Sites.desk(id))<TALK or p.distance_to(Sites.board(id))<TALK:
+			return office(id)
+		if absf(p.x-Sites.chart(id).x)<Sites.TABLE_WIDTH*.5 and absf(p.z-Sites.chart(id).z)<3.48:
+			return Sites.CHART
+	return "seat" if body.nearest_chair() else ""
+
+func prompt(body,key:String) -> String:
+	if key==Sites.CHART:
+		return "Study the local chart   ·   Food & safe roads"
+	if not key or key=="seat":
+		return ""
+	var id:String = body.shop_id
+	if id in Sites.KITCHENS:
+		return game.town.kitchens.prompt(key)
+	if point(body,key)==Sites.origin(id)+Sites.board(id):
+		return "Notice board   ·   Local work & services"
+	return "Talk to "+Sites.CLERKS[id]+"   ·   Guild desk"
+
+func guide(id:String) -> Array:
+	var name:String = Plan.NAMES[id]
+	var origin := Sites.origin(id)
+	if id in Sites.HALLS:
+		return [name,"Guild desk or notice board",origin+Sites.desk(id)]
+	if Food.packed(game.world_time):
+		return [name,"Night parcels at the counter",origin+Sites.bar(id)]
+	return [name,"Sit to order or use the counter",origin+Sites.bar(id)]
+
+func chart() -> void:
+	var id:String = game.shop_id
+	var hud = game.hud
+	var food := Food.name_for(Sites.town(id))
+	hud.show_page("board",{line=ROUTES[id][1],options=[[CHOOSE_FOOD,PIN_TIP+food],[CHOOSE_ROAD,PIN_TIP+ROUTES[id][0]]],cancel="Keep my trail"})
+	hud.nameplate.text = Sites.CLERKS[id]
+	hud.role.text = "Local chart"
+
+func choose(action:String) -> void:
+	var id:String = game.shop_id
+	if id not in Sites.HALLS or action not in [CHOOSE_FOOD,CHOOSE_ROAD]:
+		return
+	var city := Sites.town(id)
+	var title:String = game.atlas.FOOD_PIN+city if action==CHOOSE_FOOD else ROUTES[id][0]
+	if title=="Starfall":
+		title = "Sleeping Stag"
+	if game.atlas.places.has(title) and game.atlas.mark(game.atlas.places[title],title):
+		game.hud.notify("Trail marked   ·   "+title)

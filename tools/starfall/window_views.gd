@@ -12,6 +12,9 @@ const QUALITY := .85
 const EYE := Windows.EYE
 const CLEARANCE := .18
 const SHOPFRONT := 2.14
+const VERANDA := 3.34
+const FRAME := .53
+const BRANCH := "--public-rooms"
 var room
 var camera: Camera3D
 var failed := false
@@ -42,17 +45,27 @@ func _bake() -> void:
 		layer.hide()
 	for body in root.find_children("*","CharacterBody3D",true,false):
 		body.hide()
-	for id in Windows.SHOPS:
+	var args := OS.get_cmdline_user_args()
+	var names := Plan.Branch.IDS if BRANCH in args else Windows.SHOPS
+	for id:String in names:
+		if BRANCH in args and "--all" not in args and id not in args:
+			continue
 		await _building(id)
 		if failed:
 			break
 	get_tree().quit(1 if failed else 0)
 
 func _building(id: String) -> void:
-	var door: Vector3 = Plan.DOORS[id]
+	var branch := id in Plan.Branch.IDS
+	var door: Vector3 = Town.Layout.base(Plan.Branch.door(id)) if branch else Plan.DOORS[id]
 	var bounds: Vector3 = Town.Districts.HALL if id=="studio" else Town.WALL
 	var basis := Basis(Vector3.UP,PI if id in Plan.NORTH_FACING else 0.)
-	var center := door-basis.z*bounds.z*.5
+	var offset := 0.
+	if branch:
+		var spec:Dictionary = Plan.Branch.SITES[id]
+		bounds = Vector3(spec.left+spec.right,spec.height,spec.depth)
+		offset = (spec.right-spec.left)*.5
+	var center := door-basis.z*bounds.z*.5+basis.x*offset
 	room.actor.position = door+basis.z*2.
 	for frame in SETTLE_LIMIT:
 		await get_tree().process_frame
@@ -69,11 +82,11 @@ func _building(id: String) -> void:
 		for row in 4:
 			var orientation := basis*Basis(Vector3.UP,row*TAU*.25)
 			var depth := (bounds.z if row%2==0 else bounds.x)*.5
-			var at := center+Vector3.UP*EYE-orientation.z*(depth+CLEARANCE)
+			var at := center+Vector3.UP*EYE-orientation.z*(depth+(FRAME if branch else CLEARANCE))
 			# Capture beyond the door medallion and its awning. These two
 			# party walls face neighbours, so use the end of their shared alley.
 			if row==2:
-				at = door+Vector3.UP*EYE+basis.z*SHOPFRONT
+				at = door+Vector3.UP*EYE+basis.z*(VERANDA if branch else SHOPFRONT)
 			elif (id=="loaf" and row==1) or (id=="quill" and row==3):
 				at += basis.z*(bounds.z*.5+SHOPFRONT)
 			camera.global_transform = Transform3D(orientation,at)

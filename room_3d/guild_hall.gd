@@ -271,8 +271,8 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	var street: Vector3 = game.town.PUB_DOOR+Vector3.FORWARD*1.55 if tavern else STREET
 	if shop:
 		size = game.Shops.SIZE
-		origin = game.Shops.ORIGINS[shop]
-		street = game.Shops.DOORS[shop]+game.Shops.landing(shop)
+		origin = game.Shops.origin(shop)
+		street = game.Shops.mat(shop)
 		entry = game.Shops.ENTRY
 		if shop in game.Shops.Row.IDS:
 			size = game.Shops.Row.SIZE
@@ -303,6 +303,7 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	body.actor.reset_physics_interpolation()
 	if body!=game:
 		return
+	game.shops.branches.visit(body.shop_id)
 	game.housing.view.visit(body.shop_id)
 	game.exit_input = Vector2.ZERO
 	game.town.north.route = ""
@@ -321,16 +322,16 @@ func place(body, story, entering: bool, saved := Vector3.INF, tavern := false, s
 	game.orbit.lens.environment = null if entering else game.town.sky
 	game.orbit.reveal = false
 	game.orbit.pan_time = game.orbit.PAN_TIME
-	# South Quay rooms cut walls away, so there is no need for the counter
+	# South Quay and regional rooms cut walls away, so there is no need for the counter
 	# framing used by older shops. Carry the player's chosen zoom in
 	# both directions, including a deliberate change made indoors.
-	var quay: bool = shop in game.Shops.Row.IDS or shop==game.Shops.Stores.ID
-	if not quay or game.orbit.guide_entries:
+	var keep_zoom: bool = shop in game.Shops.Row.IDS or shop==game.Shops.Stores.ID or shop in game.Shops.Branch.IDS
+	if not keep_zoom or game.orbit.guide_entries:
 		game.orbit.yaw = 0 if entering or tavern or shop in game.Shops.NORTH_FACING else deg_to_rad(game.EXIT_YAW)
 		game.orbit.pitch = deg_to_rad(PITCH if entering else game.STREET_PITCH)
 		if not entering and _street_lens.is_finite():
 			game.orbit.pitch = _street_lens.y
-	if not quay:
+	if not keep_zoom:
 		game.orbit.desired_distance = minf(VIEW,game.orbit.desired_distance) if entering else (
 				_street_lens.x if _street_lens.is_finite() else game.orbit.START_DISTANCE)
 	if not entering:

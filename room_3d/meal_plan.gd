@@ -1,5 +1,6 @@
 extends RefCounted
 ## The host advances each active visitor. Saved counters never consult wall time.
+const Branch := preload("res://room_3d/branch_sites.gd")
 const Clock := preload("res://room_3d/world_time.gd")
 const BREAKFAST_START := 7.0
 const BREAKFAST_END := 11.0
@@ -24,12 +25,33 @@ const RESTORE := {"loaf":46,"nuts":13,"apple":15,"biscuit":27,"pear":17,"orange"
 const LODGE := "inn"
 const CAFE := "loaf"
 const TEA := "tea"
-const NAMES := {LODGE:"The Sleeping Stag",CAFE:"Honey Loaf",TEA:"Tide & Tea"}
-const HOSTS := {LODGE:"Bea",CAFE:"Mina",TEA:"Juno"}
+const PACKED_FROM := 20.
+const HOT_FROM := 6.
+const RECIPES := {
+	"Suncrest":{name="Suncrest Oven",hot="Golden oatcake",late="Seeded roll",points=38,
+		line="Bess presses the last oats into the dough by hand. Try an edge while it’s crisp."},
+	"Mossbell":{name="Bell Landing",hot="Mushroom broth",late="Hazelnut pasty",points=40,
+		line="The little brown caps come from beneath the bell trees. We stew them with thyme."},
+	"Cinderstep":{name="Forge Kitchen",hot="Hearth beans",late="Pepper pasty",points=42,
+		line="We bank the coals after the last shift. The beans stay hot until the lamps come on."},
+	"Cairnwatch":{name="Beacon Hearth",hot="High pass stew",late="Barley parcel",points=44,
+		line="The watch always puts an extra turnip in the pot for the next traveller over the pass."},
+	"Crownmere":{name="Arch Kitchen",hot="Leek tart",late="Herb pie",points=40,
+		line="Only a few leaves of water mint. Any more and you’d never taste the leeks."},
+	"Tideglass":{name="Lighthouse Kitchen",hot="Harbour chowder",late="Smoked fish bun",points=44,
+		line="We hang a lamp here for the last boat in. The chowder’s thick with potatoes and today’s catch."},
+	"Driftlight":{name="Star Pier",hot="Citrus rice",late="Lime rice wrap",points=40,
+		line="The pier hands taught us to squeeze a little lime over the rice just before serving."}
+}
+const NAMES := {LODGE:"The Sleeping Stag",CAFE:"Honey Loaf",TEA:"Tide & Tea",
+	"light_kitchen":RECIPES.Tideglass.name}
+const HOSTS := {LODGE:"Bea",CAFE:"Mina",TEA:"Juno",
+	"light_kitchen":"Della"}
 const MENU := {
 	LODGE:["bread","barley","pie"],
 	CAFE:["toast","stack","tart"],
-	TEA:["lemon","mint","spice","biscuits"]
+	TEA:["lemon","mint","spice","biscuits"],
+	"light_kitchen":["chowder"]
 }
 const FARE := {
 	"bread":{title="Breakfast roll",price=0,points=25},
@@ -41,10 +63,15 @@ const FARE := {
 	"lemon":{title="Lemon & honey",price=8,points=10},
 	"mint":{title="Mint tea",price=6,points=8},
 	"spice":{title="Harbour chai",price=Money.SILVER,points=15},
-	"biscuits":{title="Lemon tea & biscuits",price=18,points=34}
+	"biscuits":{title="Lemon tea & biscuits",price=18,points=34},
+	"chowder":{title=RECIPES.Tideglass.hot,price=Money.SILVER,points=RECIPES.Tideglass.points}
 }
-const IDS := ["","bread","barley","pie","toast","stack","tart","lemon","mint","spice","biscuits"]
-const GREETING := {LODGE:"Fancy something hot? I can bring it to your seat.",CAFE:"Welcome! What would you like me to bring you?",TEA:"What would you like? I can bring biscuits with the lemon and honey tea."}
+const IDS := ["","bread","barley","pie","toast","stack","tart","lemon","mint","spice","biscuits","chowder"]
+const GREETING := {LODGE:"Fancy something hot? I can bring it to your seat.",CAFE:"Welcome! What would you like me to bring you?",TEA:"What would you like? I can bring biscuits with the lemon and honey tea.",
+	"light_kitchen":"Come in from the salt wind. I’ll bring your chowder to the table."}
+
+static func packed(clock) -> bool:
+	return clock!=null and (clock.hour()<HOT_FROM or clock.hour()>=PACKED_FROM)
 
 static func percent(story) -> int:
 	return ceili(float(story.satiety)/POINT)
@@ -123,6 +150,8 @@ static func hours(story, clock) -> String:
 	return "Your room includes a warm roll. I can bring one until 11:00."
 
 static func can_order(story, site: String, dish: String, clock=null) -> bool:
+	if site in Branch.KITCHENS and packed(clock):
+		return false
 	return site in MENU and dish in MENU[site] and story.coins>=FARE[dish].price and story.satiety<CAP and (dish!="bread" or guest_morning(story,clock))
 
 static func serve(story, site: String, dish: String, clock=null, reserved_day:=0) -> String:
@@ -130,6 +159,10 @@ static func serve(story, site: String, dish: String, clock=null, reserved_day:=0
 		# A server may arrive after the kitchen closes. Only a ticket created
 		# by the host during service can override the hour, never a client.
 		if site!=LODGE or not clock or reserved_day!=clock.day or story.last_breakfast==reserved_day or not _guest(story,reserved_day) or story.satiety>=CAP:
+			return ""
+	elif site in Branch.KITCHENS and reserved_day>0:
+		# Dinner ordered at the end of the shift is still hot when it arrives.
+		if not clock or clock.day!=reserved_day or dish not in MENU[site]:
 			return ""
 	elif not can_order(story,site,dish,clock):
 		return ""
@@ -150,6 +183,8 @@ static func portion(story, recipe:Dictionary) -> String:
 	return "%s   ·   %s   ·   %d%% full"%[recipe.title,cost,percent(story)]
 
 static func page(story, site: String, clock=null) -> Dictionary:
+	if site in Branch.KITCHENS and packed(clock):
+		return {line="The night parcels are ready at the counter. I’ll be back at the tables at six.",options=[],cancel="Just sitting"}
 	var options := []
 	for dish in MENU[site]:
 		if dish=="bread" and not guest_morning(story,clock):
@@ -160,6 +195,8 @@ static func page(story, site: String, clock=null) -> Dictionary:
 			price = Money.short(data.price)
 		options.append([dish,"%s   ·   %s   +%d%%"%[data.title,price,data.points],can_order(story,site,dish,clock)])
 	var line: String = GREETING[site]+"\nFullness   ·   %d%%"%percent(story)
+	if site in Branch.KITCHENS and story.coins<Money.SILVER:
+		line = "Stay and rest. Open the map and choose Food to find free fruit along the road."
 	if site==TEA and story.tea_order:
 		line = "Another "+FARE[story.tea_order].title.to_lower()+"? The lemon and honey also comes with biscuits."
 	if site==LODGE:

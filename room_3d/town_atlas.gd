@@ -133,7 +133,7 @@ func _catalogue() -> void:
 	titles = places.keys()
 
 func _shop(id: String) -> Vector2:
-	return Routes.flat(Shops.DOORS[id]+Shops.landing(id))
+	return Routes.flat(Shops.mat(id))
 
 func _resize() -> void:
 	var view := get_viewport().get_visible_rect().size

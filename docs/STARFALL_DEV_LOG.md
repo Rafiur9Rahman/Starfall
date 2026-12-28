@@ -3820,3 +3820,33 @@ There was no shutdown error on Linux in either build.
   16.478 ms for arrivals and 34.046 ms for departures. Avoid synchronizing
   large crowds on one tick. The timing tests exclude drawing, networking
   and disk saves. The extra residents were test data only.
+
+## 28 December 2026 · Halls and Watch · Tideglass pilot
+
+* Private branch from Oak and Road `65107f11`. Preserve all public door
+  and seat numbers, then append rooms. Solo 32 and hosted 31 keep the Oak
+  arrival and kitchen ledgers. Protocol 43 distinguishes the new addresses.
+* Give Lighthouse Kitchen and the Guild one openable entrance each. Keep
+  both original service points. The kitchen counter and Della settle
+  against the same purse, menu and meal credits. Either the registrar or
+  notice board opens Tideglass services. The chart offers directions
+  without taking over a trail. Corin can help before Tess arrives.
+* Collision, waiter routes and tickets exist without the local room art.
+  Approach loads the fittings in pieces. The host sends regional waiter
+  poses only to guests at that kitchen. Capture the real daytime and
+  nighttime street for each visible room with the window tool and
+  `--bake-views --public-rooms light_kitchen chart_hall`. A synchronous
+  texture load still cost one 224 ms latch in a contended software render.
+  Decode sheets during the approach and release after departure instead.
+* Linux Godot 4.7.2 with disposable saves. The controller driver went from
+  title to Honey, rode to Tideglass, recovered a wrong turn, found the
+  express meal, opened both doors by hand, ate chowder in 150 ticks
+  (500 to 490 Copper), stayed seated, stood, registered, checked the
+  desks and rode back. The first return attempt exposed a snapped map
+  endpoint just short of the handle. Keeping the true mat fixed it.
+  Checks passed for dining (154), kitchens (137), doors (208),
+  regional branch (92), saves (85), Guild (92) and highroads (132).
+  Inspected the thresholds and interiors in Godot OpenGL on llvmpipe.
+  Cleaned grass off the approach, separated labels and furnished an empty
+  corner. Rest signs use the orchard planting rule. Pending the staffed
+  road run, other towns, co-op, migration and final performance checks.
