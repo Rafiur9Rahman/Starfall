@@ -5380,3 +5380,17 @@ and she finished the walk when they cleared the space. In the close
 evening group Rue took the coach for one fare, Ansel started home
 and Ena covered 21.06 m in the first nine seconds past opening.
 No changes to the save or protocol.
+
+## 29 December 2026 · Mill Bakery shelves
+
+A close shot from the oven showed daylight under the three rolls on
+the back shelf. The bottom of each was 7.5 cm above the board. The
+same centre-height mistake left smaller gaps at the two windows and
+on the cooling trolley. Use the top of the board and the height of
+the scaled bread to seat the rounded bottom in the wood.
+
+The public rooms test builds all three displays before batching,
+measures the bottoms of the actual meshes and checks their supports.
+On the original shapes none of these 19 rolls touched the board.
+The same test now finds six at the windows, three beside the oven and
+ten on the trolley. The change leaves doors, collision and prices alone.

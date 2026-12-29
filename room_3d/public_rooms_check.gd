@@ -53,6 +53,7 @@ func _ready() -> void:
 	await frames(6)
 	_baseline()
 	_side_walls()
+	_proofing_racks()
 	_walks()
 	for key:String in MILL_WALKS:
 		var turns:Array[Vector2] = []
@@ -75,6 +76,46 @@ func _ready() -> void:
 	await _leave_while_loading()
 	print("PUBLIC ROOMS failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+# Check the meshes before batching, including the scaled rolls. A
+# gap of only a few centimetres shows up at the player's eye level.
+func _proofing_racks() -> void:
+	var front = room.town.frontage
+	var mill = front.artists.mill_bakery
+	var crust:Material = room.town.kit.mat(mill.THATCH)
+	for place:String in ["window","rear","trolley"]:
+		var piece := Node3D.new()
+		var expected := 0
+		match place:
+			"window":
+				mill.facade(front,piece)
+				expected = 6
+			"rear":
+				mill.rear(piece)
+				expected = 3
+			"trolley":
+				mill.stores(piece)
+				expected = 10
+		var rolls:Array[Vector3] = []
+		var boards:Array[AABB] = []
+		for child in piece.get_children():
+			if child is MeshInstance3D:
+				var bounds:AABB = child.transform*child.get_aabb()
+				if child.mesh is SphereMesh and child.material_override==crust:
+					var bottom := bounds.get_center()
+					bottom.y = bounds.position.y
+					rolls.append(bottom)
+				elif bounds.size.x>1. and bounds.size.y<.2:
+					boards.append(bounds)
+		var supported := 0
+		for bottom:Vector3 in rolls:
+			for board in boards:
+				if board.has_point(bottom) and board.end.y-bottom.y<EPS:
+					supported += 1
+					break
+		piece.free()
+		verify(supported==expected and rolls.size()==expected,
+				"Suncrest %s · %d of %d rolls rest on their shelf"%[place,supported,expected])
 
 # An observer in a different town should never have to load the art
 # for its guests to walk against the right wall. Check every side plane

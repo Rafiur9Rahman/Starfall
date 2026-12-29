@@ -7,6 +7,9 @@ const BRICK := Color("b55233")
 const THATCH := Color("e59c37")
 const FIELDS := Color("9ebb4d")
 const LINEN := Color("ffdc82")
+const BUN_SIZE := Vector3(.227,.124,.139)
+const WINDOW_LEDGE := Vector3(1.52,.153,.539)
+const PROOF_SHELF := Vector3(2.478,.121,.619)
 var rotor:Node3D
 var balance:Node3D
 
@@ -58,9 +61,10 @@ func facade(front,root:Node3D) -> void:
 		for offset:float in [-4.39,-2.49]:
 			var p := Vector3(offset,2.15,.12)
 			front._window(root,p,1.46,1.72)
-			k.box(root,p+Vector3(0,-.932,.139),Vector3(1.52,.153,.539),GRAIN)
+			var sill := p+Vector3(0,-.932,.139)
+			k.box(root,sill,WINDOW_LEDGE,GRAIN)
 			for i in 3:
-				_bun(root,p+Vector3((i-1)*.438,-.724,.222),.92)
+				_on_shelf(root,sill+Vector3((i-1)*.438,WINDOW_LEDGE.y*.5,.083),.92)
 			k.box(root,p+Vector3(0,1.175,.446),Vector3(1.67,.172,1.33),BRICK,.034).rotation.x = .316
 		# A high run of coloured bake-day pennants finishes over the
 		# existing outdoor oven. Keep the old bread queue underneath.
@@ -81,8 +85,13 @@ func facade(front,root:Node3D) -> void:
 		board(root,b-Vector3.UP*.564,"‹   GRAIN LODGE",3.71,.606,rug)
 		shield(root,b+Vector3.UP*.47,.549)
 
+# Place the rounded base just into the wood, leaving a flat contact
+# patch. The rolls on the wall and in the oven use their own mounts.
+func _on_shelf(root:Node3D,surface:Vector3,r:float) -> void:
+	_bun(root,surface+Vector3.UP*(BUN_SIZE.y-.011)*r,r)
+
 func _bun(root:Node3D,p:Vector3,r:float) -> void:
-	k.ball(root,p,Vector3(.227,.124,.139)*r,THATCH,11)
+	k.ball(root,p,BUN_SIZE*r,THATCH,11)
 	for i in [-1,0,1]:
 		k.ball(root,p+Vector3(.088*i,.111-.014*abs(i),0)*r,Vector3(.023,.012,.076)*r,FLOUR,7).rotation.y = .405
 
@@ -170,13 +179,13 @@ func rear(parent:Node3D) -> void:
 	for s:float in [-1.,1.]:
 		var p := Vector3(3.264*s,2.182,.391)
 		if kitchen:
-			k.box(parent,p,Vector3(2.478,.121,.619),GRAIN)
+			k.box(parent,p,PROOF_SHELF,GRAIN)
 			for i in 3:
 				var at := p+Vector3((i-1)*.659,0,0)
 				if s<0:
 					_bag(parent,at+Vector3.UP*.118,.722,HONEY if i==1 else FLOUR)
 				else:
-					_bun(parent,at+Vector3.UP*.259,.998)
+					_on_shelf(parent,at+Vector3.UP*PROOF_SHELF.y*.5,.998)
 		else:
 			pennon(parent,p+Vector3.UP*.099,rug,2.228)
 			_wheat(parent,p+Vector3(0,.115,.092),1.105)
@@ -267,7 +276,7 @@ func stores(root:Node3D) -> void:
 		for j in range(-2,3):
 			var p := Vector3(.615*j,h,.172)
 			if i in [1,3]:
-				_bun(root,p+Vector3.UP*.168,1.308)
+				_on_shelf(root,p,1.308)
 			else:
 				k.ball(root,p+Vector3.UP*.18,Vector3(.239,.187,.219),HONEY,10)
 				k.rod(root,p+Vector3(-.093,.319,.113),p+Vector3(.127,.304,.123),.024,FLOUR,6)
