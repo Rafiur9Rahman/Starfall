@@ -420,7 +420,7 @@ func guide(body) -> Array:
 	var id: String = body.shop_id
 	var story = game.story
 	if id in Plan.Branch.IDS:
-		return branches.guide(id)
+		return branches.guide(body)
 	if id in Plan.Row.IDS:
 		return game.housing.guide()
 	if id==Plan.Stores.ID:

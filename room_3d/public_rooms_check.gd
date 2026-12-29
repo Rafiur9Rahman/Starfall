@@ -990,6 +990,17 @@ func _sighting_glass(id:String) -> bool:
 	verify(clear,"stand up beside the telescope")
 	return clear and await _inside(turn) and await _inside(Vector3.BACK*SIDE_AISLE)
 
+# Look at the HUD before opening a menu. A registrar and a notice board
+# serve the same branch, sometimes on opposite sides of the room.
+func _service_compass(id:String,place:Vector3,label:String) -> void:
+	var goal := Sites.origin(id)+place
+	var delta:Vector3 = (goal-room.actor.position).rotated(Vector3.UP,-room.orbit.yaw)
+	var metres := "%d m"%ceili(delta.length())
+	var direction := atan2(delta.x,-delta.z)
+	verify(room.shops.guide(room)[2]==goal and room.hud.distance.visible and
+		room.hud.distance.text==metres and is_equal_approx(room.hud.direction,direction),
+		"compass at "+label+" in "+id+" · expected "+metres+", read "+room.hud.distance.text)
+
 func _register(id:String,city:String) -> bool:
 	var s = room.story
 	var desk = room.hud.papers.desk
@@ -1006,6 +1017,7 @@ func _register(id:String,city:String) -> bool:
 	var turn := Vector3.BACK*maxf(DESK_AISLE,service.z)
 	if not await _inside(turn) or not await _inside(service):
 		return false
+	_service_compass(id,Sites.desk(id),"registrar")
 	await pad(JOY_BUTTON_A)
 	if not desk.active or desk.city!=city:
 		verify(false,"local registrar in "+city)
@@ -1027,6 +1039,7 @@ func _register(id:String,city:String) -> bool:
 		return false
 	if not await _inside(notice_turn) or not await _inside(board):
 		return false
+	_service_compass(id,Sites.board(id),"notice board")
 	await press(KEY_E)
 	verify(desk.active and desk.city==city,"local board · "+city)
 	await press(KEY_ESCAPE)
@@ -1137,6 +1150,7 @@ func _hatch(id:String,city:String) -> void:
 	var counter := Sites.bar(id)+Sites.beside(id,"Bar",step)
 	if not await _inside(Vector3.BACK*DESK_AISLE) or not await _inside(counter):
 		return
+	_service_compass(id,Sites.bar(id),"night hatch")
 	var previous:int = s.coins
 	await press(KEY_E)
 	var title:String = Food.fare(city,true).title

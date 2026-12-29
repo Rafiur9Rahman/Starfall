@@ -5187,3 +5187,77 @@ separate in the PC review.
   129, Living World 129 and scale 9 passed. No time comparisons
   with that load. Repeat the full game, networking, camera and
   packaging checks from the new source checkpoint.
+
+## 29 December 2026 · First-day shifts on Continue and Host
+
+* A repeated comparison with 17 and 1,041 schedules gave 20 or 21
+  enabled bodies at 13:08 on day one. Recorded every change in body
+  identity over 34,560 ticks. The difference could be reproduced by
+  having Lyra wake at 13:06 or 13:24 after night watch. At either
+  wake time the small and large runs agreed on every person.
+  Starting the benchmark with the same seed before building the room
+  made all five count samples identical across the three populations.
+* That raised a separate question about loading real saves. In the
+  direct room menu the town can plan today's hours before the player
+  chooses a world. Restoring another first day set the seed correctly
+  but kept the menu's household shifts. The packaged title enters
+  with a pending choice and was already correct. Reproduced the menu
+  defect on the older 0.17.0 game and at 8b1c354, in both solo and
+  hosted saves. The test used two deliberate seeds at opposite ends
+  of Lyra's normal nine-minute variation.
+* 422db97 recomputes the twelve shifts in HomeTime.settle when loading
+  the world. The game already uses the same calculation at day change.
+  This adds no work on a normal tick or on a walk through a door.
+  No changes to time, weather, travel payments, file formats or protocol.
+  The new regression failed with the old loader. All 75 home checks
+  passed with the change in both source trees in disposable copies.
+* Twenty separate headless launches included creating the saves and
+  loading them in new processes. Ten of the twelve end times changed
+  in each of four uncorrected menu restores. All twelve agreed after
+  the fix. Lyra's collision and visibility matched her shift. The title
+  choice matched before and after. The four travelling residents kept
+  their legs, wages and scheduled positions at the same instant.
+  The instruments used the actual direct menu actions and the choice
+  passed from the title. They did not exercise the title controls.
+* The 0.17.0 files and branch are unchanged. A private two-file patch
+  for the older source contains the same loader and regression.
+  Applied the patch to fresh Git archives of both revisions. Both
+  files matched the current source exactly. All profiles disposable.
+* Ran eight comparisons through ENet, 16 host sessions in all. The
+  guests changed slots and had different household times on their
+  menus. Each version saved at about 10:05 and resumed with the
+  opposite preview. The uncorrected games followed the preview in
+  both directions. Both fixed games followed the saved shift. All
+  16 corrected views saw one Lyra walk out near her door, within
+  five game seconds of her planned 13:06 or 13:24 departure. The
+  host restored the four route positions and purses. The check
+  placed the observers and skipped ahead to 13:03. It measured
+  visibility, collision and movement in real time from there.
+* Traced Tess across midnight with the regular four-player relay.
+  On 0.17.0 with and without the change and the 0.24.0 checkpoint
+  `422db97`, all 10,081 host samples agreed on time, position, target
+  and phase. The two watchers on the High Pass left. The host closed.
+  Two more watched on the Old Road. The original High Pass guest
+  rejoined in P4 and saw Tess come through the gate. Across the
+  three runs 12,176 sampled guest targets matched the host in order.
+  Horizontal movement matched the client step rule to 0.2 mm in all
+  24,937 guest steps. The largest visible change in one frame was
+  57.06 cm over eight physics steps. This is a hitch to check on the
+  PC. The three runs each saved one handover and one purchase.
+
+## 29 December 2026 · Point to the nearer Guild service
+
+* A reader in Mossbell stood at the notice board through Bryn’s
+  late arrival and the first sale. The pictured stock count changed
+  from Due from Bryn to three skillets and then two. The compass
+  still said 7 m. The action already picked the closer service.
+  The compass always pointed across the room at the registrar.
+* The walking test reproduced the 7 m reading at a 2 m approach
+  to the board on `422db97`. Added checks against the actual
+  direction and distance at every notice board, desk and night
+  counter. A single service location calculation now drives the
+  prompt and compass. The chart, route pins and office actions
+  stay as they were.
+* Ran the same walk with the change. All 21 readings agreed,
+  including 2 m at each notice board. The headless public rooms
+  suite passed 2,896 checks on Godot 4.7.2.

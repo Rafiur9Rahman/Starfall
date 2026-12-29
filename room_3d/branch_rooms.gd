@@ -248,7 +248,8 @@ func office(id:String) -> String:
 	var city := Sites.town(id)
 	return "suncrest_guild" if city==Orders.SUN else Orders.code(city)
 
-func point(body,who:String) -> Vector3:
+# The compass and the use action should agree on which counter is nearer.
+func point(body,who:String="") -> Vector3:
 	var id:String = body.shop_id
 	var origin := Sites.origin(id)
 	if who==Sites.CHART:
@@ -288,14 +289,15 @@ func prompt(body,key:String) -> String:
 		return "Notice board   ·   Local work & services"
 	return "Talk to "+Sites.CLERKS[id]+"   ·   Guild desk"
 
-func guide(id:String) -> Array:
+func guide(body) -> Array:
+	var id:String = body.shop_id
 	var name:String = Plan.NAMES[id]
-	var origin := Sites.origin(id)
+	var service := point(body)
 	if id in Sites.HALLS:
-		return [name,"Guild desk or notice board",origin+Sites.desk(id)]
+		return [name,"Guild desk or notice board",service]
 	if Food.packed(game.world_time):
-		return [name,"Night parcels at the counter",origin+Sites.bar(id)]
-	return [name,"Sit to order or use the counter",origin+Sites.bar(id)]
+		return [name,"Night parcels at the counter",service]
+	return [name,"Sit to order or use the counter",service]
 
 func chart() -> void:
 	var id:String = game.shop_id
