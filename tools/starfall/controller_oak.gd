@@ -13,6 +13,9 @@ const TIDE_LIMIT := 27000
 const WALK_CLOSE := .36
 const RIDE_CLOSE := 2.15
 const BRAKE := 3.85
+const RIDE_ARRIVAL := 2.1
+const STAG_AIM := 1.25
+const STAG_STICK := .82
 const STUCK := 140
 const STALL_GAP := 1.73
 const BRIDLE := 49
@@ -35,6 +38,29 @@ func _hold(button:JoyButton,down:bool) -> void:
 
 func _stamp_fare() -> float:
 	return (scene.story.satiety-scene.story.appetite_clock)/scene.story.Meals.POINT
+
+# The return from the stables ends on a busy crossing. A pedestrian
+# can take away some of Honey's coasting distance after we let go.
+# Finish that short gap at a trot before opening the map. Keep the same
+# arrival test and include the extra steps in the trip and hunger totals.
+func _approach_stag(goal:Vector2) -> Dictionary:
+	var here := _feet()
+	var distance := 0.
+	var slow := 0
+	print("STREET ALIGN ",here," to ",goal)
+	for i in STUCK:
+		if here.distance_to(goal)<=STAG_AIM or not scene.ride.mounted or scene.training.mine():
+			break
+		_steer(here.direction_to(goal).rotated(scene.orbit.yaw)*STAG_STICK)
+		await _tick(1)
+		var now := _feet()
+		if scene.actor.velocity.length()<.08:
+			slow += 1
+		distance += here.distance_to(now)
+		here = now
+	_steer(Vector2.ZERO)
+	await _tick(BRIDLE)
+	return {metres=distance+here.distance_to(_feet()),slow=slow}
 
 func _travel(lane:PackedVector2Array,title:String,fast:bool) -> bool:
 	if not _test(lane.size()>1,"usable trail to "+title):
@@ -83,6 +109,14 @@ func _travel(lane:PackedVector2Array,title:String,fast:bool) -> bool:
 		_hold(BACK,false)
 	await _tick(BRIDLE if riding else MENU_TICKS)
 	distance += here.distance_to(_feet())
+	if riding and title=="Inn":
+		var remaining := _feet().distance_to(lane[-1])
+		if remaining>=RIDE_ARRIVAL and remaining<=BRAKE:
+			var approach := await _approach_stag(lane[-1])
+			distance += approach.metres
+			slow += approach.slow
+			if not _test(scene.ride.mounted and not scene.training.mine(),"finish at the Stag on horseback"):
+				return false
 	var seconds := (Engine.get_physics_frames()-last)/TICK_RATE
 	var cost := start-_stamp_fare()
 	var mode := "gallop" if riding else ("sprint" if fast else "walk")
@@ -91,7 +125,7 @@ func _travel(lane:PackedVector2Array,title:String,fast:bool) -> bool:
 		var expected:float = seconds*scene.story.Meals.RIDE_RATE/scene.story.Meals.POINT
 		_test(absf(cost-expected)<.01 and peak>14.,"measured gallop hunger follows elapsed time")
 	elapsed += seconds
-	return _test(_feet().distance_to(lane[-1])<(2.1 if riding else .55),"arrived at "+title+" "+str(_feet()))
+	return _test(_feet().distance_to(lane[-1])<(RIDE_ARRIVAL if riding else .55),"arrived at "+title+" "+str(_feet()))
 
 func _bond() -> bool:
 	for key in [BAG,PREV]:

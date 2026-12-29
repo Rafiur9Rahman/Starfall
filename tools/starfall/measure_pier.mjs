@@ -17,7 +17,7 @@ const rounds = [
 // On this ride the player always heads east. Use the same world bands
 // on Oak (without towers) to isolate changes by landmark.
 const bands = {eastgate:[90,200], orchard:[350,552], west_light:[680,827], village:[827,Infinity]};
-const files = ['controller_pier','pier_bench'].map(name=>'tools/starfall/'+name+'.gd');
+const files = ['controller_oak','controller_pier','pier_bench'].map(name=>'tools/starfall/'+name+'.gd');
 function collect(log,profile) {
   const trip = log.match(/^TRIP Tideglass gallop\s+([\d.]+) m\s+([\d.]+) s\s+peak ([\d.]+)\s+still (\d+)/m);
   if (!trip || !log.includes('CONTROLLER START failures: 0')) throw Error(log.slice(-4000));

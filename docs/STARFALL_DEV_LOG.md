@@ -5557,3 +5557,19 @@ The third contact still needed a third working day.
 These checks ran in temporary Cloud archives with four Godot
 processes over loopback. The three changed files are test drivers.
 The game keeps the same clock, visitor keys, rewards and guard timing.
+
+## 29 December 2026 · The last few metres to the Stag
+
+One Oak ride stopped 2.25 m from the mark on the way back from the
+stables, before the timed trip to Tideglass. There was no contact
+record on that run. Fourteen repeats at ordinary speed cleared the
+crossing. In a slower experiment on both builds Honey met Wren and
+coasted to a stop 3.65 to 3.69 m short in all four cases.
+
+If the rider stops short within braking distance, the test now
+nudges the stick once towards the Stag for at most 140 ticks and
+lets go again. It still requires arrival inside 2.10 m and counts
+the extra time, distance and hunger. All four slow approaches on
+Oak and Halls finished inside 1.19 m with that input. The paired
+benchmark uses this same driver on both archives. No changes to
+pedestrians, horse physics or the timed ride.
