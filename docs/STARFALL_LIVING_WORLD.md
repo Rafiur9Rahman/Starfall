@@ -191,8 +191,15 @@ closed. All 672 remained connected at the shortest available distance.
 announced reopening can save a traveller a long walk.
 
 The host picks a shortest route by measured distance. It caches one
-tree per origin and single closure. At a decision point the carrier can
-wait up to five game hours for a short repair or take the open route.
+tree per origin and single closure. From Halls and Watch onward the
+carrier checks the sign against the time they will reach that road.
+They count the slopes, their own pace, a wet bank when needed, stops
+for rest and a meal at the next junction. A delay of up to five game
+hours normally means waiting. They can wait longer if the detour would
+send them straight back here after lunch and the road will have reopened
+by then. They also check tomorrow’s notice at the next transfer.
+A break saved in the middle of a diversion keeps its incoming road.
+When work finishes during that break they look for a way forward.
 Work on Forest Pass, the High Pass, Island Steps, Foundry Trail and
 Lantern Causeway rotates over five days. Public gate signs show when freight can resume.
 Walking players are free to pass. Once someone is on a link they finish
@@ -204,7 +211,9 @@ For a longer example, look for Ena in Suncrest on the fourth morning
 of a run with weather seed 713.
 With Foundry Trail closed she takes Kingsway to Crownmere, the High Pass
 to Cairnwatch and Copper Ascent to Cinderstep. This takes until the next
-morning. In the physical check the trip from work to the kitchen
+morning. Keep her talking at work from seven to eleven and she can
+instead wait for the 18:00 opening at Suncrest and take Foundry Trail.
+In the original uninterrupted physical check the trip from work to the kitchen
 covered about 3.31 km, compared with 1.03 km on a clear first day.
 The distance can change a little when Ena steps around a visitor.
 

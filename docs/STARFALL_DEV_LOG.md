@@ -5284,3 +5284,35 @@ On return we now check the local pack and visitor again.
 The committed change is confined to the wildlife party test. The
 delays and diagnostic traces were private test fixtures. No changes
 to simulation, rates, guest authority, save formats or export.
+
+## 29 December 2026 · Halls and Watch · A timing check at the fork
+
+At `5b1b455` the Linux headless run passed all 85 suites with 20
+resumes, 105 launches and 15,214 counted PASS lines. The 16 network
+modes also passed. A separate six-process walk behind Tess found
+something the connectivity test could not see. She waited 24 minutes
+47 seconds in Tideglass for work on a road nine hours away. In a
+delayed grain delivery Ena also walked the same road both ways
+before taking Foundry Trail.
+
+Check the time at the affected road, look ahead to the next transfer
+and continue a diversion after a meal when the shortest path would
+turn around. Allow a longer wait when the alternative would put the
+carrier back here after the repair. All decisions still belong to the
+host and use the existing clock, cached paths and save fields. The new
+regional lives checks cover a saved repair wait and a saved meal on
+a diversion. The comparison normalises both nested trip dictionaries
+through the same JSON reader so numeric versions and string keys have
+the same types.
+
+Before committing, I tested the change in disposable archives of
+`5b1b455` and `30c94a3`. Both produced identical trip and shift logs.
+At Tess's pace, 56 ordered pairs at 508 starts in the five-day calendar
+gave 28,448 arrivals. Compared with the old clock, 504 arrived earlier
+and 27,944 exactly as before. There were no repeated towns, down from
+101. The 17 longer waits, up to 7½ hours, all saved time. The 1,200
+ordinary days across 16 weather seeds had no repeated towns even
+before the change. Holding Ena at work for four game hours reproduced
+one. On the new clock she reached Una at 09:31 the next day instead of
+10:21. This comparison used the host delay call. It leaves the original
+Living World and Oak branches and their playtests intact.

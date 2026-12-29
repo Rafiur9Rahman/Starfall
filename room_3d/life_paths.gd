@@ -138,9 +138,13 @@ static func hub(city:String) -> Vector2:
 		return BRIDGE
 	return STILE if city==SUN else K.PLACES[city]
 
+static func road_index(id:String) -> int:
+	if id.begins_with(BANK) or id.begins_with(COACH):
+		return NORTH
+	return int(id.get_slice("/",1))
+
 static func destination(id:String) -> String:
-	var i := NORTH if id.begins_with(BANK) or id.begins_with(COACH) else int(id.get_slice("/",1))
-	return LINKS[i][0 if id.ends_with(REVERSE) else 1]
+	return LINKS[road_index(id)][0 if id.ends_with(REVERSE) else 1]
 
 # Eight nodes, eleven weighted edges. Per closure and origin we keep one
 # shortest path tree. A wake, view setting or save cannot trigger a search.

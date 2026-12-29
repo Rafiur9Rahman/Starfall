@@ -19,6 +19,13 @@ const LAST_LAMP_HOUR := 23.
 const PIER_HOUR := 16.
 const BEFORE_GRAIN := 7.
 const GRAIN_VISIT_LIMIT := DAY_HOURS+11.
+const LATE_GRAIN := 4.*H
+const GRAIN_ON_ROAD := 8.5
+const NOON := 12.
+const OLD_ROAD := 4
+const HIGH_PASS := 3
+const BEFORE_THAW := 12.75
+const LATE_RETURN := 21.5
 var life
 var lines:Paths
 var sky:Plan.Day
@@ -34,6 +41,7 @@ func _ready() -> void:
 	sky = room.world_time
 	sky.weather_seed = SEED
 	_plans()
+	_repairs()
 	_sales()
 	_friends()
 	_survey()
@@ -57,6 +65,69 @@ func _prepare(start_hour:float) -> Table:
 	var table := Table.new(lines,sky)
 	table.open({},start_hour*H)
 	return table
+
+# Use the same waits as a conversation, and JSON checkpoints at the
+# fork. The observer must not buy a shortcut or advance a second wage.
+func _repairs() -> void:
+	var start := (FOUNDRY_WORKS_DAY-1)*DAY_HOURS
+	var late := _prepare(start+BEFORE_GRAIN)
+	var carrier:Diary = late.people[Plan.GRAIN]
+	carrier.delay(late.now+LATE_GRAIN,late.now)
+	late.advance((start+NOON)*H)
+	var opening:float = Plan.works(late.now)[1]
+	verify(carrier.stage==Diary.WAIT and carrier.due==opening and carrier.city==Paths.SUN
+			and carrier.wages==0 and carrier.stock==0,"delayed grain waits instead of crossing Kingsway twice")
+	var resumed := Table.new(lines,sky)
+	if not resumed.open(_json(late.snapshot()),late.now):
+		verify(false,"reopen while waiting for the forge road")
+		return
+	resumed.advance(opening)
+	var after:Diary = resumed.people[Plan.GRAIN]
+	verify(after.stage==Diary.OUT and after.route==Paths.link(FOUNDRY_TRAIL,true)
+			and after.clock.metres(opening)==0.,"start the direct walk at the posted opening after reload")
+	var until := (start+DAY_HOURS+NOON)*H
+	resumed.advance(until)
+	late.advance(until)
+	verify(after.wages==1 and after.stock==Plan.PACKS.ena and _equal(resumed.snapshot(),late.snapshot()),
+			"uninterrupted and resumed grain deliveries supply Una once")
+
+	# Already on the way when the sign changes. Finish the diversion
+	# even if somebody kept Ena talking through the reopening.
+	var detour := _prepare(start+BEFORE_GRAIN)
+	carrier = detour.people[Plan.GRAIN]
+	detour.advance((start+GRAIN_ON_ROAD)*H)
+	detour.advance(carrier.due)
+	if carrier.stage!=Diary.BREAK or carrier.city!="Crownmere":
+		verify(false,"first meal on the diversion")
+		return
+	carrier.delay(opening,detour.now)
+	detour.advance(opening)
+	resumed = Table.new(lines,sky)
+	if not resumed.open(_json(detour.snapshot()),detour.now):
+		verify(false,"reopen at the meal after the repair")
+		return
+	resumed.advance(carrier.due)
+	detour.advance(carrier.due)
+	verify(carrier.route==Paths.link(HIGH_PASS,true) and carrier.stage==Diary.OUT
+			and _equal(detour.snapshot(),resumed.snapshot()),"carry on to Cairnwatch after the repair")
+
+	var wool := _prepare(0.)
+	wool.advance((DAY_HOURS+BEFORE_THAW)*H)
+	var weaver:Diary = wool.people[Plan.WEAVER]
+	verify(weaver.stage==Diary.RETURN and weaver.route==Paths.link(OLD_ROAD,true)
+			and weaver.clock.metres(wool.now)>0.,"set out before the pass thaws nine hours up the road")
+
+	# A late departure on the preceding night reaches the next
+	# transfer during the long closure. Choose the coast at the fork.
+	var night := _prepare(LATE_RETURN)
+	var end := Diary.new(Plan.WEAVER,lines,night.now)
+	end.stage = Diary.TO_STOP
+	end.route = lines.route(end.who,Paths.VISIT,true)
+	end.city = end.job.to
+	end.due = night.now
+	end.transition(night)
+	verify(end.stage==Diary.RETURN and end.route==Paths.link(Plan.PIER_WALK)
+			and end.choice=="detour","check tomorrow's pass before leaving Tideglass")
 
 func _plans() -> void:
 	var env := _prepare(7.)
@@ -100,7 +171,7 @@ func _plans() -> void:
 	var slept := carter.due
 	verify(carter.stage==Diary.HOME and slept>Plan.D+carter.job.rise*H and slept<Plan.D+carter.job.leave*H,
 			"rest past the usual wake-up when there is still time to reach work")
-	blocked.advance(((FOUNDRY_WORKS_DAY-1)*DAY_HOURS+8.5)*H)
+	blocked.advance(((FOUNDRY_WORKS_DAY-1)*DAY_HOURS+GRAIN_ON_ROAD)*H)
 	var prior := carter.wages
 	var old_stock := carter.stock
 	verify(carter.choice=="detour" and carter.route!=Paths.link(FOUNDRY_TRAIL,true),"all-day works divert a real carrier onto another link")
@@ -176,7 +247,8 @@ func _equal(a:Dictionary,b:Dictionary) -> bool:
 			if a[id][k] is float and absf(a[id][k]-b[id][k])<.001:
 				continue
 			if a[id][k]!=b[id][k]:
-				if k=="trip" and JSON.stringify(a[id][k])==JSON.stringify(b[id][k]):
+				# The JSON reader returns String keys and a float version.
+				if k=="trip" and _json(a[id][k])==_json(b[id][k]):
 					continue
 				print("Mismatch ",id," ",k," ",a[id][k]," vs ",b[id][k])
 				return false

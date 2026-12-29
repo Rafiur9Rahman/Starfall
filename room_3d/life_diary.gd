@@ -142,6 +142,42 @@ func _sleep(env,at_time:float) -> void:
 		wake = maxf(Plan.day_start(rested)+job.rise*H,rested)
 	_hold(HOME,wake)
 
+func _rest(id:String) -> float:
+	return Plan.LONG_BREAK if lines.lengths[id]>=Plan.LONG_TRIP else Plan.SHORT_BREAK
+
+func _lane(id:String,day:Day,time:float) -> String:
+	return Paths.BANK if id==Paths.MAIL_ROAD and Plan.rainy(day,time) else id
+
+func _next_fork(id:String,day:Day,time:float) -> float:
+	var lane := _lane(id,day,time)
+	return time+lines.lengths[lane]*Day.SPEED/job.pace+_rest(lane)+Plan.RELIEF
+
+# A sign at this junction might concern a later leg. Only avoid the
+# closure if it will still matter on the walk to the posted road.
+func _blocked(direct:Array,day:Day,time:float,works:Array) -> bool:
+	if works[0]<0:
+		return false
+	for id:String in direct:
+		if Paths.road_index(id)==works[0]:
+			return time<works[1]
+		time = _next_fork(id,day,time)
+		if time>=works[1]:
+			break
+	return false
+
+# A long detour makes sense when its first stop gets us closer.
+# If the work will be done by lunch and the shortest way from that
+# stop sends us straight back here, wait for the posted opening.
+func _wait_here(path:Array,goal:String,day:Day,time:float,opens:float) -> bool:
+	if stage==BREAK and choice=="detour":
+		return false
+	if opens-time<=Plan.WAIT_TOLERANCE:
+		return true
+	var next := Paths.destination(path.front())
+	if next==goal or opens>_next_fork(path.front(),day,time):
+		return false
+	return Paths.destination(lines.itinerary(next,goal).front())==city
+
 func _road(env, time:float) -> void:
 	var goal:String = job.from if returning else job.to
 	if city==goal:
@@ -152,26 +188,36 @@ func _road(env, time:float) -> void:
 		return
 	var works := Plan.works(time)
 	var direct := lines.itinerary(city,goal)
-	var alternate := lines.itinerary(city,goal,works[0])
-	if alternate.is_empty() or alternate.front()!=direct.front():
-		var wait:float = works[1]-time
-		# Decide how long to wait at the fork. A shorter remaining
-		# repair at the next rest stop must not send us back along the
-		# same road. The saved choice lasts while the diversion is needed.
-		var diverted := stage==BREAK and choice=="detour"
-		if alternate.is_empty() or (not diverted and wait<=Plan.WAIT_TOLERANCE):
+	var path := direct
+	if _blocked(direct,env.day,time,works):
+		path = lines.itinerary(city,goal,works[0])
+		if path.is_empty() or (path.front()!=direct.front() and _wait_here(path,goal,env.day,time,works[1])):
 			choice = "repair"
 			_hold(WAIT,works[1])
 			return
+	# Check the posted work at the next transfer, including tomorrow's
+	# shift. Do not start up a road just to turn around after lunch.
+	if path.front()==direct.front() and direct.size()>1:
+		var next := _next_fork(direct.front(),env.day,time)
+		var later := Plan.works(next)
+		if later[0]==Paths.road_index(direct[1]) and later[1]-next>Plan.WAIT_TOLERANCE:
+			var bypass := lines.itinerary(city,goal,later[0])
+			if not bypass.is_empty() and Paths.road_index(bypass.front())!=works[0]:
+				path = bypass
+	# A repair may finish while we are on a diversion. Keep the last
+	# road behind us if there is a way forward. A saved break contains
+	# the same incoming road. All searches reuse the single-link cache.
+	if stage==BREAK and Paths.road_index(path.front())==Paths.road_index(route):
+		var onward := lines.itinerary(city,goal,Paths.road_index(route))
+		if not onward.is_empty() and Paths.road_index(onward.front())!=works[0]:
+			path = onward
+	if path.front()!=direct.front():
 		choice = "detour"
 	elif choice in ["repair","shower","night","detour"]:
 		choice = "foot"
-	var id:String = alternate.front()
-	if id==Paths.MAIL_ROAD and Plan.rainy(env.day,time):
-		id = Paths.BANK
-	var rest := Plan.LONG_BREAK if lines.lengths[id]>=Plan.LONG_TRIP else Plan.SHORT_BREAK
+	var id := _lane(path.front(),env.day,time)
 	_go(RETURN if returning else OUT,id,time,Plan.COACH_PACE if choice=="coach" else job.pace,
-			0. if choice=="coach" else rest)
+			0. if choice=="coach" else _rest(id))
 
 func _arrive(_env, time:float) -> void:
 	var arrival:float = time+lines.lengths[lines.route(who,Paths.VISIT)]*Day.SPEED/Plan.STREET_PACE
