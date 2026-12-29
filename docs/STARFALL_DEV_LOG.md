@@ -5531,3 +5531,29 @@ every instance. The display run also verifies which houses remained
 and every transform after the turn. This covers specific sightlines,
 including reloading the coach lane at low detail. Try a slow camera
 pan and a gallop through the rain on the target PC.
+
+## 29 December 2026 · Watch the guest as well as the host
+
+Two of the sixteen ENet modes needed repairs in the test driver.
+In the yard, two successive polls could miss a short rebound or
+see different sets of players. Draw the blade before stepping up,
+watch both rebounds on the guest's physics ticks, and check each
+contact at the host. The two swords must do zero damage. Verify
+the returning guest sees all four sets of equipment, the spell and
+the damaged target together. The normal drill and two variations
+passed, including one where the guest's view expired and returned.
+
+At the mill, slow admission could put the test clock ahead of the
+chosen spot on Rue's approach. Turning the clock back left the
+test reading a previous copy of his diary. Prepare returning guests
+while the host is closed, admit them in order and accept a later
+meeting without rewinding. On the next two visits wait for the guest
+to see Crownmere and leave the courier behind before offering the
+next conversation. Check the day's number and who can speak at
+both ends. Two normal trials and one with a guest held back for
+over two minutes passed. P2 came back in P4 with the same promise.
+The third contact still needed a third working day.
+
+These checks ran in temporary Cloud archives with four Godot
+processes over loopback. The three changed files are test drivers.
+The game keeps the same clock, visitor keys, rewards and guard timing.

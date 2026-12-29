@@ -23,8 +23,12 @@ var field:Field
 var resumed := false
 var trace_kit := false
 var _last_input := {}
+var _parries:Array[int] = []
+var _saw_rebound := false
+var _saw_return := false
 
 func _ready() -> void:
+	set_physics_process(false)
 	var args := OS.get_cmdline_user_args()
 	if args.size() not in [3,4] or not args[2].contains("starfall-party-"):
 		get_tree().quit(2)
@@ -150,10 +154,17 @@ func _server() -> void:
 	_flag("arrow")
 	await until(func():return marker("shot") and field.yard.hp[0]==35,"bow collision")
 	verify(field.hits==2 and field.last.source==2 and field.last.kind==Fighter.BOW,"bow source bound to visitor")
+	# Finish switching weapons outside the partner's reach. The short
+	# opening guard starts when the visitor reaches the sparring line.
+	_flag("blade")
+	await until(_blade_ready,"sword ready before the first guard")
+	field.landed.connect(_contact)
 	place(1,Road.ground(RETURN))
 	_flag("duel")
 	await until(func():return marker("guarded") and field.hits>=4,"two-way guard",GROUP_WAIT)
-	verify(field.rival.poise==Field.TIDE_HP and field.fighters[1].poise==Fighter.STAMINA,"both front shields worked online")
+	field.landed.disconnect(_contact)
+	verify(_parries==[1,Field.TIDE] and field.hits==4 and field.rival.poise==Field.TIDE_HP and
+			field.fighters[1].poise==Fighter.STAMINA,"both front shields worked online")
 	verify(not field.fighters.has(0) and not room.town.stream.active.size(),"host indoor with no remote cells")
 	_flag("drop")
 	await until(func():return not members.has(1),"depart while holding")
@@ -201,12 +212,38 @@ func _server() -> void:
 	party.leave()
 	await until(func():return not party.active,"host shutdown")
 
+func _blade_ready() -> bool:
+	var f:Fighter = field.fighters.get(1)
+	return f!=null and f.gear==Fighter.SWORD and f.state==Fighter.State.REST and f.cooldown<=0.
+
+func _contact(source:int,subject:int,kind:int,cut:int,damage:int,_at:Vector3,_normal:Vector3,blocked:bool) -> void:
+	var defence := (source==1 and subject==Field.TIDE) or (source==Field.TIDE and subject==1)
+	print("YARD contact ",source," to ",subject," cut ",cut," blocked ",blocked," damage ",damage)
+	verify(defence and kind==Fighter.SWORD and cut==0 and blocked and damage==0,"single blocked cut each way")
+	_parries.append(source)
+
+# Pad helpers yield several process frames. Observe the short-lived poses
+# on the visitor's physics ticks, including ticks while sending a release.
+func _physics_process(_dt:float) -> void:
+	if not field or not field.fighters.has(1):
+		return
+	var f:Fighter = field.fighters[1]
+	if f.gear!=Fighter.SWORD:
+		return
+	if not _saw_rebound and f.bounced==0:
+		_saw_rebound = true
+		print("YARD guest saw rebound at ",f.frame)
+	if not _saw_return and field.rival.bounced==0 and f.hit_age<Fighter.RECOIL_TIME and f.rig and f.rig.guard.active:
+		_saw_return = true
+		verify(_saw_rebound and f.guarded(),"visitor braced for return")
+		print("YARD guest saw return at ",field.rival.frame)
+
 func _caster() -> void:
 	await _visit()
 	await pad(JOY_BUTTON_DPAD_DOWN)
-	await until(func():return room.training.mine().gear==Fighter.STAFF,"staff equipped")
+	await until(func():return room.training.mine()!=null and room.training.mine().gear==Fighter.STAFF,"staff equipped")
 	await _pull(RT,.91)
-	await until(func():return room.training.mine().state==Fighter.State.HELD,"hold an actual cast")
+	await until(func():return room.training.mine()!=null and room.training.mine().state==Fighter.State.HELD,"hold an actual cast")
 	print("READY guest")
 	await until(func():return marker("fire") and room.actor.position.distance_to(Road.ground(Yard.ENTRY))<NEAR and room.story.coins==0,"range line",SESSION)
 	verify(room.story.horse=="Lark" and room.story.bag==_bag(),"owner has full bag")
@@ -214,16 +251,18 @@ func _caster() -> void:
 	await _pull(RT,0.)
 	await until(func():return field.yard.hp[0]==70,"bolt registered")
 	await until(func():return field.yard.hp[0]==35,"other player's arrow",GROUP_WAIT)
-	await until(func():return marker("duel") and room.actor.position.distance_to(Road.ground(RETURN))<NEAR,"sparring line")
+	await until(func():return marker("blade"),"ready to switch")
 	await pad(JOY_BUTTON_DPAD_UP)
-	await until(func():return field.rival.guarded() and room.training.mine().gear==Fighter.SWORD,"player and opponent with shields")
+	await until(func():return marker("duel") and room.actor.position.distance_to(Road.ground(RETURN))<NEAR,"sparring line")
+	await until(func():return field.rival.guarded() and _blade_ready(),"player and opponent with shields")
+	set_physics_process(true)
 	await _pull(RT,.84)
 	await _pull(RT,0.)
-	await until(func():return room.training.mine().bounced==0,"rebound")
+	await until(func():return _saw_rebound,"rebound")
 	await _pull(LT,.93)
-	await until(func():return room.training.mine().guarded(),"held guard")
-	await until(func():return field.rival.bounced==0 and room.training.mine().hit_age<Fighter.RECOIL_TIME,"return cut parried")
-	verify(room.training.mine().poise==Fighter.STAMINA and room.training.mine().rig.guard.active,"no poise lost")
+	await until(func():return _saw_return and room.training.mine()!=null,"return cut parried")
+	set_physics_process(false)
+	verify(room.training.mine().poise==Fighter.STAMINA and room.training.mine().guarded(),"no poise lost")
 	_flag("guarded")
 	await until(func():return marker("drop"),"leave armed")
 	party.leave()
@@ -234,18 +273,18 @@ func _archer() -> void:
 	await until(func():return field.fighters.has(1) and field.fighters[1].state==Fighter.State.HELD and field.fighters[1].effects!=null,"late join during held staff")
 	verify(field.fighters[1].effects.circle.visible,"held circle reconstructed by late arrival")
 	await pad(JOY_BUTTON_DPAD_RIGHT)
-	await until(func():return room.training.mine().gear==Fighter.BOW,"back bow")
+	await until(func():return room.training.mine()!=null and room.training.mine().gear==Fighter.BOW,"back bow")
 	await pad(JOY_BUTTON_DPAD_RIGHT)
-	await until(func():return room.training.mine().item_box and room.training.mine().state==Fighter.State.REST,"bow formed from Item Box")
+	await until(func():return room.training.mine()!=null and room.training.mine().item_box and room.training.mine().state==Fighter.State.REST,"bow formed from Item Box")
 	print("READY late")
 	await until(func():return marker("fire") and room.actor.position.distance_to(Road.ground(TARGET))<NEAR,"stand in line of fire",SESSION)
-	await until(func():return not field.fighters[1].shot.is_empty(),"peer sees travelling bolt")
+	await until(func():return field.fighters.has(1) and not field.fighters[1].shot.is_empty(),"peer sees travelling bolt")
 	await until(func():return field.yard.hp[0]==70,"peer sees damage to target")
 	verify(room.training.mine().poise==Fighter.STAMINA and room.story.coins==START and room.story.bag.is_empty(),"no PvP or private inventory leak")
 	_flag("through")
 	await until(func():return marker("arrow"),"time to draw",GROUP_WAIT)
 	await _pull(RT,.94)
-	await until(func():return room.training.mine().state==Fighter.State.HELD,"held bow")
+	await until(func():return room.training.mine()!=null and room.training.mine().state==Fighter.State.HELD,"held bow")
 	verify(room.training.mine().subject==Field.POST,"the archer sees their own assisted target")
 	await _pull(RT,0.)
 	await until(func():return field.yard.hp[0]==35,"arrow")
@@ -300,6 +339,13 @@ func _four_kits() -> bool:
 		and members_here[2].item_box and members_here[2].state==Fighter.State.HELD
 		and members_here[3].gear==Fighter.STAFF and members_here[3].state==Fighter.State.HELD)
 
+func _spell_ready() -> bool:
+	# A guest can lose its local copy of all four poses between polls.
+	if not _four_kits():
+		return false
+	var caster:Fighter = field.fighters[3]
+	return caster.effects!=null and caster.effects.circle.visible
+
 func _together() -> void:
 	await until(func():return marker("regroup"),"regroup after reconnect",SESSION)
 	field = room.training.field
@@ -320,7 +366,21 @@ func _together() -> void:
 			await pad(JOY_BUTTON_DPAD_DOWN)
 			await _pull(RT,.8)
 	await until(_four_kits,"four simultaneous kits",GROUP_WAIT)
-	await until(func():return field.fighters[3].effects!=null and field.fighters[3].effects.circle.visible,"ready spell visible on every peer")
+	if failed:
+		return
+	if role=="guest":
+		# Simulate an expired training snapshot on just the returning guest.
+		# The next real server update must restore the poses and target.
+		var sync = room.training.sync
+		sync.elapsed = sync.STALE+1./60.
+		sync.present(field,0.,true)
+		verify(field.fighters.is_empty() and members.size()==4 and not _spell_ready(),"expired pose is no longer shown")
+	await until(_spell_ready,"ready spell visible on every peer")
+	if failed:
+		return
+	if role=="guest":
+		verify(field.yard.hp[0]==35,"restored target after stale poses")
+		print("YARD one expired guest view, four restored kits, target and spell")
 	if role=="host":
 		return
 	_flag(role+"-synced")
@@ -330,7 +390,7 @@ func _together() -> void:
 		verify(room.bag.is_open(),"remote menu opened")
 		await _pull(RT,0.)
 		await pad(JOY_BUTTON_B)
-		await until(func():return not room.bag.is_open() and room.training.mine().state==Fighter.State.REST,"cancelled instead of shooting")
+		await until(func():return not room.bag.is_open() and room.training.mine()!=null and room.training.mine().state==Fighter.State.REST,"cancelled instead of shooting")
 		_flag("closed")
 	await _after_rain()
 	_flag(role+"-dry")

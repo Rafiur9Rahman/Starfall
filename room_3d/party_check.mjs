@@ -504,9 +504,17 @@ async function lives() {
   console.log('PASS four views of one departure, last observer leaves, private report received while offline');
   const joinAgain = async (stage,order) => {
     const next = await reservePort();
-    for (const name of order) await start(name,next,stage);
+    // Keep the host closed while the clients load their towns. Admit the
+    // same visitors one by one so that the slot swaps stay deterministic.
+    const guests = order.map(role => launch(role,next,stage));
+    await waitFor(stage+' menus', () => guests.every(p => p.markers.has('LOADED '+p.role)));
+    await start('host',next,stage);
+    for (const peer of guests) {
+      signal(stage+'-join-'+peer.role);
+      await waitFor(stage+' '+peer.role, () => peer.markers.has('READY '+peer.role));
+    }
   };
-  await joinAgain('oven',['host','fourth','late','guest']);
+  await joinAgain('oven',['fourth','late','guest']);
   signal('oven');
   await waitFor('third day at the oven', () => existsSync(join(hostProfile,'heard3')));
   const oven = await stop('last-save');
@@ -527,7 +535,7 @@ async function lives() {
   }
   check(oven);
   console.log('PASS paused world, P2 returns as P4, continuous approach, one repayment, separate visits, three working days');
-  await joinAgain('friends',['host','guest','late','fourth']);
+  await joinAgain('friends',['guest','late','fourth']);
   const final = await stop('friends');
   check(final);
   if (final.players[key].story.memories.incident.paid !== oven.players[key].story.memories.incident.paid ||

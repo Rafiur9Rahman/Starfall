@@ -58,6 +58,13 @@ func _ready() -> void:
 		if scene_id:
 			_resumed()
 	else:
+		# Open the returning guests' menus while the saved world is closed.
+		# Their loading time must not consume the unseen part of Rue's trip.
+		if scene_id in ["oven","friends"]:
+			print("LOADED ",role)
+			await until(func(): return marker(scene_id+"-join-"+role),"invitation to "+scene_id,GROUP_WAIT)
+			if failed:
+				return
 		party.join(HOST)
 		await until(func(): return party.active and members.has(0) and members[0].received,"admission",GROUP_WAIT)
 	if scene_id.is_empty():
@@ -262,13 +269,20 @@ func _receive() -> void:
 			guest.story.memories.incident.paid>0.,"one sale and restitution on the host")
 	_point(2,OVEN)
 	_point(3,OVEN)
-	# No player has seen the courier since leaving the capital. Advance
-	# only the unobserved part. Let ordinary physics cover the last 79 m.
-	_time(d.due-PREPARE*Plan.Day.SPEED/d.speed())
-	verify(not life.actors.has(RUE) and d.wages==0,"still beyond the activation band")
+	# Leave 79 m for the approach when possible. A guest can also arrive
+	# just past that point. Never rewind the host or skip a visible stretch.
+	var joined := sky.elapsed_seconds()
+	var approach := d.due-PREPARE*Plan.Day.SPEED/d.speed()
+	if d.stage==Diary.OUT and not life.actors.has(RUE) and joined<approach:
+		_time(approach)
+	print("LIFE oven host clock ",joined," next ",approach," wages ",d.wages," now ",sky.elapsed_seconds())
+	verify(sky.elapsed_seconds()>=joined and life.table.people.rue==d and d.stage==Diary.OUT and
+			not life.actors.has(RUE) and d.wages==0,"same traveller still beyond the activation band")
+	if failed:
+		return
 	_signal("approach")
 	await until(func(): return _all("oven"),"meet at the oven",RALLY)
-	verify(d.stage==Diary.VISIT and d.wages==1 and d.fares==0 and _same_person() and
+	verify(life.table.people.rue==d and d.stage==Diary.VISIT and d.wages==1 and d.fares==0 and _same_person() and
 			not life.actors.rue.npc.visible and life.public_life.letters(),
 			"one delivery in a guest-only view")
 	verify(guest.story.memories.contacts.rue.kept and members[2].story.memories.contacts.rue.shared and
@@ -284,13 +298,20 @@ func _receive() -> void:
 		await until(func(): return not life.actors.has(RUE),"no observer between visits")
 		if visit==2:
 			await _later_lunch(guest)
+		# The host can finish the skip before a guest receives the move.
+		# Require the guest to see Crownmere and retire the last visitor.
+		await until(func(): return marker("away"+str(visit)) and not life.actors.has(RUE),
+				"guest away from the mill",GROUP_WAIT)
 		for n in 42:
 			if d.wages>=visit and d.stage==Diary.VISIT:
 				break
 			_time(d.due)
 		verify(d.wages==visit and d.stage==Diary.VISIT,"fresh working day")
 		_point(3,OVEN)
-		_signal("bite"+str(visit))
+		await until(func(): return guest.speaker.is_empty() and _rue_here(guest.body.actor.position),
+				"host can offer the new visit")
+		print("LIFE offer ",visit," day ",sky.day," wages ",d.wages)
+		_signal("bite%d-day%d"%[visit,sky.day])
 		await until(func(): return marker("heard"+str(visit)),"private visit "+str(visit),GROUP_WAIT)
 	verify(guest.story.memories.contacts.rue.confidence and
 			not members[2].story.memories.contacts.rue.confidence and d.wages==3,
@@ -313,6 +334,10 @@ func _later_lunch(guest) -> void:
 			"one new exchange and no replay of either public handover")
 	_point(3,K.CROWN)
 	print("LIFE guest returned in P4 to keep the saved lunch on day ",sky.day)
+
+func _rue_here(point:Vector3) -> bool:
+	return (_same_person() and life.actors.rue.stage==Diary.VISIT and
+			room.town.nearest_at(point).is_empty() and room.town.neighbour_at(point)==RUE)
 
 func _afternoon() -> void:
 	await until(func(): return marker("oven"),"four back at the far end",RALLY)
@@ -344,10 +369,16 @@ func _afternoon() -> void:
 	party.respond(Talk.KEEP)
 	_signal("lunch")
 	for visit in [2,3]:
-		await until(func(): return (marker("bite"+str(visit)) and _same_person() and _can_talk(RUE) and
-				life.actors.rue.stage==Diary.VISIT),"later meeting",GROUP_WAIT)
+		await until(func(): return (room.actor.position.distance_to(BridgePlan.base(K.CROWN))<3. and
+				not life.actors.has(RUE) and not room.hud.panel.visible),"leave between visits")
+		print("LIFE guest away before ",visit," days ",_memory().days)
+		_signal("away"+str(visit))
+		await until(func(): return (marker("bite%d-day%d"%[visit,sky.day]) and
+				room.actor.position.distance_to(BridgePlan.base(OVEN))<.1 and _rue_here(room.actor.position)
+				and life.actors.rue.npc.visible and not room.hud.panel.visible),"later meeting",GROUP_WAIT)
 		await choose(RUE,Talk.MIDDLE)
-		await until(func(): return _memory().days>=visit,"one day at a time")
+		await until(func(): return _memory().days==visit,"one day at a time")
+		print("LIFE guest met ",visit," day ",sky.day," days ",_memory().days)
 		if visit==3:
 			await choose(RUE,Talk.CONFIDE)
 			await until(func(): return _memory().confidence,"private story")
