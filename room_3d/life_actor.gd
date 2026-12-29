@@ -231,7 +231,16 @@ func share_seat(driver) -> void:
 		walker.model.position = Coach.SEAT.rotated(Vector3.UP,heading)
 
 func show_local(dt:float,first:=false) -> void:
-	heading = look if first else lerp_angle(heading,look,1.-exp(-FACING*dt))
+	# A turn sweeps the lead horse through an arc even when the
+	# wagon barely moves. Leave room at the step while a rider
+	# is beside the team. Guests already receive the host's yaw.
+	var aim := look if first else lerp_angle(heading,look,1.-exp(-FACING*dt))
+	if seated and team and not first and not town.party_guest:
+		var start := Coach.SHAFT.rotated(Vector3.UP,heading)
+		var arc := Coach.SHAFT.rotated(Vector3.UP,aim)-start
+		if motion.rider_in_way(town,npc.position+start,arc,TEAM_RADIUS):
+			aim = heading
+	heading = aim
 	if who==Plan.DRIVER:
 		npc.rotation.y = heading
 	var radius:float = DRAW[town.stream.distance]

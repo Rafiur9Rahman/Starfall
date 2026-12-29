@@ -52,6 +52,7 @@ func _ready() -> void:
 	_approach()
 	_late_packet()
 	await _bridge_view()
+	await _mounted_stop()
 	print("TRAFFIC failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -135,18 +136,71 @@ func _verge(near:Vector2) -> void:
 	verify(grain.offset.distance_to(bay)<EPS and grain.stage==Diary.WAIT and grain.due==deadline,
 			"she finishes the short walk when the verge clears and keeps her departure")
 
+# Ansel can be pinned between the waiting carrier and a horse. A tiny
+# push into the rider's margin on each tick adds up over a long wait.
+func _mounted_stop() -> void:
+	const HONEY := 1
+	const MOUNT_DISTANCE := 1.74
+	const SETTLE := 60
+	room.story.horse = room.ride.horse_at(HONEY)
+	room.actor.position = room.town.stable.tie(HONEY)+Vector3.FORWARD*MOUNT_DISTANCE
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	await frames(8)
+	var result:String = room.ride.interact(room,room.story)
+	await frames(SETTLE)
+	verify(result==room.ride.MOUNTED and room.ride.mounted and room.ride.index==HONEY,
+			"mount Honey for the evening coach")
+	await _stile(VERGE_EDGE)
+	await _team_turn()
+	verify(room.ride.mounted and room.ride.index==HONEY and is_equal_approx(room.body_shape.radius,room.ride.RADIUS),
+			"the same mounted horse stays in the queue")
+
+# A clear spot next to the team as the driver turns out of the bay.
+# Test both ends. A clear wagon centre does not clear the lead horse.
+func _team_turn() -> void:
+	const BY_HARNESS := Vector2(-3.6,2.5)
+	const AFTER := 4.
+	var table := _morning()
+	sky.seconds = Plan.COACH_BACK*Plan.H-Plan.BOARDING
+	table.advance(sky.elapsed_seconds())
+	_at_stop(BY_HARNESS)
+	var driver:Diary = table.people[Plan.DRIVER]
+	var letter:Diary = table.people[Plan.POST]
+	var coach:Actor = life.actors[Plan.DRIVER]
+	var start:Vector3 = room.actor.position
+	var drift := 0.
+	var gap := INF
+	var seconds := Plan.BOARDING/Plan.Day.SPEED+AFTER
+	var radius:float = room.body_shape.radius
+	verify(driver.stage==Diary.BOARD and letter.stage==Diary.STEP and letter.fares==0
+			and not room.actor.test_move(room.actor.global_transform,Vector3.ZERO,null,EPS,true),
+			"clear beside the team as Rue climbs in")
+	for tick in ceili(seconds/DT):
+		await frames(1)
+		drift = maxf(drift,_xz(start,room.actor.position))
+		gap = minf(gap,_xz(coach.team.global_position,room.actor.position)-Actor.TEAM_RADIUS-radius)
+		gap = minf(gap,_xz(coach.npc.position,room.actor.position)-Actor.WAGON_RADIUS-radius)
+	print("Leaving the bay · clearance ",gap," m · rider moved ",drift," m")
+	verify(drift<IDLE_TOLERANCE and gap>=-IDLE_TOLERANCE,"the team turns without moving the rider")
+	verify(letter.riding() and letter.fares==1 and letter.due==driver.due
+			and driver.clock.metres(table.now)>FIRST_STRETCH,"one paid ride away from the bay")
+
 # On the day the forge road is under repair Ena waits for the sign,
 # Rue needs the coach and Ansel comes back through the oven queue. An
 # idle player can leave a V-shaped gap next to Senn. Keep them in view
 # at physics speed. A timetable-only test would pass even in a deadlock.
-func _stile() -> void:
+func _stile(place:=WAIT_ON_RISE) -> void:
 	var table := _morning()
 	var carrier:Diary = table.people[Plan.GRAIN]
 	sky.seconds = CROWD_HOUR*Plan.H
 	table.advance(sky.elapsed_seconds())
 	var opening:float = Plan.works(table.now)[1]
 	verify(carrier.stage==Diary.WAIT and carrier.due==opening,"Ena waits by the stop until Foundry Trail opens")
-	_at_stop()
+	_at_stop(place)
+	var here:Vector3 = room.actor.position
+	var radius:float = room.body_shape.radius
+	var drift := 0.
 	var clerk:Diary = table.people[PAPER]
 	var letter:Diary = table.people[Plan.POST]
 	var prev := {}
@@ -157,6 +211,7 @@ func _stile() -> void:
 		if table.now>=finish:
 			break
 		await frames(1)
+		drift = maxf(drift,_xz(here,room.actor.position))
 		for id in [Plan.GRAIN,PAPER,Plan.POST]:
 			if not life.actors.has(id):
 				continue
@@ -166,13 +221,14 @@ func _stile() -> void:
 			prev[id] = point
 			nearest = minf(nearest,_xz(point,room.actor.position))
 	var progress := carrier.clock.metres(table.now) if carrier.clock else 0.
-	print("Stile ",progress," m · ",clerk.stage," · ",letter.choice," · largest step ",step," · gap ",nearest)
+	print("Stile ",progress," m · ",clerk.stage," · ",letter.choice," · largest step ",step," · gap ",nearest," · visitor moved ",drift)
 	verify(prev.has(Plan.GRAIN) and prev.has(PAPER) and prev.has(Plan.POST),"all three physical walks observed")
 	verify(carrier.stage==Diary.OUT and progress>FIRST_STRETCH and carrier.stock==0 and carrier.wages==0,
 			"grain leaves the queue without a premature delivery")
 	verify(clerk.stage==Diary.RETURN,"the archivist can get past the watch and a player")
 	verify(letter.riding() and letter.fares==1,"a waiting carrier leaves room for the coach passenger")
-	verify(nearest>=room.FOOT_RADIUS+Actor.Walker.RADIUS-STILE_MARGIN,"nobody passes through the visitor at the stile")
+	verify(drift<IDLE_TOLERANCE,"the queue leaves a stationary visitor in place")
+	verify(nearest>=radius+Actor.Walker.RADIUS-STILE_MARGIN,"nobody passes through the visitor at the stile")
 	verify(step<=Plan.COACH_PACE*DT+STEP_TOLERANCE,"no one jumps out of the queue")
 
 func _begin(id:String,hour:float) -> Diary:

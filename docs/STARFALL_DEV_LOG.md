@@ -5394,3 +5394,40 @@ measures the bottoms of the actual meshes and checks their supports.
 On the original shapes none of these 19 rolls touched the board.
 The same test now finds six at the windows, three beside the oven and
 ten on the trolley. The change leaves doors, collision and prices alone.
+
+## 29 December 2026 · A rider at the coach turn
+
+The test on foot left another problem hidden. Waiting on Honey
+beside Ansel could move the player 39 cm without any stick input.
+Checking the wagon still left a 39 mm push on the opposite side of
+the stop when the lead horse swung round. Test the wider space just
+before each step. A walker can slide along its edge and try again.
+The host can hold the team's heading for part of a turn without
+changing the path. Other players receive that heading as usual.
+Only nearby bodies do this work. The saved timetable remains the
+source of the journey, wages and fares.
+
+The 89 traffic checks passed in a disposable copy. Two new trials
+use a mounted player at the verge and beside the departing team.
+In the latter the nearest clearance was 39 mm. The rider stayed
+put. A separate sweep repeated the same 13 clear starts with
+64, 104 and 220 m views. Honey stayed put in all 39 trials. Rue
+paid one fare on 33 rides. Six times the player blocked the way
+until the coach had left. Once the player rode away Rue walked
+home, keeping the fare and his one delivery wage. The same timetable
+survived a JSON round trip. All 54 on-foot trials matched
+the previous results, including recovery at a deliberately overlapping
+start. These are controlled positions in the real street, reached
+by a test fixture. No physical pad was used.
+
+The Oak measurement script now verifies both timing windows.
+For this fixed seed, neither game makes a new route search in
+the 1,800 whole frames. In the second 1,800 clock steps, the
+revised planner builds two more trees for the larger populations.
+These are the first requests to leave the incoming road behind
+at Starfall and Mossbell. A separate diagnostic recorded every
+query. Of 512 and 1,024 synthetic journeys, respectively 11 and
+16 used one of those answers at a break. No such query was
+needed by the 17 people with written schedules in that window.
+Keep checking the same dispatches and activity changes, number
+of probes, state sizes, active travellers and four player payloads.

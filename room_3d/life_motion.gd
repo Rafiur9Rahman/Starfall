@@ -153,6 +153,28 @@ func _anticipate(npc:CharacterBody3D,d:Diary,direction:Vector3,viewer:CharacterB
 	if (ahead-closing*lead).length_squared()<width*width:
 		_pass(npc,direction,d,viewer,lead)
 
+# The usual passing lane fits two pedestrians. A rider can fill it.
+# Avoid grazing the larger capsule on every tick, including when
+# walking back into the lane after passing someone else.
+func _crowds(origin:Vector3,step:Vector3,radius:float,viewer:CharacterBody3D) -> bool:
+	var gap := Walk._level(viewer.position-origin)
+	if gap.dot(step)<=0. or (gap-step).length_squared()>MAX_SLIP*MAX_SLIP:
+		return false
+	var width := radius+_radius(viewer)
+	if width<=Walk.PASS:
+		return false
+	var clearance := width+Walk.Walker.PASS_MARGIN
+	return (gap-step).length_squared()<clearance*clearance
+
+func rider_in_way(town,origin:Vector3,step:Vector3,radius:float) -> CharacterBody3D:
+	if town.party_active:
+		for viewer:CharacterBody3D in town.visitors:
+			if _crowds(origin,step,radius,viewer):
+				return viewer
+	elif town.visible and _crowds(origin,step,radius,town.player):
+		return town.player
+	return null
+
 # A repair or a change of roads can leave somebody waiting for hours
 # on the driver's alighting step. Walk to the verge while the stop clock
 # runs. The existing offset survives a save and eases back on departure.
@@ -223,6 +245,20 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> 
 			_anticipate(npc,d,forward.normalized(),town.player)
 	var offset := d.offset.move_toward(sidestep,dt*(SLIP_SPEED if hold>0 else Plan.RECENTRE_PACE))
 	var proposed := Walk._level(base+offset-last)
+	var rider := rider_in_way(town,last,proposed,_radius(npc))
+	if rider:
+		# Round the edge of the occupied space without repeatedly
+		# touching the rider. As for a wall, spend time but do not
+		# advance along the road for a step spent moving aside.
+		var normal := Walk._level(npc.position-rider.position).normalized()
+		var tangent := proposed.slide(normal)
+		if tangent.length()>BLOCKED and (d.offset+tangent).length()<=MAX_SLIP:
+			npc.move_and_collide(tangent)
+		d.delay(now,before)
+		if hold<=0. or hold>RECHECK:
+			_pass(npc,forward.normalized(),d,rider)
+		d.offset = (d.offset+_settle(npc,last,dt,d.speed()+SLIP_SPEED)).limit_length(MAX_SLIP)
+		return
 	var collision := npc.move_and_collide(proposed)
 	if collision:
 		var slip := Walk._level(collision.get_remainder()).slide(collision.get_normal())

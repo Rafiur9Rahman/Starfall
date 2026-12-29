@@ -36,13 +36,23 @@ compare(base,scenes,({current,original,sha,launch}) => {
     function work(s) {
       return JSON.stringify([s.population,s.scene_bodies_start,s.scene_bodies_end,s.work,
         s.active_mean,s.active_peak,s.drawn_mean,s.awake_ids,s.peak_due,s.followUp.detail,
-        s.followUp.dispatches,s.followUp.events,s.followUp.searches,s.views.traveller_bytes,
-        s.views.meal_bytes]);
+        s.bytes,s.followUp.records,s.followUp.dispatches,s.followUp.events,s.followUp.probes,
+        s.views.traveller_bytes,s.views.meal_bytes]);
     }
+    const forwardJunctions = ['Starfall','Mossbell'];
     for (const [i,order] of paired.entries()) {
       for (const size of order) {
         const dirs = (i===1 || i===2) ? [current,original] : [original,current];
         const [a,b] = dirs.map(dir=>take(dir,i+1,size));
+        // In the later clock-only sample, some synthetic travellers finish
+        // a break facing back along their incoming road. Halls caches one
+        // way forward per junction (Starfall and Mossbell), shared by the
+        // entire population. Neither game should search in the frame sample.
+        for (const s of [a,b]) {
+          const later = size > 0 && s.revision === sha ? forwardJunctions.length : 0;
+          if (s.work.searches !== 0 || s.followUp.searches !== later)
+            throw Error('Unexpected route searches for '+s.revision+', extra '+size);
+        }
         if (work(a)!==work(b)) throw Error('Different simulation or road payload, extra '+size);
       }
     }

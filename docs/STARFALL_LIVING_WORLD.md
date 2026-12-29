@@ -238,6 +238,15 @@ the 18:00 opening. Look for Rue on the coach, Ansel on the way
 home and Ena on Foundry Trail. Someone deliberately blocking
 an entire lane can still hold people up.
 
+Try this on Honey as well. Give Paz room to turn out of the bay.
+The horse at the front needs space even while the wagon stands
+still. On a tight turn the driver can hold the reins until the horse
+can clear a rider. A person on foot can walk around the edge of the
+space your mount occupies. Both the delay and the next departure
+count. If you block Rue’s way to the step until the coach goes,
+he’ll walk back once you let him through. Check his purse. He
+doesn’t pay for the missed seat.
+
 On day five the crew relights Lantern Causeway from 08:00 to 18:00.
 Nima carries her charts down the Island Steps, stops to eat in Tideglass
 and takes Pier Walk through the east gate. The two roads cover 1,563.1 m,
