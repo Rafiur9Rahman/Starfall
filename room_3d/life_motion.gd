@@ -18,6 +18,7 @@ const BACK := 1.
 const WIDE := 1.94
 const MAKE_ROOM := 1.15
 const MIN_RETREAT := .52
+const LANDING := 2.18 # Along the coach, clear of a horse at the normal step.
 # Opposite the parked coach, clear of its step and the lane to the oven.
 const STILE_BAY := Vector3(1.62,0.,1.12)
 var turns:Array[Vector3] = []
@@ -200,6 +201,34 @@ func _wait(npc:CharacterBody3D,d:Diary,dt:float,town) -> void:
 				return
 	_aside(npc,d,STILE_BAY,dt)
 
+# A passenger is non-solid on the step. Reserve room to stand up before
+# restoring the capsule. The shoulder behind the wagon is the first
+# alternative, then the other end. Keep the offset in the usual diary
+# so saving on the way down cannot lose a sidestep.
+func _land(npc:CharacterBody3D,d:Diary,base:Vector3,before:float,now:float) -> void:
+	var end := d.at(d.due)
+	var back := Vector3.FORWARD if d.city==Diary.Paths.STAR or d.choice=="rain" else Vector3.BACK
+	var left := d.due-before
+	var share := clampf((now-before)/left,0.,1.) if left>0. else 1.
+	var limit := SLIP_SPEED*(now-before)/Plan.Day.SPEED
+	for mark:Vector3 in [Vector3.ZERO,back*LANDING,-back*LANDING]:
+		var spot := npc.global_transform
+		spot.origin = ground(end+mark)
+		if npc.test_move(spot,Vector3.ZERO,null,BLOCKED,true):
+			continue
+		var desired := d.offset.lerp(mark,share)
+		if d.offset.distance_to(desired)>limit:
+			# Someone walked up as the traveller was stepping down.
+			# Finish moving aside before spending the last of the climb.
+			d.delay(now,before)
+			base = d.at(now)
+			desired = d.offset.move_toward(mark,limit)
+		d.offset = desired
+		npc.position = ground(base+d.offset)
+		return
+	# No free landing. The same clock resumes when somebody moves.
+	d.delay(now,before)
+
 func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> void:
 	# Only the physical offset belongs to a save or an elapsed interval.
 	# After a clock jump, recheck the new street before taking any corner.
@@ -218,7 +247,14 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> 
 		_wait(npc,d,dt,town)
 		return
 	var base := d.at(now)
-	if d.stage in [Diary.STEP,Diary.ALIGHT] or d.riding():
+	if d.stage==Diary.ALIGHT:
+		_land(npc,d,base,before,now)
+		return
+	if d.stage==Diary.STEP and d.who==Plan.DRIVER and is_finite(d.team_yaw):
+		# The reins are still at the far side. Wait for room to turn.
+		d.delay(now,before)
+		return
+	if d.stage==Diary.STEP or d.riding():
 		# A yielding walk can finish to one side of the mounting step.
 		# Pay off that difference while climbing, before coupling the clocks.
 		if not d.riding():

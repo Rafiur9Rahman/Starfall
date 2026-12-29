@@ -38,6 +38,7 @@ func _ready() -> void:
 	_parked()
 	_watch()
 	verify(is_instance_valid(cart) and life.stand.cart==cart,"the same coach serves both stops after a full shift")
+	await _landings()
 	print("MAIL COACH failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -156,7 +157,7 @@ func _parked() -> void:
 	life.receive(frame)
 	verify(stand.dock==Stand.Dock.BRIDGE,"the actual float frame decodes as a dock")
 	for bad in [PackedFloat32Array([.5]),PackedFloat32Array([3.]),PackedFloat32Array([NAN]),
-			PackedFloat32Array([0.,1.])]:
+			PackedFloat32Array([0.,1.]),PackedFloat32Array([2.,TAU]),PackedFloat32Array([2.,NAN])]:
 		life.receive(bad)
 	verify(stand.dock==Stand.Dock.BRIDGE,"broken frames leave the last complete dock in place")
 	room.town.party_guest = false
@@ -285,4 +286,165 @@ func _steps(board:bool,frames_in:Array) -> void:
 		verify(angle<.05 and fresh.walker.model.position.distance_to(witness)<EPS,
 				"late guest sees the same side when "+label)
 		life.receive(PackedFloat32Array())
+	if not board:
+		_last_metre(frames_in)
 	room.town.party_guest = false
+
+# With the next message already reporting the stop, the last drawn
+# moving sample can still be a metre back. Keep the dock, roof and
+# horse together from receipt of the packet to the last physics tick.
+func _last_metre(frames_in:Array) -> void:
+	const BEHIND := 1.1
+	if frames_in.size()<CLIMB_TICKS:
+		verify(false,"arrival packets present")
+		return
+	var stand:Stand = life.stand
+	var approach:PackedFloat32Array = frames_in[0].duplicate()
+	for i in range(life.first_pose(approach),approach.size(),life.Wire.SIZE):
+		if life.ids[int(approach[i])] in [Plan.POST,Plan.DRIVER]:
+			approach[i+life.Wire.Z] -= BEHIND
+	life.receive(approach)
+	life.tick(DT)
+	var start := stand.cart.position
+	var last := start
+	var peak := 0.
+	var error := 0.
+	for i in range(1,frames_in.size()):
+		life.receive(frames_in[i])
+		error = maxf(error,stand.body.position.distance_to(stand.cart.position))
+		life.tick(DT)
+		error = maxf(error,stand.body.position.distance_to(stand.cart.position))
+		peak = maxf(peak,last.distance_to(stand.cart.position))
+		last = stand.cart.position
+	var limit := (Plan.STREET_PACE+Stand.Actor.CATCH_UP)*DT
+	print("Guest docking from ",start.distance_to(last)," m · peak ",peak," m · split ",error)
+	verify(peak<=limit+Stand.DOCK_EPS and error<Stand.DOCK_EPS and start.distance_to(last)>=BEHIND and
+			last.distance_to(Paths.Layout.base(Paths.COACH_BOX))<Stand.DOCK_EPS,
+			"the team finishes the last metre at the guest's pace")
+	life.receive(PackedFloat32Array())
+	life.tick(DT)
+
+# A rider can occupy either landing without touching the coach itself.
+# At both stops the west side also has fixed street furniture, so blocking
+# the other side can leave no room to turn even after the driver steps down.
+func _landings() -> void:
+	const HONEY := 1
+	const MOUNT_DISTANCE := 1.74
+	const SETTLE := 60
+	room.story.horse = room.ride.horse_at(HONEY)
+	room.actor.position = room.town.stable.tie(HONEY)+Vector3.FORWARD*MOUNT_DISTANCE
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	await frames(8)
+	var answer:String = room.ride.interact(room,room.story)
+	await frames(SETTLE)
+	verify(answer==room.ride.MOUNTED and room.ride.mounted and room.ride.index==HONEY,"mount for the turn at both stops")
+	for sun in [false,true]:
+		await _stop(sun,1.)
+	await _stop(false,-1.)
+
+func _reload_turn(label:String) -> void:
+	var pivot:Stand = life.stand
+	var angle := pivot.heading
+	var where := {}
+	for id in [Plan.POST,Plan.DRIVER]:
+		if life.actors.has(id):
+			where[id] = life.actors[id].npc.position
+	var before:Dictionary = JSON.parse_string(JSON.stringify(life.snapshot(),"",false,true))
+	var valid:bool = before.paz.has("team_yaw") and Records.valid(before,sky.snapshot())
+	verify(valid,"turn saved "+label)
+	if not valid:
+		return
+	var copy := before.duplicate(true)
+	copy.paz.team_yaw = TAU
+	verify(not Records.valid(copy,sky.snapshot()),"reject out-of-range team angle")
+	var packet:PackedFloat32Array = life.pack(room)
+	var far:PackedFloat32Array = life.pack({outside=true,actor={position=Paths.Layout.base(Paths.K.CROWN)}})
+	verify(far.size()==1 and far[0]==pivot.dock,"the turn adds no data in Crownmere")
+	room.town.party_guest = true
+	life.receive(PackedFloat32Array())
+	life.tick(DT)
+	life.receive(packet)
+	life.tick(DT)
+	verify(life.first_pose(packet)==2 and pivot.cart.visible and absf(angle_difference(angle,pivot.heading))<EPS,
+			"late guest sees the same parked team "+label)
+	room.town.party_guest = false
+	verify(life.start(before),"resume "+label)
+	life.tick(0.)
+	var driver:Diary = life.table.people.paz
+	var post:Diary = life.table.people.rue
+	for id in where:
+		verify(life.actors.has(id) and life.actors[id].npc.position.distance_to(where[id])<EPS,
+				id+" at the same step "+label)
+	verify(absf(angle_difference(angle,pivot.heading))<EPS and before.paz.wages==driver.wages
+			and before.rue.fares==post.fares and before.rue.money==post.money,
+			"one turn, one fare history "+label)
+
+func _stop(sun:bool,side:float) -> void:
+	const ON_WAY_UP := 10.
+	const ON_WAY_BACK := 18.
+	const APPROACH := 2.
+	const RELEASE := 720
+	const CLEAR := 2.8
+	const RIDE_LIMIT := 180
+	const FINISH := 1200
+	const TOLERANCE := .006
+	var label := "at Suncrest" if sun else "at North Bridge"
+	sky.day = 1
+	sky.weather_seed = SEED
+	sky.seconds = (ON_WAY_UP if sun else ON_WAY_BACK)*H
+	verify(life.start({}),"ride to the landing "+label)
+	var stand:Stand = life.stand
+	var place := Paths.STILE+Paths.DRAW_ASIDE if sun else Paths.COACH_BOX
+	var start := Paths.Layout.base(place+Vector2.RIGHT*Stand.Coach.SHAFT.z*side)
+	room.actor.position = start
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	sky.seconds = life.table.people.paz.due-APPROACH*Plan.Day.SPEED
+	var greatest := 0.
+	var separation := INF
+	var drift := 0.
+	var first := INF
+	var held := false
+	var descending := false
+	var let_go := false
+	var resumed := false
+	var target := 0. if sun else PI
+	for tick in FINISH:
+		await frames(1)
+		var gap := Vector2(start.x-room.actor.position.x,start.z-room.actor.position.z).length()
+		if tick<=RELEASE:
+			drift = maxf(gap,drift)
+		if tick==RELEASE and side>0.:
+			held = absf(angle_difference(first,stand.heading))<EPS
+			room.orbit.yaw = -PI*.5
+			Input.action_press(&"move_up")
+		if tick>RELEASE and side>0. and not let_go and (gap>CLEAR or tick>RELEASE+RIDE_LIMIT):
+			Input.action_release(&"move_up")
+			let_go = true
+		if stand.dock==Stand.Dock.AWAY or not stand.cart.visible:
+			continue
+		var horse := stand.cart.to_global(Stand.Coach.SHAFT)
+		var solid:Vector3 = stand.body.get_child(1).global_position
+		greatest = maxf(greatest,Vector2(horse.x-solid.x,horse.z-solid.z).length())
+		var distance := Vector2(horse.x-room.actor.position.x,horse.z-room.actor.position.z).length()
+		separation = minf(separation,distance-room.ride.RADIUS-Stand.Actor.TEAM_RADIUS)
+		if first==INF:
+			first = stand.heading
+		var driver:Diary = life.table.people.paz
+		if not descending and driver.stage==Diary.ALIGHT and driver.due-life.table.now<=Plan.BOARDING*.5:
+			_reload_turn("stepping down "+label)
+			descending = true
+		if side>0. and tick==RELEASE-1:
+			_reload_turn("waiting "+label)
+		if not resumed and absf(angle_difference(first,stand.heading))>PI*.4:
+			_reload_turn("mid-turn "+label)
+			resumed = true
+		if resumed and not is_finite(life.table.people.paz.team_yaw):
+			break
+	Input.action_release(&"move_up")
+	print("Landing ",label," side ",side," drift ",drift," mismatch ",greatest," clear ",separation)
+	verify(room.ride.mounted and drift<TOLERANCE and separation>=-TOLERANCE and greatest<TOLERANCE,
+			"the team and both steps clear a stationary rider "+label)
+	verify(descending and resumed and (side<0. or (held and let_go)) and absf(angle_difference(target,stand.heading))<EPS and
+			life.first_pose(life.pack(room))==1,"face the return road when clear "+label)

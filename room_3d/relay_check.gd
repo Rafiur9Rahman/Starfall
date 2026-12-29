@@ -82,7 +82,7 @@ func _frames(tick:int) -> void:
 		var stream:PackedFloat32Array = life.pack(viewer)
 		var count := 0
 		var target := Vector3.INF
-		for j in range(1,stream.size(),life.Wire.SIZE):
+		for j in range(life.first_pose(stream),stream.size(),life.Wire.SIZE):
 			if life.ids[int(stream[j])]==Id:
 				count += 1
 				target = Vector3(stream[j+life.Wire.X],0.,stream[j+life.Wire.Z])

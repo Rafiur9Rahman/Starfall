@@ -208,6 +208,10 @@ func sync(d:Diary,time:float) -> void:
 	if face.x*face.x+face.z*face.z>.00001:
 		look = atan2(face.x,face.z)
 
+# The parked team and alighting travellers use the same guest easing.
+static func follow_step(gap:float,pace:float,dt:float) -> float:
+	return minf(gap*(1.-exp(-NET_HZ*dt)),(pace+CATCH_UP)*dt)
+
 func follow(dt:float) -> void:
 	var gap := npc.position.distance_to(target)
 	if gap>UNSEEN_CORRECTION and not npc.visible:
@@ -215,8 +219,7 @@ func follow(dt:float) -> void:
 		npc.reset_physics_interpolation()
 		return
 	var pace:float = Plan.JOBS[who].pace if who!=Plan.DRIVER else Plan.STREET_PACE
-	var limit := (Plan.COACH_PACE if seated else maxf(Plan.STREET_PACE,pace))+CATCH_UP
-	var step := minf(gap*(1.-exp(-NET_HZ*dt)),limit*dt)
+	var step := follow_step(gap,Plan.COACH_PACE if seated else maxf(Plan.STREET_PACE,pace),dt)
 	npc.position = Motion.ground(npc.position.move_toward(target,step))
 
 # The driver steers the body and roof. After interpolation the seat must

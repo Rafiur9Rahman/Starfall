@@ -104,6 +104,10 @@ static func _person(who:String,d:Variant,time:float) -> bool:
 	var count:int = d.size()
 	if not d.stage is String or d.stage not in Diary.STANDING and d.stage not in Diary.MOVING:
 		return false
+	if d.has("team_yaw"):
+		if who!=Plan.DRIVER or d.stage in [Diary.OUT,Diary.RETURN,Diary.WAIT,Diary.BOARD] or not _range(d.team_yaw,-PI,PI):
+			return false
+		count -= 1
 	if d.has("care"):
 		if who!=Plan.BELL or not d.care is Dictionary or not d.care.has_all(CARE) or d.care.size()!=CARE.size():
 			return false

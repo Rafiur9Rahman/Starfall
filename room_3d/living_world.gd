@@ -16,6 +16,7 @@ const Motion := Actor.Motion
 const STAGES := Diary.MOVING+Diary.STANDING
 var ids := Plan.JOBS.keys()
 const NETWORK_REACH := 56.
+const WIRE_PI := PI+1e-6 # Float32 rounds PI slightly upwards.
 enum Wire { INDEX, X, Z, YAW, SPEED, STAGE, CHOICE, BLEND, SIZE }
 var room
 var town
@@ -67,7 +68,7 @@ func start(records:Dictionary) -> bool:
 	table.on_mail_departure = room.dispatch.depart
 	table.on_part = _part
 	public_life.refresh(table)
-	stand.park(Stand.where(table.people[Plan.DRIVER]))
+	stand.reopen(table.people[Plan.DRIVER])
 	_claim()
 	return true
 
@@ -195,6 +196,7 @@ func tick(dt:float) -> void:
 				a.npc.reset_physics_interpolation()
 		a.sync(d,time)
 		a.show_local(dt,first or jump)
+	stand.settle(table.people[Plan.DRIVER],actors,dt)
 	stand.present(actors,dt)
 	company.tick(self,jump)
 	if town.party_active:
@@ -237,6 +239,11 @@ func pack(body) -> PackedFloat32Array:
 	if not body.outside:
 		return out
 	out.append(stand.dock)
+	# One extra float for a nearby turn. Straight or distant docks
+	# retain the original one-float header.
+	if stand.dock!=Stand.Dock.AWAY and is_finite(table.people[Plan.DRIVER].team_yaw) and (
+			body.actor.position.distance_squared_to(stand.body.position)<=NETWORK_REACH*NETWORK_REACH):
+		out.append(stand.heading)
 	for id in actors:
 		var a:Actor = actors[id]
 		var pos := a.npc.position
@@ -246,6 +253,9 @@ func pack(body) -> PackedFloat32Array:
 				STAGES.find(a.stage),Diary.CHOICES.find(a.choice),a.blend]))
 	return out
 
+static func first_pose(data:PackedFloat32Array) -> int:
+	return data.size()%Wire.SIZE
+
 func receive(data:PackedFloat32Array) -> void:
 	if not town.party_guest:
 		return
@@ -253,7 +263,8 @@ func receive(data:PackedFloat32Array) -> void:
 		_retire({})
 		stand.park(Stand.Dock.AWAY)
 		return
-	if (data.size()-1)%Wire.SIZE!=0 or data.size()>1+ids.size()*Wire.SIZE:
+	var start := first_pose(data)
+	if start not in [1,2] or data.size()>start+ids.size()*Wire.SIZE:
 		return
 	var present := {}
 	for x in data:
@@ -263,7 +274,9 @@ func receive(data:PackedFloat32Array) -> void:
 	# distinguishes 1.0 from Dock.BRIDGE even when numeric equality holds.
 	if data[0]!=floorf(data[0]) or data[0]<Stand.Dock.AWAY or data[0]>Stand.Dock.STILE:
 		return
-	for i in range(1,data.size(),Wire.SIZE):
+	if start==2 and (data[0]==Stand.Dock.AWAY or absf(data[1])>WIRE_PI):
+		return
+	for i in range(start,data.size(),Wire.SIZE):
 		if data[i]!=floorf(data[i]) or data[i+Wire.STAGE]!=floorf(data[i+Wire.STAGE]) or (
 				data[i+Wire.CHOICE]!=floorf(data[i+Wire.CHOICE]) or data[i+Wire.BLEND]<0. or data[i+Wire.BLEND]>1.):
 			return
@@ -275,7 +288,7 @@ func receive(data:PackedFloat32Array) -> void:
 		present[ids[id]] = i
 	if not _running:
 		_claim()
-	stand.park(int(data[0]) as Stand.Dock)
+	stand.receive(int(data[0]) as Stand.Dock,data[1] if start==2 else INF)
 	_retire(present)
 	for id in present:
 		var i:int = present[id]

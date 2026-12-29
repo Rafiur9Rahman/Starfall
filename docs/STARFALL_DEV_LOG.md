@@ -5455,3 +5455,45 @@ previously 179.95° away. The new replay failed three checks on
 temporary archive. This checkpoint changes the drawing. A separate
 occupied landing check still needs to cover the stationary team and
 riders on both sides.
+
+## 29 December 2026 · Halls and Watch · Room to step down
+
+We tried the return stop at North Bridge with Honey waiting where
+Rue usually lands. Re-enabling his capsule moved the stationary
+rider 1.25 m. At Suncrest the equivalent displacement was about
+a metre. The parked horse also had a collider at the opposite end
+of the coach for the three seconds Paz took to climb off.
+
+Use the normal step if it is clear. Check the two ends of the coach
+if the step is occupied and wait if there is nowhere to land.
+The travel clock and the existing saved offset keep the remainder
+of that movement. There is one wagon. While the team turns the
+host checks the two arcs, then each short forward movement. If a
+rider still occupies the only clear side, the team waits. At rest
+there are no arc checks. A new shift can start once the team has
+room to face the road.
+
+An unfinished turn can add one optional angle to Paz’s record.
+The reader rejects an invalid angle, a moving carriage with that
+field or a different owner. The protocol 43 guest can receive one
+extra float before the nearby actors while the team is turning
+or waiting to turn. Actor records retain their stride. Distant
+players keep the old one-float stop header. Old slots require no
+new field. Reopening a stop reinstates the parked collision before
+the next player movement.
+
+Two guests in the first four-process arrival saw the parked
+carriage jump 45 and 53 cm ahead of the approach. The host recorded one fare.
+A guest now eases the dock from the
+last visible pivot using the traveller’s catch-up speed. In the
+repeat, the biggest carriage step across the approach was 16.7 cm,
+with no split between the horse and parked collision. The host
+was in Mossbell and the fourth player in Cairnwatch.
+
+The final staged `coach` run passed 107 checks, including a 1.30 m
+gap recovered in steps of at most 13.7 cm at 30 Hz. Eight JSON
+reopens covered stepping down, waiting and moving. A distant
+Crownmere packet remained four bytes each time. At the two stops
+Honey stayed still until steered away. Tests use disposable profiles
+and real game physics with arranged approaches. The Phase 5
+comparison and earlier builds retain their original dismount.

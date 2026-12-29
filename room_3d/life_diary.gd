@@ -64,6 +64,8 @@ var returning := false
 var fed := false
 var shift := 0.
 var offset := Vector3.ZERO
+# Only Paz needs a saved angle, and only while turning at a stop.
+var team_yaw := INF
 
 func _init(id:String, network:Paths, start:float) -> void:
 	who = id
@@ -263,6 +265,8 @@ func _climb(next:String,id:String,time:float) -> void:
 	_go(next,id,time,lines.lengths[id]*Day.SPEED/Plan.BOARDING)
 
 func _drive(env,time:float) -> void:
+	if stage in [STEP,BOARD,WAIT]:
+		team_yaw = INF
 	match stage:
 		HOME:
 			round_id += 1
@@ -483,11 +487,14 @@ func snapshot() -> Dictionary:
 		last_meal=last_meal,wages=wages,fares=fares,returning=returning,fed=fed,shift=shift,
 		stock=stock,met_at=met_at,helping=helping,
 		offset=[offset.x,offset.z]}
+	if is_finite(team_yaw):
+		record.team_yaw = team_yaw
 	if not care.is_empty():
 		record.care = care.duplicate()
 	return record
 
 func restore(record:Dictionary) -> bool:
+	team_yaw = record.get("team_yaw",INF)
 	if record.has("care"):
 		care = record.care.duplicate()
 		care.warnings = int(care.warnings)
