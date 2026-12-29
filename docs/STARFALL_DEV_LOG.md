@@ -5497,3 +5497,37 @@ Crownmere packet remained four bytes each time. At the two stops
 Honey stayed still until steered away. Tests use disposable profiles
 and real game physics with arranged approaches. The Phase 5
 comparison and earlier builds retain their original dismount.
+
+## 29 December 2026 · Halls and Watch · A clear view of the coach
+
+Moving east on Honey to let the team turn at Suncrest put half
+a straw roof in the Manual camera. At x 45.35, z −959.44 face
+108°, tilt 32° and use a 6.8 m arm to reproduce it. The lower
+camera walking past the same doorstep was clear.
+
+A streamed row still shares its mesh. When a private cottage
+blocks the line to the traveller or the top of the hood, leave
+only that instance out of the draw. Restore its original transform
+on the next clear view. The controls, zoom, catalogue, standing
+room and permanent physics bodies stay the same. The other six
+towns also use these houses.
+
+An early box test hid a house unnecessarily in 1,414 of 15,556
+poses, often after assistance had already brought the lens forward.
+Testing the mesh after rejecting distant rows matched 1,450
+obstructions across 20 marks. An independent pass over the
+individual triangles found no missing or extra cuts in that sample.
+The first attempt to index the thatch on demand took 11.085 ms.
+Build one index per shared design with the town meshes instead.
+The nine took 39.55–96.30 ms together at startup in three software
+GL launches, about 6.98 MiB of static memory per process. Median
+roadside visibility time in those sweeps was 16–18 μs. The longest
+individual call was 27.89 ms. These are wall times on Linux.
+
+The expanded sight check caught 18 failures on the previous game.
+On the staged repair the same 209 checks passed headless and with
+OpenGL. The dummy renderer keeps the count but returns identity for
+every instance. The display run also verifies which houses remained
+and every transform after the turn. This covers specific sightlines,
+including reloading the coach lane at low detail. Try a slow camera
+pan and a gallop through the rain on the target PC.

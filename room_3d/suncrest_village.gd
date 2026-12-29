@@ -83,7 +83,7 @@ func build(town) -> void:
 			town._footprint(body,HOME_FOOT)
 			Cottage.porch_sight(town,body)
 			poses.append(body.transform)
-		town.stream.prepare(k,model,poses)
+		town.stream.prepare(k,model,poses,true)
 	for i in STALLS.size():
 		var stand: Vector3 = STALLS[i]
 		var p := Vector2(stand.x,stand.y)

@@ -45,6 +45,7 @@ var active := {}
 var loaded_count := 0
 var total_count := 0
 var _meshes: Array[ArrayMesh] = []
+var _cottages: Dictionary[int,TriangleMesh] = {}
 # Each lowland verge has one tree of each variety in its cell.
 # The lantern and its fruit sign use separate meshes at the same point.
 # These only need a visibility check while their local batch is live.
@@ -90,11 +91,15 @@ func detail(at: Vector2, label: String, builder: Callable, prepare_layer := Call
 	_chunk(at).details.append(job)
 	detail_count += 1
 
-func prepare(kit, prototype: Node3D, poses: Array) -> void:
+func prepare(kit, prototype: Node3D, poses: Array, cottages := false) -> void:
 	var mesh: ArrayMesh = kit.town_mesh(prototype)
 	prototype.free()
 	var style := _meshes.size()
 	_meshes.append(mesh)
+	if cottages:
+		# Index each of the nine shared designs beside its mesh. Building
+		# the first thatch index during a camera turn cost up to 11 ms.
+		_cottages[style] = mesh.generate_triangle_mesh()
 	for pose: Transform3D in poses:
 		var pos := Vector2(pose.origin.x,pose.origin.z)
 		var chunk := _chunk(pos)
@@ -408,7 +413,9 @@ func _spawn(town: Node3D, key: Vector2i) -> void:
 		var model := MultiMeshInstance3D.new()
 		model.multimesh = instances
 		root.add_child(model)
-		if poses.size()==1 and cutaways.has(poses[0].origin):
+		if _cottages.has(style):
+			town.valley.roadside.register_row(model,poses,_cottages[style])
+		elif poses.size()==1 and cutaways.has(poses[0].origin):
 			town.valley.roadside.register_cover(model,cutaways[poses[0].origin])
 	town.add_child(root)
 	active[key] = root

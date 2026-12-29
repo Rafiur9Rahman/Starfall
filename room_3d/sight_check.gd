@@ -51,6 +51,7 @@ func _ready() -> void:
 	_streets()
 	_eastgate()
 	await _village_views()
+	await _cottage_views()
 	room.queue_free()
 	await frames(SETTLE_TICKS)
 	print("SIGHT failures: ",errors)
@@ -135,6 +136,106 @@ func _village_views() -> void:
 	_at(queue,-93.,11.,7.16)
 	await frames(3)
 	verify(view._paints.is_empty() and miller.visible,"turn away from the oven and leave Bess in view")
+
+# After making room for the turning coach the manual lens can sit inside
+# a straw roof. Exercise the real streamed batches, including several
+# homes in one draw and a return after the first cell has retired.
+const SUN_PORCH := Vector2(53.,-965.)
+const SUN_RIDER := Vector2(45.35192,-959.4351)
+
+func _cottage_views() -> void:
+	room.set_view_distance(0,false)
+	room.set_camera_assist(false,false)
+	room.ride.blend = 1.
+	var first := await _row("Suncrest",SUN_PORCH,SUN_RIDER,108.,32.,6.8)
+	room.ride.blend = 0.
+	var shared := false
+	for title in Town.Layout.Region.PLACES:
+		var at:Vector2 = Town.Layout.Region.PLACES[title]+Vector2(-10.,-30.)
+		var count := await _row(title,at,at+Vector2.DOWN*6.,180.,22.,9.)
+		shared = shared or count>1
+	verify(first>0 and shared,"cover a single cottage and a shared draw")
+	var stream = room.town.stream
+	verify(not stream.active.has(stream._cell(SUN_PORCH)),"retire the coach lane")
+	room.ride.blend = 1.
+	await _row("return to Suncrest",SUN_PORCH,SUN_RIDER,108.,32.,6.8)
+	room.ride.blend = 0.
+	room.set_camera_assist(true,false)
+
+func _row(title:String, home:Vector2, mark:Vector2, yaw:float, pitch:float, zoom:float) -> int:
+	var stream = room.town.stream
+	var cell:Vector2i = stream._cell(home)
+	var place := Town.Layout.base(mark)
+	_at(place,yaw,pitch,zoom)
+	for i in 180:
+		await frames(1)
+		if i>1 and stream.active.has(cell):
+			break
+	var all_homes:Array = []
+	var others:Array = []
+	var batch:MultiMesh
+	if stream.active.has(cell):
+		for style in stream.catalog[cell].by_style:
+			var row:Array = stream.catalog[cell].by_style[style]
+			for pose:Transform3D in row:
+				if Vector2(pose.origin.x,pose.origin.z).distance_to(home)<.01:
+					all_homes = row.duplicate()
+					others = row.duplicate()
+					others.erase(pose)
+					batch = _loaded_row(stream.active[cell],stream._meshes[style])
+	if not batch:
+		verify(false,title+" needs a streamed cottage")
+		return 0
+	var aim:Vector3 = place+Vector3.UP*(orbit.TARGET_Y+room.ride.blend*room.ride.CAMERA_LIFT)
+	verify(room._free(place) and not room._free(Town.Layout.base(home)) and
+			absf(orbit.lens.position.distance_to(aim)-zoom)<EPS and
+			is_equal_approx(orbit.yaw,deg_to_rad(yaw)),title+" keeps the lens and solid wall")
+	verify(_draws(batch,others),title+" clears only the foreground cottage")
+	_at(place,yaw-180.,pitch,zoom)
+	await frames(2)
+	verify(_draws(batch,all_homes),title+" restores every home when facing the porch")
+	_at(place,yaw,pitch,zoom)
+	await frames(2)
+	verify(_draws(batch,others),title+" clears again when turning away")
+	if home==SUN_PORCH:
+		# Same angle, but the lower lens on foot just misses the straw.
+		room.ride.blend = 0.
+		_at(place,yaw,pitch,zoom)
+		await frames(2)
+		verify(_draws(batch,all_homes),title+" keeps the thatch on foot")
+		room.ride.blend = 1.
+		room.set_camera_assist(true,false)
+		_at(place,yaw,pitch,zoom)
+		await frames(2)
+		verify(eye.blocked and _draws(batch,all_homes) and is_equal_approx(orbit.desired_distance,zoom),
+				title+" keeps the cottage when assistance already made room")
+		room.set_camera_assist(false,false)
+	elif title in ["Cairnwatch","Driftlight"]:
+		# Looking across the porch the projecting sill covers just the hood.
+		var corner := Town.Layout.base(home+Vector2(4.8,5.6))
+		_at(corner,255.,9.,9.)
+		await frames(2)
+		verify(room._free(corner) and _draws(batch,others),title+" protects the hood at the porch corner")
+	return all_homes.size()
+
+func _loaded_row(root:Node, geometry:Mesh) -> MultiMesh:
+	for model in root.get_children():
+		if model is MultiMeshInstance3D and model.multimesh.mesh==geometry:
+			return model.multimesh
+	return null
+
+func _draws(batch:MultiMesh, wanted:Array) -> bool:
+	var count := batch.visible_instance_count
+	if (batch.instance_count if count<0 else count)!=wanted.size():
+		return false
+	# The dummy renderer retains the draw count, but reads every GPU
+	# transform as identity. Check the actual prefix on a display.
+	if DisplayServer.get_name()=="headless":
+		return true
+	for i in wanted.size():
+		if not batch.get_instance_transform(i).is_equal_approx(wanted[i]):
+			return false
+	return true
 
 func _test_recovery(hz: int) -> void:
 	var dt := 1.0/hz

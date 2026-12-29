@@ -55,7 +55,7 @@ func build(town) -> void:
 				_home(town,poses,site,PI if side>0 else 0.,.94+fposmod(x*.31+side,.27),cloth)
 			for z in [-10.,10.]:
 				_home(town,poses,at+Vector2(side*34.,z),-side*PI*.5,1.05,cloth)
-		town.stream.prepare(k,model,poses)
+		town.stream.prepare(k,model,poses,true)
 		_square(town,at,title,i)
 	for i in _trees.size():
 		var tree := k.group(town,"Wayside trees")

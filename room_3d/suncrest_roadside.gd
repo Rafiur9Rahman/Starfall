@@ -20,10 +20,77 @@ const FLOCK := [Vector3(36,-152,.9),Vector3(31.5,-151,-.26),Vector3(35,-147.5,-1
 	Vector3(53,-166,-.52),Vector3(56,-169,2.77),Vector3(54,-171,-2.42)]
 var k: Kit
 const EYE := 1.15
+const HOOD := 1.65
+const SUBJECT_GAP := .8
 const SIGN_CLEARANCE := .45
 const OVERHEAD := .78
 var signs: Dictionary[Node3D,AABB] = {}
 var ledges: Dictionary[Node3D,AABB] = {}
+
+# One cottage at the coach stop can fill the manual view with straw.
+# Its neighbours share the same draw call. Keep their original transforms
+# and only repack the visible prefix when a sightline changes. Physics
+# and the streaming catalogue always retain the complete row.
+class CottageRow:
+	var poses: Array
+	var faces: TriangleMesh
+	var homes: Array[AABB] = []
+	var hidden := PackedByteArray()
+	var bounds: AABB
+
+	func _init(batch: MultiMesh, points: Array, geometry: TriangleMesh) -> void:
+		faces = geometry
+		poses = points
+		hidden.resize(poses.size())
+		var shape := batch.mesh.get_aabb()
+		for pose: Transform3D in poses:
+			var home := pose*shape
+			bounds = home if homes.is_empty() else bounds.merge(home)
+			homes.append(home)
+
+	# The space above a gable and under an awning is often clear,
+	# especially after camera assist shortens the arm. Only test the shared
+	# triangles if the lens could see this house in front of the player.
+	func _across(volume:AABB, eye:Vector3, low:Vector3, high:Vector3) -> bool:
+		return volume.intersects_segment(eye,low)!=null or volume.intersects_segment(eye,high)!=null
+
+	func _covers(i:int, eye:Vector3, low:Vector3, high:Vector3) -> bool:
+		if not _across(homes[i],eye,low,high):
+			return false
+		var inverse:Transform3D = poses[i].affine_inverse()
+		var start := inverse*eye
+		return not faces.intersect_segment(start,inverse*low).is_empty() or \
+				not faces.intersect_segment(start,inverse*high).is_empty()
+
+	func frame(batch:MultiMesh, eye:Vector3, low:Vector3, high:Vector3) -> void:
+		if batch.visible_instance_count<0 and not _across(bounds,eye,low,high):
+			return
+		var changed := false
+		for i in homes.size():
+			var cover := int(_covers(i,eye,low,high))
+			if hidden[i]!=cover:
+				hidden[i] = cover
+				changed = true
+		if not changed:
+			return
+		var visible := 0
+		for i in poses.size():
+			if not hidden[i]:
+				batch.set_instance_transform(visible,poses[i])
+				visible += 1
+		batch.visible_instance_count = -1 if visible==poses.size() else visible
+
+var rows: Dictionary[MultiMeshInstance3D,CottageRow] = {}
+
+func register_row(model: MultiMeshInstance3D, poses: Array, geometry: TriangleMesh) -> void:
+	# Prefix changes are cuts between stationary houses. Interpolation
+	# would put a copy of the next house in the gap as the camera turns.
+	model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	rows[model] = CottageRow.new(model.multimesh,poses,geometry)
+	model.tree_exiting.connect(_retire_row.bind(model),CONNECT_ONE_SHOT)
+
+func _retire_row(model: MultiMeshInstance3D) -> void:
+	rows.erase(model)
 
 # The overhanging arms of a sign are wider than its solid post. Keep the
 # chosen camera pose on either lane. Only cut away the local sight blocker.
@@ -43,9 +110,12 @@ func _retire(root: Node3D) -> void:
 	signs.erase(root)
 	ledges.erase(root)
 
-func frame(eye: Vector3, feet: Vector3) -> void:
+func frame(eye: Vector3, feet: Vector3, lift: float) -> void:
 	var target := feet+Vector3.UP*EYE
-	var until := target.move_toward(eye,.8)
+	var until := target.move_toward(eye,SUBJECT_GAP)
+	var hood := (feet+Vector3.UP*(HOOD+lift)).move_toward(eye,SUBJECT_GAP)
+	for model in rows:
+		rows[model].frame(model.multimesh,eye,until,hood)
 	for root in signs:
 		var clear := signs[root].intersects_segment(eye,until)==null
 		# Wide tree crowns may surround the picking spot. Keep the
