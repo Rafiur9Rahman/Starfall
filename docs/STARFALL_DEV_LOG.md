@@ -5261,3 +5261,26 @@ separate in the PC review.
 * Ran the same walk with the change. All 21 readings agreed,
   including 2 m at each notice board. The headless public rooms
   suite passed 2,896 checks on Godot 4.7.2.
+
+## 29 December 2026 · Halls and Watch · Ashwood arrival
+
+In the first network run on `932cc35`, fifteen modes passed and
+`--wild` failed at the fourth guest's arrival. The check required
+a position, a wildlife snapshot and a fighter record together as
+soon as the position and wildlife were present. They use separate
+ordered ENet channels. Temporary copies of the test held back one
+sender by 300 ms on the crossing from Suncrest to Ashwood Camp.
+
+With the fighter delayed the original assertion failed. The guest
+was at the correct entrance with three living animals, one active
+pack and no local fighter yet. The revised test checked the pack
+immediately. It then used the ordinary bounded wait for the visitor
+and required the unarmed fighter, location and same three animals
+together. That took another 303.645 ms in the delayed case. Delaying
+the wildlife update instead also passed. Both four-player trials
+carried a single badge through rescue, restart and a seat change.
+On return we now check the local pack and visitor again.
+
+The committed change is confined to the wildlife party test. The
+delays and diagnostic traces were private test fixtures. No changes
+to simulation, rates, guest authority, save formats or export.

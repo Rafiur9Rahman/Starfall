@@ -166,12 +166,25 @@ func _observer() -> void:
 	await _delay(SYNC_FRAMES)
 	verify(not field.wildlife.groups[C].awake and not field.wildlife.groups[G].awake and not room.story.bag.has(DROP),"no remote habitat data or badge")
 	print("READY fourth")
-	var wild = field.wildlife
-	await until(func():return _at(Sites.ENTRY[OUTPOST]) and wild.groups[OUTPOST].awake,"walk into the distant camp",SESSION)
-	verify(wild.groups[OUTPOST].living()==Sites.SIZE and wild.groups.filter(func(g):return g.awake).size()==1
-			and room.training.mine()!=null,"receive only Ashwood Camp")
+	await _arrive_at_ashwood()
 	_flag("backcountry")
 	await until(func():return not party.active,"shutdown",SESSION)
+
+func _only_ashwood() -> bool:
+	var groups := field.wildlife.groups
+	return (groups[OUTPOST].awake and groups[OUTPOST].living()==Sites.SIZE
+			and groups.filter(func(g):return g.awake).size()==1)
+
+func _arrive_at_ashwood() -> void:
+	await until(func():return _at(Sites.ENTRY[OUTPOST]) and field.wildlife.groups[OUTPOST].awake,
+			"arrive at Ashwood Camp",SESSION)
+	verify(_only_ashwood(),"receive only Ashwood Camp on arrival")
+	# Player positions, wildlife and fighter records travel on independent
+	# ordered channels. Check the pack immediately, then require both views.
+	await until(func():return room.training.mine()!=null,"visitor at Ashwood Camp")
+	var visitor = room.training.mine()
+	verify(_at(Sites.ENTRY[OUTPOST]) and _only_ashwood() and visitor!=null and visitor.gear==Fighter.NONE,
+			"unarmed local visitor with only Ashwood Camp")
 
 func _reconnect() -> void:
 	field = room.training.field
@@ -181,7 +194,7 @@ func _reconnect() -> void:
 	elif role=="late":
 		await until(func():return _at(Sites.ENTRY[G]) and field.wildlife.groups[G].awake,"same herd")
 	else:
-		await until(func():return _at(Sites.ENTRY[OUTPOST]) and field.wildlife.groups[OUTPOST].awake,"return to Ashwood Camp")
+		await _arrive_at_ashwood()
 	verify(room.story.bag.get(DROP,0)==int(marker("owner-"+role)),"persistent reward by identity")
 	_flag("back-"+role)
 	print("READY ",role)
