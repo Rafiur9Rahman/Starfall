@@ -21,7 +21,7 @@ func _ready() -> void:
 	_records()
 	await _play()
 	await _rue()
-	await finish_audio_check()
+	await _last_bake()
 	print("GUILD failures: ",errors)
 	get_tree().quit(int(errors>0))
 
@@ -284,3 +284,29 @@ func _rue() -> void:
 	verify(s.order.member and s.coins==before-s.order.FEE and not s.order.tin.carrying(),"late membership charges only the card fee")
 	saved.restore(temp_path)
 	verify(saved.order.member and saved.order.tin.loaves==Tin.BATCH and not saved.recovered,"a new visitor keeps the mail record and shelf")
+
+# A final physics tick may fall between clock advancement and the town
+# update. Close on the noon bake. The last solo save must include it
+# even though the HUD has already left the tree when the room exits.
+func _last_bake() -> void:
+	var tin := Tin.new()
+	var now = room.world_time
+	var balance:int = room.story.coins
+	now.seconds = 12.*Tin.HOUR-1.
+	var at:float = now.elapsed_seconds()
+	tin.post(now.day-1)
+	tin.mail_departure(at-2.*Tin.HOUR)
+	tin.deliver(at-Tin.HOUR,true)
+	room.story.order.tin = tin
+	room._save()
+	var before := Story.new()
+	before.restore(temp_path)
+	verify(not before.recovered and before.order.tin.stage==Tin.Stage.RETURNED
+			and before.order.tin.bake_at==at+1.,"the last second before the bake is on disk")
+	now.advance(1./Clock.SPEED)
+	await finish_audio_check()
+	var after := Story.new()
+	after.restore(temp_path)
+	verify(not after.recovered and after.order.tin.stage==Tin.Stage.BAKED
+			and after.order.tin.loaves==Tin.BATCH and after.coins==balance
+			and not after.order.tin.bake(at+1.),"closing at noon saves one batch with no extra payment")

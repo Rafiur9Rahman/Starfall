@@ -5334,3 +5334,18 @@ turn and rejects even 0.0001 seconds extra. The focused repair and
 overnight replay passed in Halls and in the disposable Phase 5 archive
 with the same timetable changes. This only changes a test. The game
 continues to write and read its original save format.
+
+## 29 December 2026 · Leaving at the moment of a bake
+
+A diagnostic left several days for the last solo save to settle. Rue
+departed, arrived and supplied Bess. All three messages tried to read
+the size of a viewport that had already closed. This also happens in
+one normal tick. In a fresh Guild test, saving at 11:59:59 and closing
+at noon baked the right four loaves but logged an engine error.
+
+Continue to settle the tin, credit the player and save the last
+instant. Only refresh the view and announce it if the room HUD is
+still in the tree. The same 94 Guild checks now finish without errors.
+They include the previous second on disk, the batch present after
+exit, a rejected second bake and the original balance. The hosted
+dispatch path has no change.

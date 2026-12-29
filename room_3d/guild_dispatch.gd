@@ -143,8 +143,11 @@ func _publish(source, message:String, only:=-1) -> void:
 	var common:Tin = source.order.tin
 	if not _session():
 		message = _credit(common,source,message)
-		room._refresh()
-		room.hud.notify(message)
+		# A closing solo game still settles the last tick in _exit_tree.
+		# The HUD is a child and has already left the tree at that point.
+		if room.hud.is_inside_tree():
+			room._refresh()
+			room.hud.notify(message)
 		return
 	if common.stage==Tin.Stage.RETURNED and common.receiver:
 		_absent(common)
