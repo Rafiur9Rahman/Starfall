@@ -14,6 +14,15 @@ const PASS_LEAD := 2.
 const SLIP_SPEED := 1.58
 const RECHECK := .28
 const BLOCKED := .008
+const BACK := 1.
+const WIDE := 1.94
+const MAKE_ROOM := 1.15
+const MIN_RETREAT := .52
+# Opposite the parked coach, clear of its step and the lane to the oven.
+const STILE_BAY := Vector3(1.62,0.,1.12)
+var turns:Array[Vector3] = []
+var last_tick := -1.
+var bay_retry := 0.
 var sidestep := Vector3.ZERO
 var hold := 0.
 var reverse := false
@@ -50,6 +59,85 @@ func _pass(npc:CharacterBody3D, direction:Vector3, d:Diary, other:Object=null, l
 		reverse = not reverse
 		return
 	hold = RECHECK
+	if not d.driving() and lead==0.:
+		_around(npc,d,direction,side*first)
+		if turns.is_empty() and other is CharacterBody3D:
+			_make_room(npc,d,direction,side*first)
+
+# Two neighbours can leave a wedge too narrow to escape sideways.
+# Test a short reverse and both corners before committing to either.
+# Keep the whole walk inside the existing saved offset and sweep each
+# step again in case someone has since moved into the gap.
+func _around(npc:CharacterBody3D,d:Diary,direction:Vector3,side:Vector3) -> void:
+	var retreat := -direction*BACK
+	var back := retreat-d.offset
+	if npc.test_move(npc.global_transform,back):
+		return
+	var start := npc.global_transform.translated(back)
+	for width:float in [Walk.PASS,WIDE]:
+		for step:Vector3 in [side*width,-side*width]:
+			if npc.test_move(start,step) or npc.test_move(start.translated(step),direction*(BACK+PASS_LEAD)):
+				continue
+			turns.assign([retreat,retreat+step,step])
+			sidestep = step
+			return
+
+# A group can close both corners. Leave the centre clear without
+# assuming a path through the rest of the queue. Only a pedestrian
+# on its outside has enough space to take one of these steps.
+func _make_room(npc:CharacterBody3D,d:Diary,forward:Vector3,side:Vector3) -> void:
+	for way:Vector3 in [side,-side,side-forward,-side-forward,-forward]:
+		var aim := (d.offset+way.normalized()*MAKE_ROOM).limit_length(MAX_SLIP)
+		var move := aim-d.offset
+		if move.length()<MIN_RETREAT or npc.test_move(npc.global_transform,move):
+			continue
+		sidestep = aim
+		turns.append(aim)
+		return
+
+# A just-awakened pair or an older save can start with overlapping
+# capsules. The physics server may then propose a large unsticking
+# move. Settle that correction at walking speed, over as many ticks
+# as needed, and only credit the displacement actually taken.
+func _settle(npc:CharacterBody3D,last:Vector3,dt:float,pace:float) -> Vector3:
+	var actual := Walk._level(npc.position-last)
+	var limit := pace*dt
+	if actual.length_squared()>limit*limit:
+		npc.position = last+actual.limit_length(limit)
+		actual = Walk._level(npc.position-last)
+	npc.position = ground(npc.position)
+	npc.velocity = actual/dt
+	return actual
+
+func _aside(npc:CharacterBody3D,d:Diary,aim:Vector3,dt:float) -> bool:
+	var last := npc.position
+	var step := d.offset.move_toward(aim,dt*SLIP_SPEED)-d.offset
+	var obstruction := npc.move_and_collide(step)
+	# A legacy save can place two residents exactly on top of one
+	# another. The vertical recovery normal leaves them pinned forever
+	# on grounded streets. Separate those centres for one swept step,
+	# keeping the player, the street and every other body solid.
+	if obstruction and d.stage in [Diary.WAIT,Diary.BREAK]:
+		var other := obstruction.get_collider() as CharacterBody3D
+		if other and other.collision_layer==npc.collision_layer and other.position==last:
+			npc.position = last
+			npc.add_collision_exception_with(other)
+			obstruction = npc.move_and_collide(step)
+			npc.remove_collision_exception_with(other)
+	d.offset = (d.offset+_settle(npc,last,dt,SLIP_SPEED)).limit_length(MAX_SLIP)
+	return obstruction==null
+
+func _turn(npc:CharacterBody3D,d:Diary,before:float,now:float,dt:float) -> void:
+	var obstruction := not _aside(npc,d,turns[0],dt)
+	d.delay(now,before)
+	if obstruction:
+		turns.clear()
+		sidestep = Vector3.ZERO
+		hold = RECHECK
+	elif d.offset.distance_to(turns[0])<BLOCKED:
+		turns.pop_front()
+		if turns.is_empty():
+			hold = PASS_LEAD/d.speed()
 
 func _anticipate(npc:CharacterBody3D,d:Diary,direction:Vector3,viewer:CharacterBody3D) -> void:
 	if viewer.velocity.length_squared()<FAST_APPROACH*FAST_APPROACH:
@@ -65,7 +153,39 @@ func _anticipate(npc:CharacterBody3D,d:Diary,direction:Vector3,viewer:CharacterB
 	if (ahead-closing*lead).length_squared()<width*width:
 		_pass(npc,direction,d,viewer,lead)
 
+# A repair or a change of roads can leave somebody waiting for hours
+# on the driver's alighting step. Walk to the verge while the stop clock
+# runs. The existing offset survives a save and eases back on departure.
+func _wait(npc:CharacterBody3D,d:Diary,dt:float,town) -> void:
+	if d.stage not in [Diary.WAIT,Diary.BREAK] or d.city!=Diary.Paths.SUN or d.who==Plan.DRIVER:
+		return
+	if d.offset.distance_to(STILE_BAY)<BLOCKED:
+		return
+	bay_retry -= dt
+	if bay_retry>0.:
+		return
+	# A glancing contact can move a stationary visitor by a fraction
+	# of a millimetre every tick. Leave a walking margin even for the
+	# next step, but allow movement away from someone already close.
+	if town.party_active or town.visible:
+		var guests:Array = town.visitors if town.party_active else [town.player]
+		var step := STILE_BAY-d.offset
+		for viewer:CharacterBody3D in guests:
+			var gap := Walk._level(viewer.position-npc.position)
+			var room := _radius(npc)+_radius(viewer)+Walk.Walker.PASS_MARGIN+SLIP_SPEED*dt
+			if gap.dot(step)>0. and gap.length_squared()<room*room:
+				bay_retry = RECHECK
+				return
+	_aside(npc,d,STILE_BAY,dt)
+
 func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> void:
+	# Only the physical offset belongs to a save or an elapsed interval.
+	# After a clock jump, recheck the new street before taking any corner.
+	if last_tick!=before:
+		turns.clear()
+		bay_retry = 0.
+		hold = 0.
+	last_tick = now
 	var dt := (now-before)/Plan.Day.SPEED
 	var last := npc.position
 	npc.velocity = Vector3.ZERO
@@ -73,6 +193,7 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> 
 		d.delay(now,before)
 		return
 	if not d.clock:
+		_wait(npc,d,dt,town)
 		return
 	var base := d.at(now)
 	if d.stage in [Diary.STEP,Diary.ALIGHT] or d.riding():
@@ -82,6 +203,9 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> 
 			var left := maxf(0.,d.due-before)
 			d.offset *= clampf((d.due-now)/left,0.,1.) if left>0. else 0.
 		npc.position = ground(base+d.offset)
+		return
+	if not turns.is_empty():
+		_turn(npc,d,before,now,dt)
 		return
 	hold -= dt
 	if hold<=0.:
@@ -110,6 +234,5 @@ func move(npc:CharacterBody3D,d:Diary,before:float,now:float,chat:bool,town) -> 
 		base = d.at(now)
 		if hold<=0. or (Walk._level(npc.position-last).length()<BLOCKED and hold>RECHECK):
 			_pass(npc,forward.normalized(),d,collision.get_collider())
-	npc.position = ground(npc.position)
+	_settle(npc,last,dt,d.speed()+SLIP_SPEED)
 	d.offset = Walk._level(npc.position-base).limit_length(MAX_SLIP)
-	npc.velocity = Walk._level(npc.position-last)/dt

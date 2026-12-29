@@ -13,6 +13,22 @@ const SEED := 713
 const STEP_TOLERANCE := .025
 const FAR := Vector2(812,-1060)
 const DELAY := 5.
+const WORKS_DAY := 4
+const START_SHIFT := 7
+const LATE_VISIT := 4
+const ON_OUTBOUND_COACH := 10.5
+const NOON := 12
+const REJOIN_TICKS := 360
+const CROWD_HOUR := 17.4
+const WAIT_ON_RISE := Vector2(.39,-3.02)
+const WALK_AFTER_OPEN := 9.
+const FIRST_STRETCH := 15.
+const STILE_MARGIN := .04
+const VERGE_EDGE := Vector2(.86,1.69)
+const VERGE_WAIT := 240
+const CLEAR_TICKS := 100
+const IDLE_TOLERANCE := .006
+const PAPER := "ansel"
 var life
 var sky:Plan.Day
 
@@ -24,6 +40,11 @@ func _ready() -> void:
 	await frames(4)
 	life = room.living
 	sky = room.world_time
+	await _reopen_stop()
+	var bay := Actor.Motion.STILE_BAY
+	await _verge(Vector2(bay.x,bay.z))
+	await _verge(VERGE_EDGE)
+	await _stile()
 	await _pass(Plan.POST,WALK)
 	await _pass(Plan.DRIVER,COACH)
 	await _unload()
@@ -33,6 +54,126 @@ func _ready() -> void:
 	await _bridge_view()
 	print("TRAFFIC failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+func _morning() -> Schedule:
+	sky.day = WORKS_DAY
+	sky.weather_seed = SEED
+	sky.seconds = START_SHIFT*Plan.H
+	life.start({})
+	var table:Schedule = life.table
+	var carrier:Diary = table.people[Plan.GRAIN]
+	carrier.delay(table.now+LATE_VISIT*Plan.H,table.now)
+	return table
+
+func _at_stop(near:=WAIT_ON_RISE) -> void:
+	room.actor.position = Town.Layout.base(Diary.Paths.STILE+near)
+	room.actor.velocity = Vector3.ZERO
+	room.actor.reset_physics_interpolation()
+	life.tick(DT)
+
+# In an old noon save the driver was delayed at the exact spot where
+# the carrier was waiting. Reopen both records there, with no time skip
+# or advance credit for either of them.
+func _reopen_stop() -> void:
+	var history := _morning()
+	sky.seconds = ON_OUTBOUND_COACH*Plan.H
+	history.advance(sky.elapsed_seconds())
+	var driver:Diary = history.people[Plan.DRIVER]
+	history.advance(driver.due) # Coach arrives
+	history.advance(driver.due) # Driver steps down
+	sky.seconds = NOON*Plan.H
+	driver.delay(sky.elapsed_seconds(),history.now)
+	history.advance(sky.elapsed_seconds())
+	var packed:Dictionary = JSON.parse_string(JSON.stringify(history.snapshot(),"",true,true))
+	if not life.start(packed):
+		verify(false,"reopen the old stop")
+		return
+	var table:Schedule = life.table
+	var carrier:Diary = table.people[Plan.GRAIN]
+	driver = table.people[Plan.DRIVER]
+	var previous := {}
+	var top := 0.
+	_at_stop()
+	verify(driver.stage==Diary.WALK_IN and carrier.stage==Diary.WAIT
+			and driver.at(table.now).distance_to(carrier.at(table.now))<EPS,"reopen on a shared step")
+	for id in [Plan.GRAIN,Plan.DRIVER]:
+		previous[id] = table.people[id].at(table.now)
+	for i in REJOIN_TICKS:
+		await frames(1)
+		for id in previous:
+			var point:Vector3 = life.actors[id].npc.position
+			top = maxf(top,_xz(point,previous[id]))
+			previous[id] = point
+	print("Stile resume step ",top," m · ",driver.stage," · offset ",carrier.offset)
+	verify(top<=(Plan.STREET_PACE+Actor.Motion.SLIP_SPEED)*DT+STEP_TOLERANCE,"recover the old position at walking speed")
+	for id in previous:
+		verify(life.actors[id].npc.get_collision_exceptions().is_empty(),"no lingering collision exception for "+id)
+	verify(driver.stage==Diary.VISIT and carrier.stage==Diary.WAIT and carrier.due==Plan.works(table.now)[1]
+			and carrier.offset.distance_to(Actor.Motion.STILE_BAY)<EPS,"driver reaches lunch and carrier keeps her departure")
+
+# The visitor is already on the verge. While they stay, a tiny
+# contact correction on every physics step would add up to a shove.
+func _verge(near:Vector2) -> void:
+	var table := _morning()
+	sky.seconds = CROWD_HOUR*Plan.H
+	table.advance(sky.elapsed_seconds())
+	var grain:Diary = table.people[Plan.GRAIN]
+	var deadline := grain.due
+	var bay := Actor.Motion.STILE_BAY
+	_at_stop(near)
+	var start:Vector3 = room.actor.position
+	var moved := 0.
+	for tick in VERGE_WAIT:
+		await frames(1)
+		moved = maxf(moved,_xz(start,room.actor.position))
+	var gap := _xz(life.actors[Plan.GRAIN].npc.position,room.actor.position)
+	print("Occupied verge ",near," · drift ",moved," m · gap ",gap," m")
+	verify(moved<IDLE_TOLERANCE and grain.offset.length()>Actor.Walker.RADIUS
+			and gap>=room.FOOT_RADIUS+Actor.Walker.RADIUS,"a waiting resident stops short of an idle player")
+	_at_stop()
+	await frames(CLEAR_TICKS)
+	verify(grain.offset.distance_to(bay)<EPS and grain.stage==Diary.WAIT and grain.due==deadline,
+			"she finishes the short walk when the verge clears and keeps her departure")
+
+# On the day the forge road is under repair Ena waits for the sign,
+# Rue needs the coach and Ansel comes back through the oven queue. An
+# idle player can leave a V-shaped gap next to Senn. Keep them in view
+# at physics speed. A timetable-only test would pass even in a deadlock.
+func _stile() -> void:
+	var table := _morning()
+	var carrier:Diary = table.people[Plan.GRAIN]
+	sky.seconds = CROWD_HOUR*Plan.H
+	table.advance(sky.elapsed_seconds())
+	var opening:float = Plan.works(table.now)[1]
+	verify(carrier.stage==Diary.WAIT and carrier.due==opening,"Ena waits by the stop until Foundry Trail opens")
+	_at_stop()
+	var clerk:Diary = table.people[PAPER]
+	var letter:Diary = table.people[Plan.POST]
+	var prev := {}
+	var step := 0.
+	var nearest := INF
+	var finish := opening+WALK_AFTER_OPEN*Plan.Day.SPEED
+	for tick in ceili((finish-table.now)/(Plan.Day.SPEED*DT)):
+		if table.now>=finish:
+			break
+		await frames(1)
+		for id in [Plan.GRAIN,PAPER,Plan.POST]:
+			if not life.actors.has(id):
+				continue
+			var point:Vector3 = life.actors[id].npc.position
+			if prev.has(id):
+				step = maxf(step,_xz(point,prev[id]))
+			prev[id] = point
+			nearest = minf(nearest,_xz(point,room.actor.position))
+	var progress := carrier.clock.metres(table.now) if carrier.clock else 0.
+	print("Stile ",progress," m · ",clerk.stage," · ",letter.choice," · largest step ",step," · gap ",nearest)
+	verify(prev.has(Plan.GRAIN) and prev.has(PAPER) and prev.has(Plan.POST),"all three physical walks observed")
+	verify(carrier.stage==Diary.OUT and progress>FIRST_STRETCH and carrier.stock==0 and carrier.wages==0,
+			"grain leaves the queue without a premature delivery")
+	verify(clerk.stage==Diary.RETURN,"the archivist can get past the watch and a player")
+	verify(letter.riding() and letter.fares==1,"a waiting carrier leaves room for the coach passenger")
+	verify(nearest>=room.FOOT_RADIUS+Actor.Walker.RADIUS-STILE_MARGIN,"nobody passes through the visitor at the stile")
+	verify(step<=Plan.COACH_PACE*DT+STEP_TOLERANCE,"no one jumps out of the queue")
 
 func _begin(id:String,hour:float) -> Diary:
 	sky.day = 1

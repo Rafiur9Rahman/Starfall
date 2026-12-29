@@ -5349,3 +5349,34 @@ still in the tree. The same 94 Guild checks now finish without errors.
 They include the previous second on disk, the batch present after
 exit, a rejected second bake and the original balance. The hosted
 dispatch path has no change.
+
+## 29 December 2026 · Halls and Watch · Leave room at Suncrest
+
+The timetable could send Ena straight to Una and still fail to get her
+there. Holding the conversation at the oven until 11:00 left her waiting
+on the coach step during the Foundry Trail repairs. Paz stepped down
+at the same point. With a player present, six neighbours boxed each
+other in. One overnight test lost more than 61,000 game seconds stuck
+in the queue. No delivery or wages.
+
+Let a waiting walker use the verge across from the coach. Check the
+way back and both corners at a dead end. When that fails a neighbour
+at the edge can make space. Sweep each step again as people move.
+Spread any physics correction over walking steps and keep the existing
+elapsed time and offset in the save. Two residents saved in exactly
+the same place may separate for one swept step with contact between
+them restored immediately. Players and the street remain solid.
+
+I found one more problem by placing the test player on the verge.
+Repeated contact moved the player 84 cm over the wait. A check of
+the next physics step alone still let a grazing contact move the
+player 2 cm. Use the visitor's actual radius and leave a walking
+margin. Check again after a short pause.
+
+In a disposable archive based on `3e55a27`, the 75 traffic checks
+passed. From a shared saved step Paz reached lunch and Ena left room.
+At the centre and edge of the verge a stationary player stayed put
+and she finished the walk when they cleared the space. In the close
+evening group Rue took the coach for one fare, Ansel started home
+and Ena covered 21.06 m in the first nine seconds past opening.
+No changes to the save or protocol.

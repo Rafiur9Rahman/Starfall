@@ -176,7 +176,7 @@ func sync(d:Diary,time:float) -> void:
 	elif d.stage==Diary.HURT:
 		seated_amount = d.care.observed/Plan.AID_SECONDS
 	apply_state(d.stage,d.choice,seated_amount)
-	speed = npc.velocity.length() if d.clock else 0.
+	speed = npc.velocity.length() if d.clock or d.stage in [Diary.WAIT,Diary.BREAK] else 0.
 	var face := npc.velocity
 	if town.engaged(who):
 		var observer = town._nearest_visitor(npc.position) if town.party_active and town.visitors else town.player

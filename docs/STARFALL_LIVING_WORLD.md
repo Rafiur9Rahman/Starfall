@@ -217,6 +217,27 @@ In the original uninterrupted physical check the trip from work to the kitchen
 covered about 3.31 km, compared with 1.03 km on a clear first day.
 The distance can change a little when Ena steps around a visitor.
 
+A repair can put a walker at the stop for hours. At Suncrest they
+walk to the verge opposite the parked coach so Paz can get down.
+A walker boxed in at a busy stop can back up, try either corner or
+make space at the edge of the group. The host tests clearance and
+sweeps the actual steps. Close to the verge the walker leaves
+room for a stationary player or rider and checks again a moment
+later. Blocked steps earn no road distance.
+The save keeps the offset from the route and the revised clock.
+It leaves the choice of the next step to the people present on return.
+This extra work runs on local bodies only.
+
+The [traffic check](../room_3d/traffic_check.gd) reopens an older
+arrival with two people at exactly the same point. They separate
+at walking speed with the rest of the street still solid. The test
+places a visitor in the waiting place, then at its edge. In both
+cases the visitor should stay put as Ena approaches. At 17:24
+the test also puts the player beside the watch and plays through
+the 18:00 opening. Look for Rue on the coach, Ansel on the way
+home and Ena on Foundry Trail. Someone deliberately blocking
+an entire lane can still hold people up.
+
 On day five the crew relights Lantern Causeway from 08:00 to 18:00.
 Nima carries her charts down the Island Steps, stops to eat in Tideglass
 and takes Pier Walk through the east gate. The two roads cover 1,563.1 m,
