@@ -153,6 +153,9 @@ func _due(who: String) -> float:
 func settle() -> void:
 	# A reopen starts from the shared hour. An ordinary door crossing
 	# must not settle the whole street just because the last player left it.
+	# The room menu may already have planned day one with its own
+	# seed. Rebuild from the restored world even on that same day.
+	_plan()
 	rainfall = DRIZZLE if town.raining else 0.0
 	update(0,false)
 

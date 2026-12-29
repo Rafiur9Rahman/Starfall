@@ -5,6 +5,9 @@ const NIGHT := .55
 const CLEAR_SKY := 17.50
 const WINDOW := 3550
 const WATCH := "lyra"
+# Day one, opposite ends of the nine-minute variation after night watch.
+const EARLY_RISE := 9
+const LATE_RISE := 14
 var town: Town
 var homes: Homes
 var capture := false
@@ -17,6 +20,7 @@ func _ready() -> void:
 	town = room.town
 	homes = town.homes
 	room._solo_running = false
+	_reopen_today()
 	set_shift(CLEAR_SKY)
 	room._travel(true,false)
 	await frames(10)
@@ -28,6 +32,36 @@ func _ready() -> void:
 	await finish_audio_check()
 	print("HOMES failures: ",errors)
 	get_tree().quit(int(errors>0))
+
+# The direct room menu runs the town before choosing Continue or Host.
+# Keep the day and hour the same. Only the saved seed should decide
+# whether Lyra is still asleep. Nobody has entered the street yet.
+func _reopen_today() -> void:
+	var first:Dictionary = room.world_time.snapshot()
+	var saved:Dictionary = first.duplicate()
+	var wake_hour:float = Homes.ROOMS[WATCH][2]
+	saved.seconds = wake_hour*room.WorldTime.HOUR_SECONDS
+	var earlier := {}
+	for which:int in [EARLY_RISE,LATE_RISE,EARLY_RISE]:
+		saved.seed = which
+		verify(room.world_time.restore(saved),"load first day with seed "+str(which))
+		room.refresh_weather()
+		town.schedule.update(0,null,false)
+		homes.settle()
+		var outside := which==EARLY_RISE
+		var body:CharacterBody3D = town.locals[WATCH].npc
+		verify((homes.shifts[WATCH].y<wake_hour)==outside and body.visible==outside
+				and (body.collision_layer!=0)==outside,"wake from the loaded shift, seed "+str(which))
+		if earlier.is_empty():
+			earlier = homes.shifts.duplicate()
+		elif outside:
+			verify(earlier==homes.shifts,"reopening the same world restores every shift")
+		else:
+			verify(earlier!=homes.shifts,"a different first day has its own household hours")
+	verify(room.world_time.restore(first),"return to the original morning")
+	room.refresh_weather()
+	town.schedule.update(0,null,false)
+	homes.settle()
 
 func _conversation() -> void:
 	var tips := {}
