@@ -5316,3 +5316,21 @@ before the change. Holding Ena at work for four game hours reproduced
 one. On the new clock she reached Una at 09:31 the next day instead of
 10:21. This comparison used the host delay call. It leaves the original
 Living World and Oak branches and their playtests intact.
+
+## 29 December 2026 · Restoring an overnight journey
+
+The full regression at `3e55a27` stopped on the residents test. The
+new full precision JSON comparison fixed a type difference in one
+case but rejected two adjacent floating point departure times in
+another. On day five, while Nima was paying for a bed, Rue’s restored
+departure differed by 5.82 × 10⁻¹¹ game seconds. The route, distance,
+waiting time and measured actor positions all matched. Nima delivered
+her charts once the following morning.
+
+Compare every saved trip field directly. Keep the route, version and
+field list exact. Allow at most 10⁻⁸ seconds or metres per measurement,
+independent of the day. The test changes and removes each field in
+turn and rejects even 0.0001 seconds extra. The focused repair and
+overnight replay passed in Halls and in the disposable Phase 5 archive
+with the same timetable changes. This only changes a test. The game
+continues to write and read its original save format.

@@ -42,6 +42,7 @@ func _ready() -> void:
 	sky.weather_seed = SEED
 	_plans()
 	_repairs()
+	_trip_check()
 	_sales()
 	_friends()
 	_survey()
@@ -241,17 +242,57 @@ func _charts() -> void:
 func _json(value:Dictionary) -> Dictionary:
 	return JSON.parse_string(JSON.stringify(value,"",false,true))
 
+# Day five can put two neighbouring doubles on opposite sides of the
+# JSON round trip. Bound the absolute error even for very old worlds.
+const TRIP_TOLERANCE := 1e-8
+
+func _same_trip(a:Dictionary,b:Dictionary) -> bool:
+	if a.is_empty() or b.is_empty():
+		return a.is_empty() and b.is_empty()
+	for trip in [a,b]:
+		if trip.size()!=Diary.Clock.FIELDS.size() or not trip.has_all(Diary.Clock.FIELDS):
+			return false
+	if a.version!=b.version or a.route!=b.route:
+		return false
+	for key in ["depart","duration","from_m","stop_m","wait"]:
+		var difference := absf(a[key]-b[key])
+		if not is_finite(difference) or difference>TRIP_TOLERANCE:
+			return false
+	return true
+
+func _trip_check() -> void:
+	var trip := {version=Diary.Clock.VERSION,route="link/10/back",depart=410415.9618462176,
+			duration=25888.696893568962,from_m=0.,stop_m=535.0330691337585,wait=1188.}
+	var saved := _json(trip)
+	saved.depart = 410415.9618462175
+	var ok := _same_trip(trip,saved) and not _same_trip(trip,{})
+	for key in Diary.Clock.FIELDS:
+		var changed := saved.duplicate()
+		if key=="route":
+			changed.route = "link/10"
+		else:
+			changed[key] += 1. if key=="version" else .0001
+		ok = ok and not _same_trip(trip,changed)
+		changed.erase(key)
+		ok = ok and not _same_trip(trip,changed)
+	verify(ok,"rounding survives a JSON trip, changed or missing journey fields do not")
+
 func _equal(a:Dictionary,b:Dictionary) -> bool:
+	if a.size()!=b.size() or not b.has_all(a.keys()):
+		return false
 	for id in a:
+		if a[id].size()!=b[id].size() or not b[id].has_all(a[id].keys()):
+			return false
 		for k in a[id]:
-			if a[id][k] is float and absf(a[id][k]-b[id][k])<.001:
-				continue
-			if a[id][k]!=b[id][k]:
-				# The JSON reader returns String keys and a float version.
-				if k=="trip" and _json(a[id][k])==_json(b[id][k]):
+			if k=="trip":
+				if _same_trip(a[id][k],b[id][k]):
 					continue
-				print("Mismatch ",id," ",k," ",a[id][k]," vs ",b[id][k])
-				return false
+			elif a[id][k] is float and absf(a[id][k]-b[id][k])<.001:
+				continue
+			elif a[id][k]==b[id][k]:
+				continue
+			print("Mismatch ",id," ",k," ",JSON.stringify([a[id][k],b[id][k]],"",true,true))
+			return false
 	return true
 
 func _sales() -> void:
