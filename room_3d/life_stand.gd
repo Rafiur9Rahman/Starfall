@@ -8,6 +8,7 @@ const Paths := Actor.Paths
 const Diary := Actor.Diary
 const DRIVER := Actor.Plan.DRIVER
 const TURN_SPEED := 1.41
+const TURN_START := .16 # Fraction of the climb before turning into the seat.
 # Soft silhouettes around the roof and the team. Work in the turning
 # vehicle's coordinates. The solid dock and motion sweeps never change.
 const CABIN := Vector3(0,1.32,0)
@@ -97,7 +98,8 @@ func present(actors:Dictionary,dt:float) -> void:
 	if moving:
 		heading = driver.heading
 	elif not _shown:
-		heading = _facing()
+		# A new viewer can arrive before Paz has stepped down and turned the team.
+		heading = driver.heading if driver and driver.stage==Diary.ALIGHT else _facing()
 	elif not driver or driver.stage!=Diary.ALIGHT:
 		heading = rotate_toward(heading,_facing(),TURN_SPEED*dt)
 	cart.show()
@@ -113,5 +115,13 @@ func present(actors:Dictionary,dt:float) -> void:
 	_fade.apply(cart,amount)
 	for id in [DRIVER,Actor.Plan.POST]:
 		var rider:Actor = actors.get(id)
-		if rider and rider.seated and rider.npc.visible:
+		if not rider or not rider.npc.visible:
+			continue
+		if rider.seated:
 			rider.fade.apply(rider.npc,amount)
+		elif id==Actor.Plan.POST and rider.stage in Actor.EMBARK:
+			# Rue walks across the coach, but the step stays on the
+			# same side of the bench while he turns to face forwards.
+			var model := rider.walker.model
+			model.rotation.y = lerp_angle(rider.heading,heading,smoothstep(TURN_START,1.-TURN_START,rider.blend))
+			model.position = Coach.SEAT.rotated(Vector3.UP,heading)*rider.blend

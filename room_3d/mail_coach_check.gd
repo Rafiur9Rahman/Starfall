@@ -13,6 +13,9 @@ const SEED := 713
 const LAST_CALL := Plan.COACH_BACK*H
 const SAMPLE_DAYS := 50
 const TRIP_LIMIT := 30000
+const CLIMB_TICKS := Plan.BOARDING/Plan.Day.SPEED/DT
+const STREET_TURN := 10. # Degrees per sample on the mounting step.
+const SEAT_TURN := 5.
 const SHOULDER := Vector3.RIGHT*4.8
 var life
 var sky:Plan.Day
@@ -171,6 +174,10 @@ func _watch() -> void:
 	var before := ""
 	var watched := life.stand.cart as Stand.Coach
 	var saved := true
+	var at_stile := []
+	var at_bridge := []
+	var post:Diary = life.table.people.rue
+	var climbing := ""
 	for i in TRIP_LIMIT:
 		if driver.stage==Diary.HOME:
 			break
@@ -193,6 +200,15 @@ func _watch() -> void:
 		if driver.riding() or (driver.driving() and actor.npc.position.distance_to(watched.position)>EPS):
 			issues = "separated at "+driver.stage
 			break
+		if post.stage in Stand.Actor.EMBARK or not climbing.is_empty():
+			var clips := at_stile if Diary.STEP in [post.stage,climbing] else at_bridge
+			clips.append(life.pack(room))
+			climbing = post.stage if post.stage in Stand.Actor.EMBARK else ""
+		elif post.due-life.table.now<=DT*Plan.Day.SPEED:
+			if post.stage==Diary.BOARD:
+				at_stile.append(life.pack(room))
+			elif post.riding():
+				at_bridge.append(life.pack(room))
 		last = actor.npc.position
 		room.actor.position = last+SHOULDER
 		sky.advance(DT)
@@ -204,3 +220,69 @@ func _watch() -> void:
 	verify(saved and stages.size()>=12,"every service phase can be saved including both boarding steps")
 	verify(life.table.people.rue.fares==1 and driver.wages==1 and life.stand.dock==Stand.Dock.BRIDGE,
 			"one passenger and one returned carriage")
+	_steps(true,at_stile)
+	_steps(false,at_bridge)
+
+# Capture only the two short climbs and one frame either side. Replaying
+# the host's packets also exercises first sight at the stop from a guest.
+func _steps(board:bool,frames_in:Array) -> void:
+	var place := Paths.STILE if board else Paths.COACH_BOX
+	var label := "boarding at Suncrest" if board else "getting off at North Bridge"
+	room.actor.position = Paths.Layout.base(place)+SHOULDER
+	room.town.party_guest = true
+	life.receive(PackedFloat32Array())
+	var offset := Vector3.INF
+	var facing := 0.
+	var change := 0.
+	var turn := 0.
+	var turn_at_seat := 0.
+	var seats := 0
+	var climbs := 0
+	var wrong := false
+	var mid := frames_in.size()>>1
+	var witness := Vector3.INF
+	var forward := Vector3.INF
+	for i in frames_in.size():
+		life.receive(frames_in[i])
+		life.tick(DT)
+		if not life.actors.has(Plan.POST):
+			wrong = true
+			continue
+		var a:Stand.Actor = life.actors.rue
+		var cart:Stand.Coach = life.stand.cart
+		var model := a.walker.model
+		wrong = wrong or not a.npc.visible or not cart.visible
+		if a.seated:
+			seats += 1
+			wrong = wrong or model.global_position.distance_to(cart.to_global(Stand.Coach.SEAT))>.001
+		elif a.stage in Stand.Actor.EMBARK:
+			climbs += 1
+		if offset!=Vector3.INF:
+			change = maxf(change,offset.distance_to(model.position))
+			var yaw := absf(angle_difference(facing,model.rotation.y))
+			turn = maxf(turn,yaw)
+			if a.blend>.5:
+				turn_at_seat = maxf(turn_at_seat,yaw)
+		offset = model.position
+		facing = model.rotation.y
+		if i==mid:
+			witness = model.position
+			forward = cart.basis.z
+	print("Coach ",label," samples ",climbs," seat frames ",seats," model step ",change,
+			" turn ",rad_to_deg(turn)," near seat ",rad_to_deg(turn_at_seat))
+	# Leave room to turn towards the mounting step from the street.
+	verify(seats>0 and climbs>=CLIMB_TICKS-1 and not wrong and change<EPS and
+			turn<deg_to_rad(STREET_TURN) and turn_at_seat<deg_to_rad(SEAT_TURN),
+			"Rue turns into the seat without a sideways jump when "+label)
+	life.receive(PackedFloat32Array())
+	life.tick(DT)
+	if not frames_in.is_empty() and not wrong:
+		life.receive(frames_in[mid])
+		life.tick(DT)
+		var fresh:Stand.Actor = life.actors.rue
+		var angle := forward.angle_to(life.stand.cart.basis.z)
+		print("Coach arrival ",label," yaw error ",rad_to_deg(angle)," offset ",fresh.walker.model.position.distance_to(witness))
+		verify(angle<.05 and fresh.walker.model.position.distance_to(witness)<EPS,
+				"late guest sees the same side when "+label)
+		life.receive(PackedFloat32Array())
+	room.town.party_guest = false

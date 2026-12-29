@@ -5431,3 +5431,27 @@ query. Of 512 and 1,024 synthetic journeys, respectively 11 and
 needed by the 17 people with written schedules in that window.
 Keep checking the same dispatches and activity changes, number
 of probes, state sizes, active travellers and four player payloads.
+
+## 29 December 2026 · Turning into the mail coach
+
+At Suncrest two guests watched the 17:45 service while the host
+was in Mossbell and a friend was in Cairnwatch. An early check read
+the packet received between ticks against the previous drawing of
+Rue. At the next physics tick he was on Paz’s pivot and his seat was
+exact. Measuring the model separately found a real jump of about
+26 cm. The offset from the coach centre turned with his shoulders
+until the moment of departure.
+
+The step now lines up with the actual bench as Rue turns. A guest
+meeting the parked coach halfway down the steps also gets the
+arrival direction. Replay the same full shift with `coach`. It tests
+both climbs using the host's own packets and a fresh viewer at
+each stop. At 30 samples per second, the largest change in the
+model's offset on the unobstructed climb fell from 58.8 to 0.91 cm.
+On the way down it fell from 6.35 to 0.83 cm. At North Bridge a
+fresh viewer saw the team within 0.06° of the continuous view,
+previously 179.95° away. The new replay failed three checks on
+`34103d1`. Both `coach` and `traffic` passed on this change in a
+temporary archive. This checkpoint changes the drawing. A separate
+occupied landing check still needs to cover the stationary team and
+riders on both sides.
