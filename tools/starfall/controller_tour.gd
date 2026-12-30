@@ -27,7 +27,10 @@ func _duel(expected:int,safe:bool,retry:=false) -> void:
 	var time:float = scene.world_time.seconds
 	var traveller = scene.training.field.fighters[0]
 	_test(a.practice==safe,"damage setting carried into duel")
-	_test(a.hero.fighter.gear==traveller.gear and a.hero.fighter.variant==traveller.variant,"loadout carried into duel")
+	if traveller.gear<0:
+		_test(a.hero.fighter.has_grozabrand(),"Grozabrand loan when unarmed")
+	else:
+		_test(a.hero.fighter.gear==traveller.gear and a.hero.fighter.variant==traveller.variant,"loadout carried into duel")
 	await _tick(118)
 	if not _test(a.mode==a.Mode.BATTLE,"duel runs without a second confirmation"): return
 	await _capture("duel-"+str(expected))
@@ -135,6 +138,9 @@ func _play(resume:bool) -> void:
 		await _duel(0,false)
 		if failures:return
 		await _button(PAUSE)
+	if "--all-floors" in OS.get_cmdline_user_args():
+		await _all_floors()
+		if failures:return
 	if "--matrix" in OS.get_cmdline_user_args():
 		await _matrix()
 		if failures:return
@@ -224,4 +230,28 @@ func _matrix() -> void:
 	var floor_view = depths.active[last]
 	depths.strike(floor_view,floor_view.enemies[m.GUARD],0,Vector2.DOWN,999)
 	_test(scene.actor.position.distance_to(m.spawn(last,0))<.1,"normal damage can send you back to the lift")
+	await _button(PAUSE)
+
+# Visit each selectable floor in the packed world. Keep this a separate
+# pass so the everyday export checks still fit on slower machines.
+func _all_floors() -> void:
+	var menu = scene.party.menu
+	var t = menu.Tour
+	var m = t.Map
+	var d = scene.depths
+	var begin:Dictionary = scene.party.tour_plan.duplicate()
+	for site in m.COUNT:
+		for floor_index in t.FLOORS.size():
+			var key:int = m.id(site,t.FLOORS[floor_index])
+			var kit:int = (site*t.FLOORS.size()+floor_index)%(t.KINDS.size()*t.PER_KIND)
+			var plan := {site=site,floor=floor_index,start=t.Start.STAR,kit=kit,safe=1}
+			menu.tour_requested.emit(plan,true)
+			if not await _wait_for_vault():return
+			var at_star:bool = d.local()==key and d.book.lit(key)==m.SEALS and d.book.accessible(key+m.COUNT)
+			var right_fight:bool = d.challenge(key)==t.Keepers.for_site(site)
+			var can_play:bool = scene.actor.position.distance_to(m.world(key,m.ALTAR))<m.REACH and t.selected(scene.training.mine())==kit
+			if not _test(at_star and right_fight and can_play and scene.story.finds.held.is_empty(),"cleared floor %s F%d with %s"%[m.TITLES[site],t.FLOORS[floor_index],t.weapon_name(kit)]):return
+			await _button(PAUSE)
+	menu.tour_requested.emit(begin,true)
+	if not await _wait_for_vault():return
 	await _button(PAUSE)

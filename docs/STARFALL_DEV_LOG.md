@@ -5735,3 +5735,46 @@ hits for the original damage. Both desktop packs passed 195 yard and
 31 field checks. The four-player test and both workshop checks passed.
 Windows launched with temporary saves. Mac launch and physical
 controller feel still need testing on hardware.
+
+## 30 December 2026 · Starfall 0.24.1 desktop playtest
+
+The private desktop build at `d6b1830` combines Oak and Road, Halls and
+Watch and the local Armoury. Both packages use protocol 44 and their own
+playtest save folder. The review branch stays separate from master during
+player testing. See [Dungeon travel](STARFALL_DUNGEON_TRAVEL.md).
+
+A cleared solo vault in each of six towns offers a rematchable Keeper.
+The attacks need more space than the original vault provides, so the
+fight runs in a full-size arena while the vault waits. Bells, ordinary
+guardian loot, descent and co-op progression keep their existing rules.
+Orchard Mine and The Copper Works remain introductory shafts. Trials
+also offers the Keeper drills and three mounted hunts at Whistle Pier.
+
+The desktop test shortcut opens unsaved travel to any of eight shafts.
+Select one of six floors and twelve weapons, change weapons in place
+or reset the room. Grozabrand is available separately in Keeper fights.
+The test never opens a network session or gets a player save path.
+
+Verification on Godot 4.7.2 with disposable profiles
+
+- All 87 source suites passed. A local reporting helper failed while
+  adding up the results. Each suite's exit status and PASS marker were
+  checked separately and the helper now counts booleans.
+- The Windows executable started, played solo and continued a save.
+  Both desktop shortcuts were checked. The Windows and macOS packs
+  each passed 288 travel checks on Windows including every combination
+  of the eight shafts and six floors, every field weapon and six duels.
+- A fresh solo character cleared Winterglass, tried the Keeper,
+  saved, ran the unsaved selector and continued with the original
+  save bytes intact. A rematch left the chest and descent usable.
+  The test drives controller events and scripts positioning and damage.
+- Local four-player sessions with each pack as host passed shared
+  vaults, menu isolation, rejoin and changing seats. The peer driver
+  recognises the combined profile only inside its temporary test tree.
+- The arena checked 162 controller casts. The pier covered 54 mounted
+  matchups and 131 control checks. The rumble check now reads and
+  restores the separate trial preference.
+
+Still to try on hardware are native macOS launch and controller feel.
+The six optional duels and sea hunts are single-player. Hunts remain
+at the pier and do not affect world loot. Promotion waits for playtesting.

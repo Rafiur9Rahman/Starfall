@@ -12,6 +12,10 @@ The private Starfall 0.24.1 build combines Oak and Road, Halls and Watch, the Ar
 
 The tour has no file path or network session. It does not save progression. World hunger is suspended in the tour. Its surface lifts return to the selector. Use the normal menu for a saved adventure.
 
+## First run with a controller
+
+Leave **Winterglass** selected. Move down twice to **Start at**, tap right twice to reach **Duel Sivra**, then move down three times to **Teleport** and press A. **No defeat** is on by default. To compare two weapons against the same guardian, choose **Vault fight** instead. Press Start in the vault, change **Weapon**, then choose **Equip & resume**. You keep your position and the guardian keeps its remaining health.
+
 ## Where to find each fight
 
 | Town | Vault | Optional Keeper |
@@ -25,7 +29,7 @@ The tour has no file path or network session. It does not save progression. Worl
 | Tideglass | Salt Lanterns | Porter |
 | Driftlight | The Drowned Stage | Wickveil |
 
-In an ordinary solo adventure, first defeat the vault guardian. Approach the star at the centre of the cleared room and press A or E. That Keeper borrows your character and selected weapon for a separate, full-size encounter. The room waits for your return. Chest rewards and descent still depend on the ordinary guardian. Replaying an optional duel does not create another drop. Co-op keeps the ordinary shared vault rules.
+In an ordinary solo adventure, first defeat the vault guardian. Approach the star at the centre of the cleared room and press A or E. That Keeper borrows your character and selected weapon for a separate, full-size encounter. If you arrive unarmed, you borrow Grozabrand for that fight. Your original equipment and position are restored when you return. The dungeon clock pauses during the duel. Chest rewards and descent still depend on the ordinary guardian. Replaying an optional duel does not create another drop. Co-op keeps the ordinary shared vault rules.
 
 ## Controls and scope
 
@@ -39,4 +43,6 @@ The title handoff in `game_entry.gd` is consumed once. The private combined expo
 
 The field scripts are `deep_world.gd`, `deep_view.gd` and `deep_chart.gd` in `room_3d`. The menu and temporary room use `room_3d/expeditions/tour_page.gd` and `dungeon_tour.gd`. The Keeper links are in `keeper_sites.gd`. The world pauses while `trial_visit.gd` owns a separate 3D viewport. It restores audio, input and the adventure on return.
 
-Use an isolated StarfallChecks- profile for all controller tests. `tools/starfall/build_playtest.py --combined` runs both controller scripts twice on each extracted pack. Run `tools/starfall/controller_tour.gd` with `-- --dungeon-tour --matrix` for all sites, every field weapon and six return paths. With an existing disposable save include `--existing` to compare its file hash before and after. The standalone rig checks are in `tools/starfall/trials`.
+Use an isolated StarfallChecks- profile for all controller tests. `tools/starfall/build_playtest.py --combined` runs both controller scripts twice on each extracted pack. Run `tools/starfall/controller_tour.gd` with `-- --dungeon-tour --matrix` for all sites, every field weapon and six return paths. With an existing disposable save include `--existing` to compare its file hash before and after. Add `--all-floors` to check all 48 site and floor pairs in cleared rooms. The standalone rig checks are in `tools/starfall/trials`.
+
+For a normal solo save, use `tools/starfall/controller_vault.gd` in a new disposable profile. Run the same script again in that profile with `-- --resume`. It uses scripted positioning and damage to reach a real Winterglass vault, then drives the map, duel, chest and descent with simulated pad inputs. Between the two runs you can use `controller_tour.gd` with `-- --dungeon-tour --existing` to check that visiting the selector and fighting in a test room leaves the saved adventure intact.

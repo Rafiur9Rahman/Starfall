@@ -216,9 +216,11 @@ func controls():
 	check(g.sunrise==1 and g.stage.number==1,"Light preset")
 	g.dispatch("7")
 	g.dispatch("7")
+	var prior_rumble:bool = g.TrialPrefs.rumble
 	g.dispatch("9")
-	check(not g.get_node("/root/Settings").rumble,"Rumble toggle")
+	check(g.TrialPrefs.rumble!=prior_rumble,"Trial rumble toggle")
 	g.dispatch("9")
+	check(g.TrialPrefs.rumble==prior_rumble,"Trial rumble restored")
 	g.dispatch("3")
 	check(not g.training and not g.practice,"Pause switches into regular hunt")
 	clean()
