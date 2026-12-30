@@ -4,6 +4,7 @@ extends "res://room_3d/town_check.gd"
 const Plan := preload("res://room_3d/watch_plan.gd")
 const Watch := preload("res://room_3d/road_watch.gd")
 const Mount := preload("res://room_3d/riding.gd")
+const Roadside := preload("res://room_3d/suncrest_roadside.gd")
 const Wild := Watch.Wild
 const K := Plan.K
 const SECTION := 14.
@@ -151,15 +152,15 @@ const TURN_FEET := Vector3(485.095,1.25,33.719)
 const PICK_STOP := 5
 func _fruit_view(post:Plan.Post) -> void:
 	const Stops := preload("res://room_3d/wayside.gd")
-	var road = room.town.valley.roadside
+	var road:Roadside = room.town.valley.roadside
 	var near := []
 	for piece:Node3D in road.signs:
 		if piece is MultiMeshInstance3D and road.signs[piece].get_center().distance_to(TURN_EYE)<10.:
 			near.append(piece)
-	road.frame(TURN_EYE,TURN_FEET)
+	road.frame(TURN_EYE,TURN_FEET,Mount.CAMERA_LIFT)
 	verify(near.size()==4 and near.filter(func(p):return p.visible).size()==1,
 			"see the rider through tree, lamp and fruit sign")
-	road.frame(TURN_FEET+Vector3.LEFT*10.,TURN_FEET)
+	road.frame(TURN_FEET+Vector3.LEFT*10.,TURN_FEET,Mount.CAMERA_LIFT)
 	verify(near.all(func(p):return p.is_visible_in_tree()),"return all four after the turn")
 	var checked := 0
 	for tree in room.town.gardens.roadside_harvest:
@@ -171,7 +172,7 @@ func _fruit_view(post:Plan.Post) -> void:
 			if not road.signs[piece].has_point(base+Vector3.UP*.03):
 				continue
 			var back := base.direction_to(feet)
-			road.frame(feet+back*7.+Vector3.UP*4.,feet)
+			road.frame(feet+back*7.+Vector3.UP*4.,feet,0.)
 			verify(piece.visible and room._free(feet),"pick with a visible tree")
 			checked += 1
 	verify(checked==2,"both planting spots")
@@ -180,11 +181,11 @@ func _fruit_view(post:Plan.Post) -> void:
 	# back. Keep both guards on duty even with one out of view.
 	var inside := post.rise*(Vector3.UP*(Plan.PLATFORM+1.))
 	var verge := Town.Layout.base(Stops.waypoint(PICK_STOP))
-	road.frame(inside,verge)
+	road.frame(inside,verge,0.)
 	verify(not duty.bow.visible and duty.keeper.is_visible_in_tree(),"gallery and archer cut away together")
-	road.frame(verge+Vector3.UP*3.,verge)
+	road.frame(verge+Vector3.UP*3.,verge,0.)
 	verify(duty.bow.is_visible_in_tree() and watch.active[post.key]==duty,"same archer visible on return")
-	road.frame(room.orbit.lens.global_position,room.actor.global_position)
+	road.frame(room.orbit.lens.global_position,room.actor.global_position,room.ride.blend*Mount.CAMERA_LIFT)
 
 # Read from both sides. The post previously cut out the middle
 # letters of all four boards when approached from behind.
