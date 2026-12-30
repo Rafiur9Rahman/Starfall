@@ -25,6 +25,13 @@ signal journal_decided(action: String)
 var road_day
 var road_reader:Callable
 var _road_page := 0
+const Trial := preload("res://room_3d/expeditions/trial_visit.gd")
+var trial_host:Node
+var _trial_visit:Trial
+var _trial_return:Callable
+var _trials:Button
+var _new_slot:Button
+
 const Slots := preload("res://room_3d/save_index.gd")
 const Kit := preload("res://room_3d/kit.gd")
 const Note := preload("res://room_3d/welcome_note.gd")
@@ -72,7 +79,7 @@ var _effects: Button
 var _music: Button
 var music_level := DEFAULT_AMBIENCE
 var effects := DEFAULT_AMBIENCE
-enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS, ABOUT, INTERFACE }
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS, ABOUT, INTERFACE, TRIALS }
 
 var character: Dictionary
 var creator
@@ -341,13 +348,22 @@ func show_home(message: String = "") -> void:
 		_label(message,16,COLOURS[2])
 	if _has_solo:
 		_home_rows.append(_button(_column,"Continue Game",_show_saves,"Choose a solo save"))
-		_home_rows.append(_button(_column,"New Game",_new_game))
-	else:
-		_home_rows.append(_button(_column,"New Game",_new_game,"Create a character and wake up at the lodge"))
+	var solo := HBoxContainer.new()
+	_column.add_child(solo)
+	_new_slot = _button(solo,"New Game",_new_game,"" if _has_solo else "Create a character")
+	_new_slot.size_flags_stretch_ratio = 1.36
+	_home_rows.append(_new_slot)
+	_trials = _button(solo,"Trials",_show_trials.bind(show_home.bind(message)),"" if _has_solo else "Solo practice")
+	_new_slot.focus_neighbor_right = _new_slot.get_path_to(_trials)
+	_trials.focus_neighbor_left = _trials.get_path_to(_new_slot)
+	_trials.focus_entered.connect(_remember.bind(_trials))
+	if _has_solo:
+		_trials.focus_neighbor_top = _trials.get_path_to(_home_rows[0])
 	var host_detail := "Resume your town" if _has_world else "Start a shared town"
 	var host := _button(_column,"Continue hosting" if _has_world else "Host a game",host_requested.emit,
 			host_detail+"   ·   Up to %d players"%CAPACITY)
 	_home_rows.append(host)
+	_trials.focus_neighbor_bottom = _trials.get_path_to(host)
 	var join: Button
 	var other: Button
 	if _last_host.is_empty():
@@ -389,6 +405,7 @@ func show_home(message: String = "") -> void:
 		_label("F2  /  Start    ·    Game menu",15,MUTED)
 	else:
 		_label("Technical preview   ·   "+version,15,MINT).visible = not _column.get_child(0).visible
+	_home_rows.append(_trials)
 	_return_focus = _home_rows.front()
 	_column.resized.connect(_layout_note)
 	_return_focus.grab_focus()
@@ -439,7 +456,7 @@ func _dismiss_note() -> void:
 	_welcome.queue_free()
 	_welcome = null
 	for row in _home_rows:
-		if row!=_rejoin:
+		if row!=_rejoin and row!=_new_slot:
 			row.focus_neighbor_right = NodePath()
 
 func _layout_note() -> void:
@@ -462,7 +479,7 @@ func _link_note() -> void:
 		return
 	var first := _welcome.items.front() as Button
 	for row in _home_rows:
-		if row!=_rejoin:
+		if row!=_rejoin and row!=_new_slot:
 			row.focus_neighbor_right = row.get_path_to(first)
 	first.focus_neighbor_left = first.get_path_to(_return_focus)
 
@@ -685,9 +702,47 @@ func show_pause(is_host: bool, address: String, count: int) -> void:
 	_about = _button(options,"About Starfall",_pause_about.bind(reopen))
 	exit.focus_neighbor_bottom = exit.get_path_to(settings)
 	if solo:
-		_button(_column,"Character   ·   "+character.name,_open_character.bind(Edit.SLOT)).clip_text = true
+		var extras := HBoxContainer.new()
+		_column.add_child(extras)
+		var edit := _button(extras,"Character   ·   "+character.name,_open_character.bind(Edit.SLOT))
+		edit.size_flags_stretch_ratio = 1.8
+		edit.clip_text = true
+		_trials = _button(extras,"Trials",_show_trials.bind(reopen))
+		edit.focus_neighbor_right = edit.get_path_to(_trials)
+		_trials.focus_neighbor_left = _trials.get_path_to(edit)
+		settings.focus_neighbor_bottom = settings.get_path_to(edit)
+		_about.focus_neighbor_bottom = _about.get_path_to(_trials)
 	var visit := "Visit North Bridge training yard"
 	_button(_column,"Check out & visit the training yard" if visit_checks_out else visit,training_requested.emit)
+
+func _show_trials(reopen:Callable) -> void:
+	_trial_return = reopen
+	_screen(Page.TRIALS,"S O L O    /    P R A C T I C E","Trials")
+	var keeper := _button(_column,"Keeper Arena",_enter_trial.bind(0),"Six keepers, combat drills and Grozabrand")
+	_button(_column,"Whistle Pier",_enter_trial.bind(1),"Three sea hunts and three mounts")
+	_button(_column,"Back",_leave_trials)
+	_label("Try any weapon here. Your adventure and inventory stay as you left them.",16,MUTED)
+	keeper.grab_focus()
+
+func _enter_trial(index:int) -> void:
+	if _page!=Page.TRIALS or not is_instance_valid(trial_host) or _trial_visit:
+		return
+	var button := get_viewport().gui_get_focus_owner() as Button
+	if button: button.release_focus()
+	_held.clear()
+	_trial_visit = Trial.new()
+	_trial_visit.finished.connect(_trial_finished.bind(button),CONNECT_ONE_SHOT)
+	_trial_visit.visit(trial_host,index,character)
+
+func _trial_finished(message:String,button:Button) -> void:
+	_trial_visit = null
+	_held.clear()
+	if message: _label(message,16,COLOURS[2])
+	if is_instance_valid(button): button.grab_focus()
+
+func _leave_trials() -> void:
+	_trial_return.call()
+	if is_instance_valid(_trials): _trials.grab_focus()
 
 func turn_page(event:InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
@@ -918,6 +973,7 @@ func back() -> void:
 		Page.JOIN, Page.SAVES: show_home()
 		Page.CONNECTING: cancel_requested.emit()
 		Page.PAUSE: resume_requested.emit()
+		Page.TRIALS: _leave_trials()
 		Page.SETTINGS, Page.ROADS: _settings_return.call()
 		Page.INTERFACE: _reading_return.call()
 		Page.CHARACTER: creator.back()

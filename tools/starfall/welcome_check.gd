@@ -109,6 +109,8 @@ func _read() -> void:
 	_test("meet for supper" in _content() and "AI" in _content() and "Godot" in _content(),
 			"first version and creator credit")
 	await _button(RIGHT)
+	_test(_focused(menu._trials),"pad across solo trials")
+	await _button(RIGHT)
 	_test(_focused(menu._welcome.opt_out),"pad to preference")
 	await _button(RIGHT)
 	_test(_focused(menu._welcome.read),"pad to Playing together")
@@ -118,6 +120,8 @@ func _read() -> void:
 	await _button(BACK)
 	_test(_focused(menu._welcome.read),"cancel restores exact choice")
 	await _button(LEFT)
+	await _button(LEFT)
+	_test(_focused(menu._trials),"pad returns to trials")
 	await _button(LEFT)
 	_test(_at_home(),"pad back to New Game")
 	await _mouse(menu._welcome.opt_out)

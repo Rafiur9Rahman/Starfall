@@ -230,6 +230,7 @@ func _menu(message:="") -> void:
 		add_child(menu)
 		menu.character = Looks.load_player()
 		menu.build(menu.Kit.new())
+		menu.trial_host = self
 		menu.set_saved_world(Menu.Slots.has_host(),Visitor.last_host(),not Menu.Slots.numbers().is_empty())
 		menu.assist_outdoors = view.assist
 		menu.guide_entries = view.guide

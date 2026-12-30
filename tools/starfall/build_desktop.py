@@ -73,6 +73,13 @@ def stage_game(stage):
             dest = stage / path.relative_to(ROOT)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, dest)
+    # The trials are loaded only when selected. Their distinct 3D worlds
+    # use the same baked kit and the dedicated shared combat cues.
+    for path in (ROOT / "room_3d/expeditions").rglob("*"):
+        if path.suffix in {".gd", ".gdshader", ".tscn", ".scn", ".res", ".wav"}:
+            dest = stage / path.relative_to(ROOT)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, dest)
     for path in (ROOT / "room_3d/audio").rglob("*.res"):
         dest = stage / path.relative_to(ROOT)
         dest.parent.mkdir(parents=True, exist_ok=True)
