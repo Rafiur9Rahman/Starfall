@@ -7,6 +7,8 @@ const ItemBox:=preload("res://room_3d/combat_item_box.gd")
 const Archery := preload("res://room_3d/combat_archery.gd")
 const Guard:=preload("res://room_3d/combat_shield.gd")
 const Score := preload("res://room_3d/combat_score.gd")
+const Catalogue:=preload("res://room_3d/armoury/models/catalogue.gd")
+const Formation:=preload("res://room_3d/item_formation.gd")
 const RIGHT:=0
 const LEFT:=1
 const PALM_OFFSET:=.037
@@ -22,6 +24,7 @@ const STAFF_ANCHOR:=Vector3(.44,.793,.245)
 const STAFF_SEAT:=.068
 const BOW_HOLD:=Vector3(.34,.122,.338)
 const SWORD_TIP:=Samples.BLADE_TIP
+var edge_tip:=SWORD_TIP
 const UNIT_TO_RAD:=PI/180.
 var m:Model
 var kind:int
@@ -34,6 +37,15 @@ var pack:Node3D
 var pivot:Node3D
 var release_clip:MeshInstance3D
 var weapon:Node3D
+var _kit:Kit
+var variant:=0
+var charge:=0
+var _lights:Array[Node3D]=[]
+var _edge_face:=Samples.DOWN_EDGE
+var focus_tip:=Score.CRYSTAL
+var _allow_weave:=true
+var _pending_reveal:=true
+var _weave:Formation
 var bow:Archery
 var item_box:=false
 var summon:ItemBox
@@ -71,6 +83,8 @@ var aim_target:=BOW_TARGET
 # Fit the approved sockets directly to the traveller and their current
 # sleeves, skin and cape. Keep the existing model and physics body.
 func _init(k:Kit, actor:Model, track:Score, typ:int, sparring:=false) -> void:
+	_kit=k
+	_allow_weave=not sparring
 	kind=typ
 	score=track
 	m=actor
@@ -89,7 +103,71 @@ func _init(k:Kit, actor:Model, track:Score, typ:int, sparring:=false) -> void:
 		Score.STAFF:
 			_spell_fingers(k)
 
+# Swap the prop without disturbing the actor, wrist IK, shield, quiver,
+# animation clock or any other player's copy of the scene.
+func set_variant(index:int) -> void:
+	if index<0 or index>3:index=0
+	if index==variant:return
+	_reset_weave()
+	var previous:=weapon
+	variant=index
+	charge=0
+	_lights.clear()
+	edge_tip=Samples.BLADE_TIP
+	_edge_face=Samples.DOWN_EDGE
+	focus_tip=Score.CRYSTAL
+	previous.hide()
+	previous.get_parent().remove_child(previous)
+	previous.queue_free()
+	if variant==0:
+		weapon=Samples.new(_kit).make(m._body,kind,kind,true)
+	else:
+		weapon=Catalogue.make(m._body,kind,variant)
+		var housing:=weapon.get_node("Upper") if kind==Score.BOW else weapon
+		for level in 3:
+			_lights.append(housing.get_node("Charge%d"%(level+1)))
+		match kind:
+			Score.SWORD:
+				edge_tip=weapon.get_node("Tip").position
+				_edge_face=Catalogue.EDGES[variant-1]
+			Score.STAFF:
+				focus_tip=weapon.get_node("Focus").position
+	if kind==Score.BOW:
+		# Fitted limbs use Willowbank nock coordinates. Archery owns
+		# the one real string, both hinges and the moving arrow.
+		bow=Archery.new(_kit,weapon,kind)
+		summon=ItemBox.new(weapon,bow)
+
+func set_charge(current:int) -> void:
+	var amount:=clampi(current,0,3) if variant else 0
+	if amount==charge:return
+	charge=amount
+	for i in _lights.size():_lights[i].visible=i<amount
+
+# Show a single formation on equip, never on a cut, shield toggle or
+# animation loop. Item Box bows have their own authored handoff.
+func _reset_weave() -> void:
+	if _weave:
+		_weave.reset()
+		_weave=null
+	_pending_reveal=true
+
+func reveal(fighter,delta:float,visible:bool) -> void:
+	if not _allow_weave or kind==Score.BOW:return
+	if _pending_reveal:
+		_pending_reveal=false
+		if visible:
+			_weave=Formation.new()
+			_weave.play(fighter)
+	if not _weave:return
+	if visible:
+		_weave.tick(fighter,fighter.effects,delta)
+	else:
+		_weave.reset()
+	if not _weave.is_active():_weave=null
+
 func detach() -> void:
+	_reset_weave()
 	if not is_instance_valid(m) or m.is_queued_for_deletion():
 		return
 	for child in mittens:
@@ -97,6 +175,9 @@ func detach() -> void:
 	for part in [grip,knuckle,weapon,pack,palm_gesture,guard.root if guard else null]:
 		if part:
 			part.hide()
+			# A rapid swap can recreate this model before the deletion queue runs.
+			if part==weapon and variant!=0 and part.get_parent():
+				part.get_parent().remove_child(part)
 			part.queue_free()
 	m.clear_training_pose()
 	m.pose(0.,0.,0.)
@@ -307,7 +388,7 @@ func _grasp(pos:Vector3,pole:Vector3,frame:Basis) -> void:
 	anchor=m.to_local(grip.global_position)
 
 func edge_contact() -> Vector3:
-	return m.to_local(weapon.to_global(Samples.DOWN_EDGE))
+	return m.to_local(weapon.to_global(_edge_face))
 
 func _sword(f:float,focus:float) -> void:
 	var line:=_aim()
@@ -353,7 +434,7 @@ func _sword(f:float,focus:float) -> void:
 	if strikes==3:m._arms[RIGHT].position.x-=.073*pulse(f,95,103,111,116)
 	var pole:=Vector3(-.83,-.82,-.48).lerp(Vector3(-1.,-.34,.51),pulse(f,94,102,110,117) if strikes==3 else 0.)
 	_grasp(hand_pos,pole,frame)
-	tip=m.to_local(weapon.to_global(SWORD_TIP))
+	tip=m.to_local(weapon.to_global(edge_tip))
 	var counter:=pulse(f,17,29,33,46)
 	var swing:=pulse(f,33,49,56,72)
 	if strikes>=2:
@@ -381,7 +462,7 @@ func rebound(plane:Plane,cut:int,age:float) -> void:
 	if age<0. or age>=REDIRECT.y:
 		return
 	var hand_world := grip.global_position
-	var end := weapon.to_global(SWORD_TIP)
+	var end := weapon.to_global(edge_tip)
 	var arm := end-hand_world
 	var reach := arm.length()
 	var away := BOUNCE*sin(minf(1.,age/REDIRECT.y)*PI)
@@ -399,7 +480,7 @@ func rebound(plane:Plane,cut:int,age:float) -> void:
 	weapon.global_basis = turn*weapon.global_basis
 	grip.global_basis = turn*grip.global_basis
 	grip.position = HILT
-	tip = m.to_local(weapon.to_global(SWORD_TIP))
+	tip = m.to_local(weapon.to_global(edge_tip))
 
 func _spell_fingers(k:Kit) -> void:
 	palm_gesture=k.group(m,"Open palm")
@@ -422,7 +503,7 @@ func _caster(f:float,focus:float) -> void:
 	m._arms[LEFT].position+=correction.normalized()*maxf(0.,correction.length()-.312)
 	_grasp(goal,Vector3(.74,-.68,-.675),frame)
 	weapon.position+=frame.y*STAFF_SEAT
-	tip=m.to_local(weapon.to_global(Score.CRYSTAL))
+	tip=m.to_local(weapon.to_global(focus_tip))
 	var extend:=pulse(f,24,41,103,122)
 	var thrust:=pulse(f,64,73,78,88)
 	m._arms[RIGHT].position.z=.079*extend+.056*thrust

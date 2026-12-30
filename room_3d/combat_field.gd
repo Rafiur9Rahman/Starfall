@@ -159,6 +159,8 @@ func tick(dt:float,visible:bool) -> void:
 	rival.lift = _lift(rival,fighters.get(opponent))
 	rival.pose(dt,visible,false)
 	for f:Fighter in fighters.values():
+		if f.arts:
+			f.arts.tick(dt)
 		f.advance(dt)
 		f.lift = _lift(f,rival)
 		aim_at(f)
@@ -346,10 +348,14 @@ func _test(f:Fighter,id:int,a:Vector3,b:Vector3,radius:float,from:Vector3) -> Di
 		return {}
 	return {weight=t,point=a.lerp(b,t),blocked=shielded,subject=id,normal=normal}
 
-func _apply(f:Fighter,contact:Dictionary,cut:int,direction:Vector3) -> void:
+func _apply(f:Fighter,contact:Dictionary,cut:int,direction:Vector3,special_power:=0) -> void:
 	var id:int = contact.subject
 	var guard:bool = contact.blocked
 	var amount:int = STRAW[cut] if f.gear==Fighter.SWORD else RANGED[f.gear]
+	if special_power>0:
+		amount = special_power
+	elif f.arts and not guard:
+		amount += f.arts.bonus(id)
 	if Map.is_foe(id):
 		room.depths.hit(f,id,amount)
 	elif Sites.wild(id):
@@ -362,15 +368,19 @@ func _apply(f:Fighter,contact:Dictionary,cut:int,direction:Vector3) -> void:
 		if guard:
 			victim.guard_kick(cut)
 			amount = 0
-			if f.gear==Fighter.SWORD:
+			if f.gear==Fighter.SWORD and not special_power:
 				f.rebound(cut,Plane(contact.normal.normalized(),victim.rig.guard.face()))
 		else:
 			if f==rival:
-				amount = HURT[cut]
-			victim.hurt(amount)
+				amount = room.training.arms.incoming(victim,HURT[cut],f.actor.position)
+				guard = amount==0
+			if amount>0:
+				victim.hurt(amount)
 			if id==TIDE and victim.poise<=0.:
 				mode = Mode.DOWN
 				timer = RESET_TIME
+	if not special_power and not guard and f.arts:
+		f.arts.strike(id)
 	hits += 1
 	var normal:Vector3 = contact.normal if guard else direction
 	last = {source=f.slot,subject=id,kind=f.gear,cut=cut,blocked=guard,at=contact.point,damage=amount,frame=f.frame}

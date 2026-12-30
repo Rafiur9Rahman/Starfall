@@ -127,7 +127,10 @@ func _strike(unit:Roamer,slot:int) -> void:
 		f.guard_kick(0)
 		point = f.rig.guard.face()
 	else:
-		f.hurt(damage)
+		damage = game.arms.incoming(f,damage,centre(unit.id))
+		block = damage==0
+		if damage>0:
+			f.hurt(damage)
 	game.field.landed.emit(unit.id,slot,Fighter.SWORD,0,damage,point,normal,block)
 	if f.poise<=0.:
 		_rescue(f,unit.site)
@@ -169,12 +172,16 @@ func nearest_haul(site:int,p:Vector3) -> Roamer:
 				best = gap
 	return result
 
-func collect(slot:int,body,site:int) -> void:
+func collect(slot:int,body,site:int,bee:Roamer=null) -> void:
 	if site==Sites.NONE or not groups[site].awake or game._guest():
 		return
-	var found := nearest_haul(site,body.actor.position)
-	var packed := found!=null
-	if not packed:
+	# Bee pickup uses an authority-selected loose drop. A haul still needs
+	# packing by hand. The ordinary Item Box capacity and save path apply.
+	if bee and (bee not in groups[site].members or not bee.drop.is_finite()):
+		return
+	var found := bee if bee else nearest_haul(site,body.actor.position)
+	var packed := not bee and found!=null
+	if not found:
 		found = find_drop(site,body.actor.position)
 	if not found:
 		return

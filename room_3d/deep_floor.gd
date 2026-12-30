@@ -214,7 +214,7 @@ func _echo(system,dt:float,u:Unit,picks:Dictionary,slot:int) -> void:
 			for n:int in picks:
 				if struck(pattern,picks[n]-echo_point):
 					var direction := u.point.direction_to(picks[n])
-					system.strike(self,u,n,direction,ECHO_COST)
+					system.strike(self,u,n,direction,ECHO_COST,true)
 			echo_in = ECHO_RESET
 	else:
 		echo_in -= dt

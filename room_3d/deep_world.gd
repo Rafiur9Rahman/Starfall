@@ -320,7 +320,7 @@ func hit(f:Fighter,id:int,amount:int) -> void:
 		story.finds.earn(level.map)
 		_note(slot,"Vault clear   ·   Your "+Book.Goods.ITEMS[level.map.reward].name+" awaits in the chest.",true)
 
-func strike(level:Floor,unit:Unit,slot:int,direction:Vector2,power:int) -> void:
+func strike(level:Floor,unit:Unit,slot:int,direction:Vector2,power:int,echo:=false) -> void:
 	var f:Fighter = room.training.field.fighters.get(slot)
 	if not f or f.poise<=0. or Map.at(f.actor.position)!=level.map.key:
 		return
@@ -331,7 +331,10 @@ func strike(level:Floor,unit:Unit,slot:int,direction:Vector2,power:int) -> void:
 		f.guard_kick(0)
 		point = f.rig.guard.face()
 	else:
-		f.hurt(power)
+		power = room.training.arms.incoming(f,power,point-normal,echo,echo)
+		block = power==0
+		if power>0:
+			f.hurt(power)
 	room.training.field.landed.emit(unit.id,slot,Fighter.SWORD,0,0 if block else power,point,normal,block)
 	if f.poise<=0.:
 		_place(room.training._body(slot),slot,Map.spawn(level.map.key,slot))

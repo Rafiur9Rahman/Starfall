@@ -21,6 +21,9 @@ const POISE_BAR := Vector2(80,6)
 const POISE_INSET := 183.
 const LOW_POISE := .34
 const BRACKET := Vector2(8.,10.)
+const Legend := preload("res://room_3d/armoury/legend.gd")
+const Book := Legend.Book
+var legend := Legend.new()
 var host
 var pad := false
 var f:Fighter
@@ -32,6 +35,7 @@ var remaining := 0.
 
 func build(game) -> void:
 	host = game
+	add_child(legend)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.bg_color = INK
@@ -57,6 +61,8 @@ func inventory_line() -> String:
 	return loaner+"   ·   On loan at North Bridge. No space or coins needed."
 
 func _gear(who:Fighter) -> String:
+	if who.variant>0:
+		return Book.title(who.gear,who.variant)+(" + shield" if who.gear==Fighter.SWORD and who.shield else "")
 	match who.gear:
 		Fighter.SWORD: return "Cinderbell"+(" + shield" if who.shield else " sword")
 		Fighter.BOW: return "Willowbank   ·   "+("Item Box" if who.item_box else "Back sling")
@@ -98,6 +104,7 @@ func opponent(field:Field) -> void:
 func show_action(who:Fighter,controller:bool,delta:float) -> void:
 	f = who
 	pad = controller
+	legend.display(f,pad,host.chord.expanded,delta,118.)
 	remaining = maxf(0.,remaining-delta)
 	queue_redraw()
 
@@ -217,9 +224,9 @@ func _draw() -> void:
 				tone = ROSE
 				if not f or f.gear<0:
 					caption = "Choose a weapon or step back into the passage."
-				if i==Field.Map.GUARD and stage.echo_at>0.:
-					keys = stage.warning(local)
-				elif stage.enemies[i].mode==Field.Wildlife.Roamer.Mode.WINDUP:
+				# Only the lesser sentries coach new arrivals. The vault keeper
+				# signals a strike through its stance, sound and the stone itself.
+				if i!=Field.Map.GUARD and stage.enemies[i].mode==Field.Wildlife.Roamer.Mode.WINDUP:
 					keys = "Sidestep or face the strike with your shield"
 				elif f and (f.guarded() or f.state!=Fighter.State.REST):
 					keys = _phase()
@@ -262,6 +269,11 @@ func _draw() -> void:
 	if action:
 		keys = ("A" if pad else "E")+"     "+action
 		caption = "Use the lift on foot. Your horse will wait in its whistle." if key<0 else "View   Floor plan" if pad else "M   Floor plan"
+	if f and f.gear>=0 and not action:
+		if f.arts and f.arts.busy:
+			phase = Book.TITLES[f.arts.action]
+		if f.variant<=0:
+			keys += "      LB + Right  Designs" if pad else "      [   ]  Designs"
 	_text(first,left+Vector2(18,23),width*.34,GOLD,18,HORIZONTAL_ALIGNMENT_LEFT)
 	_text(phase,left+Vector2(width*.35,23),width*.37,tone,17)
 	var energy := PAPER

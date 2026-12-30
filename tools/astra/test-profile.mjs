@@ -24,7 +24,7 @@ export function partyCheckpoint(hostProfile, packed) {
   const files = [];
   for (const folder of readdirSync(root, { withFileTypes: true })) {
     if (!folder.isDirectory()) continue;
-    const playtest = packed && /^Starfall .+ playtest$/.test(folder.name);
+    const playtest = packed && (folder.name === 'Starfall Armoury 01' || /^Starfall .+ playtest$/.test(folder.name));
     if (folder.name !== 'Oracle Inc' && !playtest) continue;
     const path = join(root, folder.name, 'starfall_coop.json');
     if (existsSync(path) && lstatSync(path).isFile()) files.push(path);

@@ -63,6 +63,16 @@ def stage_game(stage):
             continue
         if path.name in GAME or path.match("view_*.res") or path.suffix in {".gd", ".gdshader", ".gdshaderinc"}:
             shutil.copyfile(path, game / path.name)
+    # Keep the baked rigs and technique shaders in both desktop exports.
+    # Authoring recipes are used in the editor only.
+    armoury = ROOT / "room_3d/armoury"
+    for folder in (armoury, armoury / "models", armoury / "vfx"):
+        for path in folder.iterdir():
+            if path.suffix not in {".gd", ".gdshader", ".gdshaderinc", ".scn"}:
+                continue
+            dest = stage / path.relative_to(ROOT)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, dest)
     for path in (ROOT / "room_3d/audio").rglob("*.res"):
         dest = stage / path.relative_to(ROOT)
         dest.parent.mkdir(parents=True, exist_ok=True)

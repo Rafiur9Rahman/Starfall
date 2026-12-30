@@ -1,6 +1,10 @@
 # Starfall 3D handoff
 
-_30 December 2026 · Godot 4.7.2 · 0.24.0 Halls and Watch · Story 32 · hosted 31 · protocol 43_
+_30 December 2026 · Godot 4.7.2 · 0.24.1 · Combined playtest · Story 32 · hosted 31 · protocol 44_
+
+## Current playtest
+
+Oak and Road, Halls and Watch and [Armoury controls and techniques](docs/STARFALL_ARMOURY.md) share the same build. Use matching 0.24.1 clients. The Windows playtest has an isolated profile. Keep builds, QA output and player data outside source control. Older versions below document the individual milestones.
 
 ## Halls and Watch · private road test
 

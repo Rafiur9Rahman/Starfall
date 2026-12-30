@@ -75,6 +75,8 @@ export const suites = {
   living: ['room_3d/living_check', 'LIVING failures: 0'],
   highroads: ['room_3d/highroad_check', 'HIGHROADS failures: 0'],
   suncrest: ['room_3d/suncrest_check', 'SUNCREST failures: 0'],
+  armoury: ['room_3d/armoury_check', 'ARMOURY failures: 0'],
+  armoury_field: ['room_3d/armoury_field_check', 'ARMOURY FIELD failures: 0'],
   combat: ['room_3d/combat_check', 'COMBAT failures: 0'],
   wild: ['room_3d/wild_check', 'WILD failures: 0'],
   habitat: ['room_3d/habitat_check', 'HABITAT failures: 0'],

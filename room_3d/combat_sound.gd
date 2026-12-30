@@ -53,7 +53,18 @@ func silence() -> void:
 	playing = false
 	gain = 0.
 
+func technique(f,id:int,pitch:float) -> void:
+	motion.stop()
+	motion.stream = CUTS[id%3] if f.gear==Score.SWORD else (BACK if f.gear==Score.BOW else SPELL)
+	motion.pitch_scale = pitch
+	var impact:float = [40.,Score.ARROW_FREE,Score.CAST][f.gear]
+	motion.play(maxf(0.,impact/Score.FPS-f.arts.Book.CONTACT[id]*pitch))
+
 func follow(f,nearby:bool,dt:float) -> void:
+	if nearby and f.arts and f.arts.busy:
+		sustain.stop()
+		playing = false
+		return
 	var hum:bool = nearby and f.gear==Score.STAFF and f.state==f.State.HELD
 	gain = move_toward(gain,1. if hum else 0.,dt*(8. if hum else 6.))
 	if gain>0 and nearby:
@@ -78,6 +89,7 @@ func follow(f,nearby:bool,dt:float) -> void:
 		track = SPELL
 	if not playing or motion.stream!=track or last_serial!=f.serial:
 		motion.stop()
+		motion.pitch_scale = 1.
 		motion.stream = track
 		motion.play(f.frame/Score.FPS)
 		playing = true

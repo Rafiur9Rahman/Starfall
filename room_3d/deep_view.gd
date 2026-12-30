@@ -16,6 +16,8 @@ const DARK := Color("19162c")
 const LANTERN := Color("ffb967")
 const SHINE := Color("f8dd80")
 const CHARGE := Color("ff685d")
+const LODE_SPARKS := 5
+const LODE_FLARE := 2.1
 const SCENE_RANGE := 55.
 const SIGN_HEIGHT := 2.36
 const SIGN_WIDTH := 2.02
@@ -192,6 +194,19 @@ func _foe(i:int) -> void:
 	else:
 		forge._jewel(crown,Vector3.UP*.1,.13,forge.glow)
 	k.batch_town(crown)
+	if i==Map.GUARD:
+		# On wind-up the crown sheds cinders. It follows the keeper's
+		# head, so nothing stamps the exact melee arc onto the ground.
+		var sparks := k.group(pose.head,"Cinders",crown.position+Vector3.UP*.37)
+		var glint := k.mat(LANTERN,0.,LODE_FLARE)
+		for j in LODE_SPARKS:
+			var turn := TAU*j/LODE_SPARKS
+			var at := Vector3(cos(turn)*.26,.13*sin(turn*2.),sin(turn)*.26)
+			forge._jewel(sparks,at,.085,glint)
+		k.batch_town(sparks)
+		sparks.hide()
+		cues.append(sparks)
+		return
 	var cone := k.group(root,"StrikeArc")
 	var hot := k.mat(CHARGE,0.,.86)
 	var a := acos(Floor.FRONT)
@@ -318,7 +333,11 @@ func _tell(dt:float,reduced:bool) -> void:
 			continue
 		pose.pose(unit,dt,reduced,1.)
 		cue.visible = unit.hp>0 and unit.mode==Mode.WINDUP
-		if cue.visible:
+		if cue.visible and i==Map.GUARD:
+			var heat := 1. if reduced else smoothstep(0.,1.,unit.clock/Unit.WINDUP[unit.kind])
+			cue.scale = Vector3.ONE*(.75+heat*.64)
+			cue.rotation.y = heat*PI*.46
+		elif cue.visible:
 			cue.position = Floor.plane(unit.point,.087)
 			cue.rotation.y = atan2(unit.heading.x,unit.heading.y)
 		if unit.mode!=modes[i]:

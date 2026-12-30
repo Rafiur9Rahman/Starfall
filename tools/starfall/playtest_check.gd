@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 func _begin() -> void:
 	var driver := OS.get_environment("STARFALL_PLAYTEST_CHECK").replace("\\","/")
-	const ALLOWED := ["combat_check.gd","living_check.gd","road_book_check.gd","traffic_check.gd",
+	const ALLOWED := ["armoury_check.gd","armoury_field_check.gd","combat_check.gd","living_check.gd","road_book_check.gd","traffic_check.gd",
 		"companions_check.gd","mail_coach_check.gd","guild_check.gd","postings_check.gd",
 		"branch_check.gd","escort_check.gd","keeper_check.gd","counter_check.gd","standing_check.gd",
 		"survey_check.gd","descent_check.gd","hollows_check.gd","underways_check.gd","company_check.gd","cottage_check.gd","quay_check.gd"]

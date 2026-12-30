@@ -1,4 +1,10 @@
-STARFALL  |  Halls and Watch  |  30 December 2026
+STARFALL  |  0.24.1 combined playtest  |  30 December 2026
+
+CURRENT BUILD
+Halls and Watch 401a076 and Armoury 7fd7c73 share one Godot project.
+Story 32, hosted format 31, multiplayer protocol 44. Use matching builds.
+See docs/STARFALL_ARMOURY.md for the 27 techniques and gamepad controls.
+The next sections record the Cloud and local milestones leading up to this build.
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/opening.tscn. Read AGENTS.md,
