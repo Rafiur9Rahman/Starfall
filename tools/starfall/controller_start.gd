@@ -32,6 +32,7 @@ const OPENING := "res://room_3d/opening.tscn"
 const ROOM := "res://room_3d/room.tscn"
 const REVIEW := "/Starfall Welcome playtest"
 const OAK_REVIEW := "/Starfall Oak and Road playtest"
+const COMBINED_REVIEW := "/Starfall 0.24.1 playtest"
 const HALLS_REVIEW := "/Starfall Halls and Watch playtest"
 var failures := 0
 var scene
@@ -79,7 +80,7 @@ func _profile() -> String:
 func _start() -> void:
 	var data := OS.get_user_data_dir().replace("\\","/")
 	var profile := _profile()
-	if not data.contains("/StarfallChecks-") or not (data.ends_with(profile) or data.ends_with(REVIEW) or data.ends_with(OAK_REVIEW) or data.ends_with(HALLS_REVIEW)):
+	if not data.contains("/StarfallChecks-") or not (data.ends_with(profile) or data.ends_with(REVIEW) or data.ends_with(OAK_REVIEW) or data.ends_with(HALLS_REVIEW) or data.ends_with(COMBINED_REVIEW)):
 		push_error("Use a temporary private playtest profile.")
 		quit(2)
 		return
