@@ -5654,3 +5654,44 @@ Oak characters on each of 41 new footprints returned on safe ground.
 Tess kept her position on the High Pass. These tests use disposable
 data, scripted input and one Cloud machine. Windows, controller feel
 and a multi-machine party are still PC checks.
+
+## 30 December 2026 · The two private Windows playtests
+
+Built Halls and Watch 0.24.0 from
+`59087edf489cd656a808d414e38ccb4f27936720` with Godot 4.7.2.
+The four files in the unsigned Windows x64 ZIP use the separate
+Starfall Halls and Watch playtest folder. This is Story 32,
+hosted 31 and protocol 43. ZIP SHA-256
+`ec102923b689645c60cbe54a9c9130c81eaa2a5220ccca9557346c9dd4e17f6f`.
+
+The extracted data passed 372 opening, interface and movie checks
+and 257 scripted controller checks. The five routes cover breakfast,
+Oak, the mine, the Tideglass round trip and the starting controls.
+Six ENet modes ran in 14 sessions, including the interrupted diner
+who returned during lunch and the Guild member who earned a payment
+while away. Leaving during a bite freed the chair and cleared the
+plate without a charge. The returning reader still had the private
+promise.
+
+For the separate 0.17.0 comparison, started at
+`30c94a330071a93fd7423f31ea1377009d92e285` in a temporary directory.
+The four changes handle saved hours, known repairs on a later road,
+waiting for a coach and passing a rider. The original branch and
+its playtest remain intact. Of the 303 staged files only the profile
+setting and five game scripts differ from the original package.
+This copy uses Starfall Living World hours and roads playtest,
+Story 25, hosted 24 and protocol 36. ZIP SHA-256
+`f6a7066086b552e065b98f539e8b24772310c066a193b98417c3fbc65d07df8c`.
+
+Both source and extracted data passed 482 checks and two controller
+routes with 44 and 20 checks. Three ENet sessions with the pack kept
+one repayment, one delivery and a private confidence while the same
+guest moved from P2 to P4 and back. The later coach boarding and
+camera changes belong to Halls and Watch.
+
+Both game packs opened the menu, started solo and resumed in a Linux
+release player. The file check identified the wrong pack in two
+deliberately mixed temporary folders. All runs used isolated Cloud
+profiles. Use the same ZIP for every player and keep each version
+in a separate folder. Check cold starts, native Windows rendering,
+pad feel and a real network during the PC playtest.
