@@ -71,8 +71,18 @@ func _visit(resume:bool) -> void:
 			"first visit or device preference, no solo slot"):
 		return
 	if not resume and opt_out:
-		for key in [RIGHT,ACT,BACK]:
+		# The second column is Trials. Verify the actual focused control
+		# before mutating the device preference or entering the lobby.
+		await _button(RIGHT)
+		if not _test(_focused(menu._trials),"Trials beside New Game"):
+			return
+		await _button(RIGHT)
+		if not _test(_focused(menu._welcome.opt_out),"guest reaches their welcome preference"):
+			return
+		for key in [ACT,BACK]:
 			await _button(key)
+		if not _test(menu._welcome==null and _focused(menu._trials),"opt out and return to Trials"):
+			return
 	var host := role=="host"
 	await _button(DOWN)
 	if not host:

@@ -4,4 +4,4 @@ const TITLE := "res://room_3d/opening.tscn"
 const ROOM := "res://room_3d/room.tscn"
 const CHOICE := &"starfall_game_entry"
 const RETURN_MESSAGE := &"starfall_return_message"
-enum { NEW, SAVED, HOST, JOIN }
+enum { NEW, SAVED, HOST, JOIN, TOUR }

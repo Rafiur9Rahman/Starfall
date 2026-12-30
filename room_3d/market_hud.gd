@@ -361,7 +361,10 @@ func _underground(room,key:int) -> void:
 	var text := "Find the side galleries"
 	if not cave.book.at_front(key):
 		text = "Vault cleared   ·   Take the lift" if m.level==Survey.MAX_DEPTH else "Descend or take the lift"
-		if room.story.finds.held:
+		if cave.challenge(key)>=0 and p.distance_to(Survey.ALTAR)<=Survey.REACH:
+			text = "Optional   ·   "+cave.Keepers.NAMES[cave.challenge(key)]
+			objective = Survey.ALTAR
+		elif room.story.finds.held:
 			text = "Collect your share at the chest"
 			objective = Survey.CACHE
 		elif m.level==Survey.MAX_DEPTH:
@@ -369,7 +372,7 @@ func _underground(room,key:int) -> void:
 	elif lamps==Survey.SEALS:
 		text = "Vault open   ·   Head north"
 		if section==Survey.GUARD:
-			text = "Defeat the keeper"
+			text = "Defeat the guardian"
 			tone = DANGER
 			objective = stage.enemies[section].point
 	elif section>=0 and section<Survey.GUARD and not lamps & (1<<section):

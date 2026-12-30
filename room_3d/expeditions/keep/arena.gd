@@ -37,6 +37,7 @@ var boss
 var lineup=[]
 var chosen=0
 var practice=false
+var vault_entry := false
 var dojo=false
 var countdown=0.
 var time=0.
@@ -201,6 +202,19 @@ func _showcase():
 	boss.heading=-.38+.18*sin(time*.66)
 	boss.phase=-1.
 	boss.pose(time)
+
+# A vault duel borrows the traveller’s current equipment. The scene never
+# receives a reference to the world fighter, its inventory or its saves.
+func enter_vault(spec:Dictionary):
+	vault_entry=true
+	select_keeper(spec.keeper)
+	var f=hero.fighter
+	if spec.gear>=0:
+		f.arts.variants[spec.gear]=spec.variant
+		f.blade=f.Blade.CINDERBELL
+		f.select(spec.gear,true)
+		f.shield=spec.shield
+	begin(false,spec.practice)
 
 func begin(free:bool=false,safe:bool=false,repeat_attack:int=-1):
 	arms.reset()
@@ -439,7 +453,7 @@ func pause_play():
 	cue("menu",.841)
 
 func pause_rows():
-	return ["Resume","Restart trial" if not dojo else "Reset floor","Camera     "+("Steady" if TrialPrefs.reduced_motion else ("Framed" if TrialPrefs.guided else "Manual")),"Move hints     "+("On" if help else "Off"),"Rumble     "+("On" if TrialPrefs.rumble else "Off"),"Music     "+("On" if TrialPrefs.music_on else "Off"),"Sounds     "+("On" if TrialPrefs.sound_on else "Off"),"HUD     "+("Compact" if compact else "Full"),"Controls","Practise an attack","Choose keeper","Return to Starfall"]
+	return ["Resume","Restart trial" if not dojo else "Reset floor","Camera     "+("Steady" if TrialPrefs.reduced_motion else ("Framed" if TrialPrefs.guided else "Manual")),"Move hints     "+("On" if help else "Off"),"Rumble     "+("On" if TrialPrefs.rumble else "Off"),"Music     "+("On" if TrialPrefs.music_on else "Off"),"Sounds     "+("On" if TrialPrefs.sound_on else "Off"),"HUD     "+("Compact" if compact else "Full"),"Controls","Practise an attack","Choose keeper" if not vault_entry else "Return to vault"]+([] if vault_entry else ["Return to Starfall"])
 
 func finish(won):
 	_change_mode(Mode.WIN if won else Mode.LOSS)
@@ -495,7 +509,9 @@ func dispatch(cmd:String):
 					7:compact=not compact
 					8:dispatch("guide")
 					9:dispatch("drills")
-					10:gallery()
+					10:
+						if vault_entry:close_arena()
+						else:gallery()
 					11:dispatch("leave")
 			Mode.DRILLS:begin(false,true,menu)
 			Mode.LEAVE:
@@ -504,6 +520,9 @@ func dispatch(cmd:String):
 			Mode.GUIDE:_change_mode(guide_return)
 			Mode.WIN,Mode.LOSS:
 				if menu==0: begin(dojo,practice)
+				elif vault_entry:
+					if menu==1:dispatch("drills")
+					else:close_arena()
 				elif menu==1:
 					select_keeper(chosen+1)
 					begin(false,practice)
@@ -524,7 +543,9 @@ func dispatch(cmd:String):
 		match mode:
 			Mode.PAUSED:_change_mode(resume_mode)
 			Mode.GUIDE:_change_mode(guide_return)
-			Mode.WIN,Mode.LOSS:gallery()
+			Mode.WIN,Mode.LOSS:
+				if vault_entry:close_arena()
+				else:gallery()
 			Mode.GALLERY:dispatch("leave")
 			Mode.DRILLS,Mode.LEAVE:
 				menu=prior_row

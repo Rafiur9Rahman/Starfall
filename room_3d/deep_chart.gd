@@ -135,11 +135,15 @@ func _legend() -> void:
 		tip = "West chest   ·   East lift to daylight"
 		more = "Descend at the north arch." if m.level<Map.MAX_DEPTH else "You’ve reached the last landing."
 	elif lit==Map.SEALS:
-		tip = "The keeper waits in the north vault."
+		tip = "The guardian waits in the north vault."
 		more = "Stay in the vault to earn your share."
 	_word(tip,Vector2(x,496),430,19,IVORY)
 	_word(more,Vector2(x,526),430,17,MUTED)
-	_word("Lift to floor %d by the south wall."%(m.level-1) if m.level>1 else "A white arrow shows your view.",Vector2(x,561),426,16,MUTED)
+	var keeper:int = game.depths.challenge(layer_key)
+	if keeper>=0:
+		_word("Optional   ·   "+game.depths.Keepers.NAMES[keeper]+" at the centre star",Vector2(x,561),426,17,GOLD)
+	else:
+		_word("Lift to floor %d by the south wall."%(m.level-1) if m.level>1 else "A white arrow shows your view.",Vector2(x,561),426,16,MUTED)
 	draw_rect(CLOSE,Color("3a314e"))
 	draw_rect(CLOSE,BRASS,false,1.5)
 	_word("B    Close map" if game.hints.using_pad else "M    Close map",CLOSE.position+Vector2(0,32),CLOSE.size.x,17,GOLD,false,true)
@@ -201,6 +205,10 @@ func _draw() -> void:
 		exits.append(game.depths.UP)
 	if not game.depths.book.at_front(key):
 		exits.append(Map.HOIST)
+		if game.depths.challenge(key)>=0:
+			var star := _where(Map.ALTAR)
+			_diamond(star,12. if wide else 7.,GOLD)
+			_diamond(star,6. if wide else 3.,Map.PAINT[m.site])
 		if m.level<Map.MAX_DEPTH:
 			exits.append(Map.DOWN)
 		_diamond(_where(Map.CACHE),10. if wide else 5.,GOLD)

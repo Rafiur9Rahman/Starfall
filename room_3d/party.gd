@@ -30,6 +30,11 @@ const ID_ERROR := "Couldn’t verify your saved player profile."
 
 var room
 var menu := Menu.new()
+var vault_visit:Menu.Trial
+const Tour := Menu.Tour
+var tour_plan:Dictionary
+var touring := false
+var protected := false
 var play := Play.new()
 var trades := Trades.new()
 var progress := Progress.new()
@@ -62,6 +67,7 @@ func build(scene) -> void:
 	menu.set_saved_world(progress.exists(),Visitor.last_host(),has_solo)
 	menu.display_requested.connect(room.orbit.fullscreen)
 	menu.solo_requested.connect(_solo)
+	menu.tour_requested.connect(_tour_change)
 	menu.start_requested.connect(_start_journey)
 	menu.host_requested.connect(host)
 	menu.join_requested.connect(join)
@@ -96,6 +102,7 @@ func build(scene) -> void:
 			Entry.SAVED: _solo(request.number)
 			Entry.HOST: host()
 			Entry.JOIN: join(request.address)
+			Entry.TOUR: _tour_begin(request)
 		return
 	var returning := get_tree().has_meta(RETURN_MESSAGE)
 	var message: String = get_tree().get_meta(RETURN_MESSAGE,"")
@@ -126,6 +133,28 @@ func _resume() -> void:
 	menu.close_menu()
 	_overlay(false)
 
+func challenge(keeper:int) -> void:
+	if active or not room._solo_running or keeper<0 or vault_visit or menu.is_open():
+		return
+	if room.depths.challenge(room.depths.local())!=keeper:
+		return
+	var f = room.training.field.fighters.get(0)
+	var spec := {keeper=keeper,gear=-1,variant=0,shield=true,practice=touring and protected}
+	if f:
+		spec.gear = f.gear
+		spec.variant = f.variant
+		spec.shield = f.shield
+	_overlay(true)
+	vault_visit = Menu.Trial.new()
+	vault_visit.finished.connect(_vault_return,CONNECT_ONE_SHOT)
+	vault_visit.visit(room,0,room.look,spec)
+
+func _vault_return(message:String) -> void:
+	vault_visit = null
+	_overlay(false)
+	room.actor.reset_physics_interpolation()
+	room.hud.notify(message if message else "Back in the vault   ·   Your descent is open")
+
 func _mark_place(point:Vector2,title:String) -> void:
 	_resume()
 	if room.atlas.mark(point,title):
@@ -136,6 +165,35 @@ func _mark_place(point:Vector2,title:String) -> void:
 func _training_visit() -> void:
 	_resume()
 	room.training.visit()
+
+func _tour_begin(request:Dictionary) -> void:
+	if active or room._solo_running or not Tour.allowed(request.plan):
+		entry_error("Dungeon travel is unavailable.")
+		return
+	touring = true
+	room.apply_look(request.look)
+	room.begin_solo(0,true,true)
+	if not room._solo_running:
+		return
+	menu.character = room.look.duplicate()
+	room.lodge.answer(room.story,"desk","return")
+	room._travel(true,false)
+	_tour_change(request.plan,true)
+
+func _tour_change(plan:Dictionary,reset:bool) -> void:
+	if not touring or active or not room.save_path.is_empty() or not Tour.allowed(plan) or _leaving or vault_visit:
+		return
+	if reset:
+		tour_plan = plan.duplicate()
+		Tour.depart(room,tour_plan)
+	else:
+		tour_plan.kit = plan.kit
+		tour_plan.safe = plan.safe
+		Tour.equip(room,tour_plan)
+		room.hud.notify(Tour.weapon_name(tour_plan.kit)+"   ·   "+Tour.choice(tour_plan,Tour.Row.RULES))
+	_resume()
+	if reset and tour_plan.start==Tour.Start.DUEL:
+		challenge(room.depths.challenge(room.depths.local()))
 
 func _start_journey(look: Dictionary) -> void:
 	if active or room._solo_running or _leaving:
@@ -246,6 +304,12 @@ func read_at_table() -> void:
 
 func _pause() -> void:
 	_overlay(true)
+	if touring:
+		var current := Tour.selected(room.training.field.fighters.get(0))
+		if current>=0:
+			tour_plan.kit = current
+		menu.open_tour(tour_plan)
+		return
 	menu.visit_checks_out = room.lodge.needs_checkout(room,room.story,true)
 	menu.show_pause(hosting,address,play.members.size())
 

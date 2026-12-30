@@ -205,7 +205,7 @@ func _gallery():
 	star(p+Vector2(13.6,-13.5),6.,LIGHT)
 	txt("S T A R F A L L",x+49,y+58,20,GOLD,title)
 	draw_line(Vector2(x+235,y+39),Vector2(x+235,y+62),Color("716280"),1.)
-	txt("KEEPER ARENA    1.4",x+255,y+57,15,CREAM,bold)
+	txt("KEEPER ARENA",x+255,y+57,15,CREAM,bold)
 	draw_line(Vector2(x,y+96),Vector2(x+414,y+96),Color("554963"),1.)
 	jewel(Vector2(x+415,y+96),4.6,GOLD)
 	txt("0"+str(id+1)+"   /   06",x,y+140,16,accent,bold)
@@ -616,9 +616,9 @@ func _result():
 	center(R.NAMES[g.chosen]+"   ·   "+duration(g.elapsed)+("   ·   No defeat" if g.practice else ""),mid,y+151,18,accent,bold)
 	center("%d jumps     ·     %d dodges     ·     %d rolls"%[g.hero.count[1],g.hero.count[2],g.hero.count[3]],mid,y+189,16,MUTED,bold)
 	center("Damage taken   %d      •      Defended   %d"%[int(g.hero.received),g.hero.deflected],mid,y+216,15,CREAM)
-	var labels=["Try again","Next keeper","Choose keeper"]
+	var labels=["Try again","Practise an attack","Return to vault"] if g.vault_entry else ["Try again","Next keeper","Choose keeper"]
 	for i in 3: _choice(mid-204,y+244.+46*i,408.,labels[i],i)
-	_back(mid-78,y+419,"All keepers")
+	_back(mid-78,y+419,"Back to vault" if g.vault_entry else "All keepers")
 
 func _guide():
 	targets.clear()

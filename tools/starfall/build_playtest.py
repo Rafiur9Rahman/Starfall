@@ -202,6 +202,8 @@ def build(root, args):
     else:
         user_dir, name, guide_file, source_name, win_name = (
             USER_DIR, "North Bridge training", "quick_start.txt", SOURCE, WINDOWS)
+    if args.combined:
+        text += "\n[starfall]\nplaytest/dungeons=true\n"
     config.write_text(text.replace(PROFILE.as_posix(), user_dir.as_posix()), encoding="utf-8")
     if both:
         # Allow both bundles to coexist if the tester keeps the regular
@@ -300,6 +302,8 @@ def build(root, args):
                 routes = ["breakfast", "oak", "mine"]
                 if args.halls or args.combined:
                     routes.append("halls")
+                if args.combined:
+                    routes.extend(["trials", "tour"])
                 for route in routes:
                     play_twice(root / (route + "-" + name), command, f"controller_{route}.gd",
                                "CONTROLLER START", frames=POST_FRAMES)

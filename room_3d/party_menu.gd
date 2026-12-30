@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Local controls only. The session decides when it is safe to enter or leave.
 
 signal solo_requested(number: int)
+signal tour_requested(plan:Dictionary,reset:bool)
 signal camera_selected(enabled: bool)
 signal guidance_selected(enabled: bool)
 signal preview_requested(look: Dictionary)
@@ -25,6 +26,9 @@ signal journal_decided(action: String)
 var road_day
 var road_reader:Callable
 var _road_page := 0
+const Tour := preload("res://room_3d/expeditions/dungeon_tour.gd")
+var tour_page := preload("res://room_3d/expeditions/tour_page.gd").new()
+var _tour_entry:Button
 const Trial := preload("res://room_3d/expeditions/trial_visit.gd")
 var trial_host:Node
 var _trial_visit:Trial
@@ -79,7 +83,7 @@ var _effects: Button
 var _music: Button
 var music_level := DEFAULT_AMBIENCE
 var effects := DEFAULT_AMBIENCE
-enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS, ABOUT, INTERFACE, TRIALS }
+enum Page { HOME, JOIN, CONNECTING, PAUSE, SETTINGS, CHARACTER, JOURNAL, SAVES, ROADS, ABOUT, INTERFACE, TRIALS, TOUR }
 
 var character: Dictionary
 var creator
@@ -263,7 +267,7 @@ func _screen(page: Page, caption: String, title: String, warning := false) -> vo
 	brand.add_theme_stylebox_override("normal",mark)
 	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	brand.draw.connect(_crest.bind(brand))
-	brand.visible = not compact or (not warning and page not in [Page.SETTINGS,Page.JOIN,Page.SAVES,Page.PAUSE])
+	brand.visible = not compact or (not warning and page not in [Page.SETTINGS,Page.JOIN,Page.SAVES,Page.PAUSE,Page.TOUR])
 	var heading := _label(title,61 if page == Page.HOME and not compact else 39,PAPER)
 	heading.add_theme_font_override("font",SERIF)
 
@@ -720,9 +724,24 @@ func _show_trials(reopen:Callable) -> void:
 	_screen(Page.TRIALS,"S O L O    /    P R A C T I C E","Trials")
 	var keeper := _button(_column,"Keeper Arena",_enter_trial.bind(0),"Six keepers, combat drills and Grozabrand")
 	_button(_column,"Whistle Pier",_enter_trial.bind(1),"Three sea hunts and three mounts")
+	if not _field_hud and Tour.available():
+		_tour_entry = _button(_column,"Dungeon travel",open_tour,"Eight dungeons   ·   Quick gear   ·   No saves")
 	_button(_column,"Back",_leave_trials)
 	_label("Try any weapon here. Your adventure and inventory stay as you left them.",16,MUTED)
 	keeper.grab_focus()
+
+func open_tour(active:Dictionary = {}) -> void:
+	if Tour.available():
+		if not _trial_return.is_valid():
+			_trial_return = show_home
+		tour_page.open(self,active)
+
+func _tour_back() -> void:
+	if tour_page.running:
+		resume_requested.emit()
+	else:
+		_show_trials(_trial_return)
+		_tour_entry.grab_focus()
 
 func _enter_trial(index:int) -> void:
 	if _page!=Page.TRIALS or not is_instance_valid(trial_host) or _trial_visit:
@@ -974,6 +993,7 @@ func back() -> void:
 		Page.CONNECTING: cancel_requested.emit()
 		Page.PAUSE: resume_requested.emit()
 		Page.TRIALS: _leave_trials()
+		Page.TOUR: _tour_back()
 		Page.SETTINGS, Page.ROADS: _settings_return.call()
 		Page.INTERFACE: _reading_return.call()
 		Page.CHARACTER: creator.back()

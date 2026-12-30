@@ -1,7 +1,7 @@
 extends RefCounted
 
 const MODELS = [preload("res://room_3d/expeditions/keep/keepers/sivra.gd"),preload("res://room_3d/expeditions/keep/keepers/folio.gd"),preload("res://room_3d/expeditions/keep/keepers/basso.gd"),preload("res://room_3d/expeditions/keep/keepers/porter.gd"),preload("res://room_3d/expeditions/keep/keepers/wick.gd"),preload("res://room_3d/expeditions/keep/keepers/solvane.gd")]
-const NAMES = ["Sivra","Vellum","Basso","Porter","Wickveil","Solvane"]
+const NAMES = preload("res://room_3d/expeditions/keeper_sites.gd").NAMES
 const TITLES = ["The Storm Wolf","The Loose Leaves","The Coal Choir","The Harbour King","The Lantern Keeper","The Keeper of Time"]
 const SITES = ["Winterglass","Root Archive","The Coal Choir","Salt Lanterns","The Drowned Stage","The Split Crown"]
 const PLACES = ["Cairnwatch","Mossbell","Cinderstep","Tideglass","Driftlight","Crownmere"]

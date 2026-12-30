@@ -6,6 +6,47 @@ Your previous saves stay in their original profiles. This build stores
 your new slots in the Starfall 0.24.1 playtest profile. Return to the
 main menu before you quit. Choose Continue to pick up that journey.
 
+DUNGEON TRAVEL
+
+    Choose Trials, then Dungeon travel on the title menu. On this PC
+    the Starfall Dungeon Test shortcut goes straight to that page.
+    In another Windows copy, run Starfall.exe -- --dungeon-tour.
+
+    Use the D-pad or arrows. Up and Down move between rows. Left and
+    Right change the value. Choose Teleport with A or Enter. Begin at
+    the entrance, face the guardian, explore a cleared vault, or select
+    Duel for the Keeper. No defeat leaves you at one point when hit.
+    Choose Normal to test a retreat or defeat.
+
+    In a dungeon press Start or Esc. Equip & resume changes weapon and
+    damage settings in place. Teleport & reset starts a fresh floor.
+    Back cancels. End test returns to the title. The tour uses no save
+    slot and awards nothing to your other characters.
+
+    Two introductory dungeons are Orchard Mine and The Copper Works.
+    Six more have a glowing star once you clear the vault in solo.
+    Use A or E at the star. You can keep the loot and skip this duel.
+
+    Root Archive        Vellum        The Coal Choir      Basso
+    Winterglass         Sivra         The Split Crown     Solvane
+    Salt Lanterns       Porter        The Drowned Stage   Wickveil
+
+TRIALS
+
+    Keeper Arena lets you fight any of the six. Press A to begin.
+    A jumps, B dodges, X rolls. D-pad Left, Up and Right select
+    sword, bow and staff. LB + Left or 7 switches to Grozabrand.
+    View or H shows the complete controls. In a dungeon duel choose
+    Return to vault on pause or press B on the results page.
+
+    Whistle Pier offers three sea hunts. Left and Right choose a mount.
+    Up and Down change the quarry. X or Ctrl starts a hunt. A or Enter
+    starts a free swim. Hold RB and use the D-pad in free swim to call
+    a mount. Fight from the saddle with bow or staff.
+
+    You can also open both practice arenas from solo pause. Each uses
+    its own controls. Leaving resumes your adventure in the same place.
+
 TRY THE ARMOURY
 
     Pause in a solo game and visit the North Bridge training yard.
@@ -16,7 +57,9 @@ TRY THE ARMOURY
     Hold LB and tap D-pad Right to cycle designs in that family.
     With a new weapon equipped, hold LB to see the three moves.
     Press A, X or Y while holding LB to use one. Watch the timers
-    for recovery. Return to town to hand back the practice gear.
+    for recovery. On keyboard use 1, 2, 3 for sword, bow, staff.
+    Cycle designs with ] and [. Specials are 8, 9 and 0. Grozabrand
+    uses 4, 5 and 6 in Keeper fights.
 
 EAST FROM THE CAPITAL
 

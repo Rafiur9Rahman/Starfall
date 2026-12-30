@@ -4,6 +4,9 @@ CURRENT BUILD
 Halls and Watch 401a076 and Armoury 7fd7c73 share one Godot project.
 Story 32, hosted format 31, multiplayer protocol 44. Use matching builds.
 See docs/STARFALL_ARMOURY.md for the 27 techniques and gamepad controls.
+Trials opens the six Keeper duels and three mounted hunts. The private
+desktop build also offers an unsaved Dungeon travel page from the title.
+Start or Esc reopens it. See docs/STARFALL_DUNGEON_TRAVEL.md.
 The next sections record the Cloud and local milestones leading up to this build.
 
 CURRENT SOURCE

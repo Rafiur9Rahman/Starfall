@@ -57,6 +57,10 @@ func _ready() -> void:
 		_menu(message)
 		return
 	var args := OS.get_cmdline_user_args()
+	if Menu.Tour.FLAG in args and Menu.Tour.available():
+		_menu()
+		menu.open_tour()
+		return
 	if has_node("/root/OracleProbe") or "--host" in args or "--join" in args or "--solo" in args:
 		# Existing developer and network shortcuts are interpreted by Party.
 		_play({})
@@ -246,6 +250,7 @@ func _menu(message:="") -> void:
 		menu.effects_selected.connect(_preference.bind("effects"))
 		menu.display_requested.connect(Settings.toggle_fullscreen)
 		menu.preview_requested.connect(_preview_slot)
+		menu.tour_requested.connect(func(plan,_reset): _play({kind=Entry.TOUR,plan=plan,look=menu.character.duplicate()}))
 		menu.start_requested.connect(func(look): _play({kind=Entry.NEW,look=look}))
 		menu.solo_requested.connect(func(number): _play({kind=Entry.SAVED,number=number}))
 		menu.host_requested.connect(func(): _play({kind=Entry.HOST}))

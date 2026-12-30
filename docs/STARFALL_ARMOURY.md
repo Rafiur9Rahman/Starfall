@@ -7,7 +7,7 @@ Combined Godot 4.7.2 playtest 0.24.1. Use the same version for everyone in co-op
 1. In Starfall, enter a game and open the pause menu. Choose **Visit North Bridge training yard**. If you are still checked into the inn, the menu offers to check you out as part of the trip.
 2. Choose a weapon family. Hold **LB** and press **D-pad Right** once for the first new design. Hold **LB** to read its moves. Use **LB + A**, **LB + X** or **LB + Y**. The diamond means ready. A timer shows the remaining recovery.
 3. Press **LB + Right** again for the next design or **LB + Down** to go back. The original weapon is also in each rotation. The last choice in one family stays available when switching families in a fight. Leaving a combat area returns the equipment.
-4. Try a full fight in Keeper Arena 1.4 or take a ranged design out on a mount in Aquatic Mount Workshop 4. Regular and no-defeat encounters show the creature's actions and the resulting hazards. Attack drills offer coaching with hints on. A target marker identifies your target.
+4. From **Trials**, try a full fight in **Keeper Arena** or take a ranged design out on a mount at **Whistle Pier**. Regular and no-defeat encounters show the creature's actions and the resulting hazards. Attack drills offer coaching with hints on. A target marker identifies your target.
 
 | Action | Starfall | Keeper Arena | Aquatic Workshop | Keyboard |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Press LB first. Keep it held until the other button is down. On a mounted hunt, 
 
 ## Where the equipment lives
 
-The equipment is free to borrow at North Bridge, in the wilderness combat areas and on dungeon floors. It uses the existing combat controls, outfits and Item Box effects. It occupies no bag slots. The nine designs have no permanent purchase, crafting requirement or quest reward in this playtest. The six Keeper fights and three sea hunts are separate from the story world.
+The equipment is free to borrow at North Bridge, in the wilderness combat areas and on dungeon floors. It uses the existing combat controls, outfits and Item Box effects. It occupies no bag slots. The nine designs have no permanent purchase, crafting requirement or quest reward in this playtest. The six Keeper duels and three sea hunts pause the adventure. Return with your original inventory and position. Solo players can also enter a matching duel at the star in a cleared vault. See [Dungeon travel and trials](STARFALL_DUNGEON_TRAVEL.md).
 
 A host resolves contact, target, motion, pickup and damage. Ordinary villagers, shopkeepers, escorted residents, travelling companions, other players and decorative fish stay outside the enemy list. A live training guard is a practice target. A death, menu or area change cancels pending weapon actions. Changing designs does not refill cooldowns.
 

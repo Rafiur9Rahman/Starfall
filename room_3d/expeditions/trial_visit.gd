@@ -17,11 +17,13 @@ var _stage := SubViewport.new()
 var _closed := false
 var _player:Dictionary
 var _resource:String
+var _vault:Dictionary
 
-func visit(host:Node, which:int, look:Dictionary) -> void:
+func visit(host:Node, which:int, look:Dictionary, vault:Dictionary = {}) -> void:
 	_host = host
 	_screen = host.get_viewport()
 	_player = look.duplicate(true)
+	_vault = vault.duplicate()
 	_resource = TARGETS[which]
 	_original_mode = host.process_mode
 	_original_3d = _screen.disable_3d
@@ -67,6 +69,8 @@ func _begin() -> void:
 	arena.return_requested.connect(_leave.call_deferred,CONNECT_ONE_SHOT)
 	arena.display_requested.connect(Settings.toggle_fullscreen)
 	_stage.add_child(arena)
+	if not _vault.is_empty():
+		arena.enter_vault(_vault)
 	await get_tree().process_frame
 	_sheet.hide()
 

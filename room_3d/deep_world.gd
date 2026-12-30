@@ -4,6 +4,7 @@ extends RefCounted
 const Floor := preload("res://room_3d/deep_floor.gd")
 const Book := Floor.Book
 const Map := Floor.Map
+const Keepers := preload("res://room_3d/expeditions/keeper_sites.gd")
 const Sites := Map.Sites
 const Unit := Floor.Unit
 const Fighter := Floor.Fighter
@@ -14,7 +15,7 @@ const WIRE_RATE := 12.
 const DISMOUNT := "Dismount to take the lift."
 const READY := "Clear both galleries and ring their bells."
 const RETREAT := "The lift caught you. Rest at the landing. Your finds are safe."
-enum Action { NONE, ENTER, HOME, UP_ONE, WEST, EAST, OPEN, LOWER, LOCKED, CREW }
+enum Action { NONE, ENTER, HOME, UP_ONE, WEST, EAST, OPEN, LOWER, LOCKED, CHALLENGE, CREW }
 var room
 var book := Book.new()
 var active := {}
@@ -156,6 +157,15 @@ func _move(slot:int,body,key:int) -> void:
 	_note(slot,"%s   ·   Floor %d   ·   "%[Map.TITLES[key%Map.COUNT],Map.depth(key)]+objective)
 	_mark()
 
+# Normal clears, rewards and lifts stay authoritative. A star only
+# appears once this vault is already clear in a single-player room.
+func challenge(key:int) -> int:
+	if not room.party or room.party.active or not room._solo_running:
+		return Keepers.NONE
+	if not book.accessible(key) or book.at_front(key):
+		return Keepers.NONE
+	return Keepers.for_site(key%Map.COUNT)
+
 func _action(body) -> int:
 	if not body.outside or body.occupied or body.passage.crossing or body.portal.opening:
 		return Action.NONE
@@ -180,6 +190,8 @@ func _action(body) -> int:
 	if book.lit(key)!=Map.SEALS and absf(here.x)<=Map.HUB.size.x and absf(here.y-Map.DOOR_Z)<=Map.REACH:
 		return Action.LOCKED
 	if not book.at_front(key):
+		if here.distance_to(Map.ALTAR)<=Map.REACH and challenge(key)>=0:
+			return Action.CHALLENGE
 		if here.distance_to(Map.CACHE)<=Map.REACH:
 			return Action.OPEN
 		if here.distance_to(Map.HOIST)<=Map.REACH:
@@ -198,6 +210,8 @@ func prompt(body,story) -> String:
 		var crew = active[key].company
 		return "Talk to "+crew.name_of(action-Action.CREW)+"   ·   "+Book.CREWS[crew.crew]
 	match action:
+		Action.CHALLENGE:
+			return "Challenge "+Keepers.NAMES[challenge(key)]+"   ·   Optional"
 		Action.ENTER:
 			var site := Sites.zone(body.actor.position)
 			if body.ride.mounted or body.ride.grace>0.:
@@ -206,6 +220,8 @@ func prompt(body,story) -> String:
 		Action.UP_ONE:
 			return "Return to F%d"%(Map.depth(key)-1)
 		Action.HOME:
+			if room.party and room.party.touring:
+				return "Dungeon travel"
 			return "Lift to "+Sites.TITLES[key%Map.COUNT]
 		Action.LOWER:
 			return "Descend to F%d"%(Map.depth(key)+1)
@@ -240,9 +256,15 @@ func interact(slot:int,body,story) -> bool:
 		Action.ENTER:
 			var site := Sites.zone(body.actor.position)
 			_move(slot,body,Map.id(site,book.shafts[site].floor))
+		Action.CHALLENGE:
+			if slot==0 and body==room:
+				room.party.challenge(challenge(key))
 		Action.UP_ONE:
 			_move(slot,body,key-Map.COUNT)
 		Action.HOME:
+			if room.party and room.party.touring:
+				room.party._pause()
+				return true
 			var site := key%Map.COUNT
 			_place(body,slot,Terrain.ground(Map.landing(site,slot)))
 			_note(slot,"Back at "+Sites.TITLES[site])
@@ -314,7 +336,7 @@ func hit(f:Fighter,id:int,amount:int) -> void:
 		if Map.at(p)!=key:
 			continue
 		if level.map.zone(level.map.from_here(p))!=Map.GUARD or fighter.poise<=0.:
-			_note(slot,"The keeper fell. The vault is safe.")
+			_note(slot,"The guardian fell. The vault is safe.")
 			continue
 		var story = room.party.play.members[slot].story if room.training._online() else room.story
 		story.finds.earn(level.map)
@@ -334,6 +356,8 @@ func strike(level:Floor,unit:Unit,slot:int,direction:Vector2,power:int,echo:=fal
 		power = room.training.arms.incoming(f,power,point-normal,echo,echo)
 		block = power==0
 		if power>0:
+			if room.party and room.party.touring and room.party.protected and slot==0:
+				power = mini(power,maxi(0,ceili(f.poise)-1))
 			f.hurt(power)
 	room.training.field.landed.emit(unit.id,slot,Fighter.SWORD,0,0 if block else power,point,normal,block)
 	if f.poise<=0.:

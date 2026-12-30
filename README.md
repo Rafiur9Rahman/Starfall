@@ -1,11 +1,15 @@
-# Starfall · South Quay
+# Starfall
 
 A 3D fantasy RPG for one to four players. Wake up at The Sleeping Stag,
 follow the white sails to Suncrest or spend the afternoon with friends in Lantern Market.
 
 [World atlas (PDF)](docs/reference/Starfall-World-Atlas.pdf) · [World map (PNG)](docs/reference/Starfall-World-Map.png) · [Town 1 playtest plan (PDF)](docs/reference/Starfall-Town-1-Playtest-Plan.pdf)
 
-## Development preview · 0.22.0
+## Combined playtest · 0.24.1
+
+[Dungeon travel and trials](docs/STARFALL_DUNGEON_TRAVEL.md) brings the [Armoury](docs/STARFALL_ARMOURY.md) to the [Halls and Watch](docs/STARFALL_HALLS.md) world. Open **Trials** at the title. Use matching 0.24.1 clients for multiplayer. The private playtest has its own profile.
+
+## South Quay · 0.22.0
 
 This branch includes [four homes and a general store on South Quay](docs/STARFALL_HOMES_AND_TRADES.md).
 Try both with the **Quay Stores** playtest. You can make a living,

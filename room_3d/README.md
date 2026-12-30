@@ -1,4 +1,8 @@
-# Starfall 3D · Halls and Watch
+# Starfall 3D · Combined playtest 0.24.1
+
+The [combined playtest](../docs/STARFALL_DUNGEON_TRAVEL.md) includes [Halls and Watch](../docs/STARFALL_HALLS.md), the [Armoury](../docs/STARFALL_ARMOURY.md) and solo Trials. The 0.24.1 package uses its own save profile. Use protocol 44 for co-op. See the [controller guide](../tools/starfall/quick_combined.txt).
+
+## Halls and Watch milestone
 
 **0.24.0 private Windows playtest.** [Ride from Oak to Tideglass](../docs/STARFALL_HALLS.md),
 [use the short guide](../tools/starfall/quick_halls.txt) or see the

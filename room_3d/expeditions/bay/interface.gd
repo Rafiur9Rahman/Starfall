@@ -289,7 +289,7 @@ func _gallery():
 	txt("S T A R F A L L",x+44,y+52,19,GOLD,title)
 	var origin=x+213
 	draw_line(Vector2(origin,y+37),Vector2(origin,y+55),Color("607381"),1.5)
-	txt("MOUNT WORKSHOP    /    04",origin+16,y+52,14,MUTED,bold)
+	txt("WHISTLE PIER    /    SEA TRIALS",origin+16,y+52,14,MUTED,bold)
 	_selector(x,y+94,false)
 	_selector(x,y+207,true)
 	draw_line(Vector2(x,y+310),Vector2(x+411,y+310),Color("394f63"),1.)

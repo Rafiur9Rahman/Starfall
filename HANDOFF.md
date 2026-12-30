@@ -6,6 +6,10 @@ _30 December 2026 · Godot 4.7.2 · 0.24.1 · Combined playtest · Story 32 · h
 
 Oak and Road, Halls and Watch and [Armoury controls and techniques](docs/STARFALL_ARMOURY.md) share the same build. Use matching 0.24.1 clients. The Windows playtest has an isolated profile. Keep builds, QA output and player data outside source control. Older versions below document the individual milestones.
 
+### Dungeon travel and trials
+
+Use [Dungeon travel](docs/STARFALL_DUNGEON_TRAVEL.md) for the eight locations, the six optional Keeper links, Whistle Pier, verification steps and limitations. The private export uses the **Starfall 0.24.1 playtest** profile. Story saves and co-op retain the existing formats. The dungeon tour never selects a save file. Keep the candidate on its local integration branch until playtest sign-off.
+
 ## Halls and Watch · private road test
 
 [First ride and all 27 watch positions](docs/STARFALL_HALLS.md) ·

@@ -44,6 +44,11 @@ var key := HIDE
 var game
 var floor_view:Floor
 var root:Node3D
+var invitation:Node3D
+const STAR_HEIGHT := 1.67
+const STAR_FLOAT := .085
+const STAR_TURN := .74
+const STAR_HIDE := .92
 var mason:Stone
 var deck:Node3D
 var gates:Node3D
@@ -169,6 +174,23 @@ func _altar(where:Vector2,i:int) -> void:
 	game.kit.star(ring,Vector3.UP*.018,.86,pigment,6).rotation.x = -PI*.5
 	game.kit.batch_town(ring)
 	sources.append([where,pigment,3.75])
+
+# Keep the centre free to walk through, even after a victory.
+func _invitation() -> void:
+	invitation = game.kit.group(root,"KeeperStar",Floor.plane(Map.ALTAR,STAR_HEIGHT))
+	var rim = game.kit.mat(SHINE,.35,.45)
+	var gem = game.kit.mat(forge.hue,0.,.95)
+	forge._jewel(invitation,Vector3.ZERO,.38,gem)
+	for side in [-1.,1.]:
+		var tip:Vector3 = Vector3.UP*side*.69
+		forge._jewel(invitation,tip,.115,rim)
+		for sign_x in [-1.,1.]:
+			game.kit.rod(invitation,tip*.84,Vector3.RIGHT*sign_x*.365,.025,rim)
+		forge._jewel(invitation,Vector3.RIGHT*.58*side,.077,gem)
+	var hoop:Node3D = game.kit.group(invitation,"Halo",Vector3.ZERO)
+	forge.circle(hoop,Vector3.ZERO,.47,.029,rim)
+	hoop.rotation.x = PI*.5
+	game.kit.batch_town(invitation)
 
 func _foe(i:int) -> void:
 	var u := floor_view.enemies[i]
@@ -314,6 +336,7 @@ func _out(next:int) -> void:
 	mason = null
 	step = Step.READY
 	root = null
+	invitation = null
 	bells.clear()
 	poses.clear()
 	cues.clear()
@@ -378,6 +401,13 @@ func _seals(dt:float,reduced:bool) -> void:
 	cage.position.y = -LIFT_DEPTH*smoothstep(0.,1.,gate_weight)
 	cage.visible = gate_weight<1.
 	var clear:bool = not game.depths.book.at_front(key)
+	if clear and not invitation and game.depths.challenge(key)>=0:
+		_invitation()
+	if invitation:
+		var p := floor_view.map.from_here(game.actor.position)
+		invitation.visible = p.distance_to(Map.ALTAR)>STAR_HIDE
+		invitation.rotation.y = 0. if reduced else time*STAR_TURN
+		invitation.position.y = STAR_HEIGHT if reduced else STAR_HEIGHT+STAR_FLOAT*sin(time*2.)
 	cache.visible = clear
 	stairs.visible = clear and floor_view.map.level<Map.MAX_DEPTH
 	escape.visible = clear

@@ -260,13 +260,17 @@ func _save_preferences() -> void:
 	if preferences.write()!=OK:
 		hud.notify("Could not save settings. Applied for this visit.")
 
-func begin_solo(slot: int = 0, fresh := false) -> void:
-	if fresh and (slot<Slots.FIRST or Slots.occupied(slot) or not story.start_adventurer()):
+func begin_solo(slot: int = 0, fresh := false, rehearsal := false) -> void:
+	if rehearsal and (not fresh or slot!=0 or not party or not party.touring):
+		return
+	if fresh and ((not rehearsal and (slot<Slots.FIRST or Slots.occupied(slot))) or not story.start_adventurer()):
 		party.entry_error("Couldn’t start a new game. Existing saves are untouched.")
 		return
 	ride.release(self)
 	_horse_request = ""
-	if slot > 0:
+	if rehearsal:
+		save_path = ""
+	elif slot > 0:
 		save_path = Slots.path(slot)
 	elif get_tree().current_scene == self:
 		save_path = Story.SAVE
@@ -360,7 +364,7 @@ func _physics_process(delta: float) -> void:
 		world_time.advance(delta)
 		retail.advance()
 		housing.advance()
-		if not (party and party.active):
+		if not (party and (party.active or party.touring)):
 			dining.solo(delta)
 		_next_sky -= delta
 		if _next_sky <= 0.0:
@@ -386,6 +390,9 @@ func _physics_process(delta: float) -> void:
 	if interact_queued:
 		interact_queued = false
 		interact()
+		# Entering a Keeper visit detaches this body's physics space.
+		if party and (party.vault_visit or party.menu.is_open()):
+			return
 	portal.step(self,delta)
 	passage.advance(self,delta)
 	var axis := read_axis()
@@ -558,7 +565,7 @@ func _capture_solo() -> void:
 		story.indoor_point = [p.x,p.y,p.z]
 
 func _save() -> void:
-	if party and party.active:
+	if party and (party.active or party.touring):
 		return
 	_capture_solo()
 	_next_save = SOLO_SAVE_INTERVAL
