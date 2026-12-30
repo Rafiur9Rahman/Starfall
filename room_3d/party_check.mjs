@@ -167,6 +167,7 @@ async function cleanup() {
 function hostSave() {
   const names = ['Oracle Inc'];
   if (privatePack || packs) {
+    names.push('Starfall Armoury 01');
     for (const build of ['North Bridge', 'Living World', 'Eight Guilds', 'Underways', 'Clover Row', 'Quay Stores', 'Welcome'])
       names.push('Starfall ' + build + ' playtest');
   }
@@ -477,7 +478,7 @@ async function practice() {
   const player = players.find(p => p.story.horse === 'Lark');
   if (players.length !== 4 || !player || player.story.coins !== 0 ||
       Object.keys(player.story.bag).length !== 12 || Math.abs(player.position[2] + 129.08) > 0.1 ||
-      players.some(p => 'combat' in p.story || 'training' in p.story || 'poise' in p.story)) {
+      players.some(p => ['combat', 'training', 'poise', 'variant', 'arts', 'cooldown'].some(key => key in p.story))) {
     throw Error('Training checkpoint corrupted private progress');
   }
   const returned = 2; // MarketStory.KeyState.RETURNED

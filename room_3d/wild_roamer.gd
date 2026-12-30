@@ -27,6 +27,10 @@ const HIT_FLASH := .25
 const STUCK := 2.0
 const OFFSET := 1.17
 const BASE_SCALE := [.95,1.04,1.]
+const SNARED_RATE := .36
+const PULL_SPEED := 13.
+var brambles := 0.
+var pull := Vector2.ZERO
 var index:int
 var id:int
 var site:int
@@ -141,6 +145,8 @@ func return_home(now:float) -> void:
 	change(Mode.RETURN)
 
 func sleep_at(now:float) -> void:
+	brambles = 0.
+	pull = Vector2.ZERO
 	if hp==0:
 		clock = VANISH
 		return
@@ -210,7 +216,7 @@ func _move(dt:float,goal:Vector2,speed:float) -> void:
 	if heading.dot(to.normalized())<.25:
 		return
 	var previous := point
-	point = point.move_toward(goal,speed*dt)
+	point = point.move_toward(goal,speed*dt*(SNARED_RATE if brambles>0. else 1.))
 	pace = point.distance_to(previous)/dt
 
 func _wander(dt:float,now:float,day:int) -> void:
@@ -231,6 +237,11 @@ func _wander(dt:float,now:float,day:int) -> void:
 		change(Mode.WALK)
 
 func step(dt:float,now:float,day:int) -> void:
+	brambles = maxf(0.,brambles-dt)
+	if not pull.is_zero_approx() and hp>0:
+		var move := pull.limit_length(PULL_SPEED*dt)
+		point += move
+		pull -= move
 	flash = maxf(0.,flash-dt)
 	strike = false
 	clock += dt

@@ -28,6 +28,9 @@ func _register(root:Node3D,bow:Archery) -> void:
 				var shader:=ShaderMaterial.new()
 				shader.shader=Weave
 				shader.set_shader_parameter("thread",cord)
+				shader.set_shader_parameter("spark",weapon.get_meta(&"armoury_ink",Color(.034,.93,.67)))
+				shader.set_shader_parameter("vertex_paint",from_paint.vertex_color_use_as_albedo)
+				shader.set_shader_parameter("unlit_inlay",from_paint.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED)
 				shader.set_shader_parameter("pigment",from_paint.albedo_color)
 				shader.set_shader_parameter("metal",from_paint.metallic)
 				shader.set_shader_parameter("gloss",from_paint.roughness)

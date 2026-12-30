@@ -1,5 +1,15 @@
 # Starfall 3D handoff
 
+_29 December 2026 · Local Armoury 01 on 0.23.0 · Godot 4.7.2 · Story 30 · hosted 29 · protocol 42_
+
+## Armoury playtest
+
+[Controls, techniques and test commands](docs/STARFALL_ARMOURY.md) cover nine new loan weapons with three techniques each. The game resolves combat on the host. Use matching Armoury clients. This branch of work starts from 91bf079. The private Oak and Road and Halls and Watch work still needs separate reconciliation. Preserve those gameplay changes when merging and agree on a single protocol for both sides.
+
+The Starfall project uses the normal saves. The isolated desktop exports, Keeper Arena 1.4, Aquatic Workshop 4 and proof are under Play Test/Armoury 01. The two workshops remain separate projects. Avoid committing builds or generated review media. Re-test the physical controller, cross-device play and a native Mac launch.
+
+## Earlier release
+
 _27 December 2026 · Godot 4.7.2 · 0.23.0 technical preview · Story 30 · hosted 29 · protocol 41_
 
 ## Welcome · 10A through 10C

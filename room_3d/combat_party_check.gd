@@ -1,6 +1,7 @@
 extends "party_check.gd"
 ## Split across the inn, training and Suncrest, then regroup with four kits.
 ## Cross the path of a charged shot and reconnect after leaving mid-guard.
+## Overlap four techniques, then shelter and heal another player.
 const Field := preload("res://room_3d/combat_field.gd")
 const Fighter := Field.Fighter
 const Yard := Field.Yard
@@ -131,7 +132,7 @@ func _server() -> void:
 	verify_roster()
 	field = room.training.field
 	verify(field!=null and field.fighters.size()==2 and not room.outside,"only two visitors at the range")
-	verify(field.fighters[1].state==Fighter.State.HELD,"host sees held cast")
+	verify(field.fighters[1].state==Fighter.State.HELD and field.fighters[1].variant==1,"host sees held Pearlsong cast")
 	verify(field.fighters[1].pad_assist and field.fighters[1].subject==Field.POST,"host selects the caster's target from pad input")
 	verify(field.fighters[2].item_box and field.fighters[2].gear==Fighter.BOW,"separate visitor carry")
 	verify(not room.town.visible and not field.yard.fighter_root.visible,"host's scenery stays put away")
@@ -155,11 +156,13 @@ func _server() -> void:
 	_flag("arrow")
 	await until(func():return marker("shot") and field.yard.hp[0]==35,"bow collision")
 	verify(field.hits==2 and field.last.source==2 and field.last.kind==Fighter.BOW,"bow source bound to visitor")
+	await until(func():return marker("ebb-cast") and field.fighters[1].arts.mark==Move.EBB,"guest shelter before the duel")
 	place(1,Road.ground(RETURN))
 	_flag("duel")
 	await until(func():return marker("guarded") and field.hits>=4,"two-way guard",GROUP_WAIT)
 	verify(field.rival.poise==Field.TIDE_HP and field.fighters[1].poise==Fighter.STAMINA,"both front shields worked online")
 	verify(not field.fighters.has(0) and not room.town.stream.active.size(),"host indoor with no remote cells")
+	verify(field.fighters[1].arts.cooldown[Move.EBB]>0.,"guest disconnects with a live cooldown")
 	_flag("drop")
 	await until(func():return not members.has(1),"depart while holding")
 	verify(not field.fighters.has(1) and field.fighters.has(2),"no orphan guard after disconnect")
@@ -167,6 +170,7 @@ func _server() -> void:
 	await until(func():return marker("checkpoint") and members.has(1),"reconnected visitor",SESSION)
 	verify(members[1].story.horse=="Lark" and members[1].story.bag==_bag() and members[1].story.coins==0,"guest record survived practice")
 	verify(field.fighters[1].gear==Fighter.NONE and not field.fighters[1].held,"no inherited inputs on rejoin")
+	verify(_clean_rejoin(field.fighters[1]),"host clears old techniques on rejoin")
 	verify(room.story.coins==START and members[2].story.coins==START and members[3].story.coins==START,"no shared reward or fee")
 	_sky_trace("regroup")
 	_flag("regroup")
@@ -196,6 +200,7 @@ func _server() -> void:
 	verify(not bow.held and bow.state==Fighter.State.REST and bow.shot.is_empty(),"sustained input loss cancels without firing")
 	print("PASS packet gap, stale menu, duplicate command and held trigger timeout")
 	print("PASS four simultaneous kits and separate menu cancellation, ",bytes," bytes per full training frame")
+	await _armoury()
 	# Only the host changes time. All three guests must receive that
 	# update and apply it to their local weather before we close.
 	room.world_time.seconds = DRY_CHECK*room.WorldTime.HOUR_SECONDS
@@ -210,6 +215,8 @@ func _caster() -> void:
 	await _visit()
 	await pad(JOY_BUTTON_DPAD_DOWN)
 	await until(func():return room.training.mine().gear==Fighter.STAFF,"staff equipped")
+	await _combo(JOY_BUTTON_DPAD_RIGHT)
+	await until(func():return room.training.mine().variant==1,"Pearlsong before reconnect")
 	await _pull(RT,.91)
 	await until(func():return room.training.mine().state==Fighter.State.HELD,"hold an actual cast")
 	print("READY guest")
@@ -219,6 +226,10 @@ func _caster() -> void:
 	await _pull(RT,0.)
 	await until(func():return field.yard.hp[0]==70,"bolt registered")
 	await until(func():return field.yard.hp[0]==35,"other player's arrow",GROUP_WAIT)
+	# Cast after the late arrivals so loading time cannot exhaust the cooldown.
+	await _combo(JOY_BUTTON_Y)
+	await until(func():return room.training.mine().arts.mark==Move.EBB and not room.training.mine().arts.busy,"guest casts before disconnect")
+	_flag("ebb-cast")
 	await until(func():return marker("duel") and room.actor.position.distance_to(Road.ground(RETURN))<NEAR,"sparring line")
 	await pad(JOY_BUTTON_DPAD_UP)
 	await until(func():return field.rival.guarded() and room.training.mine().gear==Fighter.SWORD,"player and opponent with shields")
@@ -237,6 +248,7 @@ func _caster() -> void:
 func _archer() -> void:
 	await _visit()
 	await until(func():return field.fighters.has(1) and field.fighters[1].state==Fighter.State.HELD and field.fighters[1].effects!=null,"late join during held staff")
+	verify(field.fighters[1].variant==1 and field.fighters[1].rig.weapon.name==Book.title(Fighter.STAFF,1),"late arrival sees Pearlsong")
 	verify(field.fighters[1].effects.circle.visible,"held circle reconstructed by late arrival")
 	await pad(JOY_BUTTON_DPAD_RIGHT)
 	await until(func():return room.training.mine().gear==Fighter.BOW,"back bow")
@@ -276,6 +288,7 @@ func _reconnect() -> void:
 	verify(room.actor.position.distance_to(Road.ground(RETURN))<NEAR,"yard position restored")
 	verify(room.story.coins==0 and room.story.horse=="Lark" and room.story.bag==_bag(),"reconnected private account")
 	verify(room.training.mine().gear==Fighter.NONE and not room.training.mine().aiming,"no ghost equipment")
+	verify(_clean_rejoin(room.training.mine()),"returning guest has no stale special or cooldown")
 	verify(room.training.field.yard.hp[0]==35,"shared target persists across a reconnect")
 	print("READY guest")
 	await _together()
@@ -291,10 +304,11 @@ func _process(delta:float) -> void:
 			continue
 		var gear:Fighter = field.fighters[id]
 		var member = members[id]
-		var current := [gear.gear,gear.state,gear.shield,gear.held,gear.aiming,gear.blocked_ui,member.training_paused]
+		var current := [gear.gear,gear.state,gear.shield,gear.held,gear.aiming,gear.blocked_ui,member.training_paused,
+				gear.variant,gear.arts.action,gear.arts.mark]
 		if _last_input.get(id)!=current:
 			_last_input[id] = current
-			print("KIT ",id," gear/state/shield/held/aim/UI/paused ",current," steer ttl ",member.ttl)
+			print("KIT ",id," gear/state/shield/held/aim/UI/paused/variant/move/mark ",current," steer ttl ",member.ttl)
 
 func _four_kits() -> bool:
 	if not field or field.fighters.size()!=4:
@@ -337,6 +351,144 @@ func _together() -> void:
 		await pad(JOY_BUTTON_B)
 		await until(func():return not room.bag.is_open() and room.training.mine().state==Fighter.State.REST,"cancelled instead of shooting")
 		_flag("closed")
+	await _armoury()
 	await _after_rain()
 	_flag(role+"-dry")
 	await until(func():return not party.active,"host ended practice",SESSION)
+
+# Each role continues with its existing family. Put the three friends between
+# the host and the post. The first Kiln burst covers the healer, and the
+# second covers the archer. Keep the reconnecting player's saved latitude.
+const Book := preload("res://room_3d/armoury/catalogue.gd")
+const Move := Book.Move
+const VARIANTS := [2,3,1,1] # Forgefall, Daybreak, Rosebriar and Pearlsong.
+const ART := [Move.KILN,Move.DAWN,Move.TRELLIS,Move.EBB]
+const BUTTONS := [JOY_BUTTON_Y,JOY_BUTTON_Y,JOY_BUTTON_A,JOY_BUTTON_Y]
+const LINE := [Yard.ENTRY,Vector2(TARGET.x,RETURN.y),TARGET,Vector2(TARGET.x,TARGET.y+1.3)]
+const ARCHER := 2
+const HEALER := 3
+const WOUND := 12
+
+func _shoulder(down:bool) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = JOY_BUTTON_LEFT_SHOULDER
+	event.pressed = down
+	Input.parse_input_event(event)
+	await get_tree().process_frame
+
+func _combo(button:JoyButton) -> void:
+	await _shoulder(true)
+	await pad(button)
+	await _shoulder(false)
+
+func _clean_rejoin(f:Fighter) -> bool:
+	return f.variant==0 and f.arts and not f.arts.busy and f.arts.mark<0 and f.arts.cells==0 \
+			and f.arts.variants==[0,0,0] and f.arts.cooldown[Move.EBB]==0.
+
+func _all_ready(label:String) -> bool:
+	for peer in FIRST_PARTY:
+		if not marker(peer+"-"+label):
+			return false
+	return true
+
+# This barrier only synchronises the input edges. All gear, hits and effects
+# must still come through the real host and its ordered combat snapshots.
+func _barrier(label:String) -> void:
+	_flag(role+"-"+label)
+	await until(func():return _all_ready(label),"four peers "+label)
+
+func _armed() -> bool:
+	for slot in 4:
+		var f:Fighter = field.fighters.get(slot)
+		if not f or not f.rig or f.variant!=VARIANTS[slot] or f.rig.variant!=f.variant or f.state!=Fighter.State.REST:
+			return false
+		if not f.rig.weapon or f.rig.weapon.name!=Book.title(f.gear,f.variant) or f.arts.busy:
+			return false
+	return true
+
+func _casting() -> bool:
+	for slot in 4:
+		var f:Fighter = field.fighters[slot]
+		if f.arts.action!=ART[slot] or f.arts.cooldown[ART[slot]]<=0.:
+			return false
+	return true
+
+func _cast_fx(slot:int,id:int) -> void:
+	var art = field.fighters[slot].arts
+	var seen := 0
+	for effect in room.training.arms.fx._queue:
+		if effect.id==id:
+			seen += 1
+			verify(effect.a.is_equal_approx(art.start) and effect.b.is_equal_approx(art.end)
+					and effect.request.is_equal_approx(art.lateral),"replicated "+Book.TITLES[id]+" endpoints")
+	verify(seen==1,"one visual event for "+Book.TITLES[id])
+
+func _after_casts() -> bool:
+	for f:Fighter in field.fighters.values():
+		if f.arts.busy:
+			return false
+	for slot in [ARCHER,HEALER]:
+		var art = field.fighters[slot].arts
+		var visual = room.training.arms.fx._marks.get(slot)
+		if art.mark!=ART[slot] or art.life<=0. or not visual or visual.id!=art.mark:
+			return false
+		if not visual.a.is_equal_approx(art.a) or not visual.b.is_equal_approx(art.b) or art.a.distance_to(art.b)<.8:
+			return false
+	return true
+
+func _armoury() -> void:
+	if role=="host":
+		for slot in 4:
+			place(slot,Road.ground(LINE[slot]))
+		_flag("armoury-open")
+	else:
+		await until(func():return marker("armoury-open"),"armoury after packet test",GROUP_WAIT)
+	if role=="guest":
+		await _pull(LT,0.)
+	elif role=="late":
+		await _pull(RT,0.)
+	room.orbit.yaw = 0.
+	await until(func():return room.actor.position.distance_to(Road.ground(LINE[party.slot]))<NEAR,"specials line")
+	var before := field.hits
+	for step in VARIANTS[party.slot]:
+		await _combo(JOY_BUTTON_DPAD_RIGHT)
+		await until(func():return room.training.mine().variant==step+1,"controller cycle "+str(step+1))
+	await until(_armed,"four distinct model fittings")
+	await _shoulder(true)
+	await _barrier("LB-held")
+	await pad(BUTTONS[party.slot])
+	await _shoulder(false)
+	await until(_casting,"simultaneous four-player special moves")
+	verify(not room.training.blocked() and not room.bag.is_open(),"LB consumes menu shortcuts")
+	for slot in 4:
+		_cast_fx(slot,ART[slot])
+	var bytes:int = room.training.sync.pack(field).size()*4
+	verify(bytes<=SNAPSHOT_LIMIT,"all specials fit in one snapshot")
+	await until(_after_casts,"Trellis and Ebb tide on every peer")
+	for f:Fighter in field.fighters.values():
+		verify(f.poise==Fighter.STAMINA and f.shot.is_empty(),"no friendly fire or unrequested shot")
+	await _barrier("marks")
+	var patient:Fighter = field.fighters[ARCHER]
+	var healer:Fighter = field.fighters[HEALER]
+	if role=="host":
+		verify(field.hits>before,"the attacks crossed friends and hit a hostile target")
+		var source := Road.ground(Yard.POSTS[0])
+		var arms = room.training.arms
+		verify(arms.incoming(patient,WOUND,source,true,true)==0,"Ebb tide shelters another player")
+		var physical:int = arms.incoming(patient,WOUND,source)
+		verify(physical==WOUND,"Ebb tide still admits a physical hit")
+		patient.hurt(physical)
+		patient.rest = SESSION # Exclude passive recovery as a false positive.
+	await until(func():return patient.poise==Fighter.STAMINA-WOUND,"shared wound")
+	await _barrier("hurt")
+	if role=="fourth":
+		await _combo(JOY_BUTTON_X)
+	await until(func():return healer.arts.action==Move.STITCH,"ally stitch")
+	_cast_fx(HEALER,Move.STITCH)
+	verify(healer.arts.cooldown[Move.STITCH]>0. and healer.arts.cooldown[Move.EBB]>0.
+			and healer.arts.cooldown[Move.CATCH]==0.,"independent replicated cooldowns")
+	await until(func():return patient.poise==Fighter.STAMINA and not healer.arts.busy,"friend healed without regeneration")
+	verify(room.story.room_key==StartStory.KeyState.RETURNED and not room.story.checkout_due,"no key or rent changes")
+	verify(room.story.coins==(0 if resumed else START) and room.story.bag==(_bag() if resumed else {}),"no changes to personal inventory")
+	await _barrier("healed")
+	print("YARD ",role," four specials, marks, ally protection and healing, ",bytes," bytes")

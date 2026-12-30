@@ -10,7 +10,7 @@ const SWORD := Score.SWORD
 const BOW := Score.BOW
 const STAFF := Score.STAFF
 const NONE := -1
-enum InputCode { BLADE, BOW_BACK, BOW_BOX, WAND, PRESS, RELEASE, AIM, LOWER, STOW, RESET, CLEAR, VISIT, PICKUP }
+enum InputCode { BLADE, BOW_BACK, BOW_BOX, WAND, PRESS, RELEASE, AIM, LOWER, STOW, RESET, CLEAR, VISIT, PICKUP, NEXT_ARM, PREV_ARM, ART_ONE, ART_TWO, ART_THREE }
 enum State { REST, STRIKE, EQUIP, STOW, STORED, DRAW, HELD, RELEASE, CANCEL }
 const REST := [17.,52.,14.]
 const FREEZE := [-1.,144.,59.]
@@ -44,6 +44,9 @@ var track: Score
 var camera: Camera3D
 var sparring := false
 var gear := NONE
+# 0 is the original model. Slots 1..3 select the three studies in this family.
+var variant := 0
+var arts
 var shield := true
 var item_box := false
 var state := State.REST
@@ -112,6 +115,8 @@ func _rest() -> void:
 	bounced = -1
 
 func clear() -> void:
+	if arts:
+		arts.cancel()
 	# Losing focus or opening a menu never counts as a trigger release.
 	subject = FREE_AIM
 	held = false
@@ -129,8 +134,11 @@ func clear() -> void:
 func select(kind:int,box:=false) -> void:
 	if gear==kind and gear==SWORD:
 		shield = not shield
+	if gear!=kind and arts:
+		arts.clean()
 	clear()
 	gear = kind
+	variant = arts.variants[kind] if arts and kind!=NONE else 0
 	item_box = box
 	_rest()
 	if gear==BOW:
@@ -139,6 +147,8 @@ func select(kind:int,box:=false) -> void:
 	serial += 1
 
 func request(code:int) -> void:
+	if arts and arts.busy and code not in [InputCode.CLEAR,InputCode.RELEASE,InputCode.LOWER]:
+		return
 	match code:
 		InputCode.CLEAR:
 			clear()
@@ -269,7 +279,11 @@ func _stance(delta:float) -> void:
 	var idle := state==State.REST and not aiming
 	rig.tired = move_toward(rig.tired,1. if poise<=0. else 0.,delta*REST_RESPONSE) if idle else 0.
 	rig.flinch = sin(PI*flinch_time/FLINCH_TIME) if idle and flinch_time<FLINCH_TIME and not Settings.reduced_motion else 0.
+	rig.set_variant(variant)
+	rig.set_charge(arts.cells if arts else 0)
 	rig.strikes = steps
+	if arts and arts.busy:
+		rig.strikes = 3 if arts.action in [arts.M.HIGH_WATER,arts.M.KILN] else (2 if arts.action==arts.M.SLIPSTREAM else 1)
 	rig.item_box = item_box
 	rig.idle_clock = clock
 	rig.resting = 1. if state in [State.REST,State.STORED,State.HELD] and not Settings.reduced_motion else 0.
@@ -288,8 +302,10 @@ func _stance(delta:float) -> void:
 			guard.side = PARRY_SIDE[defended]*guard.recoil
 	elif gear==BOW and target!=Vector3.ZERO:
 		rig.aim_target = model.to_local(target)
-	rig.pose(frame)
-	if gear==SWORD and bounced>=0:
+	if gear==SWORD and arts and arts.busy and arts.action in [arts.M.TEMPER,arts.M.FIRST_LIGHT,arts.M.DAWN] and shield:
+		rig.guard.raised = smoothstep(0.,.10,arts.time)*(1.-smoothstep(.0,.19,.19-arts.ward))
+	rig.pose(arts.frame() if arts and arts.busy else frame)
+	if gear==SWORD and bounced>=0 and not (arts and arts.busy):
 		rig.rebound(bounce_plane,bounced,frame-bounce_frame)
 
 func pose(delta:float,visible:bool,draw_now:=true) -> void:
@@ -326,10 +342,12 @@ func pose(delta:float,visible:bool,draw_now:=true) -> void:
 		present(delta,visible)
 
 func present(delta:float,visible:bool) -> void:
+	if rig:
+		rig.reveal(self,delta,visible)
 	if effects:
 		effects.visible = visible
 		if visible:
-			effects.draw(rig,frame,delta,shot,state==State.HELD)
+			effects.draw(rig,arts.frame() if arts and arts.busy else frame,delta,shot,state==State.HELD)
 		sound.follow(self,visible,delta)
 
 func impact(at:Vector3,normal:Vector3,kind:int,cut:int,block:bool) -> void:

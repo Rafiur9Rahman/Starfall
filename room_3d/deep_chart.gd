@@ -135,7 +135,7 @@ func _legend() -> void:
 		tip = "West chest   ·   East lift to daylight"
 		more = "Descend at the north arch." if m.level<Map.MAX_DEPTH else "You’ve reached the last landing."
 	elif lit==Map.SEALS:
-		tip = level.GUIDE[level.pattern]
+		tip = "The keeper waits in the north vault."
 		more = "Stay in the vault to earn your share."
 	_word(tip,Vector2(x,496),430,19,IVORY)
 	_word(more,Vector2(x,526),430,17,MUTED)

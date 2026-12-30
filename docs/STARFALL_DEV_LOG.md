@@ -3457,3 +3457,43 @@ positions. These checks leave native Windows and Mac startup, real
 controllers, hotplug, scaling, first outdoor frame times, listening to
 the mix and co-op between separate devices for personal review.
 There was no publication, protocol change or additional story work.
+
+## 29 December 2026 · Armoury 01
+
+Added nine combat-area designs, three moves per weapon, Item Box formation,
+timed charges and a controller move list. The main game supports variants
+in the training yard, wilderness and dungeons. The host selects legal
+targets and validates hits, movement and pickups. Protocol 42 includes
+live weapon, cast, mark and cooldown state. Story and hosted save versions
+are unchanged. Desktop packaging now includes the new models and shaders.
+
+Replaced attack guides in guardian encounters with in-world cues. Keeper
+Arena 1.4 and Aquatic Workshop 4 keep coaching in drills. The workshops
+remain local playtests with separate builds and source copies.
+
+The full 77-suite run passed on Godot 4.7.2. An initial mine shutdown
+warning did not recur on fresh and resumed standalone checks or the full
+rerun. Four-player source tests passed for combat, wild creatures, keeper
+and depths. The Windows pack passed the four-client combat run, including
+a late join, disconnect, rejoin, ward, heal and host checkpoint. The full
+training snapshot measured 892 bytes. Both desktop packs passed 183 yard
+and 31 field checks. The field covered Fenn, Mara and persisted pickups.
+
+Keeper passed 237 checks with 162 special casts. Aquatic passed 1,376
+checks across 54 matches. All three Windows applications booted in
+disposable profiles. Native Mac launch, physical gamepad feel and
+cross-device tests remain open. No new story, price, unlock requirement
+or Cloud merge. See [the move guide](STARFALL_ARMOURY.md).
+
+## 29 December 2026 · Sawtide
+
+Sawtide curves upwards in the forward guard. The teeth, charge glints,
+tip marker and cutting edge now follow the blade. The hilt, hand pose
+and attack timings are unchanged.
+
+The new yard test checks the point at rest, the grip and leading edge
+on both diagonal cuts and the overhead finisher, and three distinct
+hits for the original damage. Both desktop packs passed 195 yard and
+31 field checks. The four-player test and both workshop checks passed.
+Windows launched with temporary saves. Mac launch and physical
+controller feel still need testing on hardware.

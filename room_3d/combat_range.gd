@@ -8,6 +8,10 @@ const Yard := Field.Yard
 const Sites := Field.Sites
 const Cmd := Fighter.InputCode
 const Guide := preload("res://room_3d/combat_guide.gd")
+const Arms := preload("res://room_3d/armoury/road.gd")
+const Chord := preload("res://room_3d/armoury/chord.gd")
+var arms := Arms.new()
+var chord := Chord.new()
 const Sync := preload("res://room_3d/combat_sync.gd")
 const PRESS := .44
 const RELEASE := .22
@@ -51,6 +55,8 @@ func build(scene) -> void:
 	field.setup(room,score)
 	field.wildlife.build(self)
 	field.landed.connect(_landed)
+	add_child(arms)
+	arms.build(self)
 	# The opponent's first fitting is the largest one. Finish it behind
 	# the title screen, then keep the yard asleep until someone is nearby.
 	field.rival.pose(0.,true)
@@ -107,6 +113,8 @@ func blade_equipped() -> bool:
 	return f!=null and f.gear==Fighter.SWORD
 
 func _device_changed(device:int,connected:bool) -> void:
+	if not connected:
+		chord.drop(device)
 	if not connected and (device in devices or device==room.orbit.stick_pad):
 		interrupt()
 		# The replacement pad may have a different Godot device number.
@@ -119,12 +127,33 @@ func _device_changed(device:int,connected:bool) -> void:
 		room.orbit.zoom_button = JOY_BUTTON_INVALID
 
 func interrupt() -> void:
+	chord.reset()
 	for i in triggers.size():
 		locked[i] = triggers[i] or locked[i]
 	if mine():
 		_submit(Cmd.CLEAR)
 
+func _equipment(event:InputEvent) -> bool:
+	if not (event is InputEventKey or event is InputEventJoypadButton):
+		return false
+	var f := mine()
+	var enabled := f!=null and f.gear!=Fighter.NONE and not blocked() and eligible(room)
+	var code := chord.read(event,enabled,enabled and (f.variant>0 or _guest()))
+	if code==Chord.PASS:
+		return false
+	room.hints.using_pad = event is InputEventJoypadButton
+	if code==Chord.TAP:
+		if panel.legend.opened<panel.legend.LINGER:
+			room.orbit.zoom(room.orbit.WHEEL_FACTOR)
+	elif code>=0:
+		_lock_held()
+		_submit(Cmd.NEXT_ARM+code)
+	return true
+
 func _input(event:InputEvent) -> void:
+	if _equipment(event):
+		get_viewport().set_input_as_handled()
+		return
 	# Observe releases even when GUI focus consumes the rest of the event.
 	# A high analogue value repeated after a menu closes is not a new tap.
 	var index := -1
@@ -214,6 +243,7 @@ func _enter(slot:int,body) -> Fighter:
 		field.fighters[slot] = Fighter.new(slot,body.actor,body.model,body.kit,score,room.orbit.lens)
 	var f:Fighter = field.fighters[slot]
 	f.model = body.model
+	arms.bind(f)
 	return f
 
 func depart(slot:int) -> void:
@@ -222,6 +252,8 @@ func depart(slot:int) -> void:
 		return
 	var f:Fighter = field.fighters[slot]
 	field.fighters.erase(slot)
+	if f.arts:
+		f.arts.clean()
 	f.dispose()
 	if field.fighters.is_empty() and not _guest():
 		field.reset()
@@ -286,7 +318,7 @@ func arrive(note:String) -> void:
 		room.hud.notify(note)
 
 func command(slot:int,code:int,axis:Vector2,pad:=false) -> void:
-	if _guest() or code<0 or code>Cmd.PICKUP or not axis.is_finite():
+	if _guest() or code<0 or code>Cmd.ART_THREE or not axis.is_finite():
 		return
 	var body = _body(slot)
 	if not body:
@@ -308,6 +340,16 @@ func command(slot:int,code:int,axis:Vector2,pad:=false) -> void:
 	f.blocked_ui = false
 	f.pad_assist = pad
 	set_aim(slot,axis)
+	if code>=Cmd.NEXT_ARM:
+		if f.gear==Fighter.NONE or f.poise<=0. or f.arts.busy:
+			return
+		if code in [Cmd.NEXT_ARM,Cmd.PREV_ARM]:
+			f.arts.cycle(1 if code==Cmd.NEXT_ARM else -1)
+		elif f.variant:
+			field.facing(f)
+			var right := Vector3(cos(f.aim.x),0.,-sin(f.aim.x))
+			f.arts.cast(code-Cmd.ART_ONE,signf(right.dot(f.actor.velocity)))
+		return
 	if code==Cmd.PICKUP:
 		if f.poise>0.:
 			field.wildlife.collect(slot,body,Sites.zone(body.actor.position))
@@ -315,6 +357,9 @@ func command(slot:int,code:int,axis:Vector2,pad:=false) -> void:
 	if code==Cmd.RESET:
 		if Yard.contains(body.actor.position) and field.reset_delay<=0.:
 			field.reset()
+			for trainee in field.fighters.values():
+				if trainee.arts:
+					trainee.arts.reset()
 			f.poise = Fighter.STAMINA
 			f.clear()
 			if _online():
@@ -347,9 +392,11 @@ func _refresh_member(slot:int,body,dt:float) -> void:
 		else:
 			f.blocked_ui = false
 	body.training_gear = f.gear!=Fighter.NONE
-	body.training_lock = f.focused() or f.state==Fighter.State.STRIKE
+	body.training_lock = f.focused() or f.state==Fighter.State.STRIKE or f.arts.busy
 	var facing := field.facing(f)
-	if f.focused() or (body.training_lock and f.subject!=Fighter.FREE_AIM):
+	if f.arts.busy:
+		facing = atan2(f.arts.aim.x,f.arts.aim.z)
+	if f.arts.busy or f.focused() or (body.training_lock and f.subject!=Fighter.FREE_AIM):
 		body.actor.rotation.y = rotate_toward(body.actor.rotation.y,facing,body.TURN_RATE*dt)
 	if body.training_gear and body.model.umbrella.open:
 		body.rain_gear()
@@ -404,6 +451,7 @@ func _physics_process(dt:float) -> void:
 	if seen or not field.fighters.is_empty():
 		panel.opponent(field)
 		field.yard.update(dt,room.orbit.lens)
+	arms.render(dt)
 	panel.visible = here and not pause
 	if panel.visible:
 		if not room.hints.keycap.visible or room.depths.local()>=0 or room.depths.prompt(room,room.story):
