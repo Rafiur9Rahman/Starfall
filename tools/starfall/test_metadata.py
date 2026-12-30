@@ -47,10 +47,10 @@ class PackagingTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     meta.check_playtest(root, version, mode)
 
-    def test_private_halls_profile(self):
+    def test_private_combined_profile(self):
         version = meta.project_version(ROOT)
-        self.assertEqual(meta.check_playtest(ROOT, version, "halls"), 43)
-        for older in ("oak", "welcome", None):
+        self.assertEqual(meta.check_playtest(ROOT, version, "combined"), 44)
+        for older in ("halls", "oak", "welcome", None):
             with self.subTest(mode=older), self.assertRaises(ValueError):
                 meta.check_playtest(ROOT, version, older)
 

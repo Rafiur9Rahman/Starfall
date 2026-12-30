@@ -1,4 +1,4 @@
-"""Make isolated Starfall playtests through Halls and Watch. No upload or game profile access."""
+"""Make isolated Starfall playtests with separate save profiles. No upload or game profile access."""
 import argparse
 import hashlib
 import os
@@ -47,6 +47,9 @@ REVIEW_WIN = "Starfall-Welcome-Windows-x64.zip"
 REVIEW_MAC = "Starfall-Welcome-macOS-Universal.zip"
 OAK_PROFILE = PROFILE.with_name("Starfall Oak and Road playtest")
 OAK_WIN = "Starfall-Oak-and-Road-0.23.1-Windows-x64.zip"
+COMBINED_PROFILE = PROFILE.with_name("Starfall 0.24.1 playtest")
+COMBINED_WIN = "Starfall-0.24.1-Windows-x64.zip"
+COMBINED_MAC = "Starfall-0.24.1-macOS.zip"
 HALLS_PROFILE = PROFILE.with_name("Starfall Halls and Watch playtest")
 HALLS_WIN = "Starfall-Halls-and-Watch-0.24.0-Windows-x64.zip"
 LINUX_PLAYER = "linux_release.x86_64"
@@ -150,20 +153,25 @@ def build(root, args):
     env, _ = isolated(root / "editor")
     data = Path(env["APPDATA"]) / "Godot" if os.name == "nt" else Path(env["XDG_DATA_HOME"]) / "godot"
     templates = data / "export_templates" / TEMPLATE_DIR
-    both = args.welcome or args.trades or args.homes or args.underways or args.guild
+    both = args.combined or args.welcome or args.trades or args.homes or args.underways or args.guild
     binaries = [name for name in TEMPLATES if both or name != "macos.zip"]
     linux = platform.system() == "Linux" and platform.machine() == "x86_64"
     if linux:
         binaries.append(LINUX_PLAYER)
     game = root / "game"
     version = stage_game(game)
-    mode = next((key for key in ("halls", "oak", "welcome", "trades", "homes") if getattr(args, key)), None)
+    mode = next((key for key in ("combined", "halls", "oak", "welcome", "trades", "homes") if getattr(args, key)), None)
     protocol = check_playtest(game, version, mode)
     install_templates(args.templates, templates, binaries)
     config = game / "project.godot"
     text = config.read_text(encoding="utf-8")
     require(PROFILE.as_posix() in text, "Unexpected production profile")
-    if args.halls:
+    if args.combined:
+        user_dir, name, guide_file, source_name, win_name = (
+            COMBINED_PROFILE, "Starfall 0.24.1", "quick_combined.txt", None, COMBINED_WIN)
+        require(not any((args.output / f).exists() for f in (COMBINED_WIN, COMBINED_MAC)),
+                "Use a fresh output directory for the combined build")
+    elif args.halls:
         user_dir, name, guide_file, source_name, win_name = (
             HALLS_PROFILE, "Halls and Watch", "quick_halls.txt", None, HALLS_WIN)
         require(not (args.output / win_name).exists(), "Choose a new destination for the Halls playtest")
@@ -202,7 +210,7 @@ def build(root, args):
         original = presets.read_text(encoding="utf-8")
         bundle_id = f'application/bundle_identifier="{BUNDLE_ID}"'
         require(bundle_id in original, "Expected Starfall bundle identifier")
-        suffix = ".welcome23" if args.welcome else ".trades22" if args.trades else ".homes21" if args.homes else ".underways20" if args.underways else ".guild19"
+        suffix = ".combined241" if args.combined else ".welcome23" if args.welcome else ".trades22" if args.trades else ".homes21" if args.homes else ".underways20" if args.underways else ".guild19"
         presets.write_text(original.replace(bundle_id, bundle_id[:-1] + suffix + '"'), encoding="utf-8")
     current = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain", "--", *("room_3d", "project.godot",
@@ -251,7 +259,7 @@ def build(root, args):
 
     outputs = [binary, sources] if sources else [binary]
     if both:
-        mac = root / (REVIEW_MAC if args.welcome else TRADE_MAC if args.trades else HOME_MAC if args.homes else DEEP_MAC if args.underways else GUILD_MAC)
+        mac = root / (COMBINED_MAC if args.combined else REVIEW_MAC if args.welcome else TRADE_MAC if args.trades else HOME_MAC if args.homes else DEEP_MAC if args.underways else GUILD_MAC)
         run([editor, "--headless", "--path", game, "--export-release", "Starfall macOS", mac], root, env)
         launch, signing = GUIDES["macOS"]
         # Leave the signed app bundle and its Unix executable flag intact.
@@ -271,7 +279,7 @@ def build(root, args):
             require(names == {GUIDE, notices.name, START, *(item.relative_to(root).as_posix() for item in runtime)},
                     "Source playtest contains unexpected files")
             bundle.extractall(extracted / "source")
-    scripts = [] if args.welcome or args.oak or args.halls else check_scripts(root, args)
+    scripts = [] if args.welcome or args.oak or args.halls or args.combined else check_scripts(root, args)
     checks = []
     if sources:
         source_command = [editor, "--path", extracted / "source/game"]
@@ -286,11 +294,11 @@ def build(root, args):
         checks.append(("macOS-PCK", [editor, "--main-pack", mac_pack]))
     for name, command in checks:
         smoke(root / ("boot-" + name), command, name, user_dir)
-        if args.welcome or args.oak or args.halls:
+        if args.welcome or args.oak or args.halls or args.combined:
             check_welcome(root / name, command, args.film)
-            if args.oak or args.halls:
+            if args.oak or args.halls or args.combined:
                 routes = ["breakfast", "oak", "mine"]
-                if args.halls:
+                if args.halls or args.combined:
                     routes.append("halls")
                 for route in routes:
                     play_twice(root / (route + "-" + name), command, f"controller_{route}.gd",
@@ -325,7 +333,12 @@ def build(root, args):
         print("Windows game data verified on Linux. The PE and CMD still need native Windows testing.")
     if args.party:
         peers = ROOT / "room_3d/party_check.mjs"
-        if args.halls:
+        if args.combined:
+            # The newer sessions use one pack at a time. Older mixed-pack
+            # scenarios verify Windows and macOS can join the same host.
+            modes = ("--halls-pack", "--combat-pack", "--kitchens-pack", "--desks-pack",
+                     "--wild-packs", "--depths-packs", "--welcome-packs")
+        elif args.halls:
             modes = ("--halls-pack", "--desks-pack", "--kitchens-pack", "--welcome-pack", "--living-pack", "--guild-pack")
         elif args.oak:
             modes = ("--kitchens-pack", "--welcome-pack", "--living-pack")
@@ -343,7 +356,7 @@ def build(root, args):
             modes = ("--living-pack" if args.living else "--combat-pack",)
         for mode in modes:
             command = ["node", peers, mode, extracted / "binary/Starfall.pck"]
-            if both:
+            if both and mode.endswith("-packs"):
                 command.append(mac_pack)
             subprocess.run(command, env=dict(env, GODOT_BIN=editor), cwd=ROOT, timeout=PEER_TIMEOUT, check=True)
     args.output.mkdir(parents=True, exist_ok=True)
@@ -366,12 +379,13 @@ def main():
     playtest.add_argument("--trades", action="store_true", help="Build and verify Quay Stores for Windows and macOS")
     playtest.add_argument("--welcome", action="store_true", help="Build the Welcome review for Windows and macOS")
     playtest.add_argument("--oak", action="store_true", help="Build Oak and Road for private Windows x64 testing")
+    playtest.add_argument("--combined", action="store_true", help="Build Starfall 0.24.1 for Windows and macOS")
     playtest.add_argument("--halls", action="store_true", help="Build Halls and Watch for private Windows x64 testing")
     parser.add_argument("--film", action="store_true", help="Also decode two title loops per runtime. Requires a display.")
     parser.add_argument("--party", action="store_true", help="Exercise the extracted PCK with four local ENet peers")
     args = parser.parse_args()
-    if args.film and not (args.welcome or args.oak or args.halls):
-        parser.error('--film requires --welcome, --oak or --halls')
+    if args.film and not (args.welcome or args.oak or args.halls or args.combined):
+        parser.error('--film requires --welcome, --oak, --halls or --combined')
     with tempfile.TemporaryDirectory(prefix="StarfallChecks-playtest-") as work:
         build(Path(work).resolve(), args)
 
