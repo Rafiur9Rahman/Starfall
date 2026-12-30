@@ -1,6 +1,6 @@
 # Starfall 3D handoff
 
-_28 December 2026 · Godot 4.7.2 · 0.24.0 Halls and Watch · Story 32 · hosted 31 · protocol 43_
+_30 December 2026 · Godot 4.7.2 · 0.24.0 Halls and Watch · Story 32 · hosted 31 · protocol 43_
 
 ## Halls and Watch · private road test
 
@@ -38,6 +38,63 @@ Road, Welcome and source F5. Run migrations on copies only.
 * Check Windows display, audio, manual and assisted camera comfort,
   a physical pad and a real LAN separately. The checks use disposable
   profiles, virtual input and ENet on one Linux machine.
+
+### Passing a travelling resident
+
+The overnight timetable is shared. Stable visitor keys carry each
+person's promises, biscuit receipt and confidences across joins. Try
+[the four-player version](docs/STARFALL_HALLS.md#a-trip-without-a-request).
+At the grain lodge compare the notes after Rue has kept his word.
+Outside, keep Honey near the turning coach. The team waits for a
+clear arc, the passenger needs a clear landing and a missed seat
+leaves the traveller on foot with the fare still in their purse.
+Watch the first live step, the view through the cottages and the
+first frame after a rejoin.
+
+The 2,256 × 2,472 m survey includes water. All 56 directions
+between towns remain possible with any one of 11 links out. The
+672 map tests are independent of timing. A second test covered
+28,448 departures per version against the five scheduled repairs.
+With the revised sign decision, checking the time at the entrance
+removed 250 needless waits and 101 trips through a town twice.
+504 trips finished earlier. The script gave each traveller Tess's
+pace. For actual shifts follow Bryn when his tools miss closing
+time or watch Lark meet Elsie on Star Pier without an invitation.
+
+### Measuring the private build
+
+See [travel, scale and room timings](docs/performance/2026-12-28-halls.md)
+and the CSVs alongside it. The last gameplay change was `361a163`.
+The benchmarks ran at `b086805`. A later tower test correction
+reached `fe292d5`. All 38 benchmark rides finished. Of 1,192 room
+switches, entry to a prepared dining room or Guild took a median of
+6.60 ms headless. Direct entry on the first load had a 97.82 ms
+median. At 104 m a ride in Halls had two frames over a second before
+Eastgate. On separate four-way walks, guests sometimes displayed
+multiple steps together. Check the first visit, distant camera,
+cold restore and guest correction on the PC.
+
+The four-observer host check uses 17 authored schedules plus zero,
+512 or 1,024 synthetic journeys. Four travellers received detailed
+movement. With 1,041 schedules, in 1,800 ticks the timetable removed
+2,439 due items and made 37 changes of activity. It made zero new
+route searches, followed by two at breaks in a separate half-hour
+trial. Extra records stay out of the playtest. In 24 four-process
+tests the host positions agreed to the millimetre. After the last
+observer left there were no traveller bodies or movement callbacks
+in the next 300 ticks. These checks do not measure hundreds of
+people meeting at one place.
+
+### Retest record
+
+`node tools/astra/check.mjs all` passed 85 suites across 105 game
+launches with 15,372 PASS lines. All 16 four-player modes passed.
+The 16 migration sources include the original Phase 5 tip and Oak.
+Each Windows playtest uses its own save directory. Keep everyone
+in the party on the same build.
+The original `phase5/living-world` tip remains `30c94a3`. Its controller
+route and the differences between versions are in
+[Living World](docs/STARFALL_LIVING_WORLD.md).
 
 Earlier entries describe their own packages. The hold on regional rooms
 and watchtowers ended with this pass. The eight settlements are unchanged.

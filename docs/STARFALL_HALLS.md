@@ -1,6 +1,6 @@
 # Halls and Watch
 
-**0.24.0 · private playtest · Godot 4.7.2 · 28 December 2026**
+**0.24.0 · private playtest · Godot 4.7.2 · 30 December 2026**
 
 ## First trip
 
@@ -178,3 +178,41 @@ The package uses **Starfall Halls and Watch playtest**, with separate
 slots and guest data. Keep Oak and Road and Welcome in their original
 folders. F5 in source uses the ordinary profile. Use isolated copies
 for migration tests. Story 32, hosted 31, network protocol 43.
+
+## A trip without a request
+
+Try **Start → Road book**. Use **LB / RB** to change pages. Solo
+time stops while you read. If the host closes the game, everyone's
+clock waits. In an open hosted game your friends and the people on
+the road keep going while you read.
+
+These are a few of the 17 scheduled residents. The purse is the
+amount in Copper **before** day one's expenses. Follow one line on
+a fresh day or split the party. None of these trips needs a Guild
+card, escort or passenger ticket.
+
+| Starting point | Who and opening purse | What to follow |
+| --- | --- | --- |
+| Starfall | Rue, courier · 42 | Promise to meet by Bess's oven before leaving Ink & Quill. He needs 20 for the coach and 14 in reserve. Rain or a conversation that lasts into boarding can mean walking home. |
+| Suncrest | Ena, grain carrier · 57 | The shift kitchen in Cinderstep needs wheat. Look for four loaves at Una's counter after the delivery. |
+| Cinderstep | Bryn, smith · 61 | At 07:12 look for the freight delay on Forest Pass. Waiting for 11:30 costs him the evening handover. Check the board at Bell Nursery and the counter next morning. Three skillets arrive. |
+| Mossbell | Orla, nursery keeper · 23 | Follow the saplings to Pella in Starfall. If Fenn is lost in the hollow, give Orla time to come back and rest before covering. |
+| Cairnwatch | Tess, weaver · 54 | Leave work at 10:00. Stay on the stones over the High Pass. Eat in Crownmere. Take the Old Road through midnight. Corin's stall in Tideglass is closed. Try again at about 11:45 after Tess rests. |
+| Tideglass | Lark, stagehand · 12 | Lark arranged a fitting with Elsie in Driftlight. Look up over the bench around 16:00. The lantern awning needs both of them there. |
+| Driftlight | Elsie, sailmaker · 37 | Watch from the sail loft as she walks down to Star Pier. On day five follow Nima's charts instead. A lamp repair can send her via Tideglass. |
+| Crownmere | Ansel, archivist · 48 | Follow the paper for Bess's recipes. Compare the mill post at the Guild with the activity outside the oven. |
+
+One traveller can see Edie's recipe on the board without making
+a promise. A second can keep the appointment and a third can
+share a crust. Come back on different working days. Repeating a
+greeting won't unlock Rue's confidence. On a later visit change
+the order in which you join. Each friend should see their own
+notes. In Halls and Watch compare the private pages at the Guild
+as well. Keep each guest's original key.
+
+**Packing for the long walk.** At 75% fullness, take two fruit
+loaves for the walk **from Tess's workshop to Corin**. Eat one in
+Crownmere and the second at the Tideglass lodging. Stand clear of
+the doorway as she comes out. On the first day with weather seed
+713 that costs the player 52 Copper, keeps the visitor fed through
+the night and leaves room to see the handover.

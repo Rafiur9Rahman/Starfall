@@ -9,6 +9,15 @@ friends have an appointment at a pier, and a keeper can need help on a
 dirt trail. Everyone uses the same day. Each player has their own version
 of the friendship.
 
+**Which game to use.** The first controller trip and the limits
+at the end describe the Phase 5 game at `30c94a3`. This guide also
+records the later repairs to travel, coach clearance and work hours.
+The private Phase 5 comparison copy has those repairs and its own
+user directory. It keeps the original scope of jobs and buildings.
+See [Halls and Watch](STARFALL_HALLS.md) for dining rooms, Guilds
+and guards in 0.24.0. The [four-observer tests](performance/2026-12-28-halls.md#four-observers-over-enet)
+include both versions of Phase 5, Oak and the later towns.
+
 ## Ten minutes with the post
 
 Choose a new solo slot or use the separate private playtest. The regular
@@ -191,8 +200,8 @@ closed. All 672 remained connected at the shortest available distance.
 announced reopening can save a traveller a long walk.
 
 The host picks a shortest route by measured distance. It caches one
-tree per origin and single closure. From Halls and Watch onward the
-carrier checks the sign against the time they will reach that road.
+tree per origin and single closure. In the Phase 5 comparison and in
+Halls and Watch the carrier checks the sign against the time they will reach that road.
 They count the slopes, their own pace, a wet bank when needed, stops
 for rest and a meal at the next junction. A delay of up to five game
 hours normally means waiting. They can wait longer if the detour would
@@ -314,6 +323,34 @@ days one and four.
   copy of the market contains no personal letters, receipts or confidences.
   Restore checks include the road, travel duration and the linkage
   between a paid seat and the actual vehicle.
+
+## Four things to try again
+
+In the comparison copy and in Halls and Watch, try these variations
+on a disposable save.
+
+1. **A first-day shift.** Save before Lyra leaves home. Return to
+   the menu and resume. An early or late night duty might change
+   her start. Choosing a different menu slot first should not.
+2. **An opening up ahead.** Watch Tess after the Tideglass handover.
+   On the second day she can start home while the High Pass still
+   has a notice. She has to walk the Old Road first. Watch the
+   arrival time at each transfer before deciding to wait.
+3. **The grain order.** Keep Ena talking until the road is closed
+   on day four. At the reopening, leave her a path out past the
+   coach. Wait by the verge to see her walk out. At Una's counter,
+   look for a single delivery of four loaves the next morning.
+4. **The coach step.** At Suncrest sit on your horse near the
+   evening queue. Stand beside the team as it turns. Try blocking
+   Rue until the coach goes, then ride clear. A missed departure
+   should leave him on foot with his fare intact.
+
+The Phase 5 comparison keeps that version's clock and save fields.
+Halls can also store the direction of Paz's team during a turn.
+Older saves can load without that field. Closing a world pauses it.
+In an open session a late carrier,
+missed connection or empty shelf can affect everyone. A promise
+and a confidence still belong to the person who earned them.
 
 ## Limits of this review
 

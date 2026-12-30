@@ -1,4 +1,4 @@
-STARFALL  |  Halls and Watch  |  28 December 2026
+STARFALL  |  Halls and Watch  |  30 December 2026
 
 CURRENT SOURCE
 Godot 4.7.2 project.godot, main scene room_3d/opening.tscn. Read AGENTS.md,
@@ -28,6 +28,17 @@ home routes and the capital still work. One Guild card, 27 staffed
 posts on 11 roads, no gate fee. Current habitats stop short of the
 watch. Warning arrows are exercised with a test pursuer. No new story,
 invasion, economy, ferry or boss in this pass.
+
+Updated 30 December. Check docs/performance/2026-12-28-halls.md.
+The survey includes water, 2256 x 2472 m. Tests cover 56 ordered
+town pairs with each single link closed. The host checks the time
+of reaching that link. Overnight journeys survive a restart.
+A host owns the same 17 timetables across four views. The hundreds
+of extra schedules are load fixtures. Closing the world pauses it.
+Try a blocked coach step and the shared oven story. Change guest
+order between visits and compare the private notes at the grain lodge.
+Check the first arrival at Tideglass and entry on a cold indoor save
+on Windows. Cloud runs cover Linux software rendering and loopback.
 
 OAK AND ROAD  |  PREVIOUS PRIVATE FIRST MORNING
 0.23.1 on local chapter1/oak-and-road from 91bf079. Protocol 42,

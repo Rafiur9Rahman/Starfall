@@ -5573,3 +5573,84 @@ the extra time, distance and hunger. All four slow approaches on
 Oak and Halls finished inside 1.19 m with that input. The paired
 benchmark uses this same driver on both archives. No changes to
 pedestrians, horse physics or the timed ride.
+
+## 30 December 2026 · Eight towns and the hours between them
+
+In the private comparison, all 56 directions between towns still
+worked with each of 11 links closed. A second experiment used 508
+departure times in the five-day freight calendar. Each run had the
+same 54 Copper, weather seed 713 and Tess's walking pace. It ended
+at the last town centre. The original Phase 5 and a later town
+prototype gave the same rows. They matched again after I applied
+the new travel decisions to both.
+
+The largest change came at 14:15 on day three. From Driftlight to
+Cinderstep both walkers crossed Lantern Causeway. In Starfall the
+revised walker went west before tomorrow's work on Foundry Trail.
+The earlier plan led to Suncrest, Crownmere and the High Pass.
+Going by Mossbell saved two meals, 6 Copper and just over 16 game
+hours. Across 28,448 departures, 504 arrived earlier, none later.
+The comparison book replays the records. Its offline browser check
+matched 52,471 original and 51,892 revised events across both plans,
+including every pause for repairs, recorded purse and road choice.
+
+In play, try a different decision. On the fourth morning, talk to Ena
+at the mill until eleven. She can wait at Suncrest, share the space
+with the coach and leave at 18:00. Check the stock the next morning.
+The real shifts also depend on visits, conversation, weather, wages,
+sleep and when the customer opens.
+
+## 30 December 2026 · Four stations and an empty road
+
+Used the same Linux x64 Cloud computer for the final pairs after
+a change of machine. See docs/performance/2026-12-28-halls.md and
+the eight data files next to it. One comparison put four observers
+in one host. A second ran four separate Godot processes on loopback.
+Each person used local detail at 64, 104 or 220 m. The stations were
+on different roads with Rue, Bryn, Tess and Lark.
+
+Across 24 connected runs, all four travellers agreed to a millimetre
+on the host at every one of 1,800 ticks. In each run only those four
+got detailed host movement. Each guest had one local traveller. With
+17, 529 or 1,041 schedules, the host processed 23, 1,234 or 2,439 due
+items, with at most 2, 7 or 11 on one tick. No new route searches.
+With everyone inside, 300 ticks passed with no traveller movement
+callbacks or bodies. At 1,041 schedules the queue still processed
+320–325 items. The final saves contained the same 17 authored jobs.
+
+At 1,041 schedules the median of two host frame p95s was 19.68 ms
+for original Phase 5, 22.08 ms with the four travel repairs, 20.92 ms
+for Oak and 21.10 ms for Halls. This includes a 60 fps cap. Extra
+journeys are artificial. The trial does not measure a dense crowd.
+
+Thirty-eight paired benchmark rides finished. At 104 m a Halls
+trip had two intervals over one second near the inn, the longer
+one 1,242.214 ms. Sixteen more rides with script and Linux timers
+did not reproduce the long stall. I kept the original measurements.
+Test a cold start and a direct indoor restore on a real GPU. Guests
+can see several steps together even with continuous host motion.
+
+## 30 December 2026 · Pier Orchard and the regression pass
+
+The full run stopped on a script error even though the tower suite
+printed zero failures. Its call to the roadside camera check still
+had two arguments. The cottage cutaway now also uses the rider's
+height. The live town already supplied that value. Typed the test
+reference, used the mounted lift for the two saddle poses and zero
+at the trees and gallery, then restored the actual blend. All 578
+tower and 209 sight checks passed in an isolated copy.
+
+At `fe292d5`, `node tools/astra/check.mjs all` passed 85 suites,
+105 launches and 15,372 PASS lines, including the seven restored
+orchard checks. All 16 four-player ENet modes passed at `b086805`,
+before that test-only change. The kitchen guest who left during a
+bite kept 500 Copper. All three others paid once. Every guest changed
+slots on the second visit. One kept the private promise. All nine
+exits went straight. The four sentries were ready at 53.11–53.69 m.
+
+Checked solo and hosted saves with backups and a second load from
+16 source revisions, including the original Phase 5 and Oak tips.
+Oak characters on each of 41 new footprints returned on safe ground.
+Tess kept her position on the High Pass. These tests use disposable
+data, scripted input and one Cloud machine. Windows, controller feel
+and a multi-machine party are still PC checks.
